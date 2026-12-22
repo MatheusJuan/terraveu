@@ -31,12 +31,20 @@ export default async function () {
   j.veste = [null, N.novo('peito_ferro'), null]; da('essencia', 2); T.abrirTela('fab', J.tela.k); toca('[data-aba=traje]'); toca('[data-armadura="1"]');
   confere('armadura Mk II protege mais', j.veste[1].mk === 2 && N.defesaDe(j.veste[1]) > N.itens.peito_ferro.def, j.veste[1]); j.veste = [null, null, null];
   toca('[data-aba=refinar]'); confere('refinaria na aba', J.tela?.t === 'forno' && J.cont.get(J.tela.k).fab === true && !!document.querySelector('[data-aba=traje]'), J.tela);
+  { const guarda = j.inv.slice(9, 13); j.inv.fill(null, 9, 13); da('ferro', 4); da('cobre', 4); T.abrirTela('fab', J.tela.k); toca('[data-aba=traje]'); toca('[data-refino]'); toca('[data-aba=refinar]');
+    confere('refinaria do fabricador vira Mk II', j.refino === 2 && J.cont.get(J.tela.k).mk2 && J.cont.get(J.tela.k).slots.length === 5 && document.querySelectorAll('.forja .anel').length === 2, [j.refino, J.cont.get(J.tela.k)]); j.refino = 1; j.inv.splice(9, 4, ...guarda); }
   toca('[data-aba=criar]'); confere('volta para fabricar', J.tela?.t === 'fab' && !!document.querySelector('.rec'), J.tela); T.fecharTela();
   j.fab = 0; j.mod = N.modulosNovos();
   // Caminho clássico, sem a multiferramenta: bancada de criação, ferramentas e processador.
   j.inv.fill(null); da('tabua', 20); da('graveto', 6); da('pedra', 12); T.abrirTela('bancada'); grupo('Ferramentas'); clica(rec('Picareta de madeira')); confere('bancada faz ferramenta', tem('pic_madeira') === 1, inv());
   grupo('Casa'); clica(rec('Processador')); confere('bancada faz o processador', tem('fornalha') === 1, inv()); T.fecharTela();
   confere('nomes próprios', N.itens.cobre.n === 'Barra de cuprel' && N.itens.elmo_ferro.n === 'Elmo de ferrite' && N.itens.pic_cobre.n === 'Picareta de cuprel' && N.itens.espiga.n === 'Trigálio', [N.itens.cobre.n, N.itens.elmo_ferro.n]);
+  { const posto = [Math.floor(j.p[0]) + 3, Math.floor(j.p[1]) + 6, Math.floor(j.p[2])], k = posto.join(); T.por(...posto, B.refinador);
+    j.inv.fill(null); da('cobre_bruto', 3); da('ferro_bruto', 3); da('carvao', 2); J.cont.set(k, { t: 'forno', mk2: true, slots: [null, null, null, null, null], fogo: 0, total: 0, prog: 0, prog2: 0, xp: 0 }); T.abrirTela('forno', k);
+    confere('tela do Mk II tem duas linhas', document.querySelectorAll('.forja .anel').length === 2 && /Refinador Mk II/.test(document.querySelector('#tela h2').textContent), document.querySelector('#tela h2').textContent);
+    for (const poe of ['0|cobre_bruto', '0|ferro_bruto', '1|carvao']) toca('[data-poe="' + poe + '"]'); const s = J.cont.get(k).slots; confere('cada minério vai para uma linha', s[0]?.k === 'cobre_bruto' && s[3]?.k === 'ferro_bruto' && s[1]?.k === 'carvao', s);
+    T.simular(600, 1 / 30); confere('funde os dois e acende o bloco', s[2]?.k === 'cobre' && s[4]?.k === 'ferro' && J.m.get(...posto) === B.refinador_on, [s, J.m.get(...posto)]);
+    T.fecharTela(); J.estado = 'jogo'; T.por(...posto, 0); confere('quebrar o Mk II solta o que estava dentro', !J.cont.has(k) && J.solto.some(o => o.s.k === 'ferro'), J.solto.map(o => o.s.k)); J.solto.length = 0; }
   j.inv = antes;
   // As ferramentas soltas seguem valendo em mundos antigos; os testes abaixo usam as de madeira.
   da('pic_madeira'); da('esp_madeira');

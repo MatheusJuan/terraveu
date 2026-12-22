@@ -4,6 +4,12 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.36.0 | 22/12/2026 | Refinador Mk II
+
+### Adicionado
+- Refinador Mk II: funde dois materiais ao mesmo tempo e é 20% mais rápido que o processador.
+- A refinaria do fabricador também pode virar Mk II, na aba Traje.
+
 ## 1.35.0 | 22/12/2026 | Guia completo e conversas novas
 
 ### Adicionado

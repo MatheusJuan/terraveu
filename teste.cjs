@@ -88,6 +88,9 @@ ok('todo item é alcançável a partir das mãos vazias', () => {
   assert.equal(fab, 3); assert.deepEqual(Object.values(mod), [5, 5, 5, 5, 5, 5]);
   tem.add('multi');
   const falta = Object.keys(itens).filter(k => !tem.has(k)); assert.deepEqual(falta, []);
+  { const f = { mk2: true, slots: [N.novo('cobre_bruto', 2), N.novo('carvao'), null, N.novo('ferro_bruto', 2), null], fogo: 0, total: 0, prog: 0, xp: 0 }, um = { slots: [N.novo('cobre_bruto', 2), N.novo('carvao'), null], fogo: 0, total: 0, prog: 0, xp: 0 };
+    const passos = n => { for (let i = 0; i < n; i++) { N.tickFornalha(f, .25); N.tickFornalha(um, .25); } };
+    passos(27); assert.deepEqual([f.slots[2]?.n, f.slots[4]?.n, um.slots[2]], [1, 1, null]); passos(40); assert.deepEqual([f.slots[2].k, f.slots[2].n, f.slots[4].k, f.slots[4].n], ['cobre', 2, 'ferro', 2]); }
   { const g = N.novoGerador(); g.slots = [N.novo('carvao', 2), N.novo('celula')]; for (let i = 0; i < 100; i++) N.tickGerador(g, 'carvite', false, .25);
     assert.ok(!g.slots[0] && g.slots[1].c === 100 && g.en === 125, JSON.stringify(g));
     g.en = N.CAP_GERADOR; g.fogo = 0; g.slots = [N.novo('carvao'), null]; N.tickGerador(g, 'carvite', false, 1); assert.equal(g.slots[0].n, 1);

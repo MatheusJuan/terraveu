@@ -25,6 +25,7 @@ const ICO_JATO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://
 const tal = k => J.j?.tal[k] || 0, vidaMax = () => 20 + tal('vigor') * 2, arMax = () => 12 * (1 + tal('folego') * .4), xpPara = n => 8 + n * 6, jatoMax = () => 3 + tal('jato') * 1.5;
 // Bateria do traje: cheia vale 100; sozinha só se recupera até a reserva.
 const BAT = 100, RESERVA = 30, CUSTO_TIRO = 4, novaArma = () => ({ calor: 0, travado: 0, tot: 1, espera: 0, pausa: 0, tentou: false, rel: 0, ger: null });
+const ehProcessador = k => /^(fornalha|refinador)/.test(k);
 const novoJogador = p => ({ bat: BAT, p: [...p], v: [0, 0, 0], l: .3, h: 1.75, yaw: .6, pit: -.05, vida: 20, fome: 20, sac: 6, exa: 0, ar: 12, fogueiras: [], xp: 0, nivel: 0, pontos: 0, tal: {}, inv: [novo('multi'), ...Array(ESPACOS - 1).fill(null)], fab: 0, mod: Nucleo.modulosNovos(), veste: [null, null, null], mao2: [null], cama: null, diario: {}, sel: 0, nasce: [...p], chao: false, pico: p[1], feitos: 0, abates: 0 });
 
 /* ====================== SOM (sintetizado) ====================== */
@@ -147,7 +148,7 @@ function por(x, y, z, id, sinc = true) {
   // Baú grande: o conteúdo cai quando a metade que o guarda é removida.
   const grande = blocos[era].bauG && !blocos[era].bauG.cabeca;
   if (era === B.bau && !J.cont.has(x + ',' + y + ',' + z)) J.cont.set(x + ',' + y + ',' + z, { t: 'bau', slots: Nucleo.saque(J.seed, x, y, z) });
-  if (blocos[era].k.startsWith('fornalha') !== blocos[id].k.startsWith('fornalha') || era === B.bau || era === B.fabricador || blocos[era].gerador || (ehFogo(era) && !ehFogo(id)) || grande) { const c = J.cont.get(x + ',' + y + ',' + z); if (c) { for (const s of c.slots) if (s) soltar(s, [x + .5, y + .5, z + .5]); J.cont.delete(x + ',' + y + ',' + z); } }
+  if (ehProcessador(blocos[era].k) !== ehProcessador(blocos[id].k) || era === B.bau || era === B.fabricador || blocos[era].gerador || (ehFogo(era) && !ehFogo(id)) || grande) { const c = J.cont.get(x + ',' + y + ',' + z); if (c) { for (const s of c.slots) if (s) soltar(s, [x + .5, y + .5, z + .5]); J.cont.delete(x + ',' + y + ',' + z); } }
   if (blocos[era].letreiro && !blocos[id].letreiro) J.cont.delete(x + ',' + y + ',' + z);
   if (sinc) vizinhanca(x, y, z);
   return true;
@@ -504,7 +505,7 @@ function usar() {
     if (blocos[a.id].gerador) { j.usouGerador = true; geradorEm(k); Som.forja(); return abrirTela('ger', k); }
     if (b === 'bancada') { Som.bancada(); estilhaco(a.x, a.y + .6, a.z, B.tabua, 7); return abrirTela('bancada'); }
     if (b === 'fogueira') { if (!J.cont.has(k)) J.cont.set(k, { t: 'forno', fogueira: true, slots: [null, null, null], fogo: 0, total: 0, prog: 0, xp: 0 }); marcaDe([a.x, a.y, a.z]); Som.forja(); faiscas(a.x, a.y, a.z, 12); return abrirTela('forno', k); }
-    if (b.startsWith('fornalha')) { if (!J.cont.has(k)) J.cont.set(k, { t: 'forno', slots: [null, null, null], fogo: 0, total: 0, prog: 0, xp: 0 }); Som.forja(); faiscas(a.x, a.y, a.z, 8); return abrirTela('forno', k); }
+    if (ehProcessador(b)) { if (!J.cont.has(k)) J.cont.set(k, b.startsWith('refinador') ? { t: 'forno', mk2: true, slots: [null, null, null, null, null], fogo: 0, total: 0, prog: 0, prog2: 0, xp: 0 } : { t: 'forno', slots: [null, null, null], fogo: 0, total: 0, prog: 0, xp: 0 }); Som.forja(); faiscas(a.x, a.y, a.z, 8); return abrirTela('forno', k); }
     if (blocos[a.id].bauG) {
       const { d, cabeca } = blocos[a.id].bauG, x = a.x - (cabeca ? CAMA[d][0] : 0), z = a.z - (cabeca ? CAMA[d][1] : 0), kg = x + ',' + a.y + ',' + z;
       if (!J.cont.has(kg)) J.cont.set(kg, { t: 'bau', slots: Array(48).fill(null) }); const par = parDe(a.x, a.y, a.z, a.id); return abrirBau(par ? [[a.x, a.y, a.z], par] : [[a.x, a.y, a.z]], kg);
@@ -1086,8 +1087,8 @@ function pintarEspaco(e, s, vazio = '') {
 }
 const LISTAS = { inv: () => J.j.inv, mao2: () => J.j.mao2, veste: () => J.j.veste, cont: () => J.cont.get(J.tela.k)?.slots || [] };
 let busca = '', soPosso = false;
-const ROTULO = { mao2: ['Luz'], veste: ['Elmo', 'Peito', 'Botas'], forno: ['Entrada', 'Fogo', 'Saída'], ger: ['Fogo', 'Célula'] };
-const aceitaEm = (l, i) => l === 'mao2' ? k => k === 'lanterna' : l === 'veste' ? k => itens[k].veste === i : l === 'cont' && J.tela.t === 'forno' ? k => i === 0 ? Nucleo.aceitaForno(J.cont.get(J.tela.k), k) : i === 1 ? !!Nucleo.QUEIMA[k] : false : l === 'cont' && J.tela.t === 'ger' ? k => i === 0 ? Nucleo.GERADOR[tipoGerador(J.tela.k)]?.item === k : k === 'celula' : l === 'cont' ? k => k !== 'multi' : () => true;
+const ROTULO = { mao2: ['Luz'], veste: ['Elmo', 'Peito', 'Botas'], forno: ['Entrada', 'Fogo', 'Saída', 'Entrada', 'Saída'], ger: ['Fogo', 'Célula'] };
+const aceitaEm = (l, i) => l === 'mao2' ? k => k === 'lanterna' : l === 'veste' ? k => itens[k].veste === i : l === 'cont' && J.tela.t === 'forno' ? k => i === 0 || i === 3 ? Nucleo.aceitaForno(J.cont.get(J.tela.k), k) : i === 1 ? !!Nucleo.QUEIMA[k] : false : l === 'cont' && J.tela.t === 'ger' ? k => i === 0 ? Nucleo.GERADOR[tipoGerador(J.tela.k)]?.item === k : k === 'celula' : l === 'cont' ? k => k !== 'multi' : () => true;
 const espacos = (l, a, b, c = '') => `<div class="grade ${c}">${Array.from({ length: b - a }, (_, i) => `<button class="esp" data-l="${l}" data-i="${a + i}"></button>`).join('')}</div>`;
 function abrirTela(t, k) {
   document.body.classList.remove('emDialogo');
@@ -1096,19 +1097,20 @@ function abrirTela(t, k) {
   const vagas = t === 'bau' ? J.cont.get(k).slots.length : 0;
   const fogueira = t === 'forno' && J.cont.get(k).fogueira;
   const lado = t === 'bau' ? `<h3>${vagas > 24 ? 'Baú grande' : 'Baú pequeno'} <small>${vagas} espaços</small></h3>${espacos('cont', 0, vagas, vagas > 24 ? '' : 'c6')}<div class="acoes"><button class="mini" data-acao="pegar">Pegar tudo</button><button class="mini" data-acao="guardar">Guardar a mochila</button></div>`
-    : t === 'forno' ? (J.cont.get(k).fab ? abasFab('refinar') : '') + telaForno(fogueira ? marcaDe(k.split(',').map(Number)) : null)
+    : t === 'forno' ? (J.cont.get(k).fab ? abasFab('refinar') : '') + telaForno(fogueira ? marcaDe(k.split(',').map(Number)) : null, J.cont.get(k).mk2)
     : t === 'fab' ? abasFab('criar') + '<div id="aba"></div>'
     : t === 'ger' ? telaGerador(k)
     : `<nav class="abas"><button data-aba="criar" class="on">${t === 'bancada' ? 'Fabricar' : 'Criar'}</button><button data-aba="talentos">Talentos<sup hidden></sup></button></nav><div id="aba"></div>`;
-  $('#tela').innerHTML = `<div class="painel${vagas > 24 ? ' largo' : ''}"><header class="topo-tela"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0M6 21V10a6 6 0 0 1 12 0v11zM9 14h6v4H9zM6 12H4v6h2M18 12h2v6h-2"/></svg>${fogueira ? 'Fogueira' : { bau: 'Baú', forno: J.cont.get(k)?.fab ? 'Fabricador' : 'Processador', bancada: 'Bancada de criação', fab: 'Fabricador', ger: t === 'ger' && itens['ger_' + tipoGerador(k)].n }[t] || 'Mochila'}</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
+  $('#tela').innerHTML = `<div class="painel${vagas > 24 ? ' largo' : ''}"><header class="topo-tela"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0M6 21V10a6 6 0 0 1 12 0v11zM9 14h6v4H9zM6 12H4v6h2M18 12h2v6h-2"/></svg>${fogueira ? 'Fogueira' : { bau: 'Baú', forno: J.cont.get(k)?.fab ? 'Fabricador' : J.cont.get(k)?.mk2 ? 'Refinador Mk II' : 'Processador', bancada: 'Bancada de criação', fab: 'Fabricador', ger: t === 'ger' && itens['ger_' + tipoGerador(k)].n }[t] || 'Mochila'}</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
     <section class="mochila"><div class="perfil"><div class="equip">${espacos('veste', 0, 3, 'contents')}${espacos('mao2', 0, 1, 'contents')}</div><div class="ficha"></div></div>
     <h3>Itens <small id="ocupado"></small><button class="mini" data-acao="organizar">Organizar</button></h3>${espacos('inv', BARRA, ESPACOS)}<h3>Barra rápida</h3>${espacos('inv', 0, BARRA, 'barra')}</section><section class="lado">${lado}</section></div>`;
   if ($('#aba')) aba(t === 'fab' && !estagio() ? 'traje' : 'criar'); atualizarTela();
 }
-function telaForno(marca) {
-  return `<div class="forja"><div class="vaga">${espacos('cont', 0, 1)}<small>Entrada</small></div>
+function telaForno(marca, mk2) {
+  const linha = (a, b) => `<div class="vaga">${espacos('cont', a, a + 1)}<small>Entrada</small></div>
     <div class="medidor"><div class="anel">${svgIcone(0)}<b></b></div></div>
-    <div class="vaga">${espacos('cont', 2, 3, 'saida')}<small>Pronto</small></div>
+    <div class="vaga">${espacos('cont', b, b + 1, 'saida')}<small>Pronto</small></div>`;
+  return `<div class="forja${mk2 ? ' mk2' : ''}">${linha(0, 2)}${mk2 ? linha(3, 4) : ''}
     <div class="seta"><i></i></div><p class="estado" role="status"></p>
     <div class="combustivel">${espacos('cont', 1, 2)}<div><small>Combustível</small><div class="brasa"><i></i></div><small class="resta"></small></div></div></div>
     <h3>Fundir da mochila</h3><div class="fichas" data-vaga="0"></div><h3>Acender com</h3><div class="fichas" data-vaga="1"></div>
@@ -1117,12 +1119,14 @@ function telaForno(marca) {
       <div class="simbolos" style="color:${CORES[marca.cor]}">${ICONES.map((_, i) => `<button data-icone="${i}" class="${marca.icone === i ? 'on' : ''}" aria-label="${['Chama', 'Casa', 'Mina', 'Estrela'][i]}">${svgIcone(i)}</button>`).join('')}</div></div>` : '<p class="dica">Continua funcionando com a tela fechada.</p>'}`;
 }
 function atualizarForno() {
-  const c = J.cont.get(J.tela.k), [e, comb, s] = c.slots, r = e && Nucleo.aceitaForno(c, e.k) && Nucleo.FUSAO[e.k], travado = r && s && (s.k !== r[0] || s.n >= itens[s.k].max);
-  const pct = c.prog / Nucleo.T_FUSAO, aceso = c.fogo > 0;
-  $('.seta i').style.width = pct * 100 + '%'; $('.brasa i').style.width = (c.total ? c.fogo / c.total * 100 : 0) + '%';
-  $('.anel').style.setProperty('--v', pct); $('.forja').classList.toggle('aceso', aceso); $('.anel b').textContent = pct ? Math.floor(pct * 100) + '%' : '';
+  const c = J.cont.get(J.tela.k), comb = c.slots[1], aceso = c.fogo > 0, vel = c.mk2 ? Nucleo.VEL_MK2 : 1;
+  const linhas = [[0, 2, c.prog], [3, 4, c.prog2]].slice(0, c.mk2 ? 2 : 1).map(([a, b, p]) => { const e = c.slots[a], s = c.slots[b], r = e && Nucleo.aceitaForno(c, e.k) && Nucleo.FUSAO[e.k]; return { e, r, pct: (p || 0) / Nucleo.T_FUSAO, p: p || 0, travado: r && s && (s.k !== r[0] || s.n >= itens[s.k].max) }; });
+  $('.brasa i').style.width = (c.total ? c.fogo / c.total * 100 : 0) + '%'; $('.forja').classList.toggle('aceso', aceso);
+  document.querySelectorAll('.anel').forEach((el, i) => { const l = linhas[i]; el.style.setProperty('--v', l.pct); el.querySelector('b').textContent = l.pct ? Math.floor(l.pct * 100) + '%' : ''; });
+  $('.seta i').style.width = linhas[0].pct * 100 + '%';
   $('.resta').textContent = aceso ? `queima por mais ${Math.ceil(c.fogo)} s` : comb ? 'pronto para acender' : 'vazio';
-  $('.estado').textContent = travado ? 'Retire o que está pronto para continuar.' : !e ? 'Escolha o que fundir.' : !r ? (c.fogueira && Nucleo.FUSAO[e.k] ? 'A fogueira não refina isso: use a refinaria.' : 'Isso não funde.') : !aceso && !comb ? 'Falta combustível.' : `Virando ${itens[r[0]].n.toLowerCase()} · ${e.n} na fila, cerca de ${Math.ceil(e.n * Nucleo.T_FUSAO - c.prog)} s`;
+  const frase = ({ e, r, p, travado }) => travado ? 'Retire o que está pronto para continuar.' : !e ? 'Escolha o que fundir.' : !r ? (c.fogueira && Nucleo.FUSAO[e.k] ? 'A fogueira não refina isso: use a refinaria.' : 'Isso não funde.') : !aceso && !comb ? 'Falta combustível.' : `Virando ${itens[r[0]].n.toLowerCase()} · ${e.n} na fila, cerca de ${Math.ceil((e.n * Nucleo.T_FUSAO - p) / vel)} s`;
+  const ocupadas = linhas.filter(l => l.e); $('.estado').textContent = (ocupadas.length ? ocupadas : linhas.slice(0, 1)).map(frase).join(' | ');
   document.querySelectorAll('.fichas').forEach(d => {
     const v = +d.dataset.vaga, tab = v ? Nucleo.QUEIMA : Nucleo.FUSAO, html = Object.keys(tab).filter(k => contar(J.j.inv, k) && (v || Nucleo.aceitaForno(c, k))).map(k => `<button data-poe="${v}|${k}"><img src="${icone(k)}" alt=""><span>${itens[k].n}<small>${v ? tab[k] + ' s' : '→ ' + itens[tab[k][0]].n}</small></span><b>${contar(J.j.inv, k)}</b></button>`).join('') || `<p class="dica">${v ? 'Sem carvite nem madeira na mochila.' : 'Nada para fundir na mochila.'}</p>`;
     if (d.dataset.h !== html) { d.dataset.h = html; d.innerHTML = html; }
@@ -1130,7 +1134,9 @@ function atualizarForno() {
 }
 // Leva da mochila para a vaga tudo o que couber; o que estava lá volta para a mochila.
 function porNoForno(vaga, k) {
-  const c = J.cont.get(J.tela.k).slots;
+  const forno = J.cont.get(J.tela.k), c = forno.slots;
+  // No Mk II o material vai para a linha que já o funde, ou para a primeira livre.
+  if (forno.mk2 && vaga === 0) vaga = c[0]?.k === k ? 0 : c[3]?.k === k ? 3 : !c[0] ? 0 : !c[3] ? 3 : 0;
   if (c[vaga] && c[vaga].k !== k) { const r = guardar(J.j.inv, c[vaga]); if (r) { c[vaga].n = r; return; } c[vaga] = null; }
   for (let i = 0; i < J.j.inv.length; i++) { const s = J.j.inv[i]; if (!s || s.k !== k) continue; const r = guardar(c, s, vaga, vaga + 1); if (r) { s.n = r; break; } J.j.inv[i] = null; }
   Som.tom(300, 460, .08, .16, 'triangle'); J.mudou = true; atualizarTela();
@@ -1143,7 +1149,8 @@ function htmlTraje() {
   const reparo = r ? `<div class="obra"><small>Reparo ${f + 1} de ${Nucleo.REPAROS.length}</small><strong>${r.n}</strong><p>${r.libera}</p><span class="usa">${usaHtml(r.usa)}</span><button data-reparo>Consertar</button></div>` : `<div class="obra pronta"><strong>Fabricador consertado</strong><p>Tudo liberado. Quebre-o para levar à sua base.</p></div>`;
   const mods = Object.entries(Nucleo.MODULOS).map(([m, nome]) => { const n = j.mod[m], p = Nucleo.MELHORIA[n + 1], falta = p && p.estagio > f; if (m === 'las' && f < 2) return `<div class="modulo"><strong>${nome}</strong><span class="usa"><span>Pede o reparo 2</span></span></div>`; return `<div class="modulo"><strong>${nome}<em>Mk ${Nucleo.MK[n]}</em></strong>${p ? `<span class="usa">${falta ? `<span>Pede o reparo ${p.estagio}</span>` : usaHtml(p.usa)}</span><button data-mod="${m}" ${falta ? 'data-preso' : ''}>Mk ${Nucleo.MK[n + 1]}</button>` : '<span class="usa"><span>No máximo</span></span>'}</div>`; }).join('');
   const pecas = j.veste.map((v, i) => { if (!v) return ''; const n = v.mk || 1, p = Nucleo.BLINDAGEM[n + 1], falta = p && p.estagio > f; return `<div class="modulo"><strong>${itens[v.k].n}<em>Mk ${Nucleo.MK[n]}</em></strong>${p ? `<span class="usa">${falta ? `<span>Pede o reparo ${p.estagio}</span>` : usaHtml(p.usa)}</span><button data-armadura="${i}" ${falta ? 'data-preso' : ''}>Mk ${Nucleo.MK[n + 1]}</button>` : '<span class="usa"><span>No máximo</span></span>'}</div>`; }).join('');
-  return `<div class="traje">${reparo}<h4>Multiferramenta</h4>${mods}<h4>Armadura vestida</h4>${pecas || '<p class="dica">Vista uma peça de armadura para reforçá-la.</p>'}</div>`;
+  const q = Nucleo.REFINO, mk2 = (j.refino || 1) > 1, refino = `<div class="modulo"><strong>Refinaria<em>Mk ${mk2 ? 'II' : 'I'}</em></strong>${mk2 ? '<span class="usa"><span>Duas linhas, 20% mais rápida</span></span>' : f < q.estagio ? `<span class="usa"><span>Pede o reparo ${q.estagio}</span></span>` : `<span class="usa">${usaHtml(q.usa)}</span><button data-refino>Mk II</button>`}</div>`;
+  return `<div class="traje">${reparo}<h4>Refinaria</h4>${refino}<h4>Multiferramenta</h4>${mods}<h4>Armadura vestida</h4>${pecas || '<p class="dica">Vista uma peça de armadura para reforçá-la.</p>'}</div>`;
 }
 const abasFab = on => `<nav class="abas">${[['criar', 'Fabricar'], ['refinar', 'Refinar'], ['traje', 'Traje'], ['talentos', 'Talentos<sup hidden></sup>']].map(([k, n]) => `<button data-aba="${k}" class="${k === on ? 'on' : ''}">${n}</button>`).join('')}</nav>`;
 // A refinaria é a tela de forno do fabricador, com as mesmas abas em cima.
@@ -1152,6 +1159,8 @@ function trocarAba(n) {
   if (n === 'refinar' && estagio() >= 2) {
     if (t === 'forno') return;
     if (!J.cont.has(k)) J.cont.set(k, { t: 'forno', fab: true, slots: [null, null, null], fogo: 0, total: 0, prog: 0, xp: 0 });
+    // A melhoria é do traje: vale para o fabricador onde quer que ele seja montado.
+    const c = J.cont.get(k); if ((J.j.refino || 1) > 1 && !c.mk2) Object.assign(c, { mk2: true, prog2: 0, slots: [...c.slots, null, null] });
     fecharTela(); Som.forja(); return abrirTela('forno', k);
   }
   if (t === 'forno') { fecharTela(); abrirTela('fab', k); }
@@ -1216,9 +1225,9 @@ $('#tela').addEventListener('mousedown', e => {
   if (e.shiftKey && s && !cursor) {
     // Transferência rápida: mochila <-> recipiente, vestir, ou barra <-> mochila.
     const c = LISTAS.cont(), it = itens[s.k]; let r = s.n;
-    if (l !== 'inv') r = guardar(J.j.inv, s); else if (J.tela.t === 'bau') r = s.k === 'multi' ? s.n : guardar(c, s); else if (J.tela.t === 'forno' && (Nucleo.FUSAO[s.k] || Nucleo.QUEIMA[s.k])) { const p = Nucleo.FUSAO[s.k] && !(s.k.startsWith('tronco') && c[0]) ? 0 : 1; r = guardar(c, s, p, p + 1); } else if (J.tela.t === 'ger' && (s.k === 'celula' || s.k === Nucleo.GERADOR[tipoGerador(J.tela.k)]?.item)) { const p = s.k === 'celula' ? 1 : 0; r = guardar(c, s, p, p + 1); } else if (J.tela.t === 'ger') r = i < BARRA ? guardar(L, s, BARRA) : guardar(L, s, 0, BARRA); else if (it.veste !== undefined && !J.j.veste[it.veste]) { J.j.veste[it.veste] = s; r = 0; } else r = i < BARRA ? guardar(L, s, BARRA) : guardar(L, s, 0, BARRA);
-    if (r) s.n = r; else L[i] = null; if (forno && i === 2 && !r) colherForno(J.cont.get(J.tela.k));
-  } else { const antes = cursor?.n || 0; cursor = clicar(L, i, cursor, e.button === 2, aceitaEm(l, i)); if (forno && i === 2 && (cursor?.n || 0) > antes) colherForno(J.cont.get(J.tela.k)); }
+    if (l !== 'inv') r = guardar(J.j.inv, s); else if (J.tela.t === 'bau') r = s.k === 'multi' ? s.n : guardar(c, s); else if (J.tela.t === 'forno' && (Nucleo.FUSAO[s.k] || Nucleo.QUEIMA[s.k])) { const p = Nucleo.FUSAO[s.k] && !(s.k.startsWith('tronco') && c[0]) ? (J.cont.get(J.tela.k).mk2 && c[0] && c[0].k !== s.k ? 3 : 0) : 1; r = guardar(c, s, p, p + 1); } else if (J.tela.t === 'ger' && (s.k === 'celula' || s.k === Nucleo.GERADOR[tipoGerador(J.tela.k)]?.item)) { const p = s.k === 'celula' ? 1 : 0; r = guardar(c, s, p, p + 1); } else if (J.tela.t === 'ger') r = i < BARRA ? guardar(L, s, BARRA) : guardar(L, s, 0, BARRA); else if (it.veste !== undefined && !J.j.veste[it.veste]) { J.j.veste[it.veste] = s; r = 0; } else r = i < BARRA ? guardar(L, s, BARRA) : guardar(L, s, 0, BARRA);
+    if (r) s.n = r; else L[i] = null; if (forno && (i === 2 || i === 4) && !r) colherForno(J.cont.get(J.tela.k));
+  } else { const antes = cursor?.n || 0; cursor = clicar(L, i, cursor, e.button === 2, aceitaEm(l, i)); if (forno && (i === 2 || i === 4) && (cursor?.n || 0) > antes) colherForno(J.cont.get(J.tela.k)); }
   Som.tom(380, 460, .04, .1); J.mudou = true; atualizarTela();
 });
 $('#tela').addEventListener('click', e => {
@@ -1231,6 +1240,7 @@ $('#tela').addEventListener('click', e => {
   if (zm) { const z = +zm.dataset.zoom; if (z) J.tela.zoom = trava(J.tela.zoom + z, 0, 2); else J.tela.centro = [J.j.p[0], J.j.p[2]]; return desenharMapa(); }
   const r = q('.rec'), a = q('[data-aba]'), g = q('[data-grupo]'), t = q('[data-tal]'), ac = q('[data-acao]'), j = J.j;
   const md = q('[data-mod]'), rp = q('[data-reparo]'), ar = q('[data-armadura]');
+  if (q('[data-refino]')) { const usa = Nucleo.REFINO.usa; if (!Nucleo.podeFazer(j.inv, { usa })) return; for (const k in usa) tirar(j.inv, k, usa[k]); j.refino = 2; recado('A refinaria do fabricador agora é Mk II'); Som.martelo(); J.mudou = true; return aba('traje'); }
   if (ar) {
     const v = j.veste[+ar.dataset.armadura], custo = v && Nucleo.BLINDAGEM[(v.mk || 1) + 1]?.usa; if (!custo || !Nucleo.podeFazer(j.inv, { usa: custo })) return;
     for (const k in custo) tirar(j.inv, k, custo[k]); v.mk = (v.mk || 1) + 1; v.d = itens[v.k].dur; // o reforço também conserta a peça
@@ -1283,7 +1293,7 @@ function telaManual() {
     ['Primeiros passos', ['Segure o botão esquerdo para quebrar e use o direito para colocar, abrir e comer.', 'E abre a mochila, J o diário, M o mapa. As teclas 1 a 9 escolhem o item.', `Tronco vira tábua, tábua vira graveto. Bancada de criação: ${receitaDe('bancada')}.`]],
     ['Multiferramenta', ['Segure Tab, aponte o módulo e solte: Broca (pedra e minério), Serra (madeira), Coletor (terra e areia), Lâmina de luz (combate), Arador (canteiros) e Laser.', `Melhorias no fabricador, por módulo: Mk II ${custo(Nucleo.MELHORIA[2].usa)}; Mk III ${custo(Nucleo.MELHORIA[3].usa)}; Mk IV ${custo(Nucleo.MELHORIA[4].usa)}; Mk V ${custo(Nucleo.MELHORIA[5].usa)}.`, 'Os talentos não mudam a multiferramenta: ela só evolui pelos módulos.']],
     ['Fabricador da cápsula', [null, 'Depois de consertado, pode ser quebrado e levado para a sua base.']],
-    ['Sem a multiferramenta', [`Na bancada de criação dá para fazer picareta, machado, pá, lâmina e enxada de madeira, pedra, cuprel, ferrite e prisma.`, `O processador (${receitaDe('fornalha')}) funde as barras: coloque o minério, o combustível e espere.`]],
+    ['Sem a multiferramenta', [`Na bancada de criação dá para fazer picareta, machado, pá, lâmina e enxada de madeira, pedra, cuprel, ferrite e prisma.`, `O processador (${receitaDe('fornalha')}) funde as barras: coloque o minério, o combustível e espere.`, `O Refinador Mk II (${receitaDe('refinador')}) funde dois materiais ao mesmo tempo, 20% mais rápido, com o mesmo fogo.`, `A refinaria do fabricador também vira Mk II na aba Traje: ${custo(Nucleo.REFINO.usa)}.`]],
     ['Minérios', ['Carvite e cuprel: Broca Mk I ou picareta de madeira.', 'Ferrite: Broca Mk II ou picareta de cuprel. Prisma: Mk III ou picareta de ferrite, abaixo do nível 15.', 'Adamante: Mk IV ou picareta de prisma, entre os níveis 2 e 12.']],
     ['Energia do traje', ['A bateria move o laser e o jetpack (dois toques no Espaço). Sozinha, só volta até 30%.', `Geradores carregam quem está a até 4 blocos: solar (${receitaDe('ger_solar')}), de carvite (${receitaDe('ger_carvite')}) e do Véu (${receitaDe('ger_veu')}).`, `Célula reserva (${receitaDe('celula')}): carregue no gerador e clique com o botão direito longe da base.`]],
     ['Combate e proteção', ['O laser acerta de longe e superaquece: aperte R na faixa verde para ventilar.', 'Cascudos pedem a Broca; a lâmina mal os arranha.', 'Armaduras vestidas podem ser reforçadas no fabricador, com essência de sombra e adamante.', `Estilingue (${receitaDe('estilingue')}) usa lascas como munição.`]],
@@ -1624,7 +1634,7 @@ function simular(dt) {
   energia(dt); fogos(dt); viver(dt);
   if ((relAgua += dt) > .22) { relAgua = 0; if (J.fluxo.size) agua(); }
   if ((relLava += dt) > .6) { relLava = 0; if (J.fluxoLava.size) lava(); }
-  if ((relForno += dt) > .25) { for (const [k, c] of J.cont) if (c.t === 'ger') { const [x, y, z] = k.split(',').map(Number); if (!J.m.chunk(x >> 4, z >> 4)) continue; const tipo = blocos[J.m.get(x, y, z)]?.gerador; if (tipo && Nucleo.tickGerador(geradorEm(k), tipo, J.t < .5 && ceuAberto(x, y, z), relForno) && Math.random() < .5) part(x + sorte(.2, .8), y + .95, z + sorte(.2, .8), [.5, 1.6, 2.2], { v: [sorte(-.3, .3), 1.1, sorte(-.3, .3)], g: 0, vida: .7, tam: .06, brilho: 1.3 }); } else if (c.t === 'forno') { const on = Nucleo.tickFornalha(c, relForno), [x, y, z] = k.split(',').map(Number); if (J.m.chunk(x >> 4, z >> 4)) { const id = J.m.get(x, y, z); if (blocos[id].k.startsWith('fornalha') && (id === B.fornalha_on) !== on) por(x, y, z, on ? B.fornalha_on : B.fornalha); if (on && Math.random() < .5) part(x + sorte(.3, .7), y + 1.05, z + sorte(.3, .7), [.3, .28, .32], { v: [0, 1, 0], g: 0, vida: 1.2, tam: .14 }); } } if (J.tela) atualizarTela();
+  if ((relForno += dt) > .25) { for (const [k, c] of J.cont) if (c.t === 'ger') { const [x, y, z] = k.split(',').map(Number); if (!J.m.chunk(x >> 4, z >> 4)) continue; const tipo = blocos[J.m.get(x, y, z)]?.gerador; if (tipo && Nucleo.tickGerador(geradorEm(k), tipo, J.t < .5 && ceuAberto(x, y, z), relForno) && Math.random() < .5) part(x + sorte(.2, .8), y + .95, z + sorte(.2, .8), [.5, 1.6, 2.2], { v: [sorte(-.3, .3), 1.1, sorte(-.3, .3)], g: 0, vida: .7, tam: .06, brilho: 1.3 }); } else if (c.t === 'forno') { const on = Nucleo.tickFornalha(c, relForno), [x, y, z] = k.split(',').map(Number); if (J.m.chunk(x >> 4, z >> 4)) { const id = J.m.get(x, y, z); const nome = blocos[id].k, base = nome.replace('_on', ''); if (ehProcessador(nome) && nome.endsWith('_on') !== on) por(x, y, z, B[on ? base + '_on' : base]); if (on && Math.random() < .5) part(x + sorte(.3, .7), y + 1.05, z + sorte(.3, .7), [.3, .28, .32], { v: [0, 1, 0], g: 0, vida: 1.2, tam: .14 }); } } if (J.tela) atualizarTela();
     for (const [k, t] of J.cresce) { const r = t - relForno; if (r > 0) { J.cresce.set(k, r); continue; } const [x, y, z] = k.split(',').map(Number); if (!J.m.chunk(x >> 4, z >> 4)) continue; const id = J.m.get(x, y, z); J.cresce.delete(k); if (id === B.arbusto_vazio) por(x, y, z, B.arbusto); else if (blocos[id].cultura) avancar(x, y, z); else if (id === B.muda_fruta) brotarArvore(x, y, z); else if (id === B.folha_mar) por(x, y, z, B.folha_fruta); } relForno = 0; }
   if ((relPovo += dt) > 1.4) { relPovo = 0; povoar(); } if ((relSalva += dt) > 25) { relSalva = 0; salvar(); }
 }

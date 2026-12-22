@@ -42,6 +42,9 @@ P.casco = (u, v) => { const n = vfbm(u, v, 8, 391), junta = Math.min(u % .5, .5 
 P.solar_topo = (u, v) => { const g = Math.min(u % .25, .25 - u % .25, v % .25, .25 - v % .25), n = vfbm(u, v, 8, 401); return { c: g < .016 ? hex('#cfd8e6') : mescla(hex('#14306b'), hex('#2f67c4'), n * .7 + (u + v) * .15), h: g < .016 ? .6 : .3, e: .9 }; };
 const painelGerador = (cor, claro) => (u, v) => { const b = P.casco(u, v), d = Math.hypot(u - .5, v - .52); return d < .2 ? { c: d < .12 ? hex(claro) : hex(cor), h: .25, e: .4, l: d < .12 ? .9 : .4 } : d < .27 ? { c: hex('#2b3042'), h: .7, e: .5 } : b; };
 P.ger_carvite = painelGerador('#c2531c', '#ffc35c'); P.ger_veu = painelGerador('#5b2c9e', '#d6a8ff');
+// Duas bocas e uma faixa azul: o refinador de duas linhas.
+const refinador = aceso => (u, v) => { const boca = Math.min(Math.hypot(u - .28, v - .62), Math.hypot(u - .72, v - .62)); if (v > .16 && v < .26) return { c: hex('#59c8ff'), h: .5, e: .8, l: aceso ? .6 : .15 }; return boca < .15 ? { c: aceso ? hex(boca < .09 ? '#ffd873' : '#ff7a2a') : hex('#1c1b26'), h: 0, e: 0, l: aceso ? .9 : 0 } : boca < .2 ? { c: hex('#c47a4c'), h: 1.1, e: .6 } : P.casco(u, v); };
+P.ref2_lado = refinador(false); P.ref2_aceso = refinador(true);
 P.casco_luz = (u, v) => { const d = Math.max(Math.abs(u - .5), Math.abs(v - .5)), tela = d < .32, f = Math.sin(v * 6.283 * 6) > .2; return { c: tela ? (f ? hex('#9ff4ff') : hex('#2aa9c9')) : d < .4 ? hex('#2b3042') : hex('#aab3c2'), h: tela ? .2 : .6, e: .4, l: tela ? .9 : 0 }; };
 P.barro = (u, v) => { const n = vfbm(u, v, 3, 351), m = vfbm(u, v, 9, 353), k = voro(u + n * .1, v, 3, 355), r = suave(0, .045, k.borda); return { c: mescla(mescla(hex('#8f452f'), hex('#c4714a'), trava((n * .6 + m * .4) * 1.8 - .4)), hex('#6a3022'), (1 - r) * .55), h: r * .35 + n * .3 + m * .2, e: .14 }; };
 // Musgo por cima de outra pintura. Cada variação muda o desenho, a cobertura e desloca o fundo.

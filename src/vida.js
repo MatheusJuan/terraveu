@@ -438,7 +438,7 @@ function desenharVida(t) {
 for (const k of ['relva', 'relva_ouro', 'relva_neve', 'folha_mar', 'folha_rubra', 'folha_gelo', 'capim', 'gelo', 'cristal', 'arbusto', 'agua', 'magma', 'v_carvao', 'v_cobre', 'v_ferro', 'v_prisma', 'v_diamante'])
   if (!itens[k] && B[k] !== undefined) itens[k] = { k, n: blocos[B[k]].n, max: 60, bloco: B[k], so: true };
 for (const k of Object.keys(MOB)) itens['ovo_' + k] = { k: 'ovo_' + k, n: MOB[k].n, max: 60, ovo: k, so: true, info: 'Use no chão para chamar' };
-const MOVEIS = /^(degrau_|escada_|cerca|letreiro|porta|catre|bau|fornalha|bancada|fabricador|fogueira|lanterna|placa_vidro|barco|corda)/;
+const MOVEIS = /^(degrau_|escada_|cerca|letreiro|porta|catre|bau|fornalha|refinador|bancada|fabricador|fogueira|lanterna|placa_vidro|barco|corda)/;
 const categoria = it => it.ovo ? 'Criaturas' : MOVEIS.test(it.k) ? 'Construção' : it.bloco ? 'Blocos' : it.ferr || it.tiro || it.pesca || it.tosa || it.regador || it.aduba ? 'Ferramentas' : it.veste !== undefined ? 'Proteção' : it.come ? 'Comida' : 'Materiais';
 const CATEGORIAS = ['Blocos', 'Construção', 'Ferramentas', 'Proteção', 'Comida', 'Materiais', 'Criaturas'];
 let catAtual = 'Blocos', catBusca = '';
