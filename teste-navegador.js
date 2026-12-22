@@ -238,6 +238,23 @@ export default async function () {
     const bau = c && [...J.cont].find(([, v]) => v.slots?.some(s => s?.k === 'lanterna')); confere('baú de suprimentos', bau && J.m.get(...bau[0].split(',').map(Number)) === B.bau, bau);
     confere('jogador não fica preso', c && Math.hypot(c[0] + .5 - J.j.p[0], c[2] + .5 - J.j.p[2]) > 3, [c, J.j.p]);
     T.salvar(); T.carregar(J.id); J.semTrava = true; await espera(); confere('cápsula é salva', J.j.capsula && !J.j.capPend && J.m.get(c[0], c[1] + 4, c[2]) === B.casco_luz); }
+  // Espinheiro: quebrar a base, ou o chão, derruba a coluna inteira.
+  { if (J.tela) T.fecharTela(); T.criarMundo('espinho', '5', 1); J.semTrava = true; await espera(); const X = Math.floor(J.j.p[0]) + 3, Z = Math.floor(J.j.p[2]), Y = 70;
+    const planta = () => { T.por(X, Y - 1, Z, B.areia, false); for (let h = 0; h < 3; h++) T.por(X, Y + h, Z, B.espinheiro); };
+    const sobra = () => [0, 1, 2].filter(h => J.m.get(X, Y + h, Z) === B.espinheiro).length;
+    planta(); T.quebrar(X, Y, Z); confere('espinheiro cai pela base', sobra() === 0, sobra());
+    planta(); T.quebrar(X, Y - 1, Z); confere('espinheiro cai sem o chão', sobra() === 0, sobra());
+    planta(); T.quebrar(X, Y + 2, Z); confere('quebrar o topo mantém o resto', sobra() === 2, sobra()); }
+  // Construtor: itens não acabam e a mochila de um mundo não passa para outro.
+  { T.salvar(); T.criarMundo('obra A', '5', 1, 1); J.semTrava = true; await espera(); const a = J.id;
+    J.j.inv[0] = { k: 'corda', n: 7 }; J.j.sel = 0; const X = Math.floor(J.j.p[0]) + 3, Z = Math.floor(J.j.p[2]); for (let h = 0; h < 4; h++) T.por(X, 80 + h, Z, 0, false);
+    J.alvo = { x: X, y: 80, z: Z, id: B.pedra, n: [0, 1, 0] }; T.por(X, 80, Z, B.pedra); for (let i = 0; i < 3; i++) { J.alvo = { x: X, y: 80 + i, z: Z, id: J.m.get(X, 80 + i, Z), n: [0, 1, 0] }; J.alvoMob = null; J.usou = 0; T.usar(); }
+    confere('construtor não gasta itens', J.m.get(X, 81, Z) === B.corda && J.j.inv[0]?.n === 7, [J.m.get(X, 81, Z), J.j.inv[0]?.n]);
+    T.salvar(); T.criarMundo('obra B', '5', 1, 1); J.semTrava = true; await espera(); const b = J.id;
+    confere('mundo novo não herda a mochila', !J.j.inv.some(s => s?.k === 'corda'), J.j.inv[0]);
+    J.j.inv[0] = { k: 'felpa', n: 3 }; T.salvar(); T.carregar(a); J.semTrava = true; await espera();
+    confere('cada mundo guarda a própria mochila', J.j.inv[0]?.k === 'corda' && !J.j.inv.some(s => s?.k === 'felpa'), J.j.inv[0]);
+    T.carregar(b); J.semTrava = true; await espera(); confere('e a do outro continua lá', J.j.inv[0]?.k === 'felpa', J.j.inv[0]); }
   // Tema: o arquivo carrega.
   { if (T.tema.readyState < 1) await new Promise(f => { T.tema.onloadedmetadata = f; T.tema.onerror = f; T.tema.load(); setTimeout(f, 4000); });
     confere('música tema carrega', T.tema.duration > 30 && !T.tema.error, [T.tema.duration, T.tema.error?.code]); }

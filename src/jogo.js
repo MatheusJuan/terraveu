@@ -132,6 +132,8 @@ function por(x, y, z, id, sinc = true) {
   m.sujos.clear();
   for (const d of [[0, 0, 0], ...Nucleo.DIR]) { const X = x + d[0], Y = y + d[1], Z = z + d[2]; const aq = NIVEL[m.get(X, Y, Z)], lv = LAVA[m.get(X, Y, Z)], eu = !d[0] && !d[1] && !d[2]; if (aq || lv || eu) for (const e of [[0, 0, 0], ...Nucleo.DIR]) { const c = X + e[0] + ',' + (Y + e[1]) + ',' + (Z + e[2]); if (aq || eu) J.fluxo.add(c); if (lv || eu) J.fluxoLava.add(c); } }
   const cima = m.get(x, y + 1, z); if (TIPOS[cima] === 2 && cima !== B.corda && !SOLIDO[id]) quebrar(x, y + 1, z, true);
+  // Espinheiro sem apoio desaba inteiro: cada gomo derruba o de cima.
+  if (cima === B.espinheiro && id !== B.espinheiro && (!SOLIDO[id] || era === B.espinheiro)) quebrar(x, y + 1, z, true);
   // Baú de mina nunca aberto ainda não tem conteúdo: sorteia agora para não perder o saque.
   if (ehFogo(era) && !ehFogo(id) && J.j) J.j.fogueiras = J.j.fogueiras.filter(f => f.p.join() !== x + ',' + y + ',' + z);
   // Baú grande: o conteúdo cai quando a metade que o guarda é removida.
@@ -175,7 +177,7 @@ function carregar(id) {
 }
 function criarMundo(nome, semente, dif, criativo = 0, historia = false) {
   const seed = semente.trim() ? Nucleo.sementeDe(semente.trim()) : Math.random() * 2 ** 31 | 0, id = Date.now().toString(36), l = ler('mundos', []); abrirMundo(seed); l.unshift({ id, nome, seed, dif, criativo, dia: 1, nivel: 0, em: Date.now() }); gravar('mundos', l);
-  Object.assign(J, { id, dif, t: .045, dia: 1 }); J.j = novoJogador(J.g.nascer()); J.criativo = !!criativo; if (criativo) kitConstrutor(); if (historia) J.j.capPend = true; entrarJogo(nome); salvar(); if (historia) abertura();
+  Object.assign(J, { id, dif, t: .045, dia: 1 }); J.j = novoJogador(J.g.nascer()); J.criativo = !!criativo; if (criativo) kitConstrutor(); if (historia) J.j.capPend = true; entrarJogo(nome, false, historia); salvar(); if (historia) abertura();
 }
 
 /* ====================== FÍSICA E MIRA ====================== */
@@ -1193,8 +1195,9 @@ $('#acordar').addEventListener('click', () => { $('#abertura').hidden = true; es
 $('#renascer').onclick = () => renascer();
 function pausar() { if (J.estado !== 'jogo') return; estado('pausa'); mostrar('pausa'); salvar(); }
 function menuInicial() { document.body.classList.remove('criativo'); abrirMundo(ler('mundos', [])[0]?.seed ?? 2024); J.t = .455; estado('menu'); mostrar('inicio'); $('#carga').hidden = true; J.centro = J.g.nascer(); }
-function entrarJogo(nome, morto = false) { document.body.classList.toggle('criativo', J.criativo); cursor = null; J.pronto = false; $('#carga').hidden = false; $('#carga p').textContent = nome; if (morto) { estado('morto'); $('#morte p').textContent = 'Você tinha sido vencido. Seus itens ficaram no local, e o nível caiu pela metade.'; } else { estado('jogo'); travar(); } }
-function abertura() { $('#abertura').hidden = false; estado('historia'); }
+// Com a abertura na frente, o cursor fica solto: quem prende é o botão dela.
+function entrarJogo(nome, morto = false, comAbertura = false) { document.body.classList.toggle('criativo', J.criativo); cursor = null; J.pronto = false; $('#carga').hidden = false; $('#carga p').textContent = nome; if (morto) { estado('morto'); $('#morte p').textContent = 'Você tinha sido vencido. Seus itens ficaram no local, e o nível caiu pela metade.'; } else { estado('jogo'); if (!comAbertura) travar(); } }
+function abertura() { document.exitPointerLock?.(); $('#abertura').hidden = false; estado('historia'); $('#acordar').focus({ preventScroll: true }); }
 // A cápsula em que o jogador caiu, alguns passos à frente de onde ele acorda.
 function cairCapsula() {
   const j = J.j, [px, , pz] = j.nasce, x = Math.floor(px - Math.sin(j.yaw) * 8), z = Math.floor(pz - Math.cos(j.yaw) * 8);

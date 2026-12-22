@@ -4,6 +4,12 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.22.1 | 22/12/2026 | Consertos
+
+### Corrigido
+- Quebrar a base do espinheiro, ou o chão embaixo dele, derruba a planta inteira.
+- Na abertura de um mundo novo, o mouse já vem solto para clicar, sem precisar apertar Esc.
+
 ## 1.22.0 | 22/12/2026 | Mochila ilustrada
 
 ### Ajustado
