@@ -4,6 +4,16 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.20.0 | 22/12/2026 | Bichos de cara nova
+
+### Ajustado
+- Bolim ganhou bochechas, rabo, orelhas com miolo e olhos com brilho.
+- Pipoco ficou maior, com crista dupla, barriga clara e pés.
+- Espreita ganhou focinho, orelhas grandes, gema na testa e patas.
+- Cascudo agora tem a carapaça em duas metades, com a brasa no meio.
+- Lascado ganhou um núcleo maior e duas lascas listradas em órbita.
+- Galhudo ganhou cascos.
+
 ## 1.19.0 | 22/12/2026 | Botões novos
 
 ### Ajustado

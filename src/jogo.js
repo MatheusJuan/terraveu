@@ -514,31 +514,42 @@ function soltar(s, p, v) { J.solto.push({ s: { ...s }, p: [...p], v: v || [sorte
 function largar(tudo) { const s = mao(); if (!s) return; const f = frente(), n = tudo ? s.n : 1, o = olho(); soltar({ ...s, n }, [o[0] + f[0] * .4, o[1] - .3, o[2] + f[2] * .4], f.map((v, i) => v * 7 + (i === 1 ? 1.5 : 0))); s.n -= n; if (!s.n) J.j.inv[J.j.sel] = null; J.solto.at(-1).id = -1; }
 
 /* ====================== CRIATURAS ====================== */
-// Peça: [x, y, z, larg, alt, prof, cor, redondo, brilho, animação, fase]. Frente = -z.
+// Peça: [x, y, z, larg, alt, prof, cor, redondo, brilho, animação, fase, eixo]. Frente = -z.
+// eixo: altura do quadril, para o pé girar junto com a perna.
 const C = Object.fromEntries(Object.entries({ creme: '#f4ead2', menta: '#8fd9b6', folha: '#3f9c7e', rosa: '#f2a0a0', preto: '#14121d', anil: '#5a4f8c', anilc: '#8b7fc0', osso: '#e9dcc4', coral: '#f0745c', coralc: '#ffb08e', ambar: '#ffb648', noite: '#1b1430', noitec: '#35265a', roxo: '#b87bff', gelo: '#8ff0ff', azul: '#4f8fe0', pedra: '#6b7088', pedrac: '#8f95ab', musgo: '#4a8f74', brasa: '#ff8a3a' }).map(([k, v]) => [k, hex(v).map(x => x * x)]));
 const MOB = {
   bolim: { n: 'Bolim', vida: 8, l: .42, h: .95, vel: 1.5, xp: 2, voz: [520, 760], cai: [['felpa', 1, 3], ['carne_crua', 1, 2]], pecas: [
-    [0, .55, 0, .92, .82, 1.0, C.creme, 1], [.26, .74, .18, .5, .46, .5, C.creme, 1], [-.26, .72, .2, .5, .46, .5, C.menta, 1], [0, .86, .05, .55, .4, .6, C.menta, 1], [0, .54, .44, .42, .4, .3, C.creme, 1],
-    [0, .5, -.46, .44, .36, .22, C.rosa, 1], [.15, .62, -.52, .09, .12, .07, C.preto, 1], [-.15, .62, -.52, .09, .12, .07, C.preto, 1], [.34, 1.0, -.2, .16, .5, .1, C.folha, .9, 0, 'orelha', 1], [-.34, 1.0, -.2, .16, .5, .1, C.folha, .9, 0, 'orelha', -1],
-    [.22, .1, -.24, .2, .2, .24, C.rosa, .9, 0, 'perna', 0], [-.22, .1, -.24, .2, .2, .24, C.rosa, .9, 0, 'perna', 1], [.22, .1, .26, .2, .2, .24, C.rosa, .9, 0, 'perna', 1], [-.22, .1, .26, .2, .2, .24, C.rosa, .9, 0, 'perna', 0]] },
+    [0, .52, 0, .86, .78, .98, C.creme, .85], [0, .47, -.47, .42, .36, .22, C.rosa, .75],
+    ...[1, -1].flatMap(s => [[s * .23, .62, -.45, .11, .17, .08, C.preto, 1], [s * .21, .66, -.49, .04, .05, .02, C.osso, 1, .4],
+      [s * .3, .97, -.2, .2, .46, .11, C.folha, .9, 0, 'orelha', s], [s * .3, .96, -.25, .1, .3, .05, C.menta, .9, 0, 'orelha', s], [s * .39, .46, -.28, .2, .27, .27, C.creme, 1]]),
+    [0, .5, .5, .26, .28, .22, C.creme, 1], [0, .89, -.02, .44, .24, .46, C.menta, 1], [0, .82, .3, .38, .24, .36, C.menta, 1],
+    ...[[1, -.2, 0], [-1, -.2, 1], [1, .3, 1], [-1, .3, 0]].map(([s, z, f]) => [s * .23, .1, z, .23, .2, .25, C.rosa, .7, 0, 'perna', f])] },
   galhudo: { n: 'Galhudo', vida: 14, l: .45, h: 1.7, vel: 2.1, xp: 3, voz: [180, 260], cai: [['couro', 1, 2], ['carne_crua', 1, 3]], pecas: [
     [0, 1.12, .1, .56, .56, 1.15, C.anil, .9], [0, 1.0, .1, .46, .4, 1.0, C.osso, .95], [0, 1.45, -.5, .24, .72, .28, C.anil, .8], [0, 1.82, -.66, .26, .26, .44, C.anilc, .85], [0, 1.77, -.9, .16, .14, .14, C.osso, 1], [.13, 1.88, -.72, .05, .08, .08, C.preto, 1], [-.13, 1.88, -.72, .05, .08, .08, C.preto, 1],
     ...[1, -1].flatMap(s => [[s * .16, 2.12, -.52, .06, .5, .06, C.osso, .6], [s * .3, 2.3, -.46, .3, .05, .05, C.osso, .6], [s * .43, 2.48, -.46, .05, .36, .05, C.osso, .6], [s * .43, 2.7, -.46, .13, .15, .13, C.gelo, 1, 1.1], [s * .16, 2.42, -.52, .11, .13, .11, C.gelo, 1, 1.1]]),
-    [0, 1.25, .72, .1, .3, .12, C.osso, 1, 0, 'cauda', 1], [.2, .45, -.32, .12, .92, .14, C.anilc, .5, 0, 'perna', 0], [-.2, .45, -.32, .12, .92, .14, C.anilc, .5, 0, 'perna', 1], [.2, .45, .5, .12, .92, .14, C.anilc, .5, 0, 'perna', 1], [-.2, .45, .5, .12, .92, .14, C.anilc, .5, 0, 'perna', 0]] },
+    [0, 1.25, .72, .1, .3, .12, C.osso, 1, 0, 'cauda', 1], [.2, .45, -.32, .12, .92, .14, C.anilc, .5, 0, 'perna', 0], [-.2, .45, -.32, .12, .92, .14, C.anilc, .5, 0, 'perna', 1], [.2, .45, .5, .12, .92, .14, C.anilc, .5, 0, 'perna', 1], [-.2, .45, .5, .12, .92, .14, C.anilc, .5, 0, 'perna', 0],
+    ...[[1, -.32, 0], [-1, -.32, 1], [1, .5, 1], [-1, .5, 0]].map(([s, z, f]) => [s * .2, .045, z - .01, .15, .09, .17, C.anilc, .7, 0, 'perna', f, .91])] },
   pipoco: { n: 'Pipoco', vida: 4, l: .25, h: .62, vel: 2.3, pula: true, xp: 1, voz: [1100, 1700], cai: [['carne_crua', 1, 1], ['semente', 0, 2]], pecas: [
-    [0, .4, .02, .44, .44, .5, C.coral, 1], [0, .36, -.1, .34, .32, .34, C.coralc, 1], [0, .43, -.3, .1, .09, .18, C.ambar, .5], [.12, .5, -.2, .06, .08, .05, C.preto, 1], [-.12, .5, -.2, .06, .08, .05, C.preto, 1], [0, .68, 0, .06, .24, .1, C.ambar, .9, 0, 'orelha', 1], [0, .66, .1, .06, .18, .1, C.ambar, .9, 0, 'orelha', -1],
-    [.23, .4, .06, .08, .26, .32, C.coralc, 1, 0, 'asa', 1], [-.23, .4, .06, .08, .26, .32, C.coralc, 1, 0, 'asa', -1], [0, .46, .3, .12, .1, .24, C.ambar, 1], [.09, .1, 0, .05, .22, .05, C.ambar, .4, 0, 'perna', 0], [-.09, .1, 0, .05, .22, .05, C.ambar, .4, 0, 'perna', 1]] },
+    [0, .41, 0, .47, .52, .57, C.coral, 1], [0, .31, -.15, .38, .31, .32, C.coralc, 1], [0, .48, -.31, .16, .1, .13, C.ambar, .65],
+    ...[1, -1].flatMap(s => [[s * .14, .52, -.2, .075, .09, .08, C.preto, 1], [s * .055, .73, -.02 + s * .025, .09, .18, .1, C.ambar, .85],
+      [s * .25, .4, 0, .11, .3, .36, C.coral, 1, 0, 'asa', s], [s * .29, .4, 0, .06, .22, .28, C.coralc, 1, 0, 'asa', s]]),
+    [0, .35, .3, .1, .15, .14, C.ambar, 1],
+    ...[1, -1].flatMap((s, f) => [[s * .09, .13, 0, .07, .18, .07, C.ambar, .6, 0, 'perna', f], [s * .09, .035, -.03, .11, .07, .14, C.ambar, .6, 0, 'perna', f, .22]])] },
   espreita: { n: 'Espreita', mau: true, vida: 15, l: .42, h: .85, vel: 4.5, dano: 3, xp: 6, voz: [130, 70], cai: [['essencia', 0, 2]], fumo: C.noitec, pecas: [
-    [0, .52, .05, .46, .38, 1.15, C.noite, 1], [0, .58, -.34, .52, .4, .46, C.noitec, 1], [0, .6, -.72, .36, .3, .42, C.noite, .9], [.1, .66, -.92, .07, .05, .05, C.roxo, 1, 2.2], [-.1, .66, -.92, .07, .05, .05, C.roxo, 1, 2.2], [0, .76, -.88, .07, .05, .05, C.roxo, 1, 2.2],
-    [.15, .82, -.64, .07, .28, .12, C.noitec, .7], [-.15, .82, -.64, .07, .28, .12, C.noitec, .7], [0, .66, .72, .1, .1, .5, C.noitec, 1, 0, 'cauda', 1], [0, .72, 1.1, .16, .16, .3, C.roxo, 1, .7, 'cauda', 1],
-    [.2, .22, -.4, .12, .48, .14, C.noite, .7, 0, 'perna', 0], [-.2, .22, -.4, .12, .48, .14, C.noite, .7, 0, 'perna', 1], [.2, .22, .42, .12, .48, .14, C.noite, .7, 0, 'perna', 1], [-.2, .22, .42, .12, .48, .14, C.noite, .7, 0, 'perna', 0]] },
+    [0, .52, .1, .44, .42, 1.0, C.noite, .75], [0, .55, -.38, .66, .56, .3, C.noitec, 1], [0, .58, -.62, .5, .44, .46, C.noite, .85], [0, .47, -.87, .26, .18, .2, C.noitec, 1],
+    ...[1, -1].flatMap(s => [[s * .13, .61, -.845, .06, .11, .05, C.roxo, 1, 2.2], [s * .18, .9, -.6, .13, .32, .09, C.noite, .9]]),
+    [0, .73, -.815, .11, .12, .07, C.roxo, 1, 2.2],
+    [0, .6, .72, .11, .11, .42, C.noite, 1, 0, 'cauda', 1], [0, .65, .95, .1, .13, .2, C.noite, 1, 0, 'cauda', 1], [0, .72, 1.08, .15, .16, .24, C.roxo, 1, .7, 'cauda', 1],
+    ...[[1, -.25, 0], [-1, -.25, 1], [1, .42, 1], [-1, .42, 0]].flatMap(([s, z, f]) => [[s * .18, .27, z, .14, .42, .15, C.noite, .7, 0, 'perna', f], [s * .18, .06, z - .02, .2, .12, .22, C.noitec, .7, 0, 'perna', f, .48]])] },
   lascado: { n: 'Lascado', mau: true, voa: true, vida: 12, l: .4, h: 1.3, vel: 2.4, dano: 3, xp: 7, voz: [900, 1500], cai: [['lasca', 2, 5], ['essencia', 0, 1]], pecas: [
-    [0, .75, 0, .34, .8, .34, C.gelo, .25, .22], [0, .75, 0, .2, 1.05, .2, C.azul, .1, .3], [0, .8, -.2, .12, .12, .08, C.brasa, 1, 2.6],
-    ...[0, 1, 2, 3, 4].map(i => [0, .75, 0, .12, .42, .12, i % 2 ? C.azul : C.gelo, .15, .2, 'orbita', i])] },
+    [0, .75, 0, .44, .66, .44, C.gelo, .25, .22], [0, 1.08, 0, .46, .15, .46, C.gelo, .4, .2], [0, .42, 0, .46, .15, .46, C.gelo, .4, .2],
+    [0, 1.21, 0, .25, .14, .25, C.azul, .35, .3], [0, .29, 0, .25, .14, .25, C.azul, .35, .3], [0, .8, -.23, .2, .2, .08, C.brasa, 1, 2.6],
+    ...[0, 2.5].flatMap((f, i) => [[0, .97, 0, .19, .13, .19, i ? C.azul : C.gelo, .4, .2, 'orbita', f], [0, .75, 0, .2, .32, .2, i ? C.gelo : C.azul, .2, .2, 'orbita', f], [0, .53, 0, .19, .13, .19, i ? C.azul : C.gelo, .4, .2, 'orbita', f]])] },
   cascudo: { n: 'Cascudo', mau: true, vida: 26, l: .7, h: 1.15, vel: 1.7, dano: 5, xp: 10, voz: [80, 50], cai: [['pedra', 1, 3], ['carvao', 0, 3], ['ferro_bruto', 0, 1]], pecas: [
-    [0, .72, .12, 1.4, .9, 1.55, C.pedra, .9], [.3, .98, .2, .6, .5, .7, C.pedrac, .75], [-.32, .92, .34, .55, .45, .6, C.pedrac, .75], [0, 1.08, -.1, .5, .3, .5, C.musgo, .9], [0, .62, .2, 1.46, .07, 1.6, C.brasa, .9, 1.2],
-    [0, .5, -.82, .6, .42, .4, C.preto, .8], [0, .78, -1.02, .16, .46, .2, C.osso, .7], [.19, .56, -1.02, .1, .1, .06, C.brasa, 1, 2.4], [-.19, .56, -1.02, .1, .1, .06, C.brasa, 1, 2.4],
-    ...[-.5, .1, .65].flatMap((z, i) => [1, -1].map(s => [s * .7, .22, z, .2, .5, .2, C.preto, .6, 0, 'perna', i + (s > 0 ? 0 : 1)]))] },
+    [0, .8, .05, 1.5, .56, 1.5, C.pedra, .65], [0, .46, .05, 1.46, .44, 1.46, C.pedra, .65], [0, .61, .05, 1.56, .07, 1.56, C.brasa, .65, 1.2],
+    [.4, 1.0, .08, .42, .24, .72, C.pedrac, .75], [-.4, 1.0, .08, .42, .24, .72, C.pedrac, .75], [0, 1.08, .02, .46, .22, .5, C.musgo, 1],
+    [0, .36, -.78, .6, .42, .44, C.preto, .75], [0, .7, -.93, .16, .42, .18, C.osso, .8], [.15, .34, -1.0, .1, .16, .06, C.brasa, 1, 2.4], [-.15, .34, -1.0, .1, .16, .06, C.brasa, 1, 2.4],
+    ...[-.45, 0, .46].flatMap((z, i) => [1, -1].flatMap(s => [[s * .68, .27, z, .23, .42, .26, C.preto, .6, 0, 'perna', i + (s > 0 ? 0 : 1)], [s * .69, .075, z - .02, .28, .15, .3, C.preto, .6, 0, 'perna', i + (s > 0 ? 0 : 1), .48]]))] },
 };
 function criarMob(t, p) { const d = MOB[t], m = { t, d, p: [...p], v: [0, 0, 0], l: d.l, h: d.h, vida: d.vida, yaw: sorte(6.28), alvoYaw: sorte(6.28), pensa: 0, anda: 0, fase: sorte(9), dor: 0, espera: 0, medo: 0, chao: false }; J.mobs.push(m); return m; }
 function ferirMob(m, d, kx, kz) {
@@ -712,10 +723,10 @@ function desenharPecas(dt) {
   for (const m of J.mobs) {
     if (m.fogo > 0) labaredas(m.p, m.l, m.h, t + m.fase);
     const luz = luzEm([m.p[0], m.p[1] + m.h * .6, m.p[2]]), g = m.dor > 0, e = escalaDe(m); monta(mA, m.p[0], m.p[1] + (m.d.voa ? Math.sin(t * 2 + m.fase) * .06 : 0), m.p[2], m.bote ? m.bote * .3 : 0, m.yaw, 0, e, e, e); const q = Math.min(1, m.anda / 2.2);
-    for (const [x, y, z, sx, sy, sz, c, red, br, an, fa] of m.d.pecas) {
+    for (const [x, y, z, sx, sy, sz, c, red, br, an, fa, eixo] of m.d.pecas) {
       let X = x, Y = y, Z = z, rx = 0, ry = 0, rz = 0;
-      if (an === 'perna') { const a = Math.sin(m.fase * 4 + fa * Math.PI) * .75 * q; rx = a; Z += -Math.sin(a) * sy * .5; Y += (1 - Math.cos(a)) * sy * .5; } else if (an === 'orelha') rz = -fa * (.25 + Math.sin(t * 2.4 + m.fase) * .08 + q * .18); else if (an === 'asa') rz = fa * (m.chao ? .1 : .9 + Math.sin(t * 30) * .5); else if (an === 'cauda') { ry = Math.sin(t * 3 + m.fase) * .3; X += Math.sin(ry) * (z - .5); }
-      else if (an === 'orbita') { const a = t * 1.6 + fa * 1.2566; X = Math.cos(a) * .52; Z = Math.sin(a) * .52; Y += Math.sin(t * 2.2 + fa) * .16; rz = .35; ry = -a; }
+      if (an === 'perna') { const a = Math.sin(m.fase * 4 + fa * Math.PI) * .75 * q; rx = a; const d = eixo === undefined ? sy * .5 : eixo - y; Z += -Math.sin(a) * d; Y += (1 - Math.cos(a)) * d; } else if (an === 'orelha') rz = -fa * (.25 + Math.sin(t * 2.4 + m.fase) * .08 + q * .18); else if (an === 'asa') rz = fa * (m.chao ? .1 : .9 + Math.sin(t * 30) * .5); else if (an === 'cauda') { ry = Math.sin(t * 3 + m.fase) * .3; X += Math.sin(ry) * (z - .5); }
+      else if (an === 'orbita') { const a = t * 1.6 + fa * 1.2566; X = Math.cos(a) * .52; Z = Math.sin(a) * .52; Y += Math.sin(t * 2.2 + fa) * .16; ry = -a; }
       monta(mB, X, Y, Z, rx, ry, rz, sx, sy, sz); mB.premultiply(mA); R.peca(mB, g ? [1, .22, .18] : m.pelado > 0 && (c === C.creme || c === C.menta) ? C.rosa : c, luz, { redondo: red, brilho: (br || 0) + (g ? .4 : 0) });
     }
   }
