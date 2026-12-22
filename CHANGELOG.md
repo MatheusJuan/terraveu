@@ -4,6 +4,13 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.29.0 | 22/12/2026 | Tela mais limpa
+
+### Ajustado
+- Vida, fome, nível e jetpack só aparecem quando mudam ou não estão cheios.
+- A bússola ficou fina e só engrossa quando há cama ou fogueira para mostrar.
+- O menu inicial usa o mesmo azul-acinzentado do resto do jogo.
+
 ## 1.28.0 | 22/12/2026 | Interface renovada
 
 ### Adicionado

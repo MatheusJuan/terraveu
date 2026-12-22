@@ -1091,10 +1091,13 @@ const PASSOS = [
   ['Procure um poço com corda: ele leva às galerias e aos baús', j => j.p[1] < 26 && J.g.minasPerto(j.p[0], j.p[2]).some(m => Math.abs(m.y - j.p[1]) < 3 && m.seg.some(s => Math.hypot(s.x - j.p[0], s.z - j.p[2]) < 14))],
   ['Encontre prisma nas profundezas', j => contar(j.inv, 'prisma')]];
 const CLIMA_ICO = { neve: '<path d="M12 2v20M3.500 7l17 10M3.500 17l17-10M9 3l3 3 3-3M9 21l3-3 3 3"/>', chuva: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', folha: '<path d="M5 19C5 9 11 5 20 4c0 10-5 15-12 15zM5 20c3-5 6-8 10-10"/>', gruta: '<path d="M3 20L10 7l3 5 3-4 5 12z"/>' };
+// Um medidor cheio e parado some da tela; volta quando cai, sobe ou acaba de mudar.
+function recolher(e, v, cheio) { const agora = performance.now(); if (e.dataset.v !== undefined && e.dataset.v !== String(v)) e.dataset.ate = agora + 2500; e.dataset.v = v; e.classList.toggle('oculto', cheio && agora > (+e.dataset.ate || 0)); }
 function hud() {
   const j = J.j; if (!j) return; const barra = (id, v, m) => { const e = $(id); e.style.setProperty('--v', trava(v / m)); e.querySelector('b').textContent = `${Math.max(0, Math.ceil(v))} / ${m}`; };
   barra('#vida', j.vida, vidaMax()); barra('#fome', j.fome, 20); $('#vida').classList.toggle('mal', j.vida <= 6); $('#fome').classList.toggle('mal', j.fome <= 5); $('#ar').hidden = j.ar >= arMax() - .1; $('#ar').style.setProperty('--v', trava(j.ar / arMax()));
-  { const v = trava((j.comb ?? jatoMax()) / jatoMax()), e = $('#jato'); e.hidden = false; e.style.setProperty('--v', v); e.classList.toggle('medio', v <= .6 && v > .3); e.classList.toggle('baixo', v <= .3); e.querySelector('b').textContent = `Jetpack ${v <= .3 ? 'baixo' : v <= .6 ? 'médio' : 'alto'}: ${(v * jatoMax()).toFixed(1).replace('.', ',')} s`; }
+  recolher($('#vida'), Math.ceil(j.vida), j.vida >= vidaMax()); recolher($('#fome'), Math.ceil(j.fome), j.fome >= 20); recolher($('#xp'), j.nivel * 1000 + Math.floor(j.xp), true);
+  { const v = trava((j.comb ?? jatoMax()) / jatoMax()), e = $('#jato'); e.hidden = false; recolher(e, v.toFixed(2), v >= .999 && !j.jato); e.style.setProperty('--v', v); e.classList.toggle('medio', v <= .6 && v > .3); e.classList.toggle('baixo', v <= .3); e.querySelector('b').textContent = `Jetpack ${v <= .3 ? 'baixo' : v <= .6 ? 'médio' : 'alto'}: ${(v * jatoMax()).toFixed(1).replace('.', ',')} s`; }
   $('#xp').style.setProperty('--v', j.xp / xpPara(j.nivel)); $('#xp b').textContent = j.nivel; document.querySelectorAll('#barra .esp').forEach((e, i) => { pintarEspaco(e, j.inv[i]); e.classList.toggle('on', i === j.sel); });
   pintarEspaco($('#mao2'), j.mao2[0]); $('#mao2').hidden = !j.mao2[0];
   const c = J.g.coluna(Math.floor(j.p[0]), Math.floor(j.p[2])), lugar = J.livre ? NOME_BIOMA[c.bio] : 'Subterrâneo', txt = `Dia ${J.dia} · ${lugar}`; if ($('#lugar').textContent !== txt) $('#lugar').textContent = txt; $('#relogio').style.setProperty('--t', J.t); $('#relogio').classList.toggle('noite', R.noite > .5);
@@ -1118,6 +1121,7 @@ function bussola() {
   // Só a fogueira mais à frente mostra nome e distância, para os textos não se atropelarem.
   let frente_ = null, menor = 16; const giro = marcadas.map((f, i) => { const dx = f.p[0] + .5 - j.p[0], dz = f.p[2] + .5 - j.p[2], d = Math.hypot(dx, dz), r = d < 1.5 ? 0 : volta(Math.atan2(dx, -dz) * 180 / Math.PI - rumo); if (Math.abs(r) < menor) { menor = Math.abs(r); frente_ = i; } return [r, d]; });
   giro.forEach(([r, d], i) => { const e = fg.children[i], txt = i === frente_ ? `${marcadas[i].nome} · ${Math.round(d)} m` : ''; e.style.left = 50 + trava(r / 90, -.9, .9) * 50 + '%'; const t = e.lastChild; if (t.textContent !== txt) t.textContent = txt; });
+  b.classList.toggle('alta', !!marcadas.length || !!j.cama);
   const m = $('#rumoCama'); m.hidden = !j.cama; if (m.hidden) return;
   const dx = j.cama[0] + .5 - j.p[0], dz = j.cama[2] + .5 - j.p[2], d = Math.hypot(dx, dz), r = d < 1.5 ? 0 : volta(Math.atan2(dx, -dz) * 180 / Math.PI - rumo);
   m.style.left = 50 + trava(r / 90, -.82, .82) * 50 + '%';
