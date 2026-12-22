@@ -1,0 +1,144 @@
+# Atualizações do Terravéu
+
+Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acrescente uma versão no topo e monte o jogo de novo (`node montar.cjs`).
+
+Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
+
+## 1.10.1 | 22/12/2026 | Projeto no GitHub
+
+### Adicionado
+- Botão "Ver no GitHub" na tela de atualizações.
+- Leia-me do repositório, com como jogar, controles e créditos.
+
+## 1.10.0 | 22/12/2026 | Modo construtor
+
+### Adicionado
+- Modo construtor, escolhido ao criar o mundo: blocos infinitos, quebra instantânea e sem dano, fome ou criaturas hostis.
+- Voo (Espaço duas vezes), com C para descer e Shift para ir mais rápido.
+- Catálogo (tecla E) com todos os blocos, itens e criaturas, busca, hora do dia e chuva.
+- Botão do meio do mouse copia o bloco mirado.
+
+## 1.9.0 | 22/12/2026 | Fazenda
+
+### Adicionado
+- Canteiros úmidos (perto de água, chuva ou regador) e adubo.
+- Qualidade da colheita: comum, boa e perfeita, conforme o cuidado.
+- Cenoura, batata, abóbora e algodão, com sopa, torta, batata assada, ração e lanterna de abóbora.
+- Muda de macieira, que cai de folhas e vira árvore com frutas.
+- Hortas selvagens pelo mapa: trigo, cenoura e abóbora na campina, algodão no bosque rubro e batata na geada.
+- Missões de plantação, cada uma vale 3 pontos de talento, e lista de culturas no diário.
+
+### Ajustado
+- Clique direito na planta pronta colhe e replanta.
+- Sem água, as plantas crescem mais devagar. Dormir adianta um estágio.
+
+## 1.8.0 | 22/12/2026 | O mundo ganhou vida
+
+### Adicionado
+- Chuva e neve conforme o bioma, com som. A chuva apaga fogueiras a céu aberto.
+- Criação de animais: alimente dois iguais para nascer um filhote, e colha a felpa do Bolim com a tesoura.
+- Pesca com vara, e peixes para assar na fornalha ou na fogueira.
+- Barco para atravessar rios (W e S remam, A e D viram, C desembarca).
+- Guardião do Véu, um chefe que surge à noite a cada três dias e deixa a Coroa do Véu.
+- Escadas, meio bloco, cerca, placas com texto e lanterna presa na parede.
+- Viagem rápida pelo mapa, a partir de uma fogueira: 1 ponto de talento até outra fogueira, 2 até a cama.
+- Missões no diário, com recompensas.
+- Pássaros no céu e peixes visíveis na água.
+- Aviso quando uma ferramenta está quase quebrando.
+
+### Ajustado
+- Agora dá para subir em meio bloco e escada andando, sem pular.
+- Animais que você alimentou ficam guardados quando você se afasta.
+
+## 1.7.1 | 22/12/2026 | Créditos
+
+### Adicionado
+- Créditos de criação e de atualizações no rodapé desta tela, com os links do GitHub.
+
+## 1.7.0 | 22/12/2026 | Histórico de atualizações
+
+### Adicionado
+- Tela "Atualizações" no menu inicial, com a versão atual e tudo o que mudou em cada versão.
+
+## 1.6.0 | 22/12/2026 | Minimapa
+
+### Adicionado
+- Mapa fixo no canto inferior esquerdo, que também serve de bússola (N, L, S e O, cama e fogueiras).
+- Ajustes na tela do mapa: mostrar ou esconder, zoom, direção, formato, tamanho e bússola do topo.
+- Atalhos: N mostra ou esconde o minimapa, + e − mudam o zoom.
+
+## 1.5.0 | 22/12/2026 | Fogueira e mapa
+
+### Adicionado
+- Fogueira (3 tábuas e 4 pedras), que ilumina, funde e cozinha.
+- Nome, cor e ícone para cada fogueira, marcada na bússola e no mapa.
+- Mapa do terreno explorado (tecla M).
+- Animação da tampa e som ao abrir e fechar o baú.
+- Sons ao usar a bancada, a fornalha e a fogueira.
+- Golpes com três tempos, som no ar e rastro.
+
+### Ajustado
+- Menu da fornalha refeito, com anel de progresso, tempo restante e carga rápida da mochila.
+- Tamanho e posição dos itens na mão.
+
+### Corrigido
+- Lâmina do machado e da enxada virada para o lado errado.
+
+## 1.4.0 | 22/12/2026 | Vidro e baús
+
+### Adicionado
+- Placa de vidro, feita com areia derretida, que deixa a luz passar.
+- Baú grande, com dois blocos e 48 espaços.
+
+### Ajustado
+- O vidro agora é translúcido e distorce levemente o que está atrás.
+- O baú antigo passou a se chamar baú pequeno.
+- Ferramentas com mais volume: peças grossas, faces sombreadas e cabo com couro.
+
+### Corrigido
+- Animais entravam na água e ficavam presos.
+
+## 1.3.0 | 22/12/2026 | Texturas com profundidade
+
+### Adicionado
+- Relevo 3D nos blocos próximos, com opção de desligar em Opções.
+
+### Ajustado
+- Texturas com o dobro da resolução e mais nítidas.
+
+## 1.2.0 | 22/12/2026 | Casa e exploração
+
+### Adicionado
+- Bússola no topo, em português, apontando para a cama.
+- Diário de animais encontrados (tecla J).
+
+### Ajustado
+- A cama passou a ocupar dois blocos.
+- A porta passou a ter dois blocos de altura.
+
+### Corrigido
+- Texturas quebradas da cama e da porta.
+
+## 1.1.0 | 22/12/2026 | Inventário, combate e luz
+
+### Adicionado
+- Lanterna na mão esquerda, iluminando o caminho (tecla F).
+- Animação de carregar e soltar o estilingue.
+- Árvore inteira cai ao cortar o tronco com o machado.
+
+### Ajustado
+- Inventário redesenhado, com organização, busca de receitas e ações no baú.
+- Menu de talentos mostrando a porcentagem atual e a próxima.
+- Textura da terra.
+
+### Corrigido
+- Itens de baús de mina se perdiam ao quebrar o baú sem abrir.
+- A tela de derrota sumia ao recarregar o jogo.
+- O mouse não era capturado de novo ao clicar no jogo.
+
+## 1.0.0 | | Primeira versão
+
+### Adicionado
+- Mundo de blocos gerado por semente, com biomas, cavernas e minas.
+- Minerar, construir, criar itens, plantar, comer e dormir.
+- Animais, criaturas do véu, ciclo de dia e noite e talentos.

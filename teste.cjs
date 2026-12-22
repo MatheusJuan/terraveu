@@ -1,0 +1,85 @@
+// Teste do núcleo: node teste.cjs
+const assert = require('node:assert/strict');
+const N = require('./src/nucleo.js');
+const { B, H, itens, receitas, FUSAO, QUEIMA } = N;
+const ok = (nome, f) => { const t = performance.now(); f(); console.log('ok', nome, (performance.now() - t).toFixed(0) + 'ms'); };
+
+ok('chunk igual em qualquer ordem', () => {
+  const a = N.gerador(77), b = N.gerador(77), lista = [[0, 0], [1, 0], [-3, 5], [4, -4]];
+  const ra = lista.map(c => a.gerar(...c).b), rb = [...lista].reverse().map(c => b.gerar(...c).b).reverse();
+  ra.forEach((x, i) => assert.deepEqual(x, rb[i]));
+});
+
+function mundo(seed, raio, cx = 0, cz = 0) {
+  const g = N.gerador(seed), m = new N.Mundo();
+  for (let x = -raio; x <= raio; x++) for (let z = -raio; z <= raio; z++) { const c = g.gerar(cx + x, cz + z); m.entrar(cx + x, cz + z, c.b, c.topo); }
+  return { g, m };
+}
+ok('luz volta ao que era depois de pôr e tirar', () => {
+  const { g, m } = mundo(5, 1), foto = () => [...m.c.values()].map(c => c.l.map(l => l.slice()));
+  const r = N.sorteio(1), antes = foto();
+  for (let i = 0; i < 60; i++) {
+    const x = r() * 16 | 0, z = r() * 16 | 0, y = i % 2 ? 6 + (r() * 40 | 0) : g.coluna(x, z).h + 1 + (r() * 3 | 0), era = m.get(x, y, z);
+    m.mudar(x, y, z, [B.lanterna, B.rocha, B.lume, 0][i % 4]); m.mudar(x, y, z, era);
+  }
+  assert.deepEqual(foto(), antes);
+});
+ok('luz por edição bate com a luz calculada do zero', () => {
+  const { m } = mundo(9, 1), r = N.sorteio(2);
+  for (let i = 0; i < 80; i++) m.mudar(r() * 16 | 0, 20 + (r() * 45 | 0), r() * 16 | 0, [0, 0, B.rocha, B.lanterna][i % 4]);
+  const n = new N.Mundo(); for (const c of m.c.values()) n.entrar(c.cx, c.cz, c.b, c.topo);
+  for (const c of m.c.values()) for (let k = 0; k < 3; k++) assert.deepEqual(c.l[k], n.chunk(c.cx, c.cz).l[k]);
+});
+ok('malha sem erro e com faces', () => { const { m } = mundo(5, 1), g = N.malhar(m.recorte(m.chunk(0, 0))); assert.ok(g.sol.n > 500 && g.sol.n % 4 === 0); });
+
+ok('água escorre e seca', () => {
+  const m = new N.Mundo(), b = new Uint8Array(256 * H); b.fill(B.rocha, 0, 256 * 10); m.entrar(0, 0, b, 9);
+  const assenta = () => { for (let v = 0, mexeu = 1; mexeu && v < 60; v++) { mexeu = 0; for (let y = 10; y < 13; y++) for (let x = 1; x < 15; x++) for (let z = 1; z < 15; z++) { const n = m.fluir(x, y, z); if (n >= 0) { m.mudar(x, y, z, n); mexeu = 1; } } } };
+  m.mudar(8, 10, 8, N.AGUA); assenta(); assert.equal(N.NIVEL[m.get(10, 10, 8)], 6); assert.equal(m.get(8, 11, 8), 0);
+  m.mudar(8, 10, 8, 0); assenta(); assert.equal(m.get(9, 10, 8), 0); assert.equal(m.get(10, 10, 8), 0);
+});
+
+ok('cliques no inventário não criam nem somem item', () => {
+  const r = N.sorteio(3), chaves = ['pedra', 'carvao', 'pic_ferro', 'bagas']; let inv = Array(32).fill(null), cur = null;
+  for (let i = 0; i < 14; i++) N.guardar(inv, N.novo(chaves[i % 4], itens[chaves[i % 4]].max > 1 ? 1 + (r() * 50 | 0) : 1));
+  const total = () => chaves.map(k => N.contar([...inv, cur], k)), antes = total();
+  for (let i = 0; i < 20000; i++) cur = N.clicar(inv, r() * 32 | 0, cur, r() < .5, r() < .1 ? () => false : undefined);
+  assert.deepEqual(total(), antes); assert.ok(inv.every(s => !s || (s.n > 0 && s.n <= itens[s.k].max)));
+});
+ok('fornalha funde e gasta combustível', () => {
+  const f = { slots: [N.novo('ferro_bruto', 3), N.novo('carvao', 1), null], fogo: 0, total: 0, prog: 0, xp: 0 };
+  for (let i = 0; i < 300; i++) N.tickFornalha(f, .1); assert.deepEqual(f.slots, [null, null, { k: 'ferro', n: 3 }]); assert.equal(f.xp, 6);
+});
+
+ok('hortas selvagens aparecem no mapa, sobre terra arada', () => {
+  const g = N.gerador(2024), achadas = {}; let soltas = 0;
+  for (let cx = -12; cx < 12; cx++) for (let cz = -12; cz < 12; cz++) { const { b } = g.gerar(cx, cz); for (let i = 256; i < b.length; i++) { const cu = N.blocos[b[i]].cultura; if (!cu) continue; achadas[cu.c] = (achadas[cu.c] || 0) + 1; if (b[i - 256] !== B.arada) soltas++; } }
+  assert.equal(soltas, 0); assert.equal(Object.keys(achadas).length, 5, JSON.stringify(achadas));
+});
+
+ok('todo item é alcançável a partir das mãos vazias', () => {
+  const tem = new Set(['felpa', 'couro', 'carne_crua', 'essencia', 'semente', 'espiga', 'lasca', 'peixe_cru', 'coroa_veu', 'cenoura', 'batata', 'abobora', 'algodao', 'semente_abobora', 'semente_algodao', 'muda_fruta', 'maca']); let nv = 0;
+  for (const k in itens) if (itens[k].base) tem.add(k); // saem da colheita ou das versões comuns
+  const natural = 'relva relva_ouro terra rocha areia cascalho tronco_mar tronco_rubro tronco_gelo v_carvao v_cobre v_ferro v_prisma flor_ambar flor_lilas cogumelo arbusto espinheiro cristal corda viga basalto'.split(' ');
+  for (let v = 0; v < 20; v++) {
+    for (const k of natural) { const b = N.blocos[B[k]]; if (b.drop && b.nivel <= nv) tem.add(b.drop); }
+    for (const r of receitas) if ((r.em === 'mao' || tem.has('bancada')) && Object.keys(r.usa).every(k => tem.has(k))) tem.add(r.k);
+    if (tem.has('fornalha')) for (const [a, [s]] of Object.entries(FUSAO)) if (tem.has(a)) tem.add(s);
+    for (const k of tem) if (itens[k].ferr === 'pic') nv = Math.max(nv, itens[k].nivel);
+  }
+  const falta = Object.keys(itens).filter(k => !tem.has(k)); assert.deepEqual(falta, []);
+  for (const r of receitas) for (const k of [r.k, ...Object.keys(r.usa)]) assert.ok(itens[k], k);
+  for (const k of Object.keys(QUEIMA)) assert.ok(itens[k], k);
+});
+ok('minas existem, com corda, baú e escora', () => {
+  const g = N.gerador(5), m = [0, 1, 2, 3].flatMap(i => g.minasPerto(i * 400, 0))[0]; assert.ok(m);
+  const s = m.seg.find(s => s.fim), le = (x, y, z) => g.gerar(x >> 4, z >> 4).b[x & 15 | (z & 15) << 4 | y << 8];
+  assert.equal(le(m.x, m.h, m.z), B.corda); assert.equal(le(s.x + s.dx * s.n, m.y, s.z + s.dz * s.n), B.bau);
+});
+{
+  const g = N.gerador(11), m = new N.Mundo(), t = { gerar: 0, luz: 0, malha: 0 }, bio = {}; let a;
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { a = performance.now(); const c = g.gerar(i, j); t.gerar += performance.now() - a; a = performance.now(); m.entrar(i, j, c.b, c.topo); t.luz += performance.now() - a; }
+  let v = 0, vp = 0; for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++) { a = performance.now(); const x = N.malhar(m.recorte(m.chunk(i, j))); t.malha += performance.now() - a; v += x.sol.n; vp += x.pla?.n || 0; }
+  for (let i = -40; i < 40; i++) for (let j = -40; j < 40; j++) { const b = N.NOME_BIOMA[g.coluna(i * 25, j * 25).bio]; bio[b] = (bio[b] || 0) + 1; }
+  console.log('por chunk: gerar', (t.gerar / 81).toFixed(1), 'luz', (t.luz / 81).toFixed(1), 'malha', (t.malha / 49).toFixed(1), 'ms | vértices', v / 49 | 0, 'planta', vp / 49 | 0, '|', bio, 'nascer', g.nascer());
+}

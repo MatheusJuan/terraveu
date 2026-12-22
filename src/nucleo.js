@@ -1,0 +1,709 @@
+// Núcleo do Terravéu: dados, geração do mundo, luz, água, malhas e inventário.
+// Sem DOM e sem three.js: roda igual na página, no Worker e no teste em Node.
+const Nucleo = (() => {
+'use strict';
+const H = 96, MAR = 36;
+
+/* ---------- blocos ---------- */
+const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado','terra','rocha','pedra','areia','cascalho',
+  'casca_mar','miolo_mar','folha_mar','casca_rubra','miolo_rubro','folha_rubra','casca_gelo','miolo_gelo','folha_gelo','tabua',
+  'v_carvao','v_cobre','v_ferro','v_prisma','bancada_topo','bancada_lado','forno_topo','forno_lado','forno_aceso','bau_topo','bau_lado',
+  'lanterna','vidro','tijolo','gelo','agua','magma','matriz','viga','capim','flor_ambar','flor_lilas','cogumelo','arbusto','arbusto_vazio',
+  'espinheiro','catre','arada','grao0','grao1','grao2','grao3','corda','basalto','cristal','lume','porta','capim_ouro','porta_cima','catre_manta','catre_lencol','arada_umida','arada_adubo','arada_adubo_umida',
+  'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda'];
+const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
+const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
+
+const blocos = [{ k: 'ar', n: 'Ar', tipo: 0, op: false, solido: false, opac: 0 }];
+const B = { ar: 0 };
+function bloco(k, n, tex, o = {}) {
+  const t = Array.isArray(tex) ? tex : [tex, tex, tex];
+  const d = { k, n, tipo: 1, op: true, solido: true, opac: 15, dureza: 1, ferr: null, nivel: 0, drop: k, ...o,
+    tex: t.map(x => T[x]) };
+  if (d.tipo !== 1) { d.op = false; d.opac = o.opac ?? 0; }
+  if (d.tipo === 2) d.solido = false;
+  B[k] = blocos.length; blocos.push(d);
+}
+const CRUZ = { tipo: 2, dureza: 0.05, opac: 0 };
+bloco('relva', 'Relva', ['relva_topo', 'relva_lado', 'terra'], { dureza: .7, ferr: 'pa', drop: 'terra' });
+bloco('relva_ouro', 'Relva dourada', ['ouro_topo', 'ouro_lado', 'terra'], { dureza: .7, ferr: 'pa', drop: 'terra' });
+bloco('relva_neve', 'Terra nevada', ['neve', 'neve_lado', 'terra'], { dureza: .7, ferr: 'pa', drop: 'terra' });
+bloco('terra', 'Terra', 'terra', { dureza: .6, ferr: 'pa' });
+bloco('rocha', 'Rocha', 'rocha', { dureza: 2, ferr: 'pic', nivel: 1, drop: 'pedra' });
+bloco('pedra', 'Pedra bruta', 'pedra', { dureza: 2.2, ferr: 'pic', nivel: 1 });
+bloco('areia', 'Areia', 'areia', { dureza: .6, ferr: 'pa' });
+bloco('cascalho', 'Cascalho', 'cascalho', { dureza: .7, ferr: 'pa' });
+bloco('tronco_mar', 'Tronco de lumeira', ['miolo_mar', 'casca_mar', 'miolo_mar'], { dureza: 1.8, ferr: 'mac' });
+bloco('folha_mar', 'Folhas de lumeira', 'folha_mar', { dureza: .25, op: false, opac: 1, folha: true, drop: null });
+bloco('tronco_rubro', 'Tronco rubro', ['miolo_rubro', 'casca_rubra', 'miolo_rubro'], { dureza: 1.8, ferr: 'mac' });
+bloco('folha_rubra', 'Folhas rubras', 'folha_rubra', { dureza: .25, op: false, opac: 1, folha: true, drop: null });
+bloco('tronco_gelo', 'Tronco gélido', ['miolo_gelo', 'casca_gelo', 'miolo_gelo'], { dureza: 1.8, ferr: 'mac' });
+bloco('folha_gelo', 'Folhas gélidas', 'folha_gelo', { dureza: .25, op: false, opac: 1, folha: true, drop: null });
+bloco('tabua', 'Tábua', 'tabua', { dureza: 1.5, ferr: 'mac' });
+bloco('v_carvao', 'Veio de carvão', 'v_carvao', { dureza: 2.6, ferr: 'pic', nivel: 1, drop: 'carvao', xp: 2 });
+bloco('v_cobre', 'Veio de cobre', 'v_cobre', { dureza: 2.8, ferr: 'pic', nivel: 1, drop: 'cobre_bruto', xp: 1 });
+bloco('v_ferro', 'Veio de ferro', 'v_ferro', { dureza: 3, ferr: 'pic', nivel: 2, drop: 'ferro_bruto', xp: 2 });
+bloco('v_prisma', 'Veio de prisma', 'v_prisma', { dureza: 4, ferr: 'pic', nivel: 4, drop: 'prisma', xp: 9, luz: [0, 5] });
+bloco('bancada', 'Bancada', ['bancada_topo', 'bancada_lado', 'tabua'], { dureza: 1.6, ferr: 'mac' });
+bloco('fornalha', 'Fornalha', ['forno_topo', 'forno_lado', 'forno_topo'], { dureza: 2.6, ferr: 'pic', nivel: 1 });
+bloco('fornalha_on', 'Fornalha acesa', ['forno_topo', 'forno_aceso', 'forno_topo'], { dureza: 2.6, ferr: 'pic', nivel: 1, drop: 'fornalha', luz: [13, 0] });
+bloco('bau', 'Baú pequeno', ['bau_topo', 'bau_lado', 'bau_topo'], { tipo: 4, dureza: 1.6, ferr: 'mac', caixas: [[1, 0, 1, 15, 14, 15]] });
+bloco('lanterna', 'Lanterna de brasa', 'lanterna', { tipo: 4, dureza: .1, solido: false, luz: [14, 0], caixas: [[5, 0, 5, 11, 2, 11], [6, 2, 6, 10, 8, 10], [5, 8, 5, 11, 10, 11]] });
+bloco('vidro', 'Vidro', 'vidro', { dureza: .4, op: false, opac: 0, drop: null, vidro: true });
+bloco('tijolo', 'Tijolo de pedra', 'tijolo', { dureza: 2.4, ferr: 'pic', nivel: 1 });
+bloco('gelo', 'Gelo', 'gelo', { dureza: .6, ferr: 'pic', drop: null });
+bloco('agua', 'Água', 'agua', { tipo: 3, opac: 2, solido: false, drop: null });
+for (let i = 7; i >= 1; i--) bloco('agua' + i, 'Água', 'agua', { tipo: 3, opac: 2, solido: false, drop: null });
+bloco('magma', 'Magma', 'magma', { solido: false, op: true, luz: [15, 0], drop: null });
+bloco('matriz', 'Rocha-mãe', 'matriz', { dureza: Infinity, drop: null });
+bloco('viga', 'Viga', 'viga', { dureza: 1.6, ferr: 'mac' });
+bloco('capim', 'Capim', 'capim', { ...CRUZ, drop: null, troca: true });
+bloco('flor_ambar', 'Flor-âmbar', 'flor_ambar', { ...CRUZ });
+bloco('flor_lilas', 'Flor-véu', 'flor_lilas', { ...CRUZ, luz: [0, 3] });
+bloco('cogumelo', 'Cogumelo-lume', 'cogumelo', { ...CRUZ, luz: [0, 8] });
+bloco('arbusto', 'Arbusto de bagas', 'arbusto', { ...CRUZ, dureza: .3, drop: 'bagas' });
+bloco('arbusto_vazio', 'Arbusto', 'arbusto_vazio', { ...CRUZ, dureza: .3, drop: null });
+bloco('espinheiro', 'Espinheiro', 'espinheiro', { tipo: 4, dureza: .5, caixas: [[3, 0, 3, 13, 16, 13]] });
+// Caixas da cama: [x0,y0,z0,x1,y1,z1,textura], com a cabeceira virada para +x.
+const MAD = T.tabua, MANTA = T.catre_manta, LENCOL = T.catre_lencol;
+// Catre de um bloco, mantido para os mundos antigos.
+bloco('catre', 'Catre', 'catre_manta', { tipo: 4, dureza: .4, caixas: [[0, 0, 0, 2, 7, 2, MAD], [0, 0, 14, 2, 7, 16, MAD], [0, 3, 2, 2, 6, 14, MAD], [14, 0, 0, 16, 12, 2, MAD], [14, 0, 14, 16, 12, 16, MAD], [14, 3, 2, 16, 11, 14, MAD], [2, 2, 1, 14, 5, 15, MAD], [2, 5, 1, 14, 8, 15, LENCOL], [2, 8, 1, 9, 9, 15, MANTA], [10, 8, 3, 13, 10, 13, LENCOL]] });
+bloco('arada', 'Terra arada', ['arada', 'terra', 'terra'], { dureza: .6, ferr: 'pa', drop: 'terra' });
+for (let i = 0; i < 4; i++) bloco('grao' + i, 'Trigal', 'grao' + i, { ...CRUZ, drop: 'semente' });
+bloco('corda', 'Corda', 'corda', { ...CRUZ, dureza: .15, sobe: true });
+bloco('basalto', 'Basalto', 'basalto', { dureza: 6, ferr: 'pic', nivel: 3 });
+bloco('cristal', 'Cristal do véu', 'cristal', { ...CRUZ, dureza: .5, ferr: 'pic', drop: 'lasca', luz: [0, 11], xp: 1 });
+bloco('lume', 'Lume do véu', 'lume', { dureza: .5, luz: [0, 15] });
+bloco('porta_x', 'Porta', 'porta', { tipo: 4, dureza: 1.2, ferr: 'mac', drop: 'porta', porta: { eixo: 'x' }, caixas: [[0, 0, 0, 16, 16, 3]] });
+bloco('porta_z', 'Porta', 'porta', { tipo: 4, dureza: 1.2, ferr: 'mac', drop: 'porta', porta: { eixo: 'z' }, caixas: [[0, 0, 0, 3, 16, 16]] });
+bloco('porta_x_cima', 'Porta', 'porta_cima', { tipo: 4, dureza: 1.2, ferr: 'mac', drop: 'porta', porta: { eixo: 'x', cima: true }, caixas: [[0, 0, 0, 16, 16, 3]] });
+bloco('porta_z_cima', 'Porta', 'porta_cima', { tipo: 4, dureza: 1.2, ferr: 'mac', drop: 'porta', porta: { eixo: 'z', cima: true }, caixas: [[0, 0, 0, 3, 16, 16]] });
+// Cama de dois blocos nas quatro direções: CAMA[d] aponta do pé para a cabeceira.
+const CAMA = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const girar = ([a, b, c, d, e, f, t], n) => n === 0 ? [a, b, c, d, e, f, t] : n === 1 ? [16 - d, b, 16 - f, 16 - a, e, 16 - c, t] : n === 2 ? [16 - f, b, a, 16 - c, e, d, t] : [c, b, 16 - d, f, e, 16 - a, t];
+const PE = [[0, 0, 0, 2, 10, 2, MAD], [0, 0, 14, 2, 10, 16, MAD], [0, 4, 2, 2, 8, 14, MAD], [2, 3, 1, 16, 6, 15, MAD], [2, 6, 1, 16, 9, 15, LENCOL], [2, 9, 1, 16, 10, 15, MANTA]];
+const CABECA_CAMA = [[14, 0, 0, 16, 15, 2, MAD], [14, 0, 14, 16, 15, 16, MAD], [14, 4, 2, 16, 14, 14, MAD], [0, 3, 1, 14, 6, 15, MAD], [0, 6, 1, 14, 9, 15, LENCOL], [0, 9, 1, 5, 10, 15, MANTA], [7, 9, 3, 13, 12, 13, LENCOL]];
+for (let d = 0; d < 4; d++) for (const [p, caixas, cabeca] of [['p', PE, false], ['c', CABECA_CAMA, true]]) bloco('catre_' + p + d, 'Catre', 'catre_manta', { tipo: 4, dureza: .4, drop: 'catre', cama: { d, cabeca }, caixas: caixas.map(c => girar(c, d)) });
+// Placa de vidro, fina e no meio do bloco, nos dois sentidos.
+for (const [e, caixa] of [['x', [0, 0, 7, 16, 16, 9]], ['z', [7, 0, 0, 9, 16, 16]]]) bloco('placa_' + e, 'Placa de vidro', 'vidro', { tipo: 4, dureza: .3, opac: 0, drop: 'placa_vidro', vidro: true, caixas: [caixa] });
+// Baú grande: duas metades, como a cama. O conteúdo fica na metade "p".
+const BAU_P = [[1, 0, 1, 16, 10, 15, T.bau_topo], [1, 10, 1, 16, 15, 15, T.bau_topo], [14, 8, 0, 16, 12, 1, T.ouro_topo], [14, 8, 15, 16, 12, 16, T.ouro_topo]];
+const BAU_C = BAU_P.map(([a, b, c, d, e, f, t]) => [16 - d, b, c, 16 - a, e, f, t]);
+for (let d = 0; d < 4; d++) for (const [p, caixas, cabeca] of [['p', BAU_P, false], ['c', BAU_C, true]]) bloco('bau_g' + p + d, 'Baú grande', 'bau_topo', { tipo: 4, dureza: 2, ferr: 'mac', drop: 'bau_grande', bauG: { d, cabeca }, caixas: caixas.map(c => girar(c, d)) });
+// Baú aberto: só o corpo; a tampa é desenhada à parte enquanto a tela está aberta.
+const corpo = ([a, , c, d, , f]) => [a, 0, c, d, 9, f, T.bau_lado];
+bloco('bau_ab', 'Baú pequeno', ['bau_topo', 'bau_lado', 'bau_topo'], { tipo: 4, dureza: 1.6, ferr: 'mac', drop: 'bau', caixas: [corpo([1, 0, 1, 15, 14, 15])] });
+for (let d = 0; d < 4; d++) for (const [p, caixas] of [['p', BAU_P], ['c', BAU_C]]) bloco('bau_gab' + p + d, 'Baú grande', 'bau_topo', { tipo: 4, dureza: 2, ferr: 'mac', drop: 'bau_grande', caixas: [girar(corpo(caixas[0]), d)] });
+// Fogueira: anel de pedras e lenha cruzada. As chamas são desenhadas pelo jogo.
+const PED = T.pedra, LENHA = T.casca_mar;
+bloco('fogueira', 'Fogueira', ['pedra', 'pedra', 'pedra'], { tipo: 4, dureza: .8, solido: false, luz: [14, 0], caixas: [
+  [1, 0, 5, 4, 3, 11, PED], [12, 0, 5, 15, 3, 11, PED], [5, 0, 1, 11, 3, 4, PED], [5, 0, 12, 11, 3, 15, PED], [2, 0, 2, 5, 2, 5, PED], [11, 0, 2, 14, 2, 5, PED], [2, 0, 11, 5, 2, 14, PED], [11, 0, 11, 14, 2, 14, PED],
+  [3, 0, 6, 13, 2, 8, LENHA], [3, 0, 9, 13, 2, 11, LENHA], [6, 2, 3, 8, 4, 13, LENHA], [9, 2, 3, 11, 4, 13, LENHA]] });
+
+/* ---------- construção, placas e tochas de parede (sempre no fim: a ordem vale nos mundos salvos) ---------- */
+bloco('fogueira_apagada', 'Fogueira', ['pedra', 'pedra', 'pedra'], { tipo: 4, dureza: .8, solido: false, drop: 'fogueira', caixas: blocos[B.fogueira].caixas });
+// Tocha de parede: d é o lado onde está o apoio.
+for (let d = 0; d < 4; d++) bloco('tocha_w' + d, 'Lanterna de brasa', 'lanterna', { tipo: 4, dureza: .1, solido: false, drop: 'lanterna', luz: [14, 0], tocha: d, caixas: [[12, 3, 6, 16, 5, 10, T.tabua], [10, 4, 5, 14, 11, 11], [9, 11, 4, 15, 13, 12, T.tabua]].map(c => girar(c, d)) });
+for (const [e, caixas] of [['x', [[7, 0, 7, 9, 7, 9], [6, 7, 0, 10, 16, 16]]], ['z', [[7, 0, 7, 9, 7, 9], [0, 7, 6, 16, 16, 10]]]]) bloco('letreiro_' + e, 'Placa', 'tabua', { tipo: 4, dureza: .6, ferr: 'mac', drop: 'letreiro', letreiro: true, caixas });
+for (const [k, n, tex, ferr] of [['tabua', 'tábuas', 'tabua', 'mac'], ['pedra', 'pedra', 'pedra', 'pic'], ['tijolo', 'tijolos', 'tijolo', 'pic']]) bloco('degrau_' + k, 'Meio bloco de ' + n, tex, { tipo: 4, dureza: 1.4, ferr, caixas: [[0, 0, 0, 16, 8, 16]] });
+// Escada: d é o sentido em que ela sobe.
+for (const [k, n, tex, ferr] of [['tabua', 'tábuas', 'tabua', 'mac'], ['pedra', 'pedra', 'pedra', 'pic']]) for (let d = 0; d < 4; d++) bloco('escada_' + k + d, 'Escada de ' + n, tex, { tipo: 4, dureza: 1.6, ferr, drop: 'escada_' + k, caixas: [[0, 0, 0, 16, 8, 16], [8, 8, 0, 16, 16, 16]].map(c => girar(c, d)) });
+// Cerca: a máscara diz para que lados saem as travas (1 +x, 2 -x, 4 +z, 8 -z).
+for (let m = 0; m < 16; m++) bloco('cerca' + m, 'Cerca', 'tabua', { tipo: 4, dureza: 1.6, ferr: 'mac', drop: 'cerca', cerca: true, caixas: [[6, 0, 6, 10, 16, 10], ...[0, 1, 2, 3].filter(d => m >> d & 1).flatMap(d => [[10, 11, 7, 16, 14, 9], [10, 5, 7, 16, 8, 9]].map(c => girar(c, d)))] });
+
+// Fazenda: canteiros (úmido e adubado mudam o bloco), culturas, árvore frutífera e lanterna de abóbora.
+for (const [k, tex, adubo] of [['arada_umida', 'arada_umida', false], ['arada_adubo', 'arada_adubo', true], ['arada_adubo_umida', 'arada_adubo_umida', true]]) bloco(k, 'Terra arada', [tex, 'terra', 'terra'], { dureza: .6, ferr: 'pa', drop: 'terra', adubo });
+for (const k of ['arada', 'arada_umida', 'arada_adubo', 'arada_adubo_umida']) blocos[B[k]].arada = true;
+for (const [k, n, tex] of [['cenoura', 'Cenoura', 'cen'], ['batata', 'Batata', 'bat'], ['abobora', 'Abóbora', 'abo'], ['algodao', 'Algodão', 'alg']]) for (let i = 0; i < 4; i++) { bloco(k + i, n, tex + i, { ...CRUZ, drop: null }); blocos[B[k + i]].cultura = { c: k, e: i }; }
+for (let i = 0; i < 4; i++) { blocos[B['grao' + i]].cultura = { c: 'trigo', e: i }; blocos[B['grao' + i]].drop = null; }
+bloco('lanterna_abobora', 'Lanterna de abóbora', ['abobora_topo', 'abobora_cara', 'abobora_topo'], { dureza: .6, ferr: 'mac', luz: [15, 0] });
+bloco('folha_fruta', 'Folhas com frutas', 'folha_fruta', { dureza: .25, op: false, opac: 1, folha: true, drop: null });
+bloco('muda_fruta', 'Muda de macieira', 'muda', { ...CRUZ });
+
+const N = blocos.length, tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
+const TIPOS = tab(b => b.tipo), OP = tab(b => +!!b.op), OPAC = tab(b => b.opac), SOLIDO = tab(b => +!!b.solido);
+const FOLHA = tab(b => +!!b.folha), LUZ1 = tab(b => b.luz?.[0] || 0), LUZ2 = tab(b => b.luz?.[1] || 0);
+const AGUA = B.agua, nivel = id => id >= AGUA && id <= AGUA + 7 ? 8 - (id - AGUA) : 0;
+const NIVEL = tab((_, i) => nivel(i));
+const cheia = [[0, 0, 0, 1, 1, 1]];
+const colisao = blocos.map(b => !b.solido ? [] : b.cerca ? b.caixas.map(c => [c[0] / 16, c[1] / 16, c[2] / 16, c[3] / 16, 1.5, c[5] / 16]) : b.caixas ? b.caixas.map(c => c.map(v => v / 16)) : cheia);
+
+/* ---------- itens ---------- */
+const itens = {};
+const PILHA = 60;
+function item(k, n, o = {}) { itens[k] = { k, n, max: PILHA, ...o }; }
+for (const b of blocos) {
+  if (/^(ar|matriz|magma|fornalha_on|capim|cristal|gelo|arbusto.*|porta_.*|catre_.*|placa_.|bau_g.*|bau_ab|fogueira|fogueira_apagada|tocha_w.|letreiro_.|degrau_.*|escada_.*|cerca.*|arada.*|relva.*|folha_.*|v_.*|agua.*|grao.|(cenoura|batata|abobora|algodao)[0-3]|muda_fruta)$/.test(b.k)) continue;
+  item(b.k, b.n, { bloco: B[b.k] });
+}
+item('porta', 'Porta', { bloco: B.porta_x });
+item('fogueira', 'Fogueira', { bloco: B.fogueira, info: 'Ilumina, funde e cozinha. Marca o lugar na bússola e no mapa.' });
+item('placa_vidro', 'Placa de vidro', { bloco: B.placa_x, info: 'Deixa a luz passar' });
+item('bau_grande', 'Baú grande', { bloco: B.bau_gp0, info: '48 espaços, ocupa 2 blocos' });
+item('letreiro', 'Placa', { bloco: B.letreiro_x, info: 'Escreva um nome para baús e lugares' });
+for (const k of ['tabua', 'pedra', 'tijolo']) item('degrau_' + k, blocos[B['degrau_' + k]].n, { bloco: B['degrau_' + k] });
+for (const k of ['tabua', 'pedra']) item('escada_' + k, blocos[B['escada_' + k + '0']].n, { bloco: B['escada_' + k + '0'] });
+item('cerca', 'Cerca', { bloco: B.cerca0, info: 'Segura os animais' });
+item('vara', 'Vara de pesca', { max: 1, pesca: true, dur: 80, info: 'Use na água e puxe quando fisgar' });
+item('barco', 'Barco', { max: 1, info: 'Use na água; use de novo para embarcar' });
+item('tesoura', 'Tesoura', { max: 1, tosa: true, dur: 90, info: 'Colhe a felpa do Bolim' });
+item('peixe_cru', 'Peixe cru', { come: 2, sac: 1 }); item('peixe_assado', 'Peixe assado', { come: 7, sac: 7 });
+item('coroa_veu', 'Coroa do Véu', { max: 1, veste: 0, def: 4, dur: 2000, mat: 'prisma', info: 'Deixada pelo Guardião do Véu' });
+item('graveto', 'Graveto'); item('carvao', 'Carvão');
+item('cobre_bruto', 'Cobre bruto'); item('ferro_bruto', 'Ferro bruto');
+item('cobre', 'Barra de cobre'); item('ferro', 'Barra de ferro'); item('prisma', 'Prisma');
+item('lasca', 'Lasca', { info: 'Munição do estilingue' });
+item('felpa', 'Felpa'); item('couro', 'Couro'); item('essencia', 'Essência de sombra');
+item('semente', 'Sementes', { info: 'Plante em terra arada' }); item('espiga', 'Espiga');
+item('carne_crua', 'Carne crua', { come: 2, sac: 1 }); item('carne_assada', 'Carne assada', { come: 8, sac: 8 });
+item('bagas', 'Bagas', { come: 2, sac: 1 }); item('pao', 'Pão', { come: 5, sac: 5 });
+item('ensopado', 'Ensopado de cogumelo', { come: 7, sac: 9 });
+item('cenoura', 'Cenoura', { come: 3, sac: 2, info: 'Coma ou plante' }); item('batata', 'Batata', { come: 1, sac: 1, info: 'Plante ou asse' });
+item('batata_assada', 'Batata assada', { come: 6, sac: 6 }); item('semente_abobora', 'Sementes de abóbora'); item('abobora', 'Abóbora');
+item('semente_algodao', 'Sementes de algodão'); item('algodao', 'Algodão');
+item('sopa_abobora', 'Sopa de abóbora', { come: 9, sac: 10 }); item('torta', 'Torta de abóbora', { come: 10, sac: 9 });
+item('adubo', 'Adubo', { aduba: true, info: 'Use no canteiro antes de a planta brotar' }); item('regador', 'Regador', { max: 1, regador: true, dur: 12, info: 'Encha na água e regue os canteiros' });
+item('racao', 'Ração', { info: 'Qualquer animal aceita' }); item('muda_fruta', 'Muda de macieira', { bloco: B.muda_fruta }); item('maca', 'Maçã', { come: 4, sac: 3 });
+item('elixir', 'Elixir de vigor', { come: 1, sac: 4, cura: 10, max: 10 });
+const MATERIAIS = {
+  madeira: { n: 'madeira', nivel: 1, vel: 2, dano: 0, dur: 60, base: 'tabua' },
+  pedra: { n: 'pedra', nivel: 2, vel: 3.6, dano: 1, dur: 130, base: 'pedra' },
+  cobre: { n: 'cobre', nivel: 3, vel: 5, dano: 2, dur: 210, base: 'cobre' },
+  ferro: { n: 'ferro', nivel: 4, vel: 6.5, dano: 3, dur: 380, base: 'ferro' },
+  prisma: { n: 'prisma', nivel: 5, vel: 9, dano: 5, dur: 1100, base: 'prisma' },
+};
+const FERR = { pic: ['Picareta', 2, 3], mac: ['Machado', 4, 3], pa: ['Pá', 1.5, 1], esp: ['Lâmina', 5, 2], enx: ['Enxada', 1, 2] };
+const receitas = [];
+const receita = (k, n, usa, em = 'mao', grupo = 'Básico') => receitas.push({ k, n, usa, em, grupo });
+receita('tabua', 4, { tronco_mar: 1 }); receita('tabua', 4, { tronco_rubro: 1 }); receita('tabua', 4, { tronco_gelo: 1 });
+receita('graveto', 4, { tabua: 2 }); receita('bancada', 1, { tabua: 4 }); receita('fogueira', 1, { tabua: 3, pedra: 4 });
+receita('letreiro', 2, { tabua: 4, graveto: 1 }, 'bancada', 'Casa'); receita('cerca', 6, { tabua: 4, graveto: 2 }, 'bancada', 'Casa');
+for (const [k, de] of [['tabua', 'tabua'], ['pedra', 'pedra'], ['tijolo', 'tijolo']]) receita('degrau_' + k, 6, { [de]: 3 }, 'bancada', 'Casa');
+for (const k of ['tabua', 'pedra']) receita('escada_' + k, 4, { [k]: 6 }, 'bancada', 'Casa');
+receita('vara', 1, { graveto: 3, felpa: 2 }, 'bancada', 'Ferramentas'); receita('barco', 1, { tabua: 8 }, 'bancada', 'Ferramentas'); receita('tesoura', 1, { cobre: 2 }, 'bancada', 'Ferramentas');
+receita('lanterna', 4, { graveto: 1, carvao: 1 });
+receita('corda', 3, { felpa: 1 }); receita('lasca', 4, { pedra: 1 });
+receita('elixir', 1, { essencia: 1, bagas: 3 }, 'bancada', 'Comida');
+receita('pao', 1, { espiga: 3 }, 'mao', 'Comida'); receita('ensopado', 1, { cogumelo: 2, bagas: 1 }, 'bancada', 'Comida');
+receita('fornalha', 1, { pedra: 8 }, 'bancada', 'Casa'); receita('bau', 1, { tabua: 8 }, 'bancada', 'Casa');
+receita('catre', 1, { felpa: 3, tabua: 3 }, 'bancada', 'Casa'); receita('porta', 2, { tabua: 4 }, 'bancada', 'Casa');
+receita('placa_vidro', 8, { vidro: 3 }, 'bancada', 'Casa'); receita('bau_grande', 1, { bau: 2 }, 'bancada', 'Casa');
+receita('tijolo', 4, { rocha: 4 }, 'bancada', 'Casa'); receita('viga', 4, { tabua: 3, graveto: 2 }, 'bancada', 'Casa');
+receita('lume', 1, { lasca: 4, essencia: 1 }, 'bancada', 'Casa');
+for (const [m, d] of Object.entries(MATERIAIS)) {
+  for (const [f, [nome, dano, custo]] of Object.entries(FERR)) {
+    item(f + '_' + m, `${nome} de ${d.n}`, { max: 1, ferr: f, mat: m, nivel: d.nivel, vel: d.vel, dano: dano + d.dano, dur: d.dur });
+    receita(f + '_' + m, 1, { [d.base]: custo, graveto: f === 'esp' ? 1 : 2 }, 'bancada', 'Ferramentas');
+  }
+}
+item('estilingue', 'Estilingue', { max: 1, tiro: 5, dur: 180 });
+receita('estilingue', 1, { graveto: 3, couro: 1 }, 'bancada', 'Ferramentas');
+const VESTE = { elmo: ['Elmo', 5, 0], peito: ['Peitoral', 8, 1], bota: ['Botas', 4, 2] };
+for (const [m, def, dur, b] of [['couro', 1, 90, 'couro'], ['cobre', 1.5, 160, 'cobre'], ['ferro', 2.2, 280, 'ferro'], ['prisma', 3, 700, 'prisma']])
+  for (const [p, [nome, custo, i]] of Object.entries(VESTE)) {
+    item(p + '_' + m, `${nome} de ${m}`, { max: 1, veste: i, mat: m, def: +(def * [1, 1.7, .8][i]).toFixed(1), dur });
+    receita(p + '_' + m, 1, { [b]: custo }, 'bancada', 'Proteção');
+  }
+receita('adubo', 3, { semente: 2, carne_crua: 1 }, 'mao', 'Fazenda'); receita('regador', 1, { cobre: 3 }, 'bancada', 'Fazenda'); receita('racao', 4, { espiga: 1, cenoura: 1 }, 'mao', 'Fazenda');
+receita('corda', 3, { algodao: 3 }); receita('lanterna_abobora', 1, { abobora: 1, lanterna: 1 }, 'bancada', 'Casa');
+receita('sopa_abobora', 1, { abobora: 1, cenoura: 1 }, 'bancada', 'Comida'); receita('torta', 1, { abobora: 1, espiga: 2 }, 'bancada', 'Comida');
+const FUSAO = { batata: ['batata_assada', 1], cobre_bruto: ['cobre', 1], ferro_bruto: ['ferro', 2], areia: ['vidro', .3], pedra: ['rocha', .2], carne_crua: ['carne_assada', 1], peixe_cru: ['peixe_assado', 1],
+  tronco_mar: ['carvao', .3], tronco_rubro: ['carvao', .3], tronco_gelo: ['carvao', .3] };
+const QUEIMA = { carvao: 64, tronco_mar: 12, tronco_rubro: 12, tronco_gelo: 12, tabua: 10, graveto: 4, viga: 10 };
+const T_FUSAO = 8;
+
+/* ---------- qualidade ---------- */
+// Cada item de colheita tem versões boa e perfeita; receitas comuns aceitam qualquer uma.
+for (const k of ['espiga', 'cenoura', 'batata', 'abobora', 'algodao', 'pao', 'batata_assada', 'sopa_abobora', 'torta']) for (const [q, suf, f] of [[1, 'boa', 1.25], [2, 'perfeita', 1.5]]) {
+  const b = itens[k]; itens[k + '_' + suf] = { ...b, k: k + '_' + suf, n: b.n + ' ' + suf + (q === 1 ? ' ★' : ' ★★'), base: k, q, ...(b.come && { come: Math.round(b.come * f), sac: Math.round(b.sac * f) }) };
+}
+for (const suf of ['_boa', '_perfeita']) {
+  for (const r of receitas.filter(r => !r.oculta && ['pao', 'sopa_abobora', 'torta'].includes(r.k))) receitas.push({ ...r, k: r.k + suf, oculta: true, usa: Object.fromEntries(Object.entries(r.usa).map(([k, n]) => [k + suf, n])) });
+  FUSAO['batata' + suf] = ['batata_assada' + suf, 1];
+}
+
+/* ---------- inventário ---------- */
+const novo = (k, n = 1) => { const s = { k, n }; if (itens[k].dur) s.d = itens[k].dur; return s; };
+const contar = (inv, k) => inv.reduce((s, x) => s + (x && (x.k === k || itens[x.k].base === k) ? x.n : 0), 0);
+// Junta primeiro nas pilhas existentes, depois ocupa vazios. Devolve o que sobrou.
+function guardar(inv, s, de = 0, ate = inv.length) {
+  const max = itens[s.k].max; let n = s.n;
+  if (max > 1) for (let i = de; i < ate && n; i++) if (inv[i]?.k === s.k && inv[i].n < max) { const q = Math.min(n, max - inv[i].n); inv[i].n += q; n -= q; }
+  for (let i = de; i < ate && n; i++) if (!inv[i]) { const q = Math.min(n, max); inv[i] = { ...s, n: q }; n -= q; }
+  return n;
+}
+function tirar(inv, k, n) {
+  // Pedindo o item comum, gasta primeiro o comum e só depois os de qualidade.
+  for (const alvo of [k, k + '_boa', k + '_perfeita']) n = tirarExato(inv, alvo, n);
+  return n;
+}
+function tirarExato(inv, k, n) {
+  for (let i = inv.length - 1; i >= 0 && n; i--) if (inv[i]?.k === k) { const q = Math.min(n, inv[i].n); inv[i].n -= q; n -= q; if (!inv[i].n) inv[i] = null; }
+  return n;
+}
+const podeFazer = (inv, r) => Object.entries(r.usa).every(([k, n]) => contar(inv, k) >= n);
+// Clique num espaço. aceita(k) filtra o que pode entrar. Devolve o novo cursor.
+function clicar(inv, i, cur, direito, aceita = () => true) {
+  const s = inv[i];
+  if (!cur) {
+    if (!s) return null;
+    if (direito && s.n > 1) { const q = Math.ceil(s.n / 2); s.n -= q; return { ...s, n: q }; }
+    inv[i] = null; return s;
+  }
+  if (!aceita(cur.k)) {
+    // Espaço só de saída: junta no cursor quando for o mesmo item.
+    if (s && s.k === cur.k && cur.n + s.n <= itens[s.k].max) { inv[i] = null; return { ...cur, n: cur.n + s.n }; }
+    return cur;
+  }
+  if (!s) { const q = direito ? 1 : cur.n; inv[i] = { ...cur, n: q }; return cur.n > q ? { ...cur, n: cur.n - q } : null; }
+  if (s.k === cur.k && itens[s.k].max > 1) {
+    const q = Math.min(direito ? 1 : cur.n, itens[s.k].max - s.n); s.n += q;
+    return cur.n > q ? { ...cur, n: cur.n - q } : null;
+  }
+  inv[i] = cur; return s;
+}
+// Fornalha: f = {slots:[entrada, combustível, saída], fogo, total, prog, xp}. Devolve true se está acesa.
+function tickFornalha(f, dt) {
+  if (f.apagada) return false;
+  const [e, c] = f.slots, r = e && FUSAO[e.k], s = f.slots[2];
+  const cabe = r && (!s || (s.k === r[0] && s.n < itens[s.k].max));
+  if (f.fogo <= 0 && cabe && c && QUEIMA[c.k]) { f.fogo = f.total = QUEIMA[c.k]; if (!--c.n) f.slots[1] = null; }
+  if (f.fogo > 0) {
+    f.fogo = Math.max(0, f.fogo - dt);
+    if (cabe) {
+      f.prog += dt;
+      if (f.prog >= T_FUSAO) { f.prog = 0; f.xp += r[1]; if (s) s.n++; else f.slots[2] = novo(r[0]); if (!--e.n) f.slots[0] = null; }
+    } else f.prog = 0;
+  } else f.prog = Math.max(0, f.prog - dt * 2);
+  return f.fogo > 0;
+}
+
+/* ---------- ruído ---------- */
+function sorteio(a) { return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function mistura(s, x, z) { let h = s ^ Math.imul(x, 374761393) ^ Math.imul(z, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return h ^ h >>> 16; }
+const acaso = (s, x, z) => (mistura(s, x, z) >>> 0) / 4294967296;
+function sementeDe(txt) { if (/^-?\d{1,9}$/.test(txt)) return +txt | 0; let h = 2166136261; for (const c of txt) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h | 0; }
+const lerp = (a, b, t) => a + (b - a) * t, sob = t => t * t * t * (t * (t * 6 - 15) + 10);
+const passo = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+function ruido(seed) {
+  const r = sorteio(seed), p = new Uint8Array(512), q = Uint8Array.from({ length: 256 }, (_, i) => i);
+  for (let i = 255; i > 0; i--) { const j = r() * (i + 1) | 0; [q[i], q[j]] = [q[j], q[i]]; }
+  for (let i = 0; i < 512; i++) p[i] = q[i & 255];
+  const g2 = (h, x, y) => ((h & 1) ? -x : x) + ((h & 2) ? -y : y) + ((h & 4) ? x * .4 : y * .4);
+  const g3 = (h, x, y, z) => { h &= 15; const u = h < 8 ? x : y, v = h < 4 ? y : h === 12 || h === 14 ? x : z; return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); };
+  const n2 = (x, y) => {
+    const X = Math.floor(x), Y = Math.floor(y), a = X & 255, b = Y & 255; x -= X; y -= Y;
+    const u = sob(x), v = sob(y), A = p[a] + b, C = p[a + 1] + b;
+    return .75 * lerp(lerp(g2(p[A], x, y), g2(p[C], x - 1, y), u), lerp(g2(p[A + 1], x, y - 1), g2(p[C + 1], x - 1, y - 1), u), v);
+  };
+  const n3 = (x, y, z) => {
+    const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), a = X & 255, b = Y & 255, c = Z & 255; x -= X; y -= Y; z -= Z;
+    const u = sob(x), v = sob(y), w = sob(z), A = p[a] + b, AA = p[A] + c, AB = p[A + 1] + c, D = p[a + 1] + b, DA = p[D] + c, DB = p[D + 1] + c;
+    return lerp(lerp(lerp(g3(p[AA], x, y, z), g3(p[DA], x - 1, y, z), u), lerp(g3(p[AB], x, y - 1, z), g3(p[DB], x - 1, y - 1, z), u), v),
+      lerp(lerp(g3(p[AA + 1], x, y, z - 1), g3(p[DA + 1], x - 1, y, z - 1), u), lerp(g3(p[AB + 1], x, y - 1, z - 1), g3(p[DB + 1], x - 1, y - 1, z - 1), u), v), w);
+  };
+  const fbm = (x, y, o) => { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * n2(x, y); x = x * 2.03 + 17.1; y = y * 2.03 - 9.7; a *= .5; } return s; };
+  return { n2, n3, fbm };
+}
+
+/* ---------- geração do mundo ---------- */
+const BIOMA = { CAMPINA: 0, RUBRO: 1, DUNAS: 2, GEADA: 3, PICO: 4, PRAIA: 5 };
+const NOME_BIOMA = ['Campina', 'Bosque rubro', 'Dunas', 'Geada', 'Picos', 'Praia'];
+function gerador(seed) {
+  const R = ruido(seed), REG = 112, minas = new Map();
+  function coluna(x, z) {
+    const cont = R.fbm(x / 330, z / 330, 4), ero = R.n2(x / 270 + 40, z / 270 - 80), crista = 1 - Math.abs(R.fbm(x / 150 - 7, z / 150 + 31, 4)) * 2.6;
+    const m = passo(.08, .5, ero + cont * .5), col = R.fbm(x / 62 + 9, z / 62, 3);
+    let h = MAR + 5 + cont * 34 + col * 11 + m * Math.max(0, crista) * 40;
+    const temp = R.n2(x / 360 + 200, z / 360) + R.n2(x / 60, z / 60 + 50) * .08, umi = R.n2(x / 300 - 90, z / 300 + 130);
+    let bio = temp > .2 && umi < .18 ? BIOMA.DUNAS : temp < -.2 ? BIOMA.GEADA : umi > .02 ? BIOMA.RUBRO : BIOMA.CAMPINA;
+    if (bio === BIOMA.DUNAS && h > MAR + 3) h += Math.abs(R.n2(x / 34, z / 21)) * 5;
+    h = Math.max(6, Math.min(H - 12, Math.round(h)));
+    if (h <= MAR + 1) bio = BIOMA.PRAIA; else if (h > MAR + 29) bio = BIOMA.PICO;
+    return { h, bio };
+  }
+  // Cavernas numa grade de 4 em 4 interpolada: barato e contínuo entre chunks.
+  const bruto = (x, y, z, o) => { o[0] = R.n3(x / 40, y / 24, z / 40); o[1] = R.n3(x / 40 + 71, y / 24 + 13, z / 40 - 37); o[2] = R.n3(x / 58 - 19, y / 27, z / 58 + 83); };
+  const oco = (a, b, c, y, h, mar) => {
+    if (y < 2 || y > h) return false;
+    if (mar && y > h - 7) return false;
+    return a * a + b * b < lerp(.017, .006, Math.min(1, y / 70)) || (y < 34 && c > .36 + y * .004);
+  };
+  function cavado(x, y, z) {
+    const { h } = coluna(x, z), X = Math.floor(x / 4) * 4, Y = y & ~3, Z = Math.floor(z / 4) * 4, v = [0, 0, 0], o = [0, 0, 0];
+    for (let i = 0; i < 8; i++) {
+      bruto(X + (i & 1) * 4, Y + (i >> 1 & 1) * 4, Z + (i >> 2) * 4, o);
+      const p = (i & 1 ? (x - X) / 4 : 1 - (x - X) / 4) * (i & 2 ? (y - Y) / 4 : 1 - (y - Y) / 4) * (i & 4 ? (z - Z) / 4 : 1 - (z - Z) / 4);
+      for (let k = 0; k < 3; k++) v[k] += o[k] * p;
+    }
+    return oco(v[0], v[1], v[2], y, h, h <= MAR + 2);
+  }
+  // Galerias: um poço com corda até a superfície e corredores escorados com baús.
+  function mina(rx, rz) {
+    const k = rx + ',' + rz; let m = minas.get(k); if (m !== undefined) return m;
+    const r = sorteio(mistura(seed ^ 0x51f3, rx, rz)); m = null;
+    const x = rx * REG + 24 + (r() * 64 | 0), z = rz * REG + 24 + (r() * 64 | 0), { h, bio } = coluna(x, z);
+    if (r() < .75 && h > MAR + 3 && bio !== BIOMA.PICO) {
+      m = { x, z, h, y: 13 + (r() * 9 | 0), seg: [] };
+      const anda = (x, z, dir, prof) => {
+        const n = 9 + (r() * 12 | 0), dx = [1, -1, 0, 0][dir], dz = [0, 0, 1, -1][dir], X = x + dx * n, Z = z + dz * n, fim = prof >= 3 || r() < .25;
+        m.seg.push({ x, z, dx, dz, n, fim: fim && r() < .8 });
+        if (!fim) for (const d of dir < 2 ? [2, 3, dir] : [0, 1, dir]) if (r() < .6) anda(X, Z, d, prof + 1);
+      };
+      for (let d = 0; d < 4; d++) if (d < 2 || r() < .6) anda(x, z, d, 0);
+      if (!m.seg.some(s => s.fim)) m.seg.at(-1).fim = true;
+    }
+    minas.set(k, m); return m;
+  }
+  function minasPerto(x, z) {
+    const rx = Math.floor(x / REG), rz = Math.floor(z / REG), l = [];
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const m = mina(rx + i, rz + j); if (m) l.push(m); }
+    return l;
+  }
+  function gerar(cx, cz) {
+    const b = new Uint8Array(256 * H), x0 = cx * 16, z0 = cz * 16, cols = [], r = sorteio(mistura(seed, cx, cz));
+    const por = (x, y, z, id, so) => { x -= x0; z -= z0; if (x < 0 || x > 15 || z < 0 || z > 15 || y < 1 || y >= H) return; const i = x | z << 4 | y << 8; if (!so || so(b[i])) b[i] = id; };
+    const G = new Float32Array(5 * 5 * 25 * 3), o = [0, 0, 0];
+    for (let y = 0; y < 25; y++) for (let z = 0; z < 5; z++) for (let x = 0; x < 5; x++) { bruto(x0 + x * 4, y * 4, z0 + z * 4, o); const i = (x + z * 5 + y * 25) * 3; G[i] = o[0]; G[i + 1] = o[1]; G[i + 2] = o[2]; }
+    const amostra = (x, y, z, k) => {
+      const X = x >> 2, Y = y >> 2, Z = z >> 2, u = (x & 3) / 4, v = (y & 3) / 4, w = (z & 3) / 4, i = (X + Z * 5 + Y * 25) * 3 + k;
+      return lerp(lerp(lerp(G[i], G[i + 3], u), lerp(G[i + 15], G[i + 18], u), w), lerp(lerp(G[i + 75], G[i + 78], u), lerp(G[i + 90], G[i + 93], u), w), v);
+    };
+    for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
+      const c = coluna(x0 + x, z0 + z), { h, bio } = c, mar = h <= MAR + 2; cols.push(c);
+      const topo = bio === 2 || bio === 5 ? B.areia : bio === 3 ? B.relva_neve : bio === 4 ? (h > MAR + 36 ? B.relva_neve : B.rocha) : bio === 1 ? B.relva_ouro : B.relva;
+      const sub = bio === 2 || bio === 5 ? B.areia : bio === 4 ? B.rocha : B.terra;
+      const fundo = 3 + (acaso(seed + 5, x0 + x, z0 + z) * 2 | 0), i0 = x | z << 4;
+      for (let y = 0; y <= Math.max(h, MAR); y++) {
+        let id = y > h ? (y === MAR && c.bio === 5 && R.n2((x0 + x) / 360 + 200, (z0 + z) / 360) < -.2 ? B.gelo : AGUA) : y === h ? topo : y > h - fundo ? sub : B.rocha;
+        if (y < 1 || (y === 1 && acaso(seed + 6, x0 + x, z0 + z) < .5)) id = B.matriz;
+        else if (y <= h && oco(amostra(x, y, z, 0), amostra(x, y, z, 1), amostra(x, y, z, 2), y, h, mar)) id = y < 7 ? B.magma : 0;
+        b[i0 | y << 8] = id;
+      }
+    }
+    // Veios: passeio aleatório preso ao próprio chunk.
+    const veio = (id, vezes, tam, y0, y1) => {
+      for (let v = 0; v < vezes; v++) {
+        let x = r() * 16 | 0, y = y0 + (r() * (y1 - y0) | 0), z = r() * 16 | 0;
+        for (let i = 0; i < tam; i++) {
+          const j = x | z << 4 | y << 8; if (b[j] === B.rocha) b[j] = id;
+          const d = r() * 6 | 0; if (d === 0) x = Math.min(15, x + 1); else if (d === 1) x = Math.max(0, x - 1); else if (d === 2) z = Math.min(15, z + 1); else if (d === 3) z = Math.max(0, z - 1); else if (d === 4) y = Math.min(H - 1, y + 1); else y = Math.max(2, y - 1);
+        }
+      }
+    };
+    veio(B.cascalho, 3, 22, 6, 60); veio(B.v_carvao, 13, 11, 8, 78); veio(B.v_cobre, 9, 8, 8, 52); veio(B.v_ferro, 8, 7, 4, 38); veio(B.v_prisma, 2, 5, 2, 15);
+    const perto = minasPerto(x0 + 8, z0 + 8);
+    for (const m of perto) {
+      for (const s of m.seg) {
+        const px = +!s.dx, pz = +!s.dz, X = s.x + s.dx * s.n, Z = s.z + s.dz * s.n;
+        if (Math.max(s.x, X) < x0 - 2 || Math.min(s.x, X) > x0 + 17 || Math.max(s.z, Z) < z0 - 2 || Math.min(s.z, Z) > z0 + 17) continue;
+        for (let i = -1; i <= s.n + 1; i++) for (let l = -1; l <= 1; l++) {
+          const x = s.x + s.dx * i + px * l, z = s.z + s.dz * i + pz * l;
+          por(x, m.y - 1, z, B.tabua, id => !OP[id] || id === B.magma);
+          for (let y = 0; y < 3; y++) por(x, m.y + y, z, 0);
+        }
+      }
+      // Escoras depois de todos os corredores, para um corredor não apagar a escora do outro.
+      for (const s of m.seg) for (let i = 4; i < s.n - 1; i += 5) {
+        const px = +!s.dx, pz = +!s.dz, x = s.x + s.dx * i, z = s.z + s.dz * i;
+        for (const l of [-1, 1]) for (let y = 0; y < 2; y++) por(x + px * l, m.y + y, z + pz * l, B.viga);
+        for (let l = -1; l <= 1; l++) por(x + px * l, m.y + 2, z + pz * l, B.viga);
+        if (acaso(seed + 9, x, z) < .45) por(x + px + s.dx, m.y, z + pz + s.dz, B.lanterna);
+      }
+      for (const s of m.seg) if (s.fim) por(s.x + s.dx * s.n, m.y, s.z + s.dz * s.n, B.bau);
+      if (Math.abs(m.x - x0 - 8) < 14 && Math.abs(m.z - z0 - 8) < 14) {
+        for (let y = m.y; y <= m.h + 4; y++) for (let i = -1; i <= 2; i++) for (let j = -1; j <= 1; j++) {
+          const miolo = i >= 0 && i <= 1 && j === 0;
+          if (y > m.h) por(m.x + i, y, m.z + j, 0);
+          else if (y === m.h && !miolo) por(m.x + i, y, m.z + j, B.tabua);
+          if (miolo) por(m.x + i, y, m.z + j, i === 0 && y < m.h + 4 ? B.corda : 0);
+        }
+        for (const i of [-1, 2]) for (let y = 1; y <= 4; y++) por(m.x + i, m.h + y, m.z, B.viga);
+        for (let i = 0; i <= 1; i++) por(m.x + i, m.h + 4, m.z, B.viga);
+        por(m.x - 1, m.h + 5, m.z, B.lanterna); por(m.x + 2, m.h + 5, m.z, B.lanterna);
+      }
+    }
+    const noPoco = (x, z) => perto.some(m => Math.abs(m.x - x) < 6 && Math.abs(m.z - z) < 6);
+    // Árvores: cada chunk redesenha as dos vizinhos que o alcançam, então a ordem não importa.
+    const vazio = id => id === 0 || TIPOS[id] === 2;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const rr = sorteio(mistura(seed ^ 0x2a11, cx + i, cz + j)), bx = (cx + i) * 16, bz = (cz + j) * 16;
+      for (let n = 0; n < 9; n++) {
+        const x = bx + (rr() * 16 | 0), z = bz + (rr() * 16 | 0), q = rr(), alt = rr(), torto = rr(), { h, bio } = coluna(x, z);
+        const dens = [.2, .75, 0, .42, 0, 0][bio] * (.55 + R.n2(x / 48 + 5, z / 48) * 1.6);
+        if (q > dens || noPoco(x, z) || cavado(x, h, z)) continue;
+        const folha = (X, Y, Z, id) => por(X, Y, Z, id, vazio);
+        if (bio === 0) {
+          const t = 5 + (alt * 3 | 0);
+          for (const [ox, oy, oz, rad] of [[0, t, 0, 3.1], [torto * 4 - 2 | 0, t + 2, (torto * 7 % 1) * 4 - 2 | 0, 2.2]])
+            for (let a = -3; a <= 3; a++) for (let c = -3; c <= 3; c++) for (let e = -1; e <= 2; e++)
+              if (a * a + c * c + e * e * 2.6 < rad * rad + acaso(seed, x + a * 7, z + c * 13 + e) * 1.5 - .7) folha(x + ox + a, h + oy + e, z + oz + c, B.folha_mar);
+          for (let y = 1; y <= t + 1; y++) por(x, h + y, z, B.tronco_mar);
+        } else if (bio === 1) {
+          const t = 7 + (alt * 5 | 0);
+          for (let a = -3; a <= 3; a++) for (let c = -3; c <= 3; c++) {
+            const d = Math.hypot(a, c), cai = acaso(seed + 1, x + a, z + c);
+            if (d < 3.3) for (let y = t + 2 - (d * .7 | 0); y >= t - 1 - (d > 2 ? cai * 4 | 0 : 0); y--) folha(x + a, h + y, z + c, B.folha_rubra);
+          }
+          for (let y = 1; y <= t; y++) por(x, h + y, z, B.tronco_rubro);
+        } else {
+          const t = 8 + (alt * 5 | 0);
+          for (let y = 3; y <= t + 2; y++) { const rad = Math.max(.6, (t + 2 - y) * .34 + (y % 2) * .9); for (let a = -3; a <= 3; a++) for (let c = -3; c <= 3; c++) if (a * a + c * c <= rad * rad) folha(x + a, h + y, z + c, B.folha_gelo); }
+          for (let y = 1; y <= t; y++) por(x, h + y, z, B.tronco_gelo);
+        }
+      }
+    }
+    // Hortas selvagens: um canteiro pequeno e maduro, com a cultura típica do bioma.
+    {
+      const s = sorteio(mistura(seed ^ 0x7a31, cx, cz));
+      if (s() < .08) {
+        const ox = 2 + (s() * 9 | 0), oz = 2 + (s() * 9 | 0), { h, bio } = cols[ox + 1 + (oz + 1) * 16], lista = [['grao', 'cenoura', 'abobora'], ['algodao', 'algodao', 'grao'], null, ['batata']][bio];
+        if (lista && h > MAR + 1 && !noPoco(x0 + ox, z0 + oz)) {
+          const cultura = lista[s() * lista.length | 0];
+          for (let z = oz; z < oz + 3; z++) for (let x = ox; x < ox + 4; x++) {
+            const i = x | z << 4, falha = s() < .2, chao = b[i | h << 8], acima = b[i | h + 1 << 8];
+            if (cols[x + z * 16].h !== h || (chao !== B.relva && chao !== B.relva_ouro && chao !== B.relva_neve) || (acima && TIPOS[acima] !== 2)) continue;
+            b[i | h << 8] = B.arada; b[i | h + 1 << 8] = falha ? 0 : B[cultura + '3'];
+          }
+        }
+      }
+    }
+    // Plantas de superfície e vida das cavernas.
+    let topo = 0;
+    for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
+      const { h, bio } = cols[x + z * 16], i = x | z << 4, chao = b[i | h << 8], a = acaso(seed + 2, x0 + x, z0 + z), w = R.n2((x0 + x) / 23, (z0 + z) / 23 + 70);
+      if (h > MAR && b[i | h + 1 << 8] === 0) {
+        let p = 0;
+        if (chao === B.relva) p = a < .1 + w * .25 ? B.capim : a > .985 ? B.flor_ambar : a > .975 ? B.arbusto : a > .97 ? B.flor_lilas : 0;
+        else if (chao === B.relva_ouro) p = a < .08 ? B.capim : a > .985 ? B.flor_lilas : a > .976 ? B.arbusto : 0;
+        else if (chao === B.areia && bio === 2 && a > .991) { const n = 1 + (a * 1e4 % 3 | 0); for (let y = 1; y <= n; y++) if (!b[i | h + y << 8]) b[i | h + y << 8] = B.espinheiro; }
+        if (p) b[i | h + 1 << 8] = p;
+      }
+      for (let y = 8; y < Math.min(h - 6, 50); y++) if (!b[i | y << 8] && b[i | y - 1 << 8] === B.rocha) {
+        const c = acaso(seed + 3 + y, x0 + x, z0 + z); if (c > .985) b[i | y << 8] = y < 26 && c > .993 ? B.cristal : B.cogumelo;
+      }
+      for (let y = H - 1; y > topo; y--) if (b[i | y << 8]) { topo = y; break; }
+    }
+    return { b, topo };
+  }
+  function nascer() {
+    for (let r = 0; r < 400; r += 6) for (let a = 0; a < 8; a++) {
+      const x = Math.round(Math.cos(a * .785) * r), z = Math.round(Math.sin(a * .785) * r), c = coluna(x, z);
+      if (c.bio === BIOMA.CAMPINA && c.h > MAR + 2 && c.h < MAR + 22 && !cavado(x, c.h, z) && !cavado(x, c.h - 1, z)) return [x + .5, c.h + 1.01, z + .5];
+    }
+    return [.5, coluna(0, 0).h + 2, .5];
+  }
+  return { gerar, coluna, cavado, nascer, minasPerto };
+}
+function saque(seed, x, y, z) {
+  const r = sorteio(mistura(seed ^ y * 7919, x, z)), s = Array(24).fill(null);
+  const op = [['carvao', 3, 9], ['cobre', 1, 5], ['ferro', 1, 4], ['pao', 1, 3], ['corda', 2, 6], ['lanterna', 2, 6], ['felpa', 1, 4], ['prisma', 1, 1], ['elixir', 1, 1], ['lasca', 4, 12], ['semente', 2, 5], ['cenoura', 2, 4]];
+  for (let i = 0, n = 4 + (r() * 4 | 0); i < n; i++) { const [k, a, b] = op[r() * op.length | 0]; s[r() * 24 | 0] = novo(k, a + (r() * (b - a + 1) | 0)); }
+  return s;
+}
+
+/* ---------- mundo em memória: blocos, luz e água ---------- */
+const chave = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
+const DIR = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+const EMITE = [new Uint8Array(256), LUZ1, LUZ2];
+const QM = (1 << 18) - 1, QX = new Int32Array(QM + 1), QY = new Int32Array(QM + 1), QZ = new Int32Array(QM + 1);
+class Mundo {
+  constructor() { this.c = new Map(); this.ult = null; this.sujos = new Set(); this.qi = 0; this.qf = 0; }
+  chunk(cx, cz) { const u = this.ult; if (u && u.cx === cx && u.cz === cz) return u; const c = this.c.get(chave(cx, cz)); if (c) this.ult = c; return c; }
+  tirarChunk(c) { this.c.delete(chave(c.cx, c.cz)); if (this.ult === c) this.ult = null; }
+  get(x, y, z) { if (y >= H) return 0; if (y < 0) return B.matriz; const c = this.chunk(x >> 4, z >> 4); return c ? c.b[x & 15 | (z & 15) << 4 | y << 8] : B.matriz; }
+  luz(x, y, z, k) { if (y >= H) return k ? 0 : 15; if (y < 0) return 0; const c = this.chunk(x >> 4, z >> 4); return c ? c.l[k][x & 15 | (z & 15) << 4 | y << 8] : k ? 0 : 15; }
+  por(x, y, z) { QX[this.qf] = x; QY[this.qf] = y; QZ[this.qf] = z; this.qf = this.qf + 1 & QM; }
+  marca(x, z) { const lx = x & 15, lz = z & 15, cx = x >> 4, cz = z >> 4; for (let i = lx ? 0 : -1; i <= +(lx === 15); i++) for (let j = lz ? 0 : -1; j <= +(lz === 15); j++) this.sujos.add(chave(cx + i, cz + j)); }
+  espalhar(k, marca) {
+    while (this.qi !== this.qf) {
+      const x = QX[this.qi], y = QY[this.qi], z = QZ[this.qi]; this.qi = this.qi + 1 & QM;
+      const c = this.chunk(x >> 4, z >> 4); if (!c) continue;
+      const l = c.l[k][x & 15 | (z & 15) << 4 | y << 8]; if (l < 2) continue;
+      for (let d = 0; d < 6; d++) {
+        const X = x + DIR[d][0], Y = y + DIR[d][1], Z = z + DIR[d][2]; if (Y < 0 || Y >= H) continue;
+        const n = this.chunk(X >> 4, Z >> 4); if (!n) continue;
+        const i = X & 15 | (Z & 15) << 4 | Y << 8, op = OPAC[n.b[i]]; if (op > 14) continue;
+        const v = k === 0 && d === 3 && l === 15 && op === 0 ? 15 : l - Math.max(1, op);
+        if (v > n.l[k][i]) { n.l[k][i] = v; if (marca) this.marca(X, Z); this.por(X, Y, Z); }
+      }
+    }
+  }
+  // Recebe um chunk recém-gerado e acende a luz dele e a que atravessa as bordas.
+  entrar(cx, cz, b, topo) {
+    const c = { cx, cz, b, topo, l: [new Uint8Array(b.length), new Uint8Array(b.length), new Uint8Array(b.length)] };
+    this.c.set(chave(cx, cz), c); this.ult = c;
+    const S = c.l[0], x0 = cx * 16, z0 = cz * 16; S.fill(15, (topo + 1) << 8);
+    for (let i = 0; i < 256; i++) { let l = 15; for (let y = topo; y >= 0 && l > 0; y--) { l = Math.max(0, l - OPAC[b[i | y << 8]]); S[i | y << 8] = l; } }
+    const viz = [this.chunk(cx + 1, cz), this.chunk(cx - 1, cz), this.chunk(cx, cz + 1), this.chunk(cx, cz - 1)];
+    for (let k = 0; k < 3; k++) {
+      const L = c.l[k], E = EMITE[k]; let lim = topo + 1;
+      if (k) { for (let i = 0; i < b.length; i++) if (E[b[i]]) { L[i] = E[b[i]]; this.por(x0 + (i & 15), i >> 8, z0 + (i >> 4 & 15)); } }
+      else for (let y = 0; y <= topo; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
+        const i = x | z << 4 | y << 8, l = L[i] - 1; if (l < 1) continue;
+        if ((x < 15 && L[i + 1] < l) || (x && L[i - 1] < l) || (z < 15 && L[i + 16] < l) || (z && L[i - 16] < l) || (y && L[i - 256] < l)) this.por(x0 + x, y, z0 + z);
+      }
+      viz.forEach((v, d) => {
+        if (!v) return; const ate = Math.min(H - 1, Math.max(lim, v.topo + 1));
+        for (let y = 0; y <= ate; y++) for (let t = 0; t < 16; t++) {
+          const a = d < 2 ? (d ? 0 : 15) | t << 4 : t | (d === 2 ? 15 : 0) << 4, e = d < 2 ? (d ? 15 : 0) | t << 4 : t | (d === 2 ? 0 : 15) << 4;
+          const la = L[a | y << 8], le = v.l[k][e | y << 8];
+          if (la > le + 1) this.por(x0 + (a & 15), y, z0 + (a >> 4)); else if (le > la + 1) this.por(v.cx * 16 + (e & 15), y, v.cz * 16 + (e >> 4));
+        }
+      });
+      this.espalhar(k, false);
+    }
+    return c;
+  }
+  mudar(x, y, z, id) {
+    if (y < 1 || y >= H - 1) return false;
+    const c = this.chunk(x >> 4, z >> 4); if (!c) return false;
+    const i0 = x & 15 | (z & 15) << 4 | y << 8; if (c.b[i0] === id) return false;
+    const era = c.b[i0]; c.b[i0] = id; if (id && y > c.topo) c.topo = y; this.marca(x, z);
+    for (let k = 0; k < 3; k++) {
+      const E = EMITE[k]; if (k && !c.l[k][i0] && !E[id] && OPAC[era] === OPAC[id]) continue;
+      const fila = [x, y, z, c.l[k][i0]], volta = []; c.l[k][i0] = 0;
+      if (E[id]) volta.push(x, y, z, E[id]);
+      for (let q = 0; q < fila.length; q += 4) {
+        const l = fila[q + 3];
+        for (let d = 0; d < 6; d++) {
+          const X = fila[q] + DIR[d][0], Y = fila[q + 1] + DIR[d][1], Z = fila[q + 2] + DIR[d][2]; if (Y < 0 || Y >= H) continue;
+          const n = this.chunk(X >> 4, Z >> 4); if (!n) continue;
+          const i = X & 15 | (Z & 15) << 4 | Y << 8, v = n.l[k][i]; if (!v) continue;
+          if (v < l || (k === 0 && d === 3 && l === 15 && v === 15)) {
+            n.l[k][i] = 0; this.marca(X, Z); fila.push(X, Y, Z, v); const e = E[n.b[i]]; if (e) volta.push(X, Y, Z, e);
+          } else this.por(X, Y, Z);
+        }
+      }
+      for (let q = 0; q < volta.length; q += 4) { const X = volta[q], Z = volta[q + 2], n = this.chunk(X >> 4, Z >> 4), i = X & 15 | (Z & 15) << 4 | volta[q + 1] << 8; if (n.l[k][i] < volta[q + 3]) n.l[k][i] = volta[q + 3]; this.por(X, volta[q + 1], Z); }
+      this.espalhar(k, true);
+    }
+    return true;
+  }
+  // Água: devolve o bloco que a célula deve ter agora, ou -1 se nada muda.
+  fluir(x, y, z) {
+    const id = this.get(x, y, z);
+    if (id === AGUA || (id && TIPOS[id] !== 3 && TIPOS[id] !== 2)) return -1;
+    let q = NIVEL[this.get(x, y + 1, z)] ? 7 : 0, fontes = 0;
+    if (!q) for (const d of [0, 1, 4, 5]) {
+      const X = x + DIR[d][0], Z = z + DIR[d][2], v = this.get(X, y, Z), n = NIVEL[v]; if (n < 2) continue;
+      const baixo = this.get(X, y - 1, Z); if (n === 8) fontes++;
+      if (n === 8 || SOLIDO[baixo]) q = Math.max(q, n - 1);
+    }
+    if (fontes > 1 && (SOLIDO[this.get(x, y - 1, z)] || this.get(x, y - 1, z) === AGUA)) q = 8;
+    const alvo = q ? AGUA + 8 - q : 0;
+    return alvo === id || (!q && TIPOS[id] === 2) ? -1 : alvo;
+  }
+  // Cópia de 18x98x18 (o chunk e uma borda de 1) para montar a malha fora daqui.
+  recorte(c) {
+    const maxY = Math.min(H - 1, c.topo + 1), n = 324 * (maxY + 3), p = { cx: c.cx, cz: c.cz, maxY, b: new Uint8Array(n), l: [new Uint8Array(n), new Uint8Array(n), new Uint8Array(n)] };
+    p.b.fill(B.matriz, 0, 324); p.l[0].fill(15, 324 * (maxY + 2));
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const v = this.chunk(c.cx + i, c.cz + j), xa = i < 0 ? 15 : 0, xb = i > 0 ? 1 : 16, za = j < 0 ? 15 : 0, zb = j > 0 ? 1 : 16;
+      for (const [de, para] of [[v.b, p.b], [v.l[0], p.l[0]], [v.l[1], p.l[1]], [v.l[2], p.l[2]]])
+        for (let y = 0, ate = Math.min(H - 1, maxY + 1); y <= ate; y++) for (let z = za; z < zb; z++) {
+          const a = z << 4 | y << 8, q = i * 16 + 1 + (z + j * 16 + 1) * 18 + (y + 1) * 324;
+          for (let x = xa; x < xb; x++) para[q + x] = de[a + x];
+        }
+    }
+    return p;
+  }
+}
+
+/* ---------- malha ---------- */
+// Cada face: canto de origem, eixo u, eixo v (u × v = normal) e normal.
+const FACES = [
+  { o: [1, 0, 1], u: [0, 0, -1], v: [0, 1, 0], n: [1, 0, 0] }, { o: [0, 0, 0], u: [0, 0, 1], v: [0, 1, 0], n: [-1, 0, 0] },
+  { o: [0, 1, 1], u: [1, 0, 0], v: [0, 0, -1], n: [0, 1, 0] }, { o: [0, 0, 0], u: [1, 0, 0], v: [0, 0, 1], n: [0, -1, 0] },
+  { o: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, 1] }, { o: [1, 0, 0], u: [-1, 0, 0], v: [0, 1, 0], n: [0, 0, -1] }];
+const passoDe = a => a[0] + a[2] * 18 + a[1] * 324;
+for (const f of FACES) { f.pn = passoDe(f.n); f.pu = passoDe(f.u); f.pv = passoDe(f.v); }
+const CANTO = [[0, 0], [1, 0], [1, 1], [0, 1]];
+class Saida {
+  constructor() { this.cap = 2048; this.n = 0; this.p = new Float32Array(this.cap * 3); this.d = new Uint8Array(this.cap * 4); this.l = new Uint8Array(this.cap * 4); }
+  v(x, y, z, tex, nf, u, v, s, q, f, ao) {
+    if (this.n === this.cap) { this.cap *= 2; for (const k of ['p', 'd', 'l']) { const a = new this[k].constructor(this[k].length * 2); a.set(this[k]); this[k] = a; } }
+    const i = this.n * 3, j = this.n * 4; this.n++;
+    this.p[i] = x; this.p[i + 1] = y; this.p[i + 2] = z; const d = this.d, l = this.l;
+    d[j] = tex; d[j + 1] = nf; d[j + 2] = u; d[j + 3] = v; l[j] = s; l[j + 1] = q; l[j + 2] = f; l[j + 3] = ao;
+  }
+  fim() { return this.n ? { n: this.n, p: this.p.slice(0, this.n * 3), d: this.d.slice(0, this.n * 4), l: this.l.slice(0, this.n * 4) } : null; }
+}
+// nf: bits 0-2 = face (6 = planta), bits 3-4 = balanço (1 folha, 2 topo de planta), bit 5 = bloco de modelo.
+function malhar(P, mato = true) {
+  const { b, l, maxY } = P, sol = new Saida(), pla = new Saida(), agu = new Saida(), vid = new Saida(), [LS, LQ, LF] = l;
+  const s4 = [0, 0, 0, 0], q4 = [0, 0, 0, 0], f4 = [0, 0, 0, 0], a4 = [0, 0, 0, 0], X0 = P.cx * 16, Z0 = P.cz * 16;
+  const cruz = (x, y, z, tex, i, larg, alt, gira, bal) => {
+    const s = LS[i] * 17, q = LQ[i] * 17, f = LF[i] * 17, cx = x + .5, cz = z + .5;
+    for (let k = 0; k < 2; k++) {
+      const a = gira + k * Math.PI / 2, dx = Math.cos(a) * larg / 2, dz = Math.sin(a) * larg / 2;
+      pla.v(cx - dx, y, cz - dz, tex, 6 | (bal & 1) << 3, 0, 0, s, q, f, 150); pla.v(cx + dx, y, cz + dz, tex, 6 | (bal & 1) << 3, 16, 0, s, q, f, 150);
+      pla.v(cx + dx, y + alt, cz + dz, tex, 6 | bal << 3, 16, 16, s, q, f, 255); pla.v(cx - dx, y + alt, cz - dz, tex, 6 | bal << 3, 0, 16, s, q, f, 255);
+    }
+  };
+  const alturaAgua = (i, dx, dz) => {
+    let s = 0, n = 0;
+    for (const j of [i, i + dx, i + dz * 18, i + dx + dz * 18]) { const v = NIVEL[b[j]]; if (!v) continue; if (NIVEL[b[j + 324]]) return 1; s += v / 9; n++; }
+    return n ? s / n : .88;
+  };
+  for (let y = 0; y <= maxY; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
+    const i = x + 1 + (z + 1) * 18 + (y + 1) * 324, id = b[i]; if (!id) continue;
+    const tipo = TIPOS[id], def = blocos[id];
+    if (tipo === 1) {
+      let exposta = false;
+      for (let d = 0; d < 6; d++) {
+        const F = FACES[d], v = i + F.pn, nb = b[v]; if (OP[nb] || nb === id) continue;
+        exposta = true;
+        for (let c = 0; c < 4; c++) {
+          const iu = CANTO[c][0] ? F.pu : -F.pu, iv = CANTO[c][1] ? F.pv : -F.pv, A = OP[b[v + iu]], C = OP[b[v + iv]], D = OP[b[v + iu + iv]];
+          let s = LS[v], q = LQ[v], f = LF[v], n = 1;
+          if (!A) { s += LS[v + iu]; q += LQ[v + iu]; f += LF[v + iu]; n++; }
+          if (!C) { s += LS[v + iv]; q += LQ[v + iv]; f += LF[v + iv]; n++; }
+          if (!D && !(A && C)) { s += LS[v + iu + iv]; q += LQ[v + iu + iv]; f += LF[v + iu + iv]; n++; }
+          s4[c] = s * 17 / n; q4[c] = q * 17 / n; f4[c] = f * 17 / n; a4[c] = A && C ? 0 : 3 - A - C - D;
+        }
+        const g = a4[0] + a4[2] < a4[1] + a4[3] ? 1 : 0, tex = def.tex[d === 2 ? 0 : d === 3 ? 2 : 1], nf = def.vidro ? d | 32 : d | FOLHA[id] << 3, saida = def.vidro ? vid : sol;
+        for (let e = 0; e < 4; e++) {
+          const c = e + g & 3, [cu, cv] = CANTO[c];
+          saida.v(x + F.o[0] + F.u[0] * cu + F.v[0] * cv, y + F.o[1] + F.u[1] * cu + F.v[1] * cv, z + F.o[2] + F.u[2] * cu + F.v[2] * cv, tex, nf, cu * 16, cv * 16, s4[c], q4[c], f4[c], 90 + a4[c] * 55);
+        }
+      }
+      if (exposta && mato) {
+        const a = acaso(y * 31 + 7, X0 + x, Z0 + z);
+        if (FOLHA[id]) { let j = i; for (let d = 0; d < 6; d++) { const v = i + FACES[d].pn; if (!OP[b[v]] && LS[v] >= LS[j]) j = v; } cruz(x, y - .22, z, def.tex[0], j, 1.75, 1.44, a * 1.5, 1); }
+        else if ((id === B.relva || id === B.relva_ouro) && !b[i + 324] && a < .5) cruz(x, y + 1, z, id === B.relva ? T.capim : T.capim_ouro, i + 324, 1.05, .28 + a * .7, a * 9, 2);
+      }
+    } else if (tipo === 2) {
+      const a = acaso(3, X0 + x, Z0 + z), corda = id === B.corda;
+      cruz(x, y, z, id === B.capim && b[i - 324] === B.relva_ouro ? T.capim_ouro : def.tex[0], i, corda ? 1 : 1.1, id === B.capim ? .7 + a * .35 : 1, corda ? .785 : .5 + a * .6, corda || id === B.cristal ? 0 : 2);
+    } else if (tipo === 3) {
+      const s = Math.max(LS[i], LS[i + 324]) * 17, q = LQ[i] * 17, f = LF[i] * 17, cima = NIVEL[b[i + 324]];
+      const hs = cima ? [1, 1, 1, 1] : [alturaAgua(i, -1, -1), alturaAgua(i, 1, -1), alturaAgua(i, 1, 1), alturaAgua(i, -1, 1)];
+      const alt = (cx, cz) => hs[cx ? (cz ? 2 : 1) : cz ? 3 : 0];
+      for (let d = 0; d < 6; d++) {
+        const F = FACES[d], nb = b[i + F.pn]; if (NIVEL[nb] || (d !== 2 && OP[nb]) || (d === 2 && cima)) continue;
+        for (const [cu, cv] of CANTO) {
+          const px = F.o[0] + F.u[0] * cu + F.v[0] * cv, py = F.o[1] + F.u[1] * cu + F.v[1] * cv, pz = F.o[2] + F.u[2] * cu + F.v[2] * cv;
+          agu.v(x + px, y + (py ? alt(px, pz) : 0), z + pz, def.tex[0], d, cu * 16, cv * 16, s, q, f, 255);
+        }
+      }
+    } else for (const cx of def.caixas) for (let d = 0; d < 6; d++) {
+      const F = FACES[d], borda = d % 2 ? cx[d >> 1] === 0 : cx[(d >> 1) + 3] === 16; if (borda && (OP[b[i + F.pn]] || (def.vidro && b[i + F.pn] === id))) continue;
+      const lu = LS[i] || LS[i + 324], k = lu * 17;
+      for (const [cu, cv] of CANTO) {
+        const p = [0, 1, 2].map(e => cx[e + 3 * (F.o[e] + F.u[e] * cu + F.v[e] * cv)]);
+        const eu = F.u.findIndex(Boolean), ev = F.v.findIndex(Boolean); let u = F.u[eu] > 0 ? p[eu] : 16 - p[eu];
+        if (def.porta && d === (def.porta.eixo === 'x' ? 5 : 0)) u = 16 - u; // maçaneta no mesmo lado dos dois lados
+        const v = F.v[ev] > 0 ? p[ev] : 16 - p[ev];
+        (def.vidro ? vid : sol).v(x + p[0] / 16, y + p[1] / 16, z + p[2] / 16, cx[6] ?? def.tex[d === 2 ? 0 : d === 3 ? 2 : 1], d | 32, u, v, k, LQ[i] * 17, LF[i] * 17, 235);
+      }
+    }
+  }
+  return { sol: sol.fim(), pla: pla.fim(), agu: agu.fim(), vid: vid.fim() };
+}
+const buffers = m => [m.sol, m.pla, m.agu, m.vid].filter(Boolean).flatMap(g => [g.p.buffer, g.d.buffer, g.l.buffer]);
+
+return { CAMA, H, MAR, TEX, T, TIPO, blocos, B, TIPOS, OP, OPAC, SOLIDO, FOLHA, AGUA, NIVEL, colisao, itens, receitas, FUSAO, QUEIMA, T_FUSAO, MATERIAIS, PILHA,
+  novo, contar, guardar, tirar, podeFazer, clicar, tickFornalha, sorteio, mistura, acaso, sementeDe, ruido, gerador, saque, BIOMA, NOME_BIOMA, Mundo, chave, DIR, FACES, malhar, buffers };
+})();
+if (typeof module !== 'undefined') module.exports = Nucleo;
