@@ -13,7 +13,7 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
   'barro','musgo_topo','musgo_lado','espinho','espinho_ponta',
   'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2',
-  'lodo','alga','capim_mar','coral','casco','casco_luz'];
+  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante'];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -46,7 +46,7 @@ bloco('tabua', 'Tábua', 'tabua', { dureza: 1.5, ferr: 'mac' });
 bloco('v_carvao', 'Veio de carvão', 'v_carvao', { dureza: 2.6, ferr: 'pic', nivel: 1, drop: 'carvao', xp: 2 });
 bloco('v_cobre', 'Veio de cobre', 'v_cobre', { dureza: 2.8, ferr: 'pic', nivel: 1, drop: 'cobre_bruto', xp: 1 });
 bloco('v_ferro', 'Veio de ferro', 'v_ferro', { dureza: 3, ferr: 'pic', nivel: 2, drop: 'ferro_bruto', xp: 2 });
-bloco('v_prisma', 'Veio de prisma', 'v_prisma', { dureza: 4, ferr: 'pic', nivel: 4, drop: 'prisma', xp: 9, luz: [0, 5] });
+bloco('v_prisma', 'Veio de prisma', 'v_prisma', { dureza: 4, ferr: 'pic', nivel: 3, drop: 'prisma', xp: 9, luz: [0, 5] });
 bloco('bancada', 'Bancada', ['bancada_topo', 'bancada_lado', 'tabua'], { dureza: 1.6, ferr: 'mac' });
 bloco('fornalha', 'Fornalha', ['forno_topo', 'forno_lado', 'forno_topo'], { dureza: 2.6, ferr: 'pic', nivel: 1 });
 bloco('fornalha_on', 'Fornalha acesa', ['forno_topo', 'forno_aceso', 'forno_topo'], { dureza: 2.6, ferr: 'pic', nivel: 1, drop: 'fornalha', luz: [13, 0] });
@@ -151,6 +151,9 @@ for (const [k, n] of [['alga', 'Alga'], ['capim_mar', 'Capim do mar'], ['coral',
 // Destroços da frota: o casco da cápsula e o painel que ainda tem energia.
 bloco('casco', 'Casco da frota', 'casco', { dureza: 3, ferr: 'pic', nivel: 1 });
 bloco('casco_luz', 'Painel da frota', 'casco_luz', { dureza: 2, ferr: 'pic', luz: [12, 0] });
+// O fabricador da cápsula: console com pés, mesa de luz e antena.
+bloco('fabricador', 'Fabricador da cápsula', ['casco_luz', 'casco', 'casco'], { tipo: 4, dureza: 1.4, opac: 0, luz: [10, 0], caixas: [[1, 0, 1, 15, 9, 15, T.casco], [3, 9, 3, 13, 11, 13, T.casco], [0, 11, 0, 16, 13, 16, T.casco_luz], [2, 13, 2, 4, 16, 4, T.casco]] });
+bloco('v_diamante', 'Veio de diamante', 'v_diamante', { dureza: 5, ferr: 'pic', nivel: 4, drop: 'diamante', xp: 14, luz: [0, 4] });
 
 const N = blocos.length, tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
 const TIPOS = tab(b => b.tipo), OP = tab(b => +!!b.op), OPAC = tab(b => b.opac), SOLIDO = tab(b => +!!b.solido);
@@ -170,7 +173,7 @@ for (const b of blocos) {
   item(b.k, b.n, { bloco: B[b.k] });
 }
 item('porta', 'Porta', { bloco: B.porta_x });
-item('fogueira', 'Fogueira', { bloco: B.fogueira, info: 'Ilumina, funde e cozinha. Marca o lugar na bússola e no mapa.' });
+item('fogueira', 'Fogueira', { bloco: B.fogueira, info: 'Ilumina, cozinha e faz carvão. Marca o lugar na bússola e no mapa.' });
 item('placa_vidro', 'Placa de vidro', { bloco: B.placa_x, info: 'Deixa a luz passar' });
 item('bau_grande', 'Baú grande', { bloco: B.bau_gp0, info: '48 espaços, ocupa 2 blocos' });
 item('letreiro', 'Placa', { bloco: B.letreiro_x, info: 'Escreva um nome para baús e lugares' });
@@ -184,7 +187,7 @@ item('peixe_cru', 'Peixe cru', { come: 2, sac: 1 }); item('peixe_assado', 'Peixe
 item('coroa_veu', 'Coroa do Véu', { max: 1, veste: 0, def: 4, dur: 2000, mat: 'prisma', info: 'Deixada pelo Guardião do Véu' });
 item('graveto', 'Graveto'); item('carvao', 'Carvão');
 item('cobre_bruto', 'Cobre bruto'); item('ferro_bruto', 'Ferro bruto');
-item('cobre', 'Barra de cobre'); item('ferro', 'Barra de ferro'); item('prisma', 'Prisma');
+item('cobre', 'Barra de cobre'); item('ferro', 'Barra de ferro'); item('prisma', 'Prisma'); item('diamante', 'Diamante', { info: 'Raro, bem no fundo. Pede broca Mk IV.' });
 item('lasca', 'Lasca', { info: 'Munição do estilingue' });
 item('felpa', 'Felpa'); item('couro', 'Couro'); item('essencia', 'Essência de sombra');
 item('semente', 'Sementes', { info: 'Plante em terra arada' }); item('espiga', 'Espiga');
@@ -209,7 +212,7 @@ const FERR = { pic: ['Picareta', 2, 3], mac: ['Machado', 4, 3], pa: ['Pá', 1.5,
 const receitas = [];
 const receita = (k, n, usa, em = 'mao', grupo = 'Básico') => receitas.push({ k, n, usa, em, grupo });
 receita('tabua', 4, { tronco_mar: 1 }); receita('tabua', 4, { tronco_rubro: 1 }); receita('tabua', 4, { tronco_gelo: 1 });
-receita('graveto', 4, { tabua: 2 }); receita('bancada', 1, { tabua: 4 }); receita('fogueira', 1, { tabua: 3, pedra: 4 });
+receita('graveto', 4, { tabua: 2 }); receita('fabricador', 1, { tabua: 8, pedra: 8 }); receita('fogueira', 1, { tabua: 3, pedra: 4 });
 receita('letreiro', 2, { tabua: 4, graveto: 1 }, 'bancada', 'Casa'); receita('cerca', 6, { tabua: 4, graveto: 2 }, 'bancada', 'Casa');
 for (const [k, de] of [['tabua', 'tabua'], ['pedra', 'pedra'], ['tijolo', 'tijolo']]) receita('degrau_' + k, 6, { [de]: 3 }, 'bancada', 'Casa');
 for (const k of ['tabua', 'pedra']) receita('escada_' + k, 4, { [k]: 6 }, 'bancada', 'Casa');
@@ -218,7 +221,7 @@ receita('lanterna', 4, { graveto: 1, carvao: 1 });
 receita('corda', 3, { felpa: 1 }); receita('lasca', 4, { pedra: 1 });
 receita('elixir', 1, { essencia: 1, bagas: 3 }, 'bancada', 'Comida');
 receita('pao', 1, { espiga: 3 }, 'mao', 'Comida'); receita('ensopado', 1, { cogumelo: 2, bagas: 1 }, 'bancada', 'Comida');
-receita('fornalha', 1, { pedra: 8 }, 'bancada', 'Casa'); receita('bau', 1, { tabua: 8 }, 'bancada', 'Casa');
+receita('bau', 1, { tabua: 8 }, 'bancada', 'Casa');
 receita('catre', 1, { felpa: 3, tabua: 3 }, 'bancada', 'Casa'); receita('porta', 2, { tabua: 4 }, 'bancada', 'Casa');
 receita('placa_vidro', 8, { vidro: 3 }, 'bancada', 'Casa'); receita('bau_grande', 1, { bau: 2 }, 'bancada', 'Casa');
 receita('tijolo', 4, { rocha: 4 }, 'bancada', 'Casa'); receita('viga', 4, { tabua: 3, graveto: 2 }, 'bancada', 'Casa');
@@ -226,7 +229,6 @@ receita('lume', 1, { lasca: 4, essencia: 1 }, 'bancada', 'Casa');
 for (const [m, d] of Object.entries(MATERIAIS)) {
   for (const [f, [nome, dano, custo]] of Object.entries(FERR)) {
     item(f + '_' + m, `${nome} de ${d.n}`, { max: 1, ferr: f, mat: m, nivel: d.nivel, vel: d.vel, dano: dano + d.dano, dur: d.dur });
-    receita(f + '_' + m, 1, { [d.base]: custo, graveto: f === 'esp' ? 1 : 2 }, 'bancada', 'Ferramentas');
   }
 }
 item('estilingue', 'Estilingue', { max: 1, tiro: 5, dur: 180 });
@@ -240,6 +242,8 @@ for (const [m, def, dur, b] of [['couro', 1, 90, 'couro'], ['cobre', 1.5, 160, '
 receita('adubo', 3, { semente: 2, carne_crua: 1 }, 'mao', 'Fazenda'); receita('regador', 1, { cobre: 3 }, 'bancada', 'Fazenda'); receita('racao', 4, { espiga: 1, cenoura: 1 }, 'mao', 'Fazenda');
 receita('corda', 3, { algodao: 3 }); receita('lanterna_abobora', 1, { abobora: 1, lanterna: 1 }, 'bancada', 'Casa');
 receita('sopa_abobora', 1, { abobora: 1, cenoura: 1 }, 'bancada', 'Comida'); receita('torta', 1, { abobora: 1, espiga: 2 }, 'bancada', 'Comida');
+itens.fabricador.info = 'Fabrica e refina. Comece consertando.';
+item('multi', 'Multiferramenta do traje', { max: 1, info: 'Troca de módulo sozinha. Melhore no fabricador.' });
 const FUSAO = { batata: ['batata_assada', 1], cobre_bruto: ['cobre', 1], ferro_bruto: ['ferro', 2], areia: ['vidro', .3], pedra: ['rocha', .2], carne_crua: ['carne_assada', 1], peixe_cru: ['peixe_assado', 1],
   tronco_mar: ['carvao', .3], tronco_rubro: ['carvao', .3], tronco_gelo: ['carvao', .3] };
 const QUEIMA = { carvao: 64, tronco_mar: 12, tronco_rubro: 12, tronco_gelo: 12, tabua: 10, graveto: 4, viga: 10 };
@@ -275,6 +279,35 @@ function tirarExato(inv, k, n) {
   for (let i = inv.length - 1; i >= 0 && n; i--) if (inv[i]?.k === k) { const q = Math.min(n, inv[i].n); inv[i].n -= q; n -= q; if (!inv[i].n) inv[i] = null; }
   return n;
 }
+// Estágio do fabricador que libera cada receita.
+for (const r of receitas) if (r.em === 'bancada') r.estagio = r.k === 'lume' || /_prisma$/.test(r.k) ? 3 : r.grupo === 'Proteção' ? 2 : 1;
+
+/* ---------- multiferramenta e fabricador ---------- */
+const MODULOS = { pic: 'Broca', mac: 'Serra', pa: 'Coletor', esp: 'Lâmina de luz', enx: 'Arador' };
+const MK = [, 'I', 'II', 'III', 'IV', 'V'];
+// Custo e estágio para chegar a cada Mk: o minério fica mais raro a cada passo.
+const MELHORIA = { 2: { usa: { cobre: 4 }, estagio: 2 }, 3: { usa: { ferro: 6 }, estagio: 2 }, 4: { usa: { prisma: 4 }, estagio: 3 }, 5: { usa: { diamante: 4 }, estagio: 3 } };
+// Reforço de cada peça de armadura, até o Mk IV.
+const BLINDAGEM = { 2: { usa: { essencia: 2 }, estagio: 2 }, 3: { usa: { essencia: 4, diamante: 1 }, estagio: 3 }, 4: { usa: { essencia: 6, diamante: 3 }, estagio: 3 } };
+const defesaDe = s => s ? +(itens[s.k].def * (1 + .25 * ((s.mk || 1) - 1))).toFixed(2) : 0;
+const REPAROS = [
+  { n: 'Restaurar a energia', usa: { tabua: 8, pedra: 6 }, libera: 'Fabricar casa, ferramentas, comida e fazenda' },
+  { n: 'Religar a refinaria', usa: { pedra: 12, carvao: 6 }, libera: 'Refinar minérios, proteções, módulos Mk II e III e armadura Mk II' },
+  { n: 'Recalibrar o núcleo', usa: { cobre: 4, ferro: 4 }, libera: 'Prisma, lume do véu, módulos Mk IV e V e armadura Mk III e IV' }];
+const modulosNovos = () => Object.fromEntries(Object.keys(MODULOS).map(m => [m, 1]));
+// Os números da multiferramenta no modo pedido, iguais aos das antigas ferramentas do mesmo nível.
+function ferramenta(mod, modo) {
+  const mat = Object.keys(MATERIAIS)[(mod?.[modo] || 1) - 1], d = MATERIAIS[mat];
+  return { ferr: modo, mat, nivel: d.nivel, vel: d.vel, dano: FERR[modo][1] + d.dano };
+}
+// Mundos antigos: cada ferramenta guardada vira nível do módulo correspondente.
+function converter(mod, listas) {
+  let n = 0;
+  for (const l of listas) l.forEach((s, i) => { const it = s && itens[s.k]; if (!it?.ferr) return; mod[it.ferr] = Math.max(mod[it.ferr] || 1, it.nivel); l[i] = null; n++; });
+  return n;
+}
+// A fogueira só cozinha e faz carvão; minério pede a refinaria.
+const aceitaForno = (f, k) => !!FUSAO[k] && (!f.fogueira || !!itens[FUSAO[k][0]].come || FUSAO[k][0] === 'carvao');
 const podeFazer = (inv, r) => Object.entries(r.usa).every(([k, n]) => contar(inv, k) >= n);
 // Clique num espaço. aceita(k) filtra o que pode entrar. Devolve o novo cursor.
 function clicar(inv, i, cur, direito, aceita = () => true) {
@@ -299,7 +332,7 @@ function clicar(inv, i, cur, direito, aceita = () => true) {
 // Fornalha: f = {slots:[entrada, combustível, saída], fogo, total, prog, xp}. Devolve true se está acesa.
 function tickFornalha(f, dt) {
   if (f.apagada) return false;
-  const [e, c] = f.slots, r = e && FUSAO[e.k], s = f.slots[2];
+  const [e, c] = f.slots, r = e && aceitaForno(f, e.k) && FUSAO[e.k], s = f.slots[2];
   const cabe = r && (!s || (s.k === r[0] && s.n < itens[s.k].max));
   if (f.fogo <= 0 && cabe && c && QUEIMA[c.k]) { f.fogo = f.total = QUEIMA[c.k]; if (!--c.n) f.slots[1] = null; }
   if (f.fogo > 0) {
@@ -473,6 +506,9 @@ function gerador(seed) {
       }
     };
     veio(B.cascalho, 3, 22, 6, 60); veio(B.v_carvao, 13, 11, 8, 78); veio(B.v_cobre, 9, 8, 8, 52); veio(B.v_ferro, 8, 7, 4, 38); veio(B.v_prisma, 2, 5, 2, 15);
+    // Sorteio próprio: o diamante não desloca o resto do terreno em mundos já salvos.
+    const rd = sorteio(mistura(seed ^ 0x5d1a, cx, cz));
+    if (rd() < .7) { let x = rd() * 16 | 0, y = 2 + (rd() * 11 | 0), z = rd() * 16 | 0; for (let i = 0; i < 3; i++) { const q = x | z << 4 | y << 8; if (b[q] === B.rocha) b[q] = B.v_diamante; const d = rd() * 3 | 0; if (d === 0) x = Math.min(15, x + 1); else if (d === 1) z = Math.min(15, z + 1); else y++; } }
     // Cavernas: musgo na rocha que encosta no vazio e veios de barro, com a borda falhada.
     for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) for (let y = 6; y < Math.min(H - 14, cols[x + z * 16].h - 3); y++) {
       const i = x | z << 4 | y << 8; if (b[i] !== B.rocha || !(!b[i + 256] || !b[i - 256] || (x && !b[i - 1]) || (x < 15 && !b[i + 1]) || (z && !b[i - 16]) || (z < 15 && !b[i + 16]))) continue;
@@ -593,9 +629,9 @@ function gerador(seed) {
 }
 // Baús achados: os das minas (fundos) são de mineiro; os das ruínas (na superfície), de acampamento.
 const SAQUE = {
-  mina: { chance: .75, ferr: ['pic_pedra', 'pic_pedra', 'pic_cobre', 'pic_cobre', 'pa_cobre', 'mac_cobre', 'elmo_cobre', 'pic_ferro'],
+  mina: { chance: .75, ferr: ['elmo_cobre', 'peito_cobre', 'bota_cobre', 'elmo_cobre', 'estilingue', 'tesoura', 'elmo_ferro', 'bota_ferro'],
     itens: [['carvao', 4, 12], ['cobre', 2, 6], ['ferro', 1, 4], ['lanterna', 2, 6], ['corda', 3, 8], ['viga', 4, 10], ['lasca', 4, 12], ['pao', 1, 3], ['cobre_bruto', 2, 6], ['ferro_bruto', 1, 5], ['prisma', 1, 1], ['elixir', 1, 1]] },
-  ruina: { chance: .5, ferr: ['pic_pedra', 'mac_pedra', 'pa_pedra', 'pic_cobre', 'esp_cobre', 'estilingue', 'vara'],
+  ruina: { chance: .5, ferr: ['elmo_couro', 'peito_couro', 'bota_couro', 'estilingue', 'vara', 'tesoura', 'regador'],
     itens: [['carvao', 3, 8], ['cobre', 1, 4], ['pao', 1, 3], ['corda', 2, 5], ['lanterna', 1, 4], ['couro', 1, 3], ['semente', 2, 5], ['felpa', 1, 4], ['lasca', 3, 8], ['ferro', 1, 2]] },
 };
 function saque(seed, x, y, z) {
@@ -856,7 +892,7 @@ function malhar(P, mato = true) {
 }
 const buffers = m => [m.sol, m.pla, m.agu, m.vid].filter(Boolean).flatMap(g => [g.p.buffer, g.d.buffer, g.l.buffer]);
 
-return { CAMA, H, MAR, TEX, T, TIPO, blocos, B, TIPOS, OP, OPAC, SOLIDO, FOLHA, AGUA, NIVEL, LAVA, horizonte, colisao, itens, receitas, FUSAO, QUEIMA, T_FUSAO, MATERIAIS, PILHA,
+return { CAMA, H, MAR, TEX, T, TIPO, blocos, B, TIPOS, OP, OPAC, SOLIDO, FOLHA, AGUA, NIVEL, LAVA, horizonte, colisao, itens, receitas, MODULOS, MK, MELHORIA, BLINDAGEM, defesaDe, REPAROS, modulosNovos, ferramenta, converter, aceitaForno, FUSAO, QUEIMA, T_FUSAO, MATERIAIS, PILHA,
   novo, contar, guardar, tirar, podeFazer, clicar, tickFornalha, sorteio, mistura, acaso, sementeDe, ruido, gerador, saque, BIOMA, NOME_BIOMA, Mundo, chave, DIR, FACES, malhar, buffers };
 })();
 if (typeof module !== 'undefined') module.exports = Nucleo;

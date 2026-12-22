@@ -15,7 +15,9 @@ Funciona sem internet, no Chrome ou no Edge. Os mundos ficam salvos no próprio 
 
 - **Dois modos:** Sobrevivência (Calmo, Normal ou Duro) e Construtor, com blocos infinitos, voo e catálogo completo.
 - **Mundo:** biomas, cavernas, minas, chuva, neve, ciclo de dia e noite, pássaros e peixes.
-- **Criar e construir:** bancada, fornalha, fogueira, baús, portas, camas, vidro, escadas, cercas, placas e lanternas.
+- **Multiferramenta do traje:** broca, serra, coletor, lâmina de luz e arador num aparelho só, com módulos de Mk I a Mk V.
+- **Fabricador da cápsula:** conserte-o para liberar fabricação, refinaria e melhorias; depois leve-o para a base.
+- **Criar e construir:** fogueira, baús, portas, camas, vidro, escadas, cercas, placas e lanternas.
 - **Fazenda:** canteiros, regador, adubo, várias culturas, qualidade da colheita e macieira.
 - **Exploração:** ruínas com baús, minas e postos de troca do Fazendeiro e do Minerador.
 - **Animais:** criação, filhotes, tosa e um diário de tudo o que você encontrou.
@@ -36,7 +38,8 @@ O histórico completo está no [CHANGELOG.md](CHANGELOG.md) e também dentro do 
 | `V` | Trocar a câmera: primeira pessoa, de costas, de frente |
 | Botão esquerdo | Minerar e atacar |
 | Botão direito | Usar, colocar, comer, alimentar, pescar, embarcar |
-| `1` a `8` ou roda | Escolher o item |
+| `Tab` (segurar) | Escolher o módulo da multiferramenta |
+| `1` a `9` ou roda | Escolher o item |
 | `E` | Mochila, criação e talentos (no Construtor, o catálogo) |
 | `M` | Mapa e viagem rápida |
 | `N`, `+`, `−` | Mostrar o minimapa e mudar o zoom |

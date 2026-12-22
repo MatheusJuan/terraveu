@@ -4,6 +4,35 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.31.0 | 22/12/2026 | Roda de módulos, diamante e armadura
+
+### Adicionado
+- Segurar Tab abre a roda da multiferramenta: escolha um módulo ou volte ao automático.
+- Diamante: minério raro no fundo do mundo, que pede broca Mk IV.
+- Armadura vestida pode ser reforçada até o Mk IV com essência de sombra e diamante.
+
+### Ajustado
+- A refinaria virou uma aba do fabricador.
+- Cada Mk do módulo pede um minério mais raro: cobre, ferro, prisma e diamante.
+- A barra rápida tem 9 espaços.
+- O prisma passa a pedir broca Mk III.
+
+## 1.30.0 | 22/12/2026 | Multiferramenta e fabricador
+
+### Adicionado
+- Multiferramenta do traje: troca sozinha entre broca, serra, coletor, lâmina de luz e arador, não quebra e não se perde.
+- Cada módulo vai de Mk I a Mk V.
+- Fabricador da cápsula: chega quebrado, ao lado da porta, e tem três reparos que liberam fabricação, refinaria e peças de prisma.
+- O fabricador pode ser recolhido e levado para a base.
+
+### Ajustado
+- A fogueira cozinha e faz carvão; minério, areia e pedra são refinados no fabricador.
+- Baús e mercadores trocam ferramentas soltas por materiais e proteções.
+- Em mundos já salvos, as ferramentas guardadas viram níveis dos módulos.
+
+### Removido
+- Receitas de picareta, machado, pá, lâmina, enxada, bancada e fornalha.
+
 ## 1.29.0 | 22/12/2026 | Tela mais limpa
 
 ### Ajustado

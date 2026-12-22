@@ -373,7 +373,7 @@ function chefe(dt) {
 }
 
 /* ---------- missões ---------- */
-const temFerro = j => j.inv.some(s => s && itens[s.k].mat === 'ferro' && itens[s.k].ferr);
+const temFerro = j => Object.values(j.mod || {}).some(n => n >= 4);
 const MISSOES = [
   ['fogo', 'Faça sua primeira fogueira', j => j.fogueiras.length, [['carne_assada', 3]], 8],
   ['placa', 'Escreva em uma placa', () => [...J.cont.values()].some(c => c.t === 'placa' && c.texto), [['lanterna', 4]], 6],
@@ -383,7 +383,7 @@ const MISSOES = [
   ['tosa', 'Colha a felpa de um Bolim', () => stats().tosas, [['semente', 6]], 8],
   ['cria', 'Veja nascer um filhote', () => stats().crias, [['bagas', 8]], 15],
   ['viagem', 'Viaje entre fogueiras', () => stats().viagens, [['carvao', 6]], 10],
-  ['ferro', 'Tenha uma ferramenta de ferro', temFerro, [['elixir', 2]], 20],
+  ['ferro', 'Melhore um módulo até Mk IV', temFerro, [['elixir', 2]], 20],
   ['chefe', 'Vença o Guardião do Véu', () => stats().chefes, [['prisma', 5]], 60],
 ];
 const premio = (itensP, xp) => itensP.map(([k, n]) => `${n} ${itens[k].n}`).join(', ') + ` e ${xp} XP`;
@@ -435,10 +435,10 @@ function desenharVida(t) {
 
 /* ====================== MODO CONSTRUTOR ====================== */
 // Blocos que na sobrevivência não viram item, e as criaturas, só existem no catálogo.
-for (const k of ['relva', 'relva_ouro', 'relva_neve', 'folha_mar', 'folha_rubra', 'folha_gelo', 'capim', 'gelo', 'cristal', 'arbusto', 'agua', 'magma', 'v_carvao', 'v_cobre', 'v_ferro', 'v_prisma'])
+for (const k of ['relva', 'relva_ouro', 'relva_neve', 'folha_mar', 'folha_rubra', 'folha_gelo', 'capim', 'gelo', 'cristal', 'arbusto', 'agua', 'magma', 'v_carvao', 'v_cobre', 'v_ferro', 'v_prisma', 'v_diamante'])
   if (!itens[k] && B[k] !== undefined) itens[k] = { k, n: blocos[B[k]].n, max: 60, bloco: B[k], so: true };
 for (const k of Object.keys(MOB)) itens['ovo_' + k] = { k: 'ovo_' + k, n: MOB[k].n, max: 60, ovo: k, so: true, info: 'Use no chão para chamar' };
-const MOVEIS = /^(degrau_|escada_|cerca|letreiro|porta|catre|bau|fornalha|bancada|fogueira|lanterna|placa_vidro|barco|corda)/;
+const MOVEIS = /^(degrau_|escada_|cerca|letreiro|porta|catre|bau|fornalha|bancada|fabricador|fogueira|lanterna|placa_vidro|barco|corda)/;
 const categoria = it => it.ovo ? 'Criaturas' : MOVEIS.test(it.k) ? 'Construção' : it.bloco ? 'Blocos' : it.ferr || it.tiro || it.pesca || it.tosa || it.regador || it.aduba ? 'Ferramentas' : it.veste !== undefined ? 'Proteção' : it.come ? 'Comida' : 'Materiais';
 const CATEGORIAS = ['Blocos', 'Construção', 'Ferramentas', 'Proteção', 'Comida', 'Materiais', 'Criaturas'];
 let catAtual = 'Blocos', catBusca = '';

@@ -9,7 +9,7 @@ const gravar = (k, v) => { try { localStorage.setItem(PREF + k, JSON.stringify(v
 const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo: 1, guia: 1, bussola: 1, qual: null, sens: 1, som: .7, musica: .5, fov: 74, brilho: 1, ...ler('opcoes', {}) };
 const sorte = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const pega = a => a[Math.random() * a.length | 0];
-const ESPACOS = 32, BARRA = 8, DIA = 840;
+const ESPACOS = 33, BARRA = 9, DIA = 840;
 const J = { estado: 'menu', m: null, t: .06, dia: 1, mobs: [], solto: [], proj: [], part: [], quedas: [], cont: new Map(), ed: new Map(), cresce: new Map(), fluxo: new Set(), fluxoLava: new Set(), tecla: {}, rato: [false, false, false], pronto: false };
 // nome, ícone (de item), o que faz e o bônus total no nível n.
 const TAL = {
@@ -23,7 +23,7 @@ const TAL = {
 };
 const ICO_JATO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><g fill="#cfdbe8" stroke="#5b6f86" stroke-width="1.5"><rect x="5" y="3" width="10" height="20" rx="5"/><rect x="17" y="3" width="10" height="20" rx="5"/></g><path fill="#59c8ff" d="M7 9h6v4H7zM19 9h6v4h-6z"/><path fill="#ffb648" d="M6 24h8l-4 7zM18 24h8l-4 7z"/></svg>');
 const tal = k => J.j?.tal[k] || 0, vidaMax = () => 20 + tal('vigor') * 2, arMax = () => 12 * (1 + tal('folego') * .4), xpPara = n => 8 + n * 6, jatoMax = () => 3 + tal('jato') * 1.5;
-const novoJogador = p => ({ p: [...p], v: [0, 0, 0], l: .3, h: 1.75, yaw: .6, pit: -.05, vida: 20, fome: 20, sac: 6, exa: 0, ar: 12, fogueiras: [], xp: 0, nivel: 0, pontos: 0, tal: {}, inv: Array(ESPACOS).fill(null), veste: [null, null, null], mao2: [null], cama: null, diario: {}, sel: 0, nasce: [...p], chao: false, pico: p[1], feitos: 0, abates: 0 });
+const novoJogador = p => ({ p: [...p], v: [0, 0, 0], l: .3, h: 1.75, yaw: .6, pit: -.05, vida: 20, fome: 20, sac: 6, exa: 0, ar: 12, fogueiras: [], xp: 0, nivel: 0, pontos: 0, tal: {}, inv: [novo('multi'), ...Array(ESPACOS - 1).fill(null)], fab: 0, mod: Nucleo.modulosNovos(), veste: [null, null, null], mao2: [null], cama: null, diario: {}, sel: 0, nasce: [...p], chao: false, pico: p[1], feitos: 0, abates: 0 });
 
 /* ====================== SOM (sintetizado) ====================== */
 const Som = {
@@ -145,7 +145,7 @@ function por(x, y, z, id, sinc = true) {
   // Baú grande: o conteúdo cai quando a metade que o guarda é removida.
   const grande = blocos[era].bauG && !blocos[era].bauG.cabeca;
   if (era === B.bau && !J.cont.has(x + ',' + y + ',' + z)) J.cont.set(x + ',' + y + ',' + z, { t: 'bau', slots: Nucleo.saque(J.seed, x, y, z) });
-  if (blocos[era].k.startsWith('fornalha') !== blocos[id].k.startsWith('fornalha') || era === B.bau || (ehFogo(era) && !ehFogo(id)) || grande) { const c = J.cont.get(x + ',' + y + ',' + z); if (c) { for (const s of c.slots) if (s) soltar(s, [x + .5, y + .5, z + .5]); J.cont.delete(x + ',' + y + ',' + z); } }
+  if (blocos[era].k.startsWith('fornalha') !== blocos[id].k.startsWith('fornalha') || era === B.bau || era === B.fabricador || (ehFogo(era) && !ehFogo(id)) || grande) { const c = J.cont.get(x + ',' + y + ',' + z); if (c) { for (const s of c.slots) if (s) soltar(s, [x + .5, y + .5, z + .5]); J.cont.delete(x + ',' + y + ',' + z); } }
   if (blocos[era].letreiro && !blocos[id].letreiro) J.cont.delete(x + ',' + y + ',' + z);
   if (sinc) vizinhanca(x, y, z);
   return true;
@@ -178,8 +178,21 @@ function carregar(id) {
   abrirMundo(s.seed); Object.assign(J, { id, dif: s.dif, t: s.t, dia: s.dia, cont: new Map(s.cont), mapa: new Map(s.mapa || []), cresce: new Map(s.cresce), plantas: new Map(s.plantas || []), solo: new Map(s.solo || []), solto: s.solto || [], barcos: s.barcos || [], rebanho: s.rebanho || [], clima: s.clima || novoClima(), chefeDia: s.chefeDia || 0, criativo: !!s.criativo, voa: !!s.voa }); J.j = { ...novoJogador([0, 60, 0]), ...s.j };
   for (const k in s.ed) { const t = atob(s.ed[k]), m = new Map(); for (let i = 0; i < t.length; i += 3) m.set(t.charCodeAt(i) | t.charCodeAt(i + 1) << 8, t.charCodeAt(i + 2)); J.ed.set(+k, m); }
   preservarBaus();
+  if (J.j.inv.length === 32) J.j.inv.splice(8, 0, null); // a barra ganhou o nono espaço sem empurrar a mochila
+  const antigo = s.j.fab === undefined; if (antigo) atualizarTraje();
+  darMulti();
   if (s.j.cama === undefined) { const ini = J.g.nascer(), n = J.j.nasce; if (Math.hypot(n[0] - ini[0], n[2] - ini[2]) > 2) J.j.cama = [Math.floor(n[0]), Math.floor(n[1] - 1), Math.floor(n[2])]; }
-  entrarJogo(w.nome, J.j.vida <= 0);
+  entrarJogo(w.nome, J.j.vida <= 0); if (antigo) recado('Suas ferramentas viraram módulos da multiferramenta do traje');
+}
+// A multiferramenta faz parte do traje: quem não a tem recebe de novo.
+function darMulti() {
+  const inv = J.j.inv; if (J.criativo || inv.some(s => s?.k === 'multi')) return;
+  let i = inv.findIndex(s => !s); if (i < 0) { i = BARRA - 1; J.solto.push({ s: inv[i], p: [...J.j.p], v: [0, 0, 0], t: 0, id: 0 }); } inv[i] = novo('multi');
+}
+function atualizarTraje() {
+  const j = J.j; j.mod = Nucleo.modulosNovos(); j.fab = 3;
+  Nucleo.converter(j.mod, [j.inv, ...[...J.cont.values()].map(c => c.slots).filter(Boolean)]);
+  if (!J.criativo) { const r = guardar(j.inv, novo('fabricador')); if (r) J.solto.push({ s: novo('fabricador'), p: [...j.p], v: [0, 0, 0], t: 0, id: 0 }); }
 }
 function criarMundo(nome, semente, dif, criativo = 0, historia = false) {
   const seed = semente.trim() ? Nucleo.sementeDe(semente.trim()) : Math.random() * 2 ** 31 | 0, id = Date.now().toString(36), l = ler('mundos', []); abrirMundo(seed); l.unshift({ id, nome, seed, dif, criativo, dia: 1, nivel: 0, em: Date.now() }); gravar('mundos', l);
@@ -263,12 +276,12 @@ function jogador(dt) {
 const gastar = q => { if (!J.criativo) J.j.exa += q * (1 - tal('folego') * .08); };
 function ferir(d, motivo, kx = 0, kz = 0, direto = false) {
   const j = J.j; if (J.criativo || J.estado === 'morto' || j.inv0 > 0 || (J.dorme && !direto)) return; j.inv0 = .55;
-  if (!direto) { const def = j.veste.reduce((s, v) => s + (v ? itens[v.k].def : 0), 0); d *= 1 - Math.min(.75, def * .055); j.veste.forEach((v, i) => { if (v && --v.d <= 0) { j.veste[i] = null; Som.chiado(900, .3, .5); } }); }
+  if (!direto) { const def = j.veste.reduce((s, v) => s + Nucleo.defesaDe(v), 0); d *= 1 - Math.min(.75, def * .055); j.veste.forEach((v, i) => { if (v && --v.d <= 0) { j.veste[i] = null; Som.chiado(900, .3, .5); } }); }
   if (J.dif === 2) d *= 1.4; j.vida -= Math.max(.5, d); j.v[0] += kx; j.v[2] += kz; if (kx || kz) j.v[1] = Math.max(j.v[1], 4.4);
   R.dano = 1; Som.tom(210, 90, .22, .4, 'sawtooth'); if (j.vida <= 0) morrer(motivo);
 }
 function morrer(motivo) {
-  const j = J.j; j.vida = 0; if (J.tela) fecharTela(); for (const l of [j.inv, j.veste, j.mao2]) l.forEach((s, i) => { if (s) soltar(s, [j.p[0], j.p[1] + .8, j.p[2]], [sorte(-3, 3), sorte(3, 6), sorte(-3, 3)]); l[i] = null; });
+  const j = J.j; j.vida = 0; if (J.tela) fecharTela(); for (const l of [j.inv, j.veste, j.mao2]) l.forEach((s, i) => { if (s?.k === 'multi') return; if (s) soltar(s, [j.p[0], j.p[1] + .8, j.p[2]], [sorte(-3, 3), sorte(3, 6), sorte(-3, 3)]); l[i] = null; });
   j.barco = null; j.jato = false; J.pesca = null; estado('morto'); document.exitPointerLock?.(); $('#morte p').textContent = `Você ${motivo}. Seus itens ficam no local por 5 minutos, e o nível caiu pela metade.`; j.xp = 0; j.nivel = Math.floor(j.nivel / 2); j.pontos = Math.min(j.pontos, j.nivel); Som.tom(180, 40, 1.4, .5, 'triangle');
 }
 function renascer() { const j = J.j, p = j.nasce; J.lista = null; J.pronto = false; $('#carga').hidden = false; Object.assign(j, { p: [...p], v: [0, 0, 0], vida: vidaMax(), fome: 20, sac: 6, ar: 12, fogo: 0, pico: p[1], inv0: 2 }); estado('jogo'); travar(); salvar(); }
@@ -284,12 +297,14 @@ function trocarEsquerda() {
   Som.tom(300, 420, .1, .2);
 }
 function usarFerr(n = 1) { const s = mao(); if (!J.criativo && s?.d) { s.d -= n; if (s.d > 0 && !s.avisou && s.d <= itens[s.k].dur * .12) { s.avisou = 1; recado(`${itens[s.k].n} está quase quebrando`); Som.tom(330, 220, .3, .3, 'square'); Som.tom(330, 220, .3, .3, 'square', .22); } if (s.d <= 0) { J.j.inv[J.j.sel] = null; Som.chiado(1200, .3, .6); recado(`${itens[s.k].n} quebrou`); } } }
-function tempoDe(id) { const b = blocos[id], s = mao(), it = s && itens[s.k], certo = b.ferr && it?.ferr === b.ferr; return b.dureza * (certo ? 1 / it.vel : b.nivel ? 2.4 : 1) / (1 + tal('minerar') * .15) * (J.subm ? 2.5 : 1) * .8; }
-const colhe = id => { const b = blocos[id], it = mao() && itens[mao().k]; return !b.nivel || (it?.ferr === b.ferr && it.nivel >= b.nivel); };
+// O que a mão faz neste bloco: a multiferramenta troca de módulo sozinha.
+function emUso(id) { const s = mao(); return !s ? null : s.k === 'multi' ? Nucleo.ferramenta(J.j.mod, J.j.fixo || blocos[id]?.ferr || 'pic') : itens[s.k]; }
+function tempoDe(id) { const b = blocos[id], it = emUso(id), certo = b.ferr && it?.ferr === b.ferr; return b.dureza * (certo ? 1 / it.vel : b.nivel ? 2.4 : 1) / (1 + tal('minerar') * .15) * (J.subm ? 2.5 : 1) * .8; }
+const colhe = id => { const b = blocos[id], it = emUso(id); return !b.nivel || (it?.ferr === b.ferr && it.nivel >= b.nivel); };
 function quebrar(x, y, z, natural = false) {
   if (J.bau?.celulas.some(c => c[0] === x && c[1] === y && c[2] === z)) fimDoBau();
   const id = J.m.get(x, y, z), b = blocos[id], c = [x + .5, y + .4, z + .5]; if (!id) return; const pode = natural || colhe(id);
-  if (!natural && !J.criativo && mao() && itens[mao().k].ferr === 'mac' && derrubar(x, y, z, id)) return;
+  if (!natural && !J.criativo && emUso(id)?.ferr === 'mac' && derrubar(x, y, z, id)) return;
   const par = parDe(x, y, z, id);
   por(x, y, z, b.submersa ? B.agua : 0); if (par) por(...par, 0); Som.bloco(id, true); estilhaco(x, y, z, id, 14);
   if (b.k.startsWith('catre') && J.j.cama && [[x, y, z], par].some(p => p && String(p) === String(J.j.cama))) J.j.cama = null;
@@ -460,7 +475,13 @@ function desenharQuedas() {
   }
 }
 
+// O módulo acompanha o que está na mira: criatura pede lâmina, bloco pede a ferramenta dele.
+function escolherModulo() {
+  if (mao()?.k !== 'multi' || performance.now() < J.modoAte) return;
+  J.modo = J.j.fixo ? J.j.fixo : J.alvoMob ? (J.alvoMob.t === 'cascudo' ? 'pic' : 'esp') : (J.alvo && blocos[J.alvo.id].ferr) || (J.modo === 'enx' ? 'pic' : J.modo || 'pic');
+}
 function minerar(dt) {
+  escolherModulo();
   const a = J.alvo; J.relQuebra = J.rato[0] ? (J.relQuebra || 0) - dt : 0; if (!J.rato[0] || !a || J.alvoMob || J.pesca?.jogo) { J.minera = null; return; } if (blocos[a.id].dureza === Infinity) return;
   if (J.criativo) { if (J.relQuebra <= 0) { J.relQuebra = .22; J.golpe = 1; quebrar(a.x, a.y, a.z); } return; }
   const k = a.x + ',' + a.y + ',' + a.z, m = J.minera?.k === k ? J.minera : (J.minera = { k, p: 0, s: 0 }); m.p += dt / tempoDe(a.id); m.s -= dt;
@@ -468,7 +489,7 @@ function minerar(dt) {
   if (m.p >= 1) { quebrar(a.x, a.y, a.z); usarFerr(itens[mao()?.k]?.ferr === 'esp' ? 2 : 1); gastar(.02); J.minera = null; }
 }
 function atacar() {
-  J.golpe = 1; const m = J.alvoMob; if (!m || J.recarga > 0) return; J.recarga = .38; const it = mao() && itens[mao().k]; let d = J.criativo ? 999 : (it?.ferr ? it.dano : 1) * (1 + tal('forca') * .12); if (!J.j.chao && J.j.v[1] < -1) d *= 1.4; if (m.t === 'cascudo') d *= it?.ferr === 'pic' ? 2.4 : .6;
+  J.golpe = 1; const m = J.alvoMob; if (!m || J.recarga > 0) return; J.recarga = .38; const it = mao()?.k === 'multi' ? Nucleo.ferramenta(J.j.mod, J.j.fixo || (m.t === 'cascudo' ? 'pic' : 'esp')) : mao() && itens[mao().k]; let d = J.criativo ? 999 : (it?.ferr ? it.dano : 1) * (1 + tal('forca') * .12); if (!J.j.chao && J.j.v[1] < -1) d *= 1.4; if (m.t === 'cascudo') d *= it?.ferr === 'pic' ? 2.4 : .6;
   const f = frente(); ferirMob(m, d, f[0] * 6, f[2] * 6); usarFerr(it?.ferr === 'esp' ? 1 : 2); gastar(.1);
 }
 function usar() {
@@ -476,6 +497,7 @@ function usar() {
   if (usarVida()) return;
   if (a && !j.agacha) {
     const k = a.x + ',' + a.y + ',' + a.z, b = blocos[a.id].k;
+    if (b === 'fabricador') { Som.bancada(); faiscas(a.x, a.y, a.z, 8); return abrirTela('fab', k); }
     if (b === 'bancada') { Som.bancada(); estilhaco(a.x, a.y + .6, a.z, B.tabua, 7); return abrirTela('bancada'); }
     if (b === 'fogueira') { if (!J.cont.has(k)) J.cont.set(k, { t: 'forno', fogueira: true, slots: [null, null, null], fogo: 0, total: 0, prog: 0, xp: 0 }); marcaDe([a.x, a.y, a.z]); Som.forja(); faiscas(a.x, a.y, a.z, 12); return abrirTela('forno', k); }
     if (b.startsWith('fornalha')) { if (!J.cont.has(k)) J.cont.set(k, { t: 'forno', slots: [null, null, null], fogo: 0, total: 0, prog: 0, xp: 0 }); Som.forja(); faiscas(a.x, a.y, a.z, 8); return abrirTela('forno', k); }
@@ -487,7 +509,7 @@ function usar() {
     if (b.startsWith('porta')) { abrirPorta(a.x, a.y, a.z); Som.tom(140, 90, .14, .3, 'triangle'); J.golpe = 1; return; }
     if (b.startsWith('catre')) return dormir(a);
     if (b === 'arbusto') { por(a.x, a.y, a.z, B.arbusto_vazio); J.cresce.set(k, 200); soltar(novo('bagas', 2), [a.x + .5, a.y + .6, a.z + .5]); Som.bloco(a.id, true); return; }
-    if (it?.ferr === 'enx' && ['relva', 'relva_ouro', 'terra', 'relva_neve', 'barro'].includes(b) && !J.m.get(a.x, a.y + 1, a.z)) { por(a.x, a.y, a.z, B.arada); J.solo.set(chaveDe(a.x, a.y, a.z), 0); usarFerr(); Som.bloco(B.terra, true); J.golpe = 1; return; }
+    if ((it?.ferr === 'enx' || (s?.k === 'multi' && (!j.fixo || j.fixo === 'enx'))) && ['relva', 'relva_ouro', 'terra', 'relva_neve', 'barro'].includes(b) && !J.m.get(a.x, a.y + 1, a.z)) { por(a.x, a.y, a.z, B.arada); J.solo.set(chaveDe(a.x, a.y, a.z), 0); usarFerr(); J.modo = 'enx'; J.modoAte = performance.now() + 700; Som.bloco(B.terra, true); J.golpe = 1; return; }
   }
   if (usarFazenda()) return;
   if (it?.come && (j.fome < 20 || it.cura)) { J.comendo = { k: s.k, t: 0 }; return; }
@@ -538,7 +560,7 @@ function dormir(a) {
   J.dorme = 1; $('#sono').classList.add('on'); setTimeout(() => { if (J.t > .3) J.dia++; J.t = .03; J.mobs = J.mobs.filter(m => !m.d.mau); dormirPlantas(); j.fome = Math.max(1, j.fome - 3); j.vida = Math.min(vidaMax(), j.vida + 6); $('#sono').classList.remove('on'); J.dorme = 0; salvar(); recado(`Amanheceu o dia ${J.dia}`); }, 1500);
 }
 function soltar(s, p, v) { J.solto.push({ s: { ...s }, p: [...p], v: v || [sorte(-1.6, 1.6), sorte(2, 3.6), sorte(-1.6, 1.6)], l: .13, h: .26, id: 0 }); if (J.solto.length > 160) J.solto.shift(); }
-function largar(tudo) { const s = mao(); if (!s) return; const f = frente(), n = tudo ? s.n : 1, o = olho(); soltar({ ...s, n }, [o[0] + f[0] * .4, o[1] - .3, o[2] + f[2] * .4], f.map((v, i) => v * 7 + (i === 1 ? 1.5 : 0))); s.n -= n; if (!s.n) J.j.inv[J.j.sel] = null; J.solto.at(-1).id = -1; }
+function largar(tudo) { const s = mao(); if (!s) return; if (s.k === 'multi') return recado('A multiferramenta faz parte do traje'); const f = frente(), n = tudo ? s.n : 1, o = olho(); soltar({ ...s, n }, [o[0] + f[0] * .4, o[1] - .3, o[2] + f[2] * .4], f.map((v, i) => v * 7 + (i === 1 ? 1.5 : 0))); s.n -= n; if (!s.n) J.j.inv[J.j.sel] = null; J.solto.at(-1).id = -1; }
 
 /* ====================== CRIATURAS ====================== */
 // Peça: [x, y, z, larg, alt, prof, cor, redondo, brilho, animação, fase, eixo]. Frente = -z.
@@ -678,7 +700,7 @@ const M = () => new THREE.Matrix4(), mA = M(), mB = M(), mC = M(), qA = new THRE
 const monta = (alvo, x, y, z, rx, ry, rz, sx, sy, sz) => alvo.compose(vA.set(x, y, z), qA.setFromEuler(eA.set(rx, ry, rz, 'YXZ')), vB.set(sx, sy, sz));
 const luzEm = p => { const c = p.map(Math.floor); return [0, 1, 2].map(k => J.m.luz(c[0], c[1], c[2], k)); };
 const COR_MAT = Object.fromEntries(Object.entries({ madeira: '#c08a58', pedra: '#8d93a8', cobre: '#e88a55', ferro: '#e6ebf2', prisma: '#72f0dc', couro: '#a4674a' }).map(([k, v]) => [k, hex(v).map(x => x * x)]));
-const COR_ITEM = Object.fromEntries(Object.entries({ graveto: '#b98a5c', carvao: '#24252f', cobre_bruto: '#d0703f', ferro_bruto: '#cbb4a6', cobre: '#e88a55', ferro: '#e6ebf2', prisma: '#72f0dc', lasca: '#a8c8e8', felpa: '#f4ead2', couro: '#a4674a', essencia: '#a46cff', semente: '#d9b56a', espiga: '#f2c55c', carne_crua: '#e0606a', carne_assada: '#8f4e34', bagas: '#c93a7e', pao: '#d99a52', ensopado: '#b0704a', elixir: '#ff6f9f', cenoura: '#f08a2c', batata: '#b9854e', batata_assada: '#8f5a32', semente_abobora: '#f4e3b0', abobora: '#e07a22', semente_algodao: '#5a4636', algodao: '#f4f0fa', sopa_abobora: '#f59a2e', torta: '#c9842e', adubo: '#6b4f34', regador: '#d0713f', racao: '#b98a4a', maca: '#d02c38' }).map(([k, v]) => [k, hex(v).map(x => x * x)]));
+const COR_ITEM = Object.fromEntries(Object.entries({ graveto: '#b98a5c', carvao: '#24252f', cobre_bruto: '#d0703f', ferro_bruto: '#cbb4a6', cobre: '#e88a55', ferro: '#e6ebf2', prisma: '#72f0dc', diamante: '#d9f6ff', lasca: '#a8c8e8', felpa: '#f4ead2', couro: '#a4674a', essencia: '#a46cff', semente: '#d9b56a', espiga: '#f2c55c', carne_crua: '#e0606a', carne_assada: '#8f4e34', bagas: '#c93a7e', pao: '#d99a52', ensopado: '#b0704a', elixir: '#ff6f9f', cenoura: '#f08a2c', batata: '#b9854e', batata_assada: '#8f5a32', semente_abobora: '#f4e3b0', abobora: '#e07a22', semente_algodao: '#5a4636', algodao: '#f4f0fa', sopa_abobora: '#f59a2e', torta: '#c9842e', adubo: '#6b4f34', regador: '#d0713f', racao: '#b98a4a', maca: '#d02c38' }).map(([k, v]) => [k, hex(v).map(x => x * x)]));
 for (const k in itens) if (itens[k].base) COR_ITEM[k] = COR_ITEM[itens[k].base];
 const CABO = hex('#8a5f42').map(x => x * x);
 const CABECA = {
@@ -713,6 +735,7 @@ function cabo(p, espada) {
 }
 function pecaItem(k, base, luz, naMao) {
   const it = itens[k], p = (x, y, z, sx, sy, sz, rz, cor, o) => { monta(mC, x, y, z, 0, 0, rz || 0, sx, sy, sz); mC.premultiply(base); R.peca(mC, cor, luz, { mao: naMao, ...o }); };
+  if (k === 'multi') return multiferramenta(p, naMao);
   if (k === 'fogueira') { for (const [x, z] of [[-.3, 0], [.3, 0], [0, -.3], [0, .3]]) p(x, -.24, z, .24, .18, .24, 0, COR_MAT.pedra, { redondo: .5 }); p(0, -.16, .09, .66, .12, .12, 0, CABO, {}); p(0, -.16, -.09, .66, .12, .12, 0, CABO, {}); p(0, .08, 0, .26, .4, .26, 0, [2.2, .6, .1], { redondo: .7, brilho: .5 }); p(0, .03, .07, .14, .24, .14, 0, [2.6, 1.6, .3], { redondo: .7, brilho: .6 }); return; }
   if (k === 'bau_grande') { p(0, -.06, 0, 1, .34, .46, 0, [1, 1, 1], { lado: Nucleo.T.bau_topo, redondo: .04 }); p(0, .16, 0, 1, .14, .46, 0, [1, 1, 1], { lado: Nucleo.T.bau_topo, redondo: .1 }); p(0, .05, .24, .12, .14, .04, 0, COR_MAT.madeira, { brilho: .3 }); return; }
   if (k === 'catre') { p(0, -.14, 0, .9, .12, .55, 0, CABO, {}); p(-.06, -.02, 0, .74, .14, .5, 0, C.creme, {}); p(-.16, .07, 0, .52, .08, .52, 0, hex('#c4566f').map(v => v * v), {}); p(.24, .1, 0, .2, .12, .4, 0, C.creme, { redondo: .5 }); p(.44, .02, 0, .07, .45, .58, 0, CABO, {}); return; }
@@ -730,8 +753,34 @@ function pecaItem(k, base, luz, naMao) {
   if (k === 'estilingue') { p(0, -.2, 0, .08, .5, .08, 0, CABO); p(-.13, .17, 0, .07, .36, .07, .5, CABO); p(.13, .17, 0, .07, .36, .07, -.5, CABO); if (!naMao) p(0, .32, 0, .4, .03, .03, 0, C.osso); else elastico(base, luz); return; }
   if (it.veste !== undefined) { p(0, 0, 0, .55, [.4, .6, .3][it.veste], .4, 0, COR_MAT[it.mat], { redondo: .7 }); return; }
   if (k === 'regador') { const c = COR_ITEM.regador, claro = c.map(v => Math.min(1, v * 1.4)); p(0, -.08, 0, .44, .38, .34, 0, c, { redondo: .35 }); p(.32, .04, 0, .4, .09, .09, .6, c); p(.49, .18, 0, .09, .16, .18, .6, claro); p(0, .22, 0, .34, .06, .07, 0, claro); for (const x of [-.16, .14]) p(x, .15, 0, .06, .14, .07, 0, claro); return; }
-  const c = COR_ITEM[k] || COR_ITEM.graveto; k = baseDe(k); if (/^(cobre|ferro)$/.test(k)) p(0, 0, 0, .6, .16, .3, 0, c, { redondo: .3 }); else if (k === 'graveto') p(0, 0, 0, .08, .8, .08, .6, c); else if (k === 'prisma' || k === 'lasca') p(0, 0, 0, .26, .6, .26, .3, c, { redondo: .15, brilho: .4 });
+  const c = COR_ITEM[k] || COR_ITEM.graveto; k = baseDe(k); if (/^(cobre|ferro)$/.test(k)) p(0, 0, 0, .6, .16, .3, 0, c, { redondo: .3 }); else if (k === 'graveto') p(0, 0, 0, .08, .8, .08, .6, c); else if (k === 'prisma' || k === 'lasca' || k === 'diamante') p(0, 0, 0, .26, .6, .26, .3, c, { redondo: .15, brilho: .4 });
   else { p(-.08, -.04, 0, .42, .36, .36, 0, c, { redondo: .9, brilho: k === 'essencia' ? 1 : 0 }); p(.14, .08, .04, .28, .26, .26, 0, c.map(v => Math.min(1, v * 1.35)), { redondo: .9 }); }
+}
+/* ---------- multiferramenta ---------- */
+const COR_MK = [, '#dfe4f0', '#6fe0a0', '#ffad5c', '#6fc4ff', '#c99bff'].map(c => c && hex(c).map(v => v * v));
+const corModo = () => COR_MK[J.j?.mod?.[J.modo || 'pic'] || 1];
+// Corpo do aparelho e a cabeça do módulo em uso. A frente é -z; a cor acesa é o Mk.
+function multiferramenta(p, naMao) {
+  const modo = J.modo || 'pic', cor = corModo(), ativo = J.golpe > 0 || !!J.minera, gira = ativo ? U.uTempo.value * 22 : 0;
+  p(0, 0, .08, .2, .19, .4, 0, TRAJE_CLARO, { redondo: .35 }); p(0, 0, -.04, .225, .215, .06, 0, C.ambar, { redondo: .3 });
+  p(0, -.16, .17, .09, .18, .11, 0, TRAJE_ESCURO, { redondo: .3 }); p(0, .11, .12, .09, .035, .17, 0, cor, { redondo: .3, brilho: .8 });
+  p(0, 0, -.17, .15, .15, .12, 0, TRAJE_CINZA, { redondo: .4 });
+  if (naMao) { p(0, -.17, .18, .14, .12, .15, 0, PELE_JOG, { redondo: .5 }); p(.04, -.23, .38, .17, .17, .34, 0, TRAJE_CLARO, { redondo: .4 }); }
+  if (modo === 'pic') [[-.27, .12], [-.35, .085], [-.42, .05]].forEach(([z, s], i) => p(0, 0, z, s, s, .09, gira + i * .8, i === 2 ? cor : TRAJE_CINZA, { redondo: .15, brilho: i === 2 ? .7 : 0 }));
+  else if (modo === 'mac') { for (const a of [0, .785]) p(0, 0, -.27, .27, .27, .025, gira + a, cor, { redondo: .25, brilho: .4 }); p(0, 0, -.29, .08, .08, .05, 0, TRAJE_ESCURO, { redondo: .8 }); }
+  else if (modo === 'pa') { p(0, 0, -.26, .2, .2, .07, 0, TRAJE_CINZA, { redondo: .4 }); p(0, 0, -.32, .27, .27, .05, 0, cor, { redondo: .5, brilho: .35 }); p(0, 0, -.35, .15, .15, .02, gira * .3, TRAJE_ESCURO, { redondo: .5 }); }
+  else if (modo === 'esp') { p(0, 0, -.25, .18, .06, .05, 0, TRAJE_ESCURO, { redondo: .3 }); p(0, 0, -.53, .035, .1, .52, 0, cor, { redondo: .5, brilho: 1.6 }); }
+  else for (const x of [-.08, 0, .08]) { p(x, 0, -.29, .03, .04, .16, 0, TRAJE_CINZA); p(x, -.05, -.37, .03, .12, .03, 0, cor, { brilho: .6 }); }
+}
+// Na primeira pessoa ela fica apontada para a frente; ao trabalhar, treme e solta um feixe até o alvo.
+function desenharMulti(lado, bx, by, co, g, luz) {
+  const t = U.uTempo.value, a = J.alvo, feixe = !!J.minera && a && J.modo !== 'esp', tr = feixe ? Math.sin(t * 61) * .005 : 0, corte = J.modo === 'esp' ? g : 0;
+  monta(mA, lado * .56 + bx - co * .22 + tr - corte * .18, -.27 + by - (1 - J.troca) * .4 + tr, -.66 - g * .05, .05 - corte * .7, .2 + corte * 1.1, -corte * .5, .68, .68, .68);
+  const pose = mA.clone().premultiply(R.cam.matrixWorld); pecaItem('multi', pose, luz, true);
+  if (!feixe) return;
+  const de = v3(0, 0, -.46).applyMatrix4(pose), ate = v3(a.x + .5 + a.n[0] * .5, a.y + .5 + a.n[1] * .5, a.z + .5 + a.n[2] * .5), d = ate.sub(de), L = d.length();
+  if (L < .05) return; const e = .016 + Math.abs(Math.sin(t * 47)) * .012;
+  mC.compose(de.clone().addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L, e, e)); R.peca(mC, corModo(), [15, 15, 15], { mao: true, redondo: .6, brilho: 1.5 });
 }
 // Elástico na mão: duas tiras das pontas até a bolsa, que recua ao carregar e passa do ponto ao soltar.
 function elastico(base, luz) {
@@ -819,7 +868,7 @@ function desenharViajante(t, item, g, dt) {
     peca(ante, 0, -.1, 0, .17, .27, .19, TRAJE_CLARO, .7); peca(ante, 0, -.22, 0, .185, .07, .2, TRAJE_CINZA, .7); peca(ante, 0, -.31, -.005, .16, .17, .17, PELE_JOG, .7);
     // O que está nas mãos acompanha o antebraço.
     const k = direito ? item?.k : naEsquerda() ? 'lanterna' : null; if (!k) continue;
-    const ferr = itens[k].ferr, e = ferr ? .7 : .36, m = junta(ante, 0, -.31, -.06, ferr ? -1.35 : -(ombro + cotovelo) * .7, ferr ? -Math.PI / 2 : .5, 0);
+    const ferr = itens[k].ferr, e = ferr || k === 'multi' ? .7 : .36, m = junta(ante, 0, -.31, -.06, ferr ? -1.35 : -(ombro + cotovelo) * .7, ferr ? -Math.PI / 2 : .5, 0);
     m.multiply(new mA.constructor().makeScale(e, e, e)); if (ferr) m.multiply(new mA.constructor().makeTranslation(0, .36, 0));
     pecaItem(k, m, luz);
   }
@@ -842,7 +891,8 @@ function desenharPecas(dt) {
   for (const p of J.proj) { monta(mA, ...p.p, t * 9, t * 7, 0, .1, .1, .34); R.peca(mA, C.gelo, [15, 0, 8], { redondo: .2, brilho: 1 }); }
   for (const p of J.part) { const s = p.tam * (1 - (p.t / p.vida) ** 2); monta(mA, ...p.p, 0, p.t * 3, 0, s, s, s); R.peca(mA, p.c, p.brilho ? [8, 4, 4] : luzEm(p.p), { redondo: .5, brilho: p.brilho }); }
   if (J.estado === 'menu' || J.estado === 'morto' || !j || J.tela?.t === 'troca') return;
-  const s = mao(); const ferrMao = s && itens[s.k].ferr;
+  const s = mao();
+  const ferrMao = s && (s.k === 'multi' ? J.modo : itens[s.k].ferr);
   if (J.golpe > (J.golpeAnt || 0) + .01) Som.golpe(ferrMao); J.golpeAnt = J.golpe;
   J.troca = Math.min(1, (J.troca ?? 1) + dt * 5); if (J.kMao !== (s?.k || '')) { J.kMao = s?.k || ''; J.troca = 0; }
   if (vistaAtual()) return desenharViajante(t, s === naEsquerda() ? null : s, J.golpe > 0 ? Math.sin((1 - J.golpe) * Math.PI) : 0, dt);
@@ -854,7 +904,8 @@ function desenharPecas(dt) {
   if (esq) pecaItem('lanterna', bas(-lado * .62, -.3 + Math.sin(t * 2.1) * .006, -.64, .05, .5, .04, .34), luz, true);
   if (dir) {
     const it = itens[dir.k], coice = Math.sin((J.solta || 0) * Math.PI) * (dir.k === 'estilingue' ? .06 : 0);
-    if (it.ferr) {
+    if (dir.k === 'multi') desenharMulti(lado, bx, by, co, g, luz);
+    else if (it.ferr) {
       // O golpe das ferramentas tem pose própria, sem o balanço genérico da mão.
       const pose = p => { const o = poseGolpe(it.ferr, p); monta(mA, lado * .58 + o.x + bx - co * .22, -.33 + o.y + by - (1 - J.troca) * .4, -.6 + o.z, -.42 + o.rx, it.ferr === 'esp' ? -.5 : -.85, .3 + o.rz, .66, .66, .66); return mA.clone().premultiply(R.cam.matrixWorld); };
       const p = J.golpe > 0 ? 1 - J.golpe : 0; pecaItem(dir.k, pose(p), luz, true);
@@ -879,6 +930,11 @@ function icone(k) {
   const f = (cor, ...p) => { c.fillStyle = cor; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); }, el2 = (cor, x, y, a, d, r = 0) => { c.fillStyle = cor; c.beginPath(); c.ellipse(x, y, a, d, r, 0, 7); c.fill(); }, tr = (cor, l, ...p) => { c.strokeStyle = cor; c.lineWidth = l; c.lineCap = c.lineJoin = 'round'; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); };
   if (figurasImg[chave]) c.drawImage(figurasImg[chave], 0, 0, 64, 64);
   else if (k === 'lanterna') { tr('#5a4d68', 3, [24, 16], [32, 8], [40, 16]); f('#3b3344', [20, 16], [44, 16], [46, 22], [18, 22]); const g = c.createRadialGradient(32, 36, 2, 32, 36, 17); g.addColorStop(0, '#fff3c4'); g.addColorStop(1, '#ff8a2e'); c.fillStyle = g; c.beginPath(); c.roundRect(20, 22, 24, 28, 7); c.fill(); f('#3b3344', [17, 50], [47, 50], [49, 57], [15, 57]); }
+  else if (k === 'multi') {
+    c.save(); c.translate(32, 32); c.rotate(-.6); c.translate(-32, -32);
+    f('#3a3552', [20, 36], [30, 36], [27, 54], [18, 52]); c.fillStyle = '#dfe4f0'; c.beginPath(); c.roundRect(9, 22, 34, 17, 6); c.fill(); f('#ffb648', [35, 21], [40, 21], [40, 40], [35, 40]);
+    f('#8c93ab', [43, 25], [49, 25], [49, 36], [43, 36]); f('#6fc4ff', [49, 26], [62, 30.5], [49, 35]); c.fillStyle = '#6fc4ff'; c.fillRect(15, 25, 14, 4); c.restore();
+  }
   else if (k === 'porta') { c.drawImage(telas[Nucleo.T.porta_cima], 16, 2, 32, 30); c.drawImage(telas[Nucleo.T.porta], 16, 32, 32, 30); }
   else if (k === 'catre') { f('#6b4636', [6, 20], [12, 20], [12, 52], [6, 52]); f('#6b4636', [52, 30], [58, 30], [58, 52], [52, 52]); f('#a5764e', [8, 38], [56, 38], [56, 46], [8, 46]); f('#f4eefc', [12, 31], [52, 31], [52, 38], [12, 38]); f('#c4566f', [26, 29], [53, 29], [53, 40], [26, 40]); f('#f0b45c', [26, 29], [30, 29], [30, 40], [26, 40]); el2('#ffffff', 18, 29, 7, 5); }
   else if (k === 'placa_vidro') { f('rgba(150,220,235,.45)', [14, 12], [50, 6], [50, 52], [14, 58]); tr('#bfe6ea', 3.5, [14, 12], [50, 6], [50, 52], [14, 58], [14, 12]); tr('rgba(255,255,255,.85)', 3, [21, 34], [34, 17]); tr('rgba(255,255,255,.6)', 2, [28, 40], [44, 20]); }
@@ -920,6 +976,7 @@ function icone(k) {
     else if (k === 'maca') { bolota('#d02c38', 32, 37, 22, 21); tr('#6b4636', 4, [32, 20], [36, 8]); el2('#5cb98a', 44, 13, 9, 5, -.4); }
     else if (k === 'graveto') { tr('#7c5638', 8, [16, 52], [44, 12]); tr(m, 5, [16, 52], [44, 12]); tr(m, 4, [33, 28], [48, 30]); }
     else if (k === 'cobre' || k === 'ferro') { f(m, [18, 16], [46, 16], [58, 34], [46, 50], [18, 50], [6, 34]); f(cl, [18, 16], [46, 16], [40, 26], [24, 26]); f(es, [6, 34], [18, 34], [24, 42], [40, 42], [46, 34], [58, 34], [46, 50], [18, 50]); }
+    else if (k === 'diamante') { f('#8fd8f2', [12, 24], [22, 12], [42, 12], [52, 24], [32, 54]); f('#d9f6ff', [12, 24], [52, 24], [32, 54]); f('#ffffff', [22, 12], [42, 12], [36, 24], [28, 24]); f('#a8e4f8', [36, 24], [52, 24], [32, 54]); }
     else if (k === 'prisma') { f(m, [32, 5], [50, 22], [44, 50], [32, 60], [20, 50], [14, 22]); f(cl, [32, 5], [32, 26], [14, 22]); f(es, [32, 26], [50, 22], [44, 50], [32, 60]); }
     else if (k === 'lasca') { f(m, [38, 6], [48, 24], [28, 58], [18, 40]); f(cl, [38, 6], [30, 32], [18, 40]); }
     else if (/bruto|carvao/.test(k)) { f(m, [14, 26], [28, 10], [46, 14], [56, 34], [44, 54], [20, 54], [8, 40]); f(cl, [14, 26], [28, 10], [32, 26], [22, 36]); f(es, [32, 26], [56, 34], [44, 54], [30, 44]); }
@@ -941,19 +998,19 @@ function icone(k) {
 
 /* ====================== INTERFACE ====================== */
 let cursor = null, grupo = 'Básico';
-function estado(e) { J.estado = e; document.body.dataset.estado = e; if (e !== 'jogo') { J.tiro = null; J.tecla = {}; J.rato = [false, false, false]; } }
+function estado(e) { J.estado = e; document.body.dataset.estado = e; if (e !== 'jogo') { fecharRoda(false); J.tiro = null; J.tecla = {}; J.rato = [false, false, false]; } }
 let tRec; function recado(t) { const r = $('#recado'); r.textContent = t; r.classList.add('on'); clearTimeout(tRec); tRec = setTimeout(() => r.classList.remove('on'), 3200); }
 const aviso = t => { $('#erroMenu').textContent = t; };
-const sinal = (s, vazio = '') => s ? `${s.k}|${s.n}|${s.d ?? ''}` : vazio;
+const sinal = (s, vazio = '') => s ? `${s.k}|${s.n}|${s.d ?? ''}|${s.mk ?? ''}` : vazio;
 const EQUIP_ICO = { Elmo: '<path d="M4 14a8 8 0 0 1 16 0v5h-5v-5H9v5H4z"/>', Peito: '<path d="M8 4l4 2 4-2 5 4-3 4v8H6v-8L3 8z"/>', Botas: '<path d="M5 4h5v11l2 3v2H3v-4l2-2zM14 4h5v10l2 2v4h-7z"/>', Luz: '<path d="M9 3h6M12 3v3M7 9l2-3h6l2 3v9l-2 3H9l-2-3zM10 11h4v6h-4z"/>' };
 function pintarEspaco(e, s, vazio = '') {
   const g = sinal(s, vazio); if (e.dataset.g === g) return; e.dataset.g = g;
-  e.dataset.rotulo = vazio; e.innerHTML = s ? `<img src="${icone(s.k)}" alt="" draggable="false">${s.n > 1 ? `<b>${s.n}</b>` : ''}${s.d !== undefined && s.d < itens[s.k].dur ? `<i style="--d:${s.d / itens[s.k].dur}"></i>` : ''}` : EQUIP_ICO[vazio] ? `<svg viewBox="0 0 24 24" aria-label="${vazio}">${EQUIP_ICO[vazio]}</svg>` : vazio ? `<em>${vazio}</em>` : ''; e.classList.toggle('gasta', !!s && s.d !== undefined && s.d <= itens[s.k].dur * .12); e.setAttribute('aria-label', s ? `${itens[s.k].n}, ${s.n}` : vazio || 'Espaço vazio');
+  e.dataset.rotulo = vazio; e.innerHTML = s ? `<img src="${icone(s.k)}" alt="" draggable="false">${s.n > 1 ? `<b>${s.n}</b>` : ''}${s.mk ? `<u>${Nucleo.MK[s.mk]}</u>` : ''}${s.d !== undefined && s.d < itens[s.k].dur ? `<i style="--d:${s.d / itens[s.k].dur}"></i>` : ''}` : EQUIP_ICO[vazio] ? `<svg viewBox="0 0 24 24" aria-label="${vazio}">${EQUIP_ICO[vazio]}</svg>` : vazio ? `<em>${vazio}</em>` : ''; e.classList.toggle('gasta', !!s && s.d !== undefined && s.d <= itens[s.k].dur * .12); e.setAttribute('aria-label', s ? `${itens[s.k].n}, ${s.n}` : vazio || 'Espaço vazio');
 }
 const LISTAS = { inv: () => J.j.inv, mao2: () => J.j.mao2, veste: () => J.j.veste, cont: () => J.cont.get(J.tela.k)?.slots || [] };
 let busca = '', soPosso = false;
 const ROTULO = { mao2: ['Luz'], veste: ['Elmo', 'Peito', 'Botas'], forno: ['Entrada', 'Fogo', 'Saída'] };
-const aceitaEm = (l, i) => l === 'mao2' ? k => k === 'lanterna' : l === 'veste' ? k => itens[k].veste === i : l === 'cont' && J.tela.t === 'forno' ? k => i === 0 ? !!Nucleo.FUSAO[k] : i === 1 ? !!Nucleo.QUEIMA[k] : false : () => true;
+const aceitaEm = (l, i) => l === 'mao2' ? k => k === 'lanterna' : l === 'veste' ? k => itens[k].veste === i : l === 'cont' && J.tela.t === 'forno' ? k => i === 0 ? Nucleo.aceitaForno(J.cont.get(J.tela.k), k) : i === 1 ? !!Nucleo.QUEIMA[k] : false : l === 'cont' ? k => k !== 'multi' : () => true;
 const espacos = (l, a, b, c = '') => `<div class="grade ${c}">${Array.from({ length: b - a }, (_, i) => `<button class="esp" data-l="${l}" data-i="${a + i}"></button>`).join('')}</div>`;
 function abrirTela(t, k) {
   document.body.classList.remove('emDialogo');
@@ -962,12 +1019,13 @@ function abrirTela(t, k) {
   const vagas = t === 'bau' ? J.cont.get(k).slots.length : 0;
   const fogueira = t === 'forno' && J.cont.get(k).fogueira;
   const lado = t === 'bau' ? `<h3>${vagas > 24 ? 'Baú grande' : 'Baú pequeno'} <small>${vagas} espaços</small></h3>${espacos('cont', 0, vagas, vagas > 24 ? '' : 'c6')}<div class="acoes"><button class="mini" data-acao="pegar">Pegar tudo</button><button class="mini" data-acao="guardar">Guardar a mochila</button></div>`
-    : t === 'forno' ? telaForno(fogueira ? marcaDe(k.split(',').map(Number)) : null)
-    : `<nav class="abas"><button data-aba="criar" class="on">${t === 'bancada' ? 'Bancada' : 'Criar'}</button><button data-aba="talentos">Talentos<sup hidden></sup></button></nav><div id="aba"></div>`;
-  $('#tela').innerHTML = `<div class="painel${vagas > 24 ? ' largo' : ''}"><header class="topo-tela"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0M6 21V10a6 6 0 0 1 12 0v11zM9 14h6v4H9zM6 12H4v6h2M18 12h2v6h-2"/></svg>${fogueira ? 'Fogueira' : { bau: 'Baú', forno: 'Fornalha', bancada: 'Bancada' }[t] || 'Mochila'}</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
+    : t === 'forno' ? (J.cont.get(k).fab ? abasFab('refinar') : '') + telaForno(fogueira ? marcaDe(k.split(',').map(Number)) : null)
+    : t === 'fab' ? abasFab('criar') + '<div id="aba"></div>'
+    : `<nav class="abas"><button data-aba="criar" class="on">${t === 'bancada' ? 'Fabricar' : 'Criar'}</button><button data-aba="talentos">Talentos<sup hidden></sup></button></nav><div id="aba"></div>`;
+  $('#tela').innerHTML = `<div class="painel${vagas > 24 ? ' largo' : ''}"><header class="topo-tela"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0M6 21V10a6 6 0 0 1 12 0v11zM9 14h6v4H9zM6 12H4v6h2M18 12h2v6h-2"/></svg>${fogueira ? 'Fogueira' : { bau: 'Baú', forno: J.cont.get(k)?.fab ? 'Fabricador' : 'Fornalha', bancada: 'Bancada', fab: 'Fabricador' }[t] || 'Mochila'}</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
     <section class="mochila"><div class="perfil"><div class="equip">${espacos('veste', 0, 3, 'contents')}${espacos('mao2', 0, 1, 'contents')}</div><div class="ficha"></div></div>
     <h3>Itens <small id="ocupado"></small><button class="mini" data-acao="organizar">Organizar</button></h3>${espacos('inv', BARRA, ESPACOS)}<h3>Barra rápida</h3>${espacos('inv', 0, BARRA, 'barra')}</section><section class="lado">${lado}</section></div>`;
-  if ($('#aba')) aba('criar'); atualizarTela();
+  if ($('#aba')) aba(t === 'fab' && !estagio() ? 'traje' : 'criar'); atualizarTela();
 }
 function telaForno(marca) {
   return `<div class="forja"><div class="vaga">${espacos('cont', 0, 1)}<small>Entrada</small></div>
@@ -981,14 +1039,14 @@ function telaForno(marca) {
       <div class="simbolos" style="color:${CORES[marca.cor]}">${ICONES.map((_, i) => `<button data-icone="${i}" class="${marca.icone === i ? 'on' : ''}" aria-label="${['Chama', 'Casa', 'Mina', 'Estrela'][i]}">${svgIcone(i)}</button>`).join('')}</div></div>` : '<p class="dica">Continua funcionando com a tela fechada.</p>'}`;
 }
 function atualizarForno() {
-  const c = J.cont.get(J.tela.k), [e, comb, s] = c.slots, r = e && Nucleo.FUSAO[e.k], travado = r && s && (s.k !== r[0] || s.n >= itens[s.k].max);
+  const c = J.cont.get(J.tela.k), [e, comb, s] = c.slots, r = e && Nucleo.aceitaForno(c, e.k) && Nucleo.FUSAO[e.k], travado = r && s && (s.k !== r[0] || s.n >= itens[s.k].max);
   const pct = c.prog / Nucleo.T_FUSAO, aceso = c.fogo > 0;
   $('.seta i').style.width = pct * 100 + '%'; $('.brasa i').style.width = (c.total ? c.fogo / c.total * 100 : 0) + '%';
   $('.anel').style.setProperty('--v', pct); $('.forja').classList.toggle('aceso', aceso); $('.anel b').textContent = pct ? Math.floor(pct * 100) + '%' : '';
   $('.resta').textContent = aceso ? `queima por mais ${Math.ceil(c.fogo)} s` : comb ? 'pronto para acender' : 'vazio';
-  $('.estado').textContent = travado ? 'Retire o que está pronto para continuar.' : !e ? 'Escolha o que fundir.' : !r ? 'Isso não funde.' : !aceso && !comb ? 'Falta combustível.' : `Virando ${itens[r[0]].n.toLowerCase()} · ${e.n} na fila, cerca de ${Math.ceil(e.n * Nucleo.T_FUSAO - c.prog)} s`;
+  $('.estado').textContent = travado ? 'Retire o que está pronto para continuar.' : !e ? 'Escolha o que fundir.' : !r ? (c.fogueira && Nucleo.FUSAO[e.k] ? 'A fogueira não refina isso: use a refinaria.' : 'Isso não funde.') : !aceso && !comb ? 'Falta combustível.' : `Virando ${itens[r[0]].n.toLowerCase()} · ${e.n} na fila, cerca de ${Math.ceil(e.n * Nucleo.T_FUSAO - c.prog)} s`;
   document.querySelectorAll('.fichas').forEach(d => {
-    const v = +d.dataset.vaga, tab = v ? Nucleo.QUEIMA : Nucleo.FUSAO, html = Object.keys(tab).filter(k => contar(J.j.inv, k)).map(k => `<button data-poe="${v}|${k}"><img src="${icone(k)}" alt=""><span>${itens[k].n}<small>${v ? tab[k] + ' s' : '→ ' + itens[tab[k][0]].n}</small></span><b>${contar(J.j.inv, k)}</b></button>`).join('') || `<p class="dica">${v ? 'Sem carvão nem madeira na mochila.' : 'Nada para fundir na mochila.'}</p>`;
+    const v = +d.dataset.vaga, tab = v ? Nucleo.QUEIMA : Nucleo.FUSAO, html = Object.keys(tab).filter(k => contar(J.j.inv, k) && (v || Nucleo.aceitaForno(c, k))).map(k => `<button data-poe="${v}|${k}"><img src="${icone(k)}" alt=""><span>${itens[k].n}<small>${v ? tab[k] + ' s' : '→ ' + itens[tab[k][0]].n}</small></span><b>${contar(J.j.inv, k)}</b></button>`).join('') || `<p class="dica">${v ? 'Sem carvão nem madeira na mochila.' : 'Nada para fundir na mochila.'}</p>`;
     if (d.dataset.h !== html) { d.dataset.h = html; d.innerHTML = html; }
   });
 }
@@ -999,11 +1057,35 @@ function porNoForno(vaga, k) {
   for (let i = 0; i < J.j.inv.length; i++) { const s = J.j.inv[i]; if (!s || s.k !== k) continue; const r = guardar(c, s, vaga, vaga + 1); if (r) { s.n = r; break; } J.j.inv[i] = null; }
   Som.tom(300, 460, .08, .16, 'triangle'); J.mudou = true; atualizarTela();
 }
+const estagio = () => J.criativo ? 3 : J.j.fab || 0;
+const usaHtml = usa => Object.entries(usa).map(([k, q]) => `<span data-k="${k}" data-q="${q}"><img src="${icone(k)}" alt="">${itens[k].n} <b></b></span>`).join('');
+// Reparos do fabricador e melhorias dos módulos.
+function htmlTraje() {
+  const j = J.j, f = estagio(), r = Nucleo.REPAROS[f];
+  const reparo = r ? `<div class="obra"><small>Reparo ${f + 1} de ${Nucleo.REPAROS.length}</small><strong>${r.n}</strong><p>${r.libera}</p><span class="usa">${usaHtml(r.usa)}</span><button data-reparo>Consertar</button></div>` : `<div class="obra pronta"><strong>Fabricador consertado</strong><p>Tudo liberado. Quebre-o para levar à sua base.</p></div>`;
+  const mods = Object.entries(Nucleo.MODULOS).map(([m, nome]) => { const n = j.mod[m], p = Nucleo.MELHORIA[n + 1], falta = p && p.estagio > f; return `<div class="modulo"><strong>${nome}<em>Mk ${Nucleo.MK[n]}</em></strong>${p ? `<span class="usa">${falta ? `<span>Pede o reparo ${p.estagio}</span>` : usaHtml(p.usa)}</span><button data-mod="${m}" ${falta ? 'data-preso' : ''}>Mk ${Nucleo.MK[n + 1]}</button>` : '<span class="usa"><span>No máximo</span></span>'}</div>`; }).join('');
+  const pecas = j.veste.map((v, i) => { if (!v) return ''; const n = v.mk || 1, p = Nucleo.BLINDAGEM[n + 1], falta = p && p.estagio > f; return `<div class="modulo"><strong>${itens[v.k].n}<em>Mk ${Nucleo.MK[n]}</em></strong>${p ? `<span class="usa">${falta ? `<span>Pede o reparo ${p.estagio}</span>` : usaHtml(p.usa)}</span><button data-armadura="${i}" ${falta ? 'data-preso' : ''}>Mk ${Nucleo.MK[n + 1]}</button>` : '<span class="usa"><span>No máximo</span></span>'}</div>`; }).join('');
+  return `<div class="traje">${reparo}<h4>Multiferramenta</h4>${mods}<h4>Armadura vestida</h4>${pecas || '<p class="dica">Vista uma peça de armadura para reforçá-la.</p>'}</div>`;
+}
+const abasFab = on => `<nav class="abas">${[['criar', 'Fabricar'], ['refinar', 'Refinar'], ['traje', 'Traje'], ['talentos', 'Talentos<sup hidden></sup>']].map(([k, n]) => `<button data-aba="${k}" class="${k === on ? 'on' : ''}">${n}</button>`).join('')}</nav>`;
+// A refinaria é a tela de forno do fabricador, com as mesmas abas em cima.
+function trocarAba(n) {
+  const { t, k } = J.tela;
+  if (n === 'refinar' && estagio() >= 2) {
+    if (t === 'forno') return;
+    if (!J.cont.has(k)) J.cont.set(k, { t: 'forno', fab: true, slots: [null, null, null], fogo: 0, total: 0, prog: 0, xp: 0 });
+    fecharTela(); Som.forja(); return abrirTela('forno', k);
+  }
+  if (t === 'forno') { fecharTela(); abrirTela('fab', k); }
+  aba(n);
+}
 function aba(n) {
   document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('on', b.dataset.aba === n)); const a = $('#aba'); J.tela.aba = n;
-  if (n === 'talentos') a.innerHTML = `<div class="pontos"></div><div class="tal">${Object.entries(TAL).map(([k, [nome, ic, d]]) => `<div class="cartao" data-cartao="${k}"><img src="${k === 'jato' ? ICO_JATO : icone(ic)}" alt=""><strong>${nome}</strong><small>${d}</small><div class="valor"></div><div class="pips">${'<i></i>'.repeat(5)}</div><button data-tal="${k}"></button></div>`).join('')}</div>`;
+  if (n === 'refinar') a.innerHTML = '<p class="dica">Religue a refinaria na aba Traje (reparo 2) para fundir minérios.</p>';
+  else if (n === 'traje') a.innerHTML = htmlTraje();
+  else if (n === 'talentos') a.innerHTML = `<div class="pontos"></div><div class="tal">${Object.entries(TAL).map(([k, [nome, ic, d]]) => `<div class="cartao" data-cartao="${k}"><img src="${k === 'jato' ? ICO_JATO : icone(ic)}" alt=""><strong>${nome}</strong><small>${d}</small><div class="valor"></div><div class="pips">${'<i></i>'.repeat(5)}</div><button data-tal="${k}"></button></div>`).join('')}</div>`;
   else {
-    a.innerHTML = `<div class="busca"><input id="busca" type="search" placeholder="Buscar receita" autocomplete="off" aria-label="Buscar receita"><button data-acao="filtro">Só o que posso fazer</button></div><div class="grupos"></div><div class="receitas"></div>${J.tela.t === 'bancada' ? '' : '<p class="dica">Faça uma bancada (4 tábuas) para liberar ferramentas, proteção e casa.</p>'}`;
+    a.innerHTML = `<div class="busca"><input id="busca" type="search" placeholder="Buscar receita" autocomplete="off" aria-label="Buscar receita"><button data-acao="filtro">Só o que posso fazer</button></div><div class="grupos"></div><div class="receitas"></div>${J.tela.t === 'fab' ? (estagio() >= 3 ? '' : '<p class="dica">A aba Traje conserta o fabricador e libera mais receitas.</p>') : J.tela.t === 'bancada' ? '' : '<p class="dica">Use o fabricador da cápsula para casa, ferramentas e proteção.</p>'}`;
     $('#busca').value = busca; $('#busca').addEventListener('input', e => { busca = e.target.value; listarReceitas(); }); listarReceitas();
   }
   atualizarTela();
@@ -1011,10 +1093,10 @@ function aba(n) {
 const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // Com busca preenchida, procura em todos os grupos; sem busca, mostra o grupo escolhido.
 function listarReceitas() {
-  const banc = J.tela.t === 'bancada', pode = r => banc || r.em === 'mao', gs = [...new Set(receitas.filter(r => pode(r) && !r.oculta).map(r => r.grupo))]; if (!gs.includes(grupo)) grupo = gs[0];
+  const banc = J.tela.t === 'bancada' || J.tela.t === 'fab', pode = r => r.em === 'mao' || (banc && r.estagio <= estagio()), gs = [...new Set(receitas.filter(r => pode(r) && !r.oculta).map(r => r.grupo))]; if (!gs.includes(grupo)) grupo = gs[0];
   $('.grupos').innerHTML = gs.map(g => `<button data-grupo="${g}" class="${g === grupo && !busca ? 'on' : ''}">${g}</button>`).join('');
   const b = semAcento(busca.trim());
-  $('.receitas').innerHTML = receitas.map((r, i) => pode(r) && (!r.oculta || Nucleo.podeFazer(J.j.inv, r)) && (b ? semAcento(itens[r.k].n).includes(b) : r.grupo === grupo) ? `<button class="rec" data-r="${i}"><img src="${icone(r.k)}" alt=""><span><strong>${itens[r.k].n}${r.n > 1 ? ` <small>× ${r.n}</small>` : ''}</strong><span class="usa">${Object.entries(r.usa).map(([k, q]) => `<span data-k="${k}" data-q="${q}"><img src="${icone(k)}" alt="">${itens[k].n} <b></b></span>`).join('')}</span></span><i>Criar</i></button>` : '').join('') || '<p class="dica">Nenhuma receita com esse nome.</p>';
+  $('.receitas').innerHTML = receitas.map((r, i) => pode(r) && (!r.oculta || Nucleo.podeFazer(J.j.inv, r)) && (b ? semAcento(itens[r.k].n).includes(b) : r.grupo === grupo) ? `<button class="rec" data-r="${i}"><img src="${icone(r.k)}" alt=""><span><strong>${itens[r.k].n}${r.n > 1 ? ` <small>× ${r.n}</small>` : ''}</strong><span class="usa">${usaHtml(r.usa)}</span></span><i>Criar</i></button>` : '').join('') || '<p class="dica">Nenhuma receita com esse nome.</p>';
   atualizarTela();
 }
 // Junta pilhas e ordena a mochila (a barra rápida fica como está).
@@ -1028,18 +1110,19 @@ function acaoTela(a) {
   if (a === 'diario' || a === 'mapa') { fecharTela(); abrirTela(a); return; }
   if (a === 'organizar') organizar();
   else if (a === 'filtro') soPosso = !soPosso;
-  else { const c = LISTAS.cont(), [de, para, i0] = a === 'pegar' ? [c, j.inv, 0] : [j.inv, c, BARRA]; for (let i = i0; i < de.length; i++) if (de[i]) { const r = guardar(para, de[i]); if (r) de[i].n = r; else de[i] = null; } }
+  else { const c = LISTAS.cont(), [de, para, i0] = a === 'pegar' ? [c, j.inv, 0] : [j.inv, c, BARRA]; for (let i = i0; i < de.length; i++) if (de[i] && de[i].k !== 'multi') { const r = guardar(para, de[i]); if (r) de[i].n = r; else de[i] = null; } }
   Som.tom(380, 520, .06, .12); J.mudou = true; atualizarTela();
 }
 function atualizarTela() {
   if (!J.tela || ['diario', 'mapa', 'placa', 'criativo', 'troca'].includes(J.tela.t)) return; const j = J.j;
   document.querySelectorAll('#tela .esp').forEach(e => { const l = e.dataset.l, i = +e.dataset.i; pintarEspaco(e, LISTAS[l]()[i], (l === 'veste' || l === 'mao2' ? ROTULO[l] : l === 'cont' && J.tela.t === 'forno' ? ROTULO.forno : [])[i]); });
-  pintarEspaco($('#cursor'), cursor); const def = j.veste.reduce((s, v) => s + (v ? itens[v.k].def : 0), 0);
-  const it = mao() && itens[mao().k], dano = (it?.ferr ? it.dano : 1) * (1 + tal('forca') * .12), linha = (n, v) => `<span><i style="color:${ICO_FICHA[n]?.[1]}">${ICO_FICHA[n]?.[0] || ''}</i>${n}<b>${v}</b></span>`;
+  pintarEspaco($('#cursor'), cursor); const def = j.veste.reduce((s, v) => s + Nucleo.defesaDe(v), 0);
+  const it = mao()?.k === 'multi' ? Nucleo.ferramenta(j.mod, 'esp') : mao() && itens[mao().k], dano = (it?.ferr ? it.dano : 1) * (1 + tal('forca') * .12), linha = (n, v) => `<span><i style="color:${ICO_FICHA[n]?.[1]}">${ICO_FICHA[n]?.[0] || ''}</i>${n}<b>${v}</b></span>`;
   const ficha = `<span class="nivel" style="--v:${(j.xp / xpPara(j.nivel)).toFixed(2)}">Nível ${j.nivel}<b>${Math.floor(j.xp)} de ${xpPara(j.nivel)} XP</b></span>` + linha('Vida', `${Math.ceil(j.vida)}/${vidaMax()}`) + linha('Fome', `${Math.ceil(j.fome)}/20`) + linha('Proteção', `${Math.round(Math.min(.75, def * .055) * 100)}%`) + linha('Dano', +dano.toFixed(1)) + linha('Vencidas', j.abates) + linha('Talentos', j.pontos ? `<mark>${j.pontos} livre${j.pontos > 1 ? 's' : ''}</mark>` : 'em dia');
   const f = $('.ficha'); if (f.dataset.h !== ficha) { f.dataset.h = ficha; f.innerHTML = ficha; }
   $('#ocupado').textContent = `${j.inv.slice(BARRA).filter(Boolean).length} de ${ESPACOS - BARRA}`;
   document.querySelectorAll('.rec').forEach(e => { const r = receitas[e.dataset.r]; e.disabled = !Nucleo.podeFazer(j.inv, r); e.hidden = soPosso && e.disabled; e.querySelectorAll('[data-k]').forEach(q => { const n = contar(j.inv, q.dataset.k); q.classList.toggle('falta', n < q.dataset.q); q.querySelector('b').textContent = `${Math.min(n, 999)}/${q.dataset.q}`; }); });
+  const tr = $('.traje'); if (tr) tr.querySelectorAll('.obra, .modulo').forEach(e => { let ok = true; e.querySelectorAll('[data-k]').forEach(q => { const n = contar(j.inv, q.dataset.k), falta = n < q.dataset.q; ok &&= !falta; q.classList.toggle('falta', falta); q.querySelector('b').textContent = `${Math.min(n, 999)}/${q.dataset.q}`; }); const b = e.querySelector('button'); if (b) b.disabled = !ok || 'preso' in b.dataset; });
   $('[data-acao=filtro]')?.classList.toggle('on', soPosso);
   const sup = $('.abas sup'); if (sup) { sup.hidden = !j.pontos; sup.textContent = j.pontos; }
   const pt = $('.pontos'); if (pt) pt.innerHTML = `<b>${j.pontos}</b>${j.pontos === 1 ? 'ponto disponível' : 'pontos disponíveis'} · cada nível dá 1`;
@@ -1054,7 +1137,7 @@ $('#tela').addEventListener('mousedown', e => {
   if (e.shiftKey && s && !cursor) {
     // Transferência rápida: mochila <-> recipiente, vestir, ou barra <-> mochila.
     const c = LISTAS.cont(), it = itens[s.k]; let r = s.n;
-    if (l !== 'inv') r = guardar(J.j.inv, s); else if (J.tela.t === 'bau') r = guardar(c, s); else if (J.tela.t === 'forno' && (Nucleo.FUSAO[s.k] || Nucleo.QUEIMA[s.k])) { const p = Nucleo.FUSAO[s.k] && !(s.k.startsWith('tronco') && c[0]) ? 0 : 1; r = guardar(c, s, p, p + 1); } else if (it.veste !== undefined && !J.j.veste[it.veste]) { J.j.veste[it.veste] = s; r = 0; } else r = i < BARRA ? guardar(L, s, BARRA) : guardar(L, s, 0, BARRA);
+    if (l !== 'inv') r = guardar(J.j.inv, s); else if (J.tela.t === 'bau') r = s.k === 'multi' ? s.n : guardar(c, s); else if (J.tela.t === 'forno' && (Nucleo.FUSAO[s.k] || Nucleo.QUEIMA[s.k])) { const p = Nucleo.FUSAO[s.k] && !(s.k.startsWith('tronco') && c[0]) ? 0 : 1; r = guardar(c, s, p, p + 1); } else if (it.veste !== undefined && !J.j.veste[it.veste]) { J.j.veste[it.veste] = s; r = 0; } else r = i < BARRA ? guardar(L, s, BARRA) : guardar(L, s, 0, BARRA);
     if (r) s.n = r; else L[i] = null; if (forno && i === 2 && !r) colherForno(J.cont.get(J.tela.k));
   } else { const antes = cursor?.n || 0; cursor = clicar(L, i, cursor, e.button === 2, aceitaEm(l, i)); if (forno && i === 2 && (cursor?.n || 0) > antes) colherForno(J.cont.get(J.tela.k)); }
   Som.tom(380, 460, .04, .1); J.mudou = true; atualizarTela();
@@ -1068,26 +1151,39 @@ $('#tela').addEventListener('click', e => {
   if (fc) { J.tela.centro = fc.dataset.foco.split(',').map(Number); return desenharMapa(); }
   if (zm) { const z = +zm.dataset.zoom; if (z) J.tela.zoom = trava(J.tela.zoom + z, 0, 2); else J.tela.centro = [J.j.p[0], J.j.p[2]]; return desenharMapa(); }
   const r = q('.rec'), a = q('[data-aba]'), g = q('[data-grupo]'), t = q('[data-tal]'), ac = q('[data-acao]'), j = J.j;
-  if (ac) acaoTela(ac.dataset.acao); else if (a) aba(a.dataset.aba); else if (g) { grupo = g.dataset.grupo; busca = $('#busca').value = ''; listarReceitas(); } else if (t && j.pontos) { j.pontos--; j.tal[t.dataset.tal] = tal(t.dataset.tal) + 1; if (t.dataset.tal === 'vigor') j.vida += 2; Som.tom(500, 900, .2, .2, 'triangle'); atualizarTela(); }
-  else if (r) { const x = receitas[r.dataset.r]; for (let n = e.shiftKey ? 20 : 1; n-- && Nucleo.podeFazer(j.inv, x);) { for (const k in x.usa) tirar(j.inv, k, x.usa[k]); const s = novo(x.k, x.n), res = guardar(j.inv, s); if (res) soltar({ ...s, n: res }, olho()); j.feitos++; } if (J.tela.t === 'bancada') { Som.martelo(); r.classList.remove('feito'); void r.offsetWidth; r.classList.add('feito'); } else Som.tom(320, 520, .09, .22, 'triangle'); J.mudou = true; atualizarTela(); }
-  else if (e.target.id === 'tela' && cursor) { soltar(cursor, olho(), frente().map(v => v * 6)); J.solto.at(-1).id = -1; cursor = null; atualizarTela(); }
+  const md = q('[data-mod]'), rp = q('[data-reparo]'), ar = q('[data-armadura]');
+  if (ar) {
+    const v = j.veste[+ar.dataset.armadura], custo = v && Nucleo.BLINDAGEM[(v.mk || 1) + 1]?.usa; if (!custo || !Nucleo.podeFazer(j.inv, { usa: custo })) return;
+    for (const k in custo) tirar(j.inv, k, custo[k]); v.mk = (v.mk || 1) + 1; v.d = itens[v.k].dur; // o reforço também conserta a peça
+    recado(`${itens[v.k].n} agora é Mk ${Nucleo.MK[v.mk]}`); Som.martelo(); J.mudou = true; return aba('traje');
+  }
+  if (md || rp) {
+    const m = md?.dataset.mod, custo = rp ? Nucleo.REPAROS[estagio()]?.usa : Nucleo.MELHORIA[j.mod[m] + 1]?.usa; if (!custo || !Nucleo.podeFazer(j.inv, { usa: custo })) return;
+    for (const k in custo) tirar(j.inv, k, custo[k]);
+    if (rp) { j.fab++; recado(`${Nucleo.REPAROS[j.fab - 1].n}: feito`); } else { j.mod[m]++; recado(`${Nucleo.MODULOS[m]} agora é Mk ${Nucleo.MK[j.mod[m]]}`); }
+    Som.martelo(); j.feitos++; J.mudou = true; return aba('traje');
+  }
+  if (ac) acaoTela(ac.dataset.acao); else if (a) trocarAba(a.dataset.aba); else if (g) { grupo = g.dataset.grupo; busca = $('#busca').value = ''; listarReceitas(); } else if (t && j.pontos) { j.pontos--; j.tal[t.dataset.tal] = tal(t.dataset.tal) + 1; if (t.dataset.tal === 'vigor') j.vida += 2; Som.tom(500, 900, .2, .2, 'triangle'); atualizarTela(); }
+  else if (r) { const x = receitas[r.dataset.r]; for (let n = e.shiftKey ? 20 : 1; n-- && Nucleo.podeFazer(j.inv, x);) { for (const k in x.usa) tirar(j.inv, k, x.usa[k]); const s = novo(x.k, x.n), res = guardar(j.inv, s); if (res) soltar({ ...s, n: res }, olho()); j.feitos++; } if (J.tela.t === 'bancada' || J.tela.t === 'fab') { Som.martelo(); r.classList.remove('feito'); void r.offsetWidth; r.classList.add('feito'); } else Som.tom(320, 520, .09, .22, 'triangle'); J.mudou = true; atualizarTela(); }
+  else if (e.target.id === 'tela' && cursor && cursor.k !== 'multi') { soltar(cursor, olho(), frente().map(v => v * 6)); J.solto.at(-1).id = -1; cursor = null; atualizarTela(); }
 });
 $('#tela').addEventListener('input', e => { if (e.target.id !== 'nomeFogo') return; const f = marcaDe(J.tela.k.split(',').map(Number)); f.nome = e.target.value.trim() || 'Fogueira'; J.mudou = true; });
 addEventListener('mousemove', e => {
   $('#cursor').style.transform = `translate(${e.clientX - 24}px,${e.clientY - 24}px)`; const b = J.tela && e.target.closest?.('.esp'), s = b && LISTAS[b.dataset.l]()[b.dataset.i], d = $('#dica'); d.hidden = !s || !!cursor;
-  if (s && !cursor) { const it = itens[s.k], i = [it.info, it.ferr && `Dano ${it.dano} · velocidade ${it.vel}`, it.def && `Proteção ${it.def}`, it.come && `Fome +${it.come}${it.cura ? ` · vida +${it.cura}` : ''}`, s.d && `Durabilidade ${s.d}/${it.dur}`].filter(Boolean).join('<br>'); d.innerHTML = `<strong>${it.n}</strong>${i}`; d.style.transform = `translate(${Math.min(e.clientX + 16, innerWidth - 230)}px,${Math.min(e.clientY + 14, innerHeight - 90)}px)`; }
+  if (s && !cursor) { const it = itens[s.k], i = [it.info, it.ferr && `Dano ${it.dano} · velocidade ${it.vel}`, it.def && `Proteção ${Nucleo.defesaDe(s)}${s.mk ? ` · Mk ${Nucleo.MK[s.mk]}` : ''}`, it.come && `Fome +${it.come}${it.cura ? ` · vida +${it.cura}` : ''}`, s.d && `Durabilidade ${s.d}/${it.dur}`, s.k === 'multi' && Object.entries(Nucleo.MODULOS).map(([m, n]) => `${n} Mk ${Nucleo.MK[J.j.mod[m]]}`).join('<br>')].filter(Boolean).join('<br>'); d.innerHTML = `<strong>${it.n}</strong>${i}`; d.style.transform = `translate(${Math.min(e.clientX + 16, innerWidth - 230)}px,${Math.min(e.clientY + 14, innerHeight - 90)}px)`; }
+  if (J.roda) return moverRoda(e.movementX, e.movementY);
   if (J.estado === 'jogo' && (document.pointerLockElement || (J.semTrava && e.buttons & 4))) { const k = .0022 * OP.sens; J.j.yaw -= e.movementX * k; J.j.pit = trava(J.j.pit - e.movementY * k, -1.55, 1.55); }
 });
 const ICO_FICHA = { Vida: ['♥', '#ff6f6a'], Fome: ['⚡', '#ffb648'], 'Proteção': ['⛊', '#8fd0ff'], Dano: ['⚔', '#ff9a7a'], Vencidas: ['☠', '#b9c8d8'], Talentos: ['★', '#ffd27a'] };
 const PASSOS = [
-  ['Quebre um tronco: segure o botão esquerdo', j => ['tronco_mar', 'tronco_rubro', 'tronco_gelo', 'tabua', 'bancada'].some(k => contar(j.inv, k)) || j.feitos],
-  ['Abra a mochila (E) e faça tábuas e uma bancada', j => contar(j.inv, 'bancada') || j.feitos > 2],
-  ['Ponha a bancada no chão (botão direito) e faça uma picareta', j => j.inv.some(s => s && itens[s.k].ferr === 'pic')],
+  ['Quebre um tronco com a multiferramenta: segure o botão esquerdo', j => ['tronco_mar', 'tronco_rubro', 'tronco_gelo', 'tabua'].some(k => contar(j.inv, k)) || j.feitos],
+  ['Abra a mochila (E) e faça tábuas', j => contar(j.inv, 'tabua') >= 4 || j.fab > 0],
+  ['Na cápsula, use o fabricador e faça o primeiro reparo (8 tábuas, 6 pedras)', j => j.fab > 0],
   ['Junte pedra e carvão e faça uma lanterna', j => contar(j.inv, 'lanterna')],
   ['Consiga comida: bagas, colheita ou carne', j => j.inv.some(s => s && itens[s.k].come)],
   ['Faça um catre (felpa e tábuas), ponha no chão e use para marcar sua casa', j => j.cama],
   ['Sobreviva à primeira noite (dormir no catre passa o tempo)', () => J.dia > 1],
-  ['Faça uma fornalha ou fogueira e funda cobre ou ferro', j => contar(j.inv, 'cobre') || contar(j.inv, 'ferro')],
+  ['Religue a refinaria do fabricador e refine cobre ou ferro', j => contar(j.inv, 'cobre') || contar(j.inv, 'ferro')],
   ['Procure um poço com corda: ele leva às galerias e aos baús', j => j.p[1] < 26 && J.g.minasPerto(j.p[0], j.p[2]).some(m => Math.abs(m.y - j.p[1]) < 3 && m.seg.some(s => Math.hypot(s.x - j.p[0], s.z - j.p[2]) < 14))],
   ['Encontre prisma nas profundezas', j => contar(j.inv, 'prisma')]];
 const CLIMA_ICO = { neve: '<path d="M12 2v20M3.500 7l17 10M3.500 17l17-10M9 3l3 3 3-3M9 21l3-3 3 3"/>', chuva: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', folha: '<path d="M5 19C5 9 11 5 20 4c0 10-5 15-12 15zM5 20c3-5 6-8 10-10"/>', gruta: '<path d="M3 20L10 7l3 5 3-4 5 12z"/>' };
@@ -1344,6 +1440,8 @@ function cairCapsula() {
   por(x, y + 1, z, 0, false); grava(-f[0], 1, -f[1], 'bau');
   const slots = Array(24).fill(null); [['lanterna', 2], ['carne_assada', 4], ['tabua', 8]].forEach(([k, n], i) => { slots[i] = novo(k, n); });
   J.cont.set(bx + ',' + by + ',' + bz, { t: 'bau', slots });
+  // O console fica do lado de fora, ao lado da porta, à vista de quem acorda.
+  grava(2 * f[0] - f[1], 1, 2 * f[1] + f[0], 'fabricador');
   j.capsula = [x, y + 1, z];
   for (const c of J.m.c.values()) if (Math.hypot(c.cx - (x >> 4), c.cz - (z >> 4)) < 2) c.sujo = true;
   salvar();
@@ -1355,26 +1453,46 @@ function fumaca() {
 }
 function travar() { const c = $('#jogo'); try { const p = c.requestPointerLock?.(); p?.catch?.(() => { J.semTrava = true; }); } catch { J.semTrava = true; } }
 
+/* ---------- roda de módulos (segurar Tab) ---------- */
+const RODA = [null, 'pic', 'mac', 'pa', 'esp', 'enx'], nomeModo = m => m ? Nucleo.MODULOS[m] : 'Automático';
+function abrirRoda() {
+  if (J.roda || !J.j.inv.slice(0, BARRA).some(s => s?.k === 'multi')) return;
+  J.roda = { x: 0, y: 0, i: RODA.indexOf(J.j.fixo || null) }; J.rato = [false, false, false];
+  const r = $('#roda'); r.hidden = false;
+  r.innerHTML = RODA.map((m, i) => { const a = i * Math.PI / 3; return `<div style="--x:${Math.round(Math.sin(a) * 128)}px;--y:${Math.round(-Math.cos(a) * 128)}px"><strong>${nomeModo(m)}</strong><small>${m ? 'Mk ' + Nucleo.MK[J.j.mod[m]] : 'pelo alvo'}</small></div>`; }).join('') + '<p></p>';
+  marcarRoda();
+}
+function marcarRoda() { const r = $('#roda'); [...r.querySelectorAll('div')].forEach((e, i) => e.classList.toggle('on', i === J.roda.i)); r.querySelector('p').textContent = nomeModo(RODA[J.roda.i]); }
+function moverRoda(dx, dy) {
+  const q = J.roda; q.x += dx; q.y += dy; const d = Math.hypot(q.x, q.y); if (d > 90) { q.x *= 90 / d; q.y *= 90 / d; }
+  if (d < 28) return; const i = (Math.round(Math.atan2(q.x, -q.y) / (Math.PI / 3)) + 6) % 6; if (i !== q.i) { q.i = i; Som.tom(520, 640, .03, .06); marcarRoda(); }
+}
+function fecharRoda(escolhe) {
+  if (!J.roda) return; const m = RODA[J.roda.i]; J.roda = null; $('#roda').hidden = true; if (!escolhe) return;
+  J.j.fixo = m; J.j.sel = J.j.inv.findIndex(s => s?.k === 'multi'); if (m) J.modo = m; J.modoAte = 0; J.mudou = true; recado(`Multiferramenta: ${nomeModo(m)}`);
+}
+
 /* ---------- controles ---------- */
 addEventListener('keydown', e => {
   if (e.target.matches?.('input,select') && !(e.code === 'Escape' && J.estado === 'tela')) return; const k = e.code;
   if (J.estado === 'tela') { const atalho = k === 'KeyJ' ? 'diario' : k === 'KeyM' ? 'mapa' : null; if (k === 'KeyE' || k === 'Escape' || (atalho && J.tela.t === atalho)) { e.preventDefault(); fecharTela(); travar(); } else if (atalho) { fecharTela(); abrirTela(atalho); } return; }
   if (J.estado === 'pausa' && k === 'Escape') { estado('jogo'); travar(); return; } if (J.estado !== 'jogo') return;
   if ((k === 'KeyV' || k === 'F5') && !e.repeat) { e.preventDefault(); return trocarVista(); }
+  if (k === 'Tab') { e.preventDefault(); if (!e.repeat) abrirRoda(); return; }
   if (k === 'Escape') return pausar(); if (k === 'Space' && !J.criativo && !e.repeat) { const agora = performance.now(); if (agora - (J.ultEspaco || 0) < 300) { ligarJato(); J.ultEspaco = 0; } else J.ultEspaco = agora; }
   if (k === 'Space' && J.criativo && !e.repeat) { const agora = performance.now(); if (agora - (J.ultEspaco || 0) < 300) { J.voa = !J.voa; J.j.v[1] = 0; J.ultEspaco = 0; recado(J.voa ? 'Voando: Espaço sobe, Shift desce, R acelera' : 'Voo desligado'); } else J.ultEspaco = agora; } if (['Space', 'Tab', 'F3'].includes(k) || k.startsWith('Digit')) e.preventDefault(); J.tecla[k] = true;
-  if (/^Digit[1-8]$/.test(k)) J.j.sel = +k[5] - 1; else if (k === 'KeyE') { abrirTela(J.criativo ? 'criativo' : 'mao'); } else if (k === 'KeyQ') largar(e.shiftKey); else if (k === 'KeyF') trocarEsquerda(); else if (k === 'KeyJ') abrirTela('diario'); else if (k === 'KeyM') abrirTela('mapa'); else if (k === 'KeyN') ajustarMini('mini', OP.mini ? 0 : 1); else if (k === 'Equal' || k === 'NumpadAdd') ajustarMini('miniZoom', OP.miniZoom + 1); else if (k === 'Minus' || k === 'NumpadSubtract') ajustarMini('miniZoom', OP.miniZoom - 1); else if (k === 'F3' || k === 'KeyI') J.info = !J.info;
+  if (/^Digit[1-9]$/.test(k)) J.j.sel = +k[5] - 1; else if (k === 'KeyE') { abrirTela(J.criativo ? 'criativo' : 'mao'); } else if (k === 'KeyQ') largar(e.shiftKey); else if (k === 'KeyF') trocarEsquerda(); else if (k === 'KeyJ') abrirTela('diario'); else if (k === 'KeyM') abrirTela('mapa'); else if (k === 'KeyN') ajustarMini('mini', OP.mini ? 0 : 1); else if (k === 'Equal' || k === 'NumpadAdd') ajustarMini('miniZoom', OP.miniZoom + 1); else if (k === 'Minus' || k === 'NumpadSubtract') ajustarMini('miniZoom', OP.miniZoom - 1); else if (k === 'F3' || k === 'KeyI') J.info = !J.info;
 });
-addEventListener('keyup', e => { J.tecla[e.code] = false; });
+addEventListener('keyup', e => { J.tecla[e.code] = false; if (e.code === 'Tab') fecharRoda(true); });
 $('#jogo').addEventListener('mousedown', e => {
-  if (J.estado !== 'jogo') return; if (!document.pointerLockElement) { travar(); if (!J.semTrava) return; } if (e.button === 1) { e.preventDefault(); if (J.criativo) copiarBloco(); return; }
+  if (J.estado !== 'jogo' || J.roda) return; if (!document.pointerLockElement) { travar(); if (!J.semTrava) return; } if (e.button === 1) { e.preventDefault(); if (J.criativo) copiarBloco(); return; }
   J.rato[e.button] = true; if (e.button === 0) { if (J.alvoMob) atacar(); else if (!recolherBarco()) J.golpe = 1; } if (e.button === 2) { J.usou = 0; usar(); }
 });
 addEventListener('mouseup', e => { J.rato[e.button] = false; });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => { if (J.estado === 'jogo') J.j.sel = (J.j.sel + (e.deltaY > 0 ? 1 : BARRA - 1)) % BARRA; }, { passive: true });
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) J.semTrava = false; else if (J.estado === 'jogo' && !J.semTrava) pausar(); });
-addEventListener('blur', () => { J.tecla = {}; J.rato = [false, false, false]; }); addEventListener('pagehide', () => { if (!J.id) return; if (J.tela) fecharTela(); salvar(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && J.id) salvar(); });
+addEventListener('blur', () => { fecharRoda(false); J.tecla = {}; J.rato = [false, false, false]; }); addEventListener('pagehide', () => { if (!J.id) return; if (J.tela) fecharTela(); salvar(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && J.id) salvar(); });
 addEventListener('resize', () => R.tamanho());
 
 //@@VIDA@@

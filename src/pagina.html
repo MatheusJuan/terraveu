@@ -34,7 +34,7 @@ h2{font-size:17px;font-weight:650;margin-bottom:12px}
 #ar{--c:linear-gradient(90deg,#59c8ff,#b4f0ff);--o:0%;height:8px;width:200px;margin:0 auto 8px}#ar:before{inset:2px}
 #xp{--v:0;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,var(--noite) 60%,transparent 62%),conic-gradient(var(--menta) calc(var(--v)*360deg),rgba(127,240,207,.18) 0)}
 #xp b{font-size:17px}
-#barra{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+#barra{display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
 .esp{position:relative;aspect-ratio:1;min-width:0;border-radius:14px;background:var(--vidro);border:1px solid var(--linha);display:grid;place-items:center;padding:0}
 .esp img{width:78%;height:78%;pointer-events:none}
 .esp b{position:absolute;right:6px;bottom:3px;font-size:13px;text-shadow:0 1px 3px #000,0 0 2px #000;pointer-events:none}
@@ -197,6 +197,33 @@ h3{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650;color:
 #hud .med,#hud #xp{transition:opacity .35s}#hud .oculto{opacity:0;animation:none}
 #hud #jato{transition:opacity .35s}
 #bussola{height:34px;transition:height .25s}#bussola.alta{height:62px}
+/* fabricador */
+.traje{display:grid;gap:8px;overflow:auto;min-height:0;max-height:min(440px,calc(100vh - 250px));padding-right:4px}
+.traje .obra{display:grid;gap:6px;padding:12px;border-radius:12px;border:1px solid rgba(255,206,110,.55);background:rgba(255,206,110,.08)}
+.traje .obra.pronta{border-color:rgba(110,224,160,.45);background:rgba(110,224,160,.08)}
+.traje .obra small{color:#ffd27a;text-transform:uppercase;font-weight:700;font-size:11px}
+.traje .obra p{margin:0;font-size:13px;opacity:.8}
+.traje .modulo{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:9px 12px;border-radius:12px;border:1px solid rgba(214,230,245,.14);background:rgba(16,23,34,.45)}
+.traje .modulo strong{font-size:14px}
+.traje .modulo em{font-style:normal;color:#6fe0c0;margin-left:8px;font-size:12px}
+.traje .modulo .usa{grid-column:1}
+.traje .modulo button{grid-column:2;grid-row:1/3}
+.traje .usa{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;opacity:.9}
+.traje .usa span{display:flex;align-items:center;gap:4px}
+.traje .usa img{width:16px;height:16px}
+.traje .usa b{color:#8fe8b0}.traje .usa .falta b{color:#ff8f8a}
+.traje button,.refinar{border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:linear-gradient(#ffd27a,#f2a93b);color:#2a1c05;cursor:pointer}
+.traje button:disabled{background:rgba(214,230,245,.12);color:rgba(244,248,252,.45);cursor:default}
+.traje h4{margin:6px 0 0;font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.65}
+.traje .dica{margin:0}
+.grade.barra{grid-template-columns:repeat(9,minmax(0,52px))}
+.esp u{position:absolute;left:4px;bottom:2px;text-decoration:none;font-size:10px;font-weight:700;color:#8fe8ff}
+#roda{position:fixed;left:50%;top:50%;width:0;height:0;z-index:30;pointer-events:none}
+#roda:before{content:"";position:absolute;left:-190px;top:-190px;width:380px;height:380px;border-radius:50%;background:radial-gradient(closest-side,rgba(14,22,34,.85) 40%,rgba(14,22,34,.55) 75%,transparent)}
+#roda div{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:104px;padding:9px 4px;text-align:center;border-radius:12px;border:1.5px solid rgba(214,230,245,.22);background:rgba(33,45,62,.92);color:#f4f8fc}
+#roda div strong{display:block;font-size:13px}#roda div small{font-size:11px;opacity:.7}
+#roda div.on{border-color:#ffd27a;background:rgba(92,78,52,.95);box-shadow:0 0 18px rgba(255,182,72,.5);transform:translate(-50%,-50%) scale(1.12)}
+#roda p{position:absolute;left:-70px;top:-10px;width:140px;margin:0;text-align:center;font-weight:700;font-size:13px;color:#ffd27a}
 /* mochila e demais telas */
 #tela{background:rgba(14,22,34,.42);backdrop-filter:blur(5px)}
 .painel{border-radius:18px;background:linear-gradient(170deg,rgba(52,68,90,.94),rgba(30,40,56,.95));border:1px solid rgba(214,230,245,.28);backdrop-filter:blur(10px)}
@@ -304,6 +331,7 @@ fieldset{border:0;padding:0;min-width:0}legend{padding:0}
 </head>
 <body data-estado="menu">
 <canvas id="jogo"></canvas>
+<div id="roda" hidden></div>
 <div id="hud">
   <div id="queima" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div id="bussola" aria-label="Bússola" hidden><div id="rumos"></div><div id="rumoFogos"></div><div id="rumoCama" hidden><svg viewBox="0 0 24 14" width="20" height="12" aria-hidden="true"><path d="M1 0h2v7h9V3h9a3 3 0 0 1 3 3v8h-2v-3H3v3H1z" fill="currentColor"/><circle cx="7" cy="4.5" r="2.5" fill="currentColor"/></svg><span></span></div></div>
@@ -335,7 +363,7 @@ fieldset{border:0;padding:0;min-width:0}legend{padding:0}
     <fieldset><legend class="rotulo">Dificuldade</legend><div class="cartoes tres"><label><input type="radio" name="dif" value="0"><span><b>Calmo</b><small>Sem hostis e sem fome</small></span></label><label><input type="radio" name="dif" value="1" checked><span><b>Normal</b><small>A experiência padrão</small></span></label><label><input type="radio" name="dif" value="2"><span><b>Duro</b><small>Mais criaturas e dano</small></span></label></div></fieldset>
     <button class="op forte"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5h9v14h-9M3 12h11M10 8l4 4-4 4"/></svg>Criar e entrar</button></form><button class="op" data-ir="mundos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10"/></svg>Voltar</button></section>
   <section id="opcoes" hidden><h2><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.200"/><circle cx="12" cy="12" r="7.500"/><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M19.400 4.600l-2.100 2.100M6.700 17.300l-2.100 2.100"/></svg>Opções</h2><div id="campos"></div><div class="dupla"><button class="op" data-faz="cheia"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Tela cheia</button><button class="op" data-faz="voltar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10"/></svg>Voltar</button></div></section>
-  <section id="controles" hidden><h2>Controles</h2><dl><dt>Construtor</dt><dd>E abre o catálogo, Espaço duas vezes voa (Shift desce, R acelera), botão do meio copia o bloco</dd><dt>W A S D</dt><dd>Andar, remar no barco</dd><dt>Botão direito</dt><dd>Usar, alimentar, pescar, embarcar</dd><dt>Shift</dt><dd>Correr</dd><dt>Espaço</dt><dd>Pular, nadar, subir na corda; duas vezes liga o jetpack (Espaço sobe, C desce)</dd><dt>C</dt><dd>Agachar, mergulhar, descer da corda</dd><dt>V</dt><dd>Trocar a câmera: primeira pessoa, de costas, de frente</dd><dt>Botão esquerdo</dt><dd>Minerar e atacar</dd><dt>Botão direito</dt><dd>Usar, colocar, comer (segure)</dd><dt>1 a 8 ou roda</dt><dd>Escolher o item</dd><dt>E</dt><dd>Mochila, criação e talentos</dd><dt>M</dt><dd>Mapa</dd><dt>N, + e −</dt><dd>Minimapa: mostrar e zoom</dd><dt>F</dt><dd>Lanterna na mão esquerda</dd><dt>Segurar e soltar</dt><dd>Carregar e atirar com o estilingue</dd><dt>Machado no tronco</dt><dd>Derrubar a árvore inteira</dd><dt>J</dt><dd>Diário de animais</dd><dt>Q</dt><dd>Largar (Shift larga a pilha)</dd><dt>I</dt><dd>Informações técnicas</dd><dt>Shift + clique</dt><dd>Mover ou criar em lote</dd></dl><button class="op" data-faz="voltar">Voltar</button></section>
+  <section id="controles" hidden><h2>Controles</h2><dl><dt>Construtor</dt><dd>E abre o catálogo, Espaço duas vezes voa (Shift desce, R acelera), botão do meio copia o bloco</dd><dt>W A S D</dt><dd>Andar, remar no barco</dd><dt>Botão direito</dt><dd>Usar, alimentar, pescar, embarcar</dd><dt>Shift</dt><dd>Correr</dd><dt>Espaço</dt><dd>Pular, nadar, subir na corda; duas vezes liga o jetpack (Espaço sobe, C desce)</dd><dt>C</dt><dd>Agachar, mergulhar, descer da corda</dd><dt>V</dt><dd>Trocar a câmera: primeira pessoa, de costas, de frente</dd><dt>Botão esquerdo</dt><dd>Minerar e atacar</dd><dt>Botão direito</dt><dd>Usar, colocar, comer (segure)</dd><dt>Tab (segurar)</dt><dd>Escolher o módulo da multiferramenta; solte para confirmar</dd><dt>1 a 9 ou roda</dt><dd>Escolher o item</dd><dt>E</dt><dd>Mochila, criação e talentos</dd><dt>M</dt><dd>Mapa</dd><dt>N, + e −</dt><dd>Minimapa: mostrar e zoom</dd><dt>F</dt><dd>Lanterna na mão esquerda</dd><dt>Segurar e soltar</dt><dd>Carregar e atirar com o estilingue</dd><dt>Machado no tronco</dt><dd>Derrubar a árvore inteira</dd><dt>J</dt><dd>Diário de animais</dd><dt>Q</dt><dd>Largar (Shift larga a pilha)</dd><dt>I</dt><dd>Informações técnicas</dd><dt>Shift + clique</dt><dd>Mover ou criar em lote</dd></dl><button class="op" data-faz="voltar">Voltar</button></section>
   <section id="pausa" hidden><h2>Pausado</h2><button class="op forte" data-faz="seguir">Continuar</button><button class="op" data-faz="mapa">Mapa</button><button class="op" data-faz="diario">Diário de animais</button><button class="op" data-ir="opcoes">Opções</button><button class="op" data-ir="controles">Controles</button><button class="op" data-faz="sair">Salvar e sair</button></section>
   <p id="erroMenu" role="alert"></p>
 </div>

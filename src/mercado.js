@@ -9,7 +9,7 @@ const MERCADORES = {
     ['felpa', 5, 'muda_fruta', 1, 1], ['maca', 5, 'adubo', 4, 3], ['cobre', 3, 'regador', 1, 1], ['carvao', 6, 'semente_abobora', 3, 3], ['ferro', 1, 'batata', 6, 3]] },
   minerador: { n: 'Minerador', fala: 'Do fundo da terra eu entendo.', cor: '#ff8a3d', icone: 2, ofertas: [
     ['carvao', 12, 'lanterna', 6, 3], ['cobre', 6, 'ferro', 3, 3], ['pedra', 20, 'corda', 6, 3], ['pao', 3, 'carvao', 8, 3],
-    ['cobre', 4, 'pa_cobre', 1, 1], ['ferro', 5, 'pic_ferro', 1, 1], ['ferro', 8, 'prisma', 1, 1], ['prisma', 4, 'pic_prisma', 1, 1]] },
+    ['cobre', 4, 'ferro_bruto', 5, 1], ['ferro', 5, 'elmo_ferro', 1, 1], ['ferro', 8, 'prisma', 1, 1], ['prisma', 4, 'peito_prisma', 1, 1]] },
 };
 // À noite é perigoso demais: eles se recolhem ao anoitecer e voltam quando o sol nasce.
 const atendem = () => J.t < .48;

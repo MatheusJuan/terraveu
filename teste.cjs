@@ -75,16 +75,29 @@ ok('hortas selvagens aparecem no mapa, sobre terra arada', () => {
 ok('todo item é alcançável a partir das mãos vazias', () => {
   const tem = new Set(['felpa', 'couro', 'carne_crua', 'essencia', 'semente', 'espiga', 'lasca', 'peixe_cru', 'coroa_veu', 'barro', 'rocha_musgo', 'lodo', 'casco', 'casco_luz', 'tabua_musgo', 'viga_musgo', 'tronco_mar_musgo', 'tronco_rubro_musgo', 'cenoura', 'batata', 'abobora', 'algodao', 'semente_abobora', 'semente_algodao', 'muda_fruta', 'maca']); let nv = 0;
   for (const k in itens) if (itens[k].base) tem.add(k); // saem da colheita ou das versões comuns
-  const natural = 'relva relva_ouro terra rocha areia cascalho tronco_mar tronco_rubro tronco_gelo v_carvao v_cobre v_ferro v_prisma flor_ambar flor_lilas cogumelo arbusto espinheiro cristal corda viga basalto'.split(' ');
+  const natural = 'relva relva_ouro terra rocha areia cascalho tronco_mar tronco_rubro tronco_gelo v_carvao v_cobre v_ferro v_prisma v_diamante flor_ambar flor_lilas cogumelo arbusto espinheiro cristal corda viga basalto'.split(' ');
+  const mod = N.modulosNovos(); let fab = 0; const paga = usa => Object.keys(usa).every(k => tem.has(k));
   for (let v = 0; v < 20; v++) {
-    for (const k of natural) { const b = N.blocos[B[k]]; if (b.drop && b.nivel <= nv) tem.add(b.drop); }
-    for (const r of receitas) if ((r.em === 'mao' || tem.has('bancada')) && Object.keys(r.usa).every(k => tem.has(k))) tem.add(r.k);
-    if (tem.has('fornalha')) for (const [a, [s]] of Object.entries(FUSAO)) if (tem.has(a)) tem.add(s);
-    for (const k of tem) if (itens[k].ferr === 'pic') nv = Math.max(nv, itens[k].nivel);
+    const pic = N.ferramenta(mod, 'pic').nivel;
+    for (const k of natural) { const b = N.blocos[B[k]]; if (b.drop && b.nivel <= pic) tem.add(b.drop); }
+    for (const r of receitas) if ((r.em === 'mao' || (tem.has('fabricador') && r.estagio <= fab)) && paga(r.usa)) tem.add(r.k);
+    for (const [a, [s]] of Object.entries(FUSAO)) if (tem.has(a) && (fab >= 2 || (tem.has('fogueira') && N.aceitaForno({ fogueira: true }, a)))) tem.add(s);
+    if (tem.has('fabricador') && N.REPAROS[fab] && paga(N.REPAROS[fab].usa)) fab++;
+    for (const m in mod) { const p = N.MELHORIA[mod[m] + 1]; if (p && p.estagio <= fab && paga(p.usa)) mod[m]++; }
   }
+  assert.equal(fab, 3); assert.deepEqual(Object.values(mod), [5, 5, 5, 5, 5]);
+  // Ferramentas soltas, bancada e fornalha só existem em mundos antigos.
+  for (const k of Object.keys(itens)) if (itens[k].ferr || k === 'bancada' || k === 'fornalha') tem.add(k);
+  tem.add('multi');
   const falta = Object.keys(itens).filter(k => !tem.has(k)); assert.deepEqual(falta, []);
   for (const r of receitas) for (const k of [r.k, ...Object.keys(r.usa)]) assert.ok(itens[k], k);
   for (const k of Object.keys(QUEIMA)) assert.ok(itens[k], k);
+});
+ok('multiferramenta: módulos, fogueira e conversão de mundos antigos', () => {
+  const mod = N.modulosNovos(); assert.deepEqual(N.ferramenta(mod, 'pic'), { ferr: 'pic', mat: 'madeira', nivel: 1, vel: 2, dano: 2 });
+  const inv = [N.novo('pic_ferro'), N.novo('pao', 2), N.novo('mac_pedra')], bau = [N.novo('pic_cobre'), N.novo('esp_prisma')];
+  assert.equal(N.converter(mod, [inv, bau]), 4); assert.deepEqual([mod.pic, mod.mac, mod.esp, mod.pa], [4, 2, 5, 1]); assert.deepEqual(inv.map(s => s?.k), [undefined, 'pao', undefined]);
+  assert.ok(N.aceitaForno({ fogueira: true }, 'carne_crua') && N.aceitaForno({ fogueira: true }, 'tronco_mar')); assert.ok(!N.aceitaForno({ fogueira: true }, 'ferro_bruto') && N.aceitaForno({ fab: true }, 'ferro_bruto'));
 });
 ok('ruínas, postos de troca e no máximo 2 baús por mina', () => {
   const g = N.gerador(5), tipos = {}; let perto = [], minas = [];
@@ -101,7 +114,7 @@ ok('musgo não vai para o item e a geração usa as variações', () => {
 });
 ok('baú de mina traz coisas de mineiro', () => {
   const todos = []; for (let i = 0; i < 200; i++) todos.push(N.saque(5, i * 7, 15, i * 3).filter(Boolean));
-  assert.ok(todos.filter(l => l.some(s => N.itens[s.k].ferr === 'pic')).length > 60); assert.ok(!todos.flat().some(s => s.k === 'semente' || s.k === 'cenoura'));
+  assert.ok(todos.filter(l => l.some(s => N.itens[s.k].veste !== undefined)).length > 30); assert.ok(!todos.flat().some(s => N.itens[s.k].ferr)); assert.ok(!todos.flat().some(s => s.k === 'semente' || s.k === 'cenoura'));
 });
 ok('minas existem, com corda, baú e escora', () => {
   const g = N.gerador(5), m = [0, 1, 2, 3].flatMap(i => g.minasPerto(i * 400, 0))[0]; assert.ok(m);
