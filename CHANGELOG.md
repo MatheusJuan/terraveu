@@ -4,6 +4,11 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.19.0 | 22/12/2026 | Botões novos
+
+### Ajustado
+- Botões dos menus com cantoneiras douradas, brilho no botão principal e seta em "Jogar".
+
 ## 1.18.0 | 22/12/2026 | Cara nova
 
 ### Adicionado
