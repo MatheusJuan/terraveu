@@ -115,7 +115,7 @@ export default async function () {
     T.quadro(30); confere('tela abre com a tampa aberta', J.tela?.t === 'bau'); T.fecharTela(); T.quadro(30); confere('baú volta a fechar', !J.bau && J.m.get(px, y, pz - 2) === B.bau); T.por(px, y, pz - 2, 0); J.solto.length = 0; }
   // Minimapa: aparece no canto, esconde com N, muda o zoom e é configurável no mapa.
   { zera(); const mini = () => document.querySelector('#mini'), antes = { ...T.OP }; T.OP.mini = 1; T.OP.miniZoom = 1; T.quadro(2);
-    const r = mini().getBoundingClientRect(); confere('minimapa no canto inferior esquerdo', !mini().hidden && r.left < 40 && r.bottom > innerHeight - 140, [r.left, r.bottom]);
+    const r = mini().getBoundingClientRect(); confere('minimapa no canto inferior esquerdo', !mini().hidden && r.left < 40 && r.bottom > innerHeight - 200 && document.querySelector('#coords').getBoundingClientRect().top >= r.bottom, [r.left, r.bottom]);
     tecla('KeyN'); T.quadro(2); confere('N esconde o minimapa', mini().hidden); tecla('KeyN'); T.quadro(2); confere('N mostra de novo', !mini().hidden);
     tecla('Equal'); confere('+ aproxima', T.OP.miniZoom === 2, T.OP.miniZoom); tecla('Minus'); confere('- afasta', T.OP.miniZoom === 1, T.OP.miniZoom);
     tecla('KeyM'); document.querySelector('[data-mini="miniForma:1"]').click(); document.querySelector('[data-mini="miniGira:0"]').click(); tecla('KeyM'); T.quadro(2);
@@ -272,7 +272,7 @@ export default async function () {
     Object.assign(k, { p: [X + .5, Y, Z + .5], v: [0, 0, 0], pico: Y, comb: undefined }); J.estado = 'jogo'; J.tecla = {}; T.quadro(10);
     const toque = () => { dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })); }, solta = () => dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' }));
     const hud = () => document.querySelector('#jato b').textContent;
-    T.quadro(10); confere('medidor do jetpack cheio', /alto · 3,0 s/.test(hud()), hud());
+    T.quadro(10); confere('medidor do jetpack cheio', /alto: 3,0 s/.test(hud()), hud());
     toque(); solta(); T.quadro(4); toque(); confere('dois toques ligam o jetpack', k.jato === true, [k.jato, k.comb]);
     T.quadro(60); confere('jetpack sobe e gasta energia', k.p[1] > Y + 3 && k.comb < 2.2, [k.p[1] - Y, k.comb]);
     T.quadro(80); confere('aviso de energia baixa', /baixo/.test(hud()), hud());

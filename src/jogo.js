@@ -21,6 +21,7 @@ const TAL = {
   sorte: ['Faro', 'prisma', 'Dobro nos veios', n => `${n * 8}%`, () => 'de chance'],
   jato: ['Propulsor', 'lanterna', 'Tempo de jetpack', n => `+${n * 50}%`, n => `${String(3 + n * 1.5).replace('.', ',')} s de voo`],
 };
+const ICO_JATO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><g fill="#cfdbe8" stroke="#5b6f86" stroke-width="1.5"><rect x="5" y="3" width="10" height="20" rx="5"/><rect x="17" y="3" width="10" height="20" rx="5"/></g><path fill="#59c8ff" d="M7 9h6v4H7zM19 9h6v4h-6z"/><path fill="#ffb648" d="M6 24h8l-4 7zM18 24h8l-4 7z"/></svg>');
 const tal = k => J.j?.tal[k] || 0, vidaMax = () => 20 + tal('vigor') * 2, arMax = () => 12 * (1 + tal('folego') * .4), xpPara = n => 8 + n * 6, jatoMax = () => 3 + tal('jato') * 1.5;
 const novoJogador = p => ({ p: [...p], v: [0, 0, 0], l: .3, h: 1.75, yaw: .6, pit: -.05, vida: 20, fome: 20, sac: 6, exa: 0, ar: 12, fogueiras: [], xp: 0, nivel: 0, pontos: 0, tal: {}, inv: Array(ESPACOS).fill(null), veste: [null, null, null], mao2: [null], cama: null, diario: {}, sel: 0, nasce: [...p], chao: false, pico: p[1], feitos: 0, abates: 0 });
 
@@ -944,9 +945,10 @@ function estado(e) { J.estado = e; document.body.dataset.estado = e; if (e !== '
 let tRec; function recado(t) { const r = $('#recado'); r.textContent = t; r.classList.add('on'); clearTimeout(tRec); tRec = setTimeout(() => r.classList.remove('on'), 3200); }
 const aviso = t => { $('#erroMenu').textContent = t; };
 const sinal = (s, vazio = '') => s ? `${s.k}|${s.n}|${s.d ?? ''}` : vazio;
+const EQUIP_ICO = { Elmo: '<path d="M4 14a8 8 0 0 1 16 0v5h-5v-5H9v5H4z"/>', Peito: '<path d="M8 4l4 2 4-2 5 4-3 4v8H6v-8L3 8z"/>', Botas: '<path d="M5 4h5v11l2 3v2H3v-4l2-2zM14 4h5v10l2 2v4h-7z"/>', Luz: '<path d="M9 3h6M12 3v3M7 9l2-3h6l2 3v9l-2 3H9l-2-3zM10 11h4v6h-4z"/>' };
 function pintarEspaco(e, s, vazio = '') {
   const g = sinal(s, vazio); if (e.dataset.g === g) return; e.dataset.g = g;
-  e.innerHTML = s ? `<img src="${icone(s.k)}" alt="" draggable="false">${s.n > 1 ? `<b>${s.n}</b>` : ''}${s.d !== undefined && s.d < itens[s.k].dur ? `<i style="--d:${s.d / itens[s.k].dur}"></i>` : ''}` : vazio ? `<em>${vazio}</em>` : ''; e.classList.toggle('gasta', !!s && s.d !== undefined && s.d <= itens[s.k].dur * .12); e.setAttribute('aria-label', s ? `${itens[s.k].n}, ${s.n}` : vazio || 'Espaço vazio');
+  e.dataset.rotulo = vazio; e.innerHTML = s ? `<img src="${icone(s.k)}" alt="" draggable="false">${s.n > 1 ? `<b>${s.n}</b>` : ''}${s.d !== undefined && s.d < itens[s.k].dur ? `<i style="--d:${s.d / itens[s.k].dur}"></i>` : ''}` : EQUIP_ICO[vazio] ? `<svg viewBox="0 0 24 24" aria-label="${vazio}">${EQUIP_ICO[vazio]}</svg>` : vazio ? `<em>${vazio}</em>` : ''; e.classList.toggle('gasta', !!s && s.d !== undefined && s.d <= itens[s.k].dur * .12); e.setAttribute('aria-label', s ? `${itens[s.k].n}, ${s.n}` : vazio || 'Espaço vazio');
 }
 const LISTAS = { inv: () => J.j.inv, mao2: () => J.j.mao2, veste: () => J.j.veste, cont: () => J.cont.get(J.tela.k)?.slots || [] };
 let busca = '', soPosso = false;
@@ -962,7 +964,7 @@ function abrirTela(t, k) {
   const lado = t === 'bau' ? `<h3>${vagas > 24 ? 'Baú grande' : 'Baú pequeno'} <small>${vagas} espaços</small></h3>${espacos('cont', 0, vagas, vagas > 24 ? '' : 'c6')}<div class="acoes"><button class="mini" data-acao="pegar">Pegar tudo</button><button class="mini" data-acao="guardar">Guardar a mochila</button></div>`
     : t === 'forno' ? telaForno(fogueira ? marcaDe(k.split(',').map(Number)) : null)
     : `<nav class="abas"><button data-aba="criar" class="on">${t === 'bancada' ? 'Bancada' : 'Criar'}</button><button data-aba="talentos">Talentos<sup hidden></sup></button></nav><div id="aba"></div>`;
-  $('#tela').innerHTML = `<div class="painel${vagas > 24 ? ' largo' : ''}"><header class="topo-tela"><h2>${fogueira ? 'Fogueira' : { bau: 'Baú', forno: 'Fornalha', bancada: 'Bancada' }[t] || 'Mochila'}</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
+  $('#tela').innerHTML = `<div class="painel${vagas > 24 ? ' largo' : ''}"><header class="topo-tela"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0M6 21V10a6 6 0 0 1 12 0v11zM9 14h6v4H9zM6 12H4v6h2M18 12h2v6h-2"/></svg>${fogueira ? 'Fogueira' : { bau: 'Baú', forno: 'Fornalha', bancada: 'Bancada' }[t] || 'Mochila'}</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
     <section class="mochila"><div class="perfil"><div class="equip">${espacos('veste', 0, 3, 'contents')}${espacos('mao2', 0, 1, 'contents')}</div><div class="ficha"></div></div>
     <h3>Itens <small id="ocupado"></small><button class="mini" data-acao="organizar">Organizar</button></h3>${espacos('inv', BARRA, ESPACOS)}<h3>Barra rápida</h3>${espacos('inv', 0, BARRA, 'barra')}</section><section class="lado">${lado}</section></div>`;
   if ($('#aba')) aba('criar'); atualizarTela();
@@ -999,7 +1001,7 @@ function porNoForno(vaga, k) {
 }
 function aba(n) {
   document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('on', b.dataset.aba === n)); const a = $('#aba'); J.tela.aba = n;
-  if (n === 'talentos') a.innerHTML = `<div class="pontos"></div><div class="tal">${Object.entries(TAL).map(([k, [nome, ic, d]]) => `<div class="cartao" data-cartao="${k}"><img src="${icone(ic)}" alt=""><strong>${nome}</strong><small>${d}</small><div class="valor"></div><div class="pips">${'<i></i>'.repeat(5)}</div><button data-tal="${k}"></button></div>`).join('')}</div>`;
+  if (n === 'talentos') a.innerHTML = `<div class="pontos"></div><div class="tal">${Object.entries(TAL).map(([k, [nome, ic, d]]) => `<div class="cartao" data-cartao="${k}"><img src="${k === 'jato' ? ICO_JATO : icone(ic)}" alt=""><strong>${nome}</strong><small>${d}</small><div class="valor"></div><div class="pips">${'<i></i>'.repeat(5)}</div><button data-tal="${k}"></button></div>`).join('')}</div>`;
   else {
     a.innerHTML = `<div class="busca"><input id="busca" type="search" placeholder="Buscar receita" autocomplete="off" aria-label="Buscar receita"><button data-acao="filtro">Só o que posso fazer</button></div><div class="grupos"></div><div class="receitas"></div>${J.tela.t === 'bancada' ? '' : '<p class="dica">Faça uma bancada (4 tábuas) para liberar ferramentas, proteção e casa.</p>'}`;
     $('#busca').value = busca; $('#busca').addEventListener('input', e => { busca = e.target.value; listarReceitas(); }); listarReceitas();
@@ -1033,7 +1035,7 @@ function atualizarTela() {
   if (!J.tela || ['diario', 'mapa', 'placa', 'criativo', 'troca'].includes(J.tela.t)) return; const j = J.j;
   document.querySelectorAll('#tela .esp').forEach(e => { const l = e.dataset.l, i = +e.dataset.i; pintarEspaco(e, LISTAS[l]()[i], (l === 'veste' || l === 'mao2' ? ROTULO[l] : l === 'cont' && J.tela.t === 'forno' ? ROTULO.forno : [])[i]); });
   pintarEspaco($('#cursor'), cursor); const def = j.veste.reduce((s, v) => s + (v ? itens[v.k].def : 0), 0);
-  const it = mao() && itens[mao().k], dano = (it?.ferr ? it.dano : 1) * (1 + tal('forca') * .12), linha = (n, v) => `<span>${n}<b>${v}</b></span>`;
+  const it = mao() && itens[mao().k], dano = (it?.ferr ? it.dano : 1) * (1 + tal('forca') * .12), linha = (n, v) => `<span><i style="color:${ICO_FICHA[n]?.[1]}">${ICO_FICHA[n]?.[0] || ''}</i>${n}<b>${v}</b></span>`;
   const ficha = `<span class="nivel" style="--v:${(j.xp / xpPara(j.nivel)).toFixed(2)}">Nível ${j.nivel}<b>${Math.floor(j.xp)} de ${xpPara(j.nivel)} XP</b></span>` + linha('Vida', `${Math.ceil(j.vida)}/${vidaMax()}`) + linha('Fome', `${Math.ceil(j.fome)}/20`) + linha('Proteção', `${Math.round(Math.min(.75, def * .055) * 100)}%`) + linha('Dano', +dano.toFixed(1)) + linha('Vencidas', j.abates) + linha('Talentos', j.pontos ? `<mark>${j.pontos} livre${j.pontos > 1 ? 's' : ''}</mark>` : 'em dia');
   const f = $('.ficha'); if (f.dataset.h !== ficha) { f.dataset.h = ficha; f.innerHTML = ficha; }
   $('#ocupado').textContent = `${j.inv.slice(BARRA).filter(Boolean).length} de ${ESPACOS - BARRA}`;
@@ -1076,6 +1078,7 @@ addEventListener('mousemove', e => {
   if (s && !cursor) { const it = itens[s.k], i = [it.info, it.ferr && `Dano ${it.dano} · velocidade ${it.vel}`, it.def && `Proteção ${it.def}`, it.come && `Fome +${it.come}${it.cura ? ` · vida +${it.cura}` : ''}`, s.d && `Durabilidade ${s.d}/${it.dur}`].filter(Boolean).join('<br>'); d.innerHTML = `<strong>${it.n}</strong>${i}`; d.style.transform = `translate(${Math.min(e.clientX + 16, innerWidth - 230)}px,${Math.min(e.clientY + 14, innerHeight - 90)}px)`; }
   if (J.estado === 'jogo' && (document.pointerLockElement || (J.semTrava && e.buttons & 4))) { const k = .0022 * OP.sens; J.j.yaw -= e.movementX * k; J.j.pit = trava(J.j.pit - e.movementY * k, -1.55, 1.55); }
 });
+const ICO_FICHA = { Vida: ['♥', '#ff6f6a'], Fome: ['⚡', '#ffb648'], 'Proteção': ['⛊', '#8fd0ff'], Dano: ['⚔', '#ff9a7a'], Vencidas: ['☠', '#b9c8d8'], Talentos: ['★', '#ffd27a'] };
 const PASSOS = [
   ['Quebre um tronco: segure o botão esquerdo', j => ['tronco_mar', 'tronco_rubro', 'tronco_gelo', 'tabua', 'bancada'].some(k => contar(j.inv, k)) || j.feitos],
   ['Abra a mochila (E) e faça tábuas e uma bancada', j => contar(j.inv, 'bancada') || j.feitos > 2],
@@ -1087,14 +1090,17 @@ const PASSOS = [
   ['Faça uma fornalha ou fogueira e funda cobre ou ferro', j => contar(j.inv, 'cobre') || contar(j.inv, 'ferro')],
   ['Procure um poço com corda: ele leva às galerias e aos baús', j => j.p[1] < 26 && J.g.minasPerto(j.p[0], j.p[2]).some(m => Math.abs(m.y - j.p[1]) < 3 && m.seg.some(s => Math.hypot(s.x - j.p[0], s.z - j.p[2]) < 14))],
   ['Encontre prisma nas profundezas', j => contar(j.inv, 'prisma')]];
+const CLIMA_ICO = { neve: '<path d="M12 2v20M3.500 7l17 10M3.500 17l17-10M9 3l3 3 3-3M9 21l3-3 3 3"/>', chuva: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', folha: '<path d="M5 19C5 9 11 5 20 4c0 10-5 15-12 15zM5 20c3-5 6-8 10-10"/>', gruta: '<path d="M3 20L10 7l3 5 3-4 5 12z"/>' };
 function hud() {
-  const j = J.j; if (!j) return; const barra = (id, v, m) => { const e = $(id); e.style.setProperty('--v', trava(v / m)); e.querySelector('b').textContent = Math.max(0, Math.ceil(v)); };
+  const j = J.j; if (!j) return; const barra = (id, v, m) => { const e = $(id); e.style.setProperty('--v', trava(v / m)); e.querySelector('b').textContent = `${Math.max(0, Math.ceil(v))} / ${m}`; };
   barra('#vida', j.vida, vidaMax()); barra('#fome', j.fome, 20); $('#vida').classList.toggle('mal', j.vida <= 6); $('#fome').classList.toggle('mal', j.fome <= 5); $('#ar').hidden = j.ar >= arMax() - .1; $('#ar').style.setProperty('--v', trava(j.ar / arMax()));
-  { const v = trava((j.comb ?? jatoMax()) / jatoMax()), e = $('#jato'); e.hidden = false; e.style.setProperty('--v', v); e.classList.toggle('medio', v <= .6 && v > .3); e.classList.toggle('baixo', v <= .3); e.querySelector('b').textContent = `Jetpack ${v <= .3 ? 'baixo' : v <= .6 ? 'médio' : 'alto'} · ${(v * jatoMax()).toFixed(1).replace('.', ',')} s`; }
+  { const v = trava((j.comb ?? jatoMax()) / jatoMax()), e = $('#jato'); e.hidden = false; e.style.setProperty('--v', v); e.classList.toggle('medio', v <= .6 && v > .3); e.classList.toggle('baixo', v <= .3); e.querySelector('b').textContent = `Jetpack ${v <= .3 ? 'baixo' : v <= .6 ? 'médio' : 'alto'}: ${(v * jatoMax()).toFixed(1).replace('.', ',')} s`; }
   $('#xp').style.setProperty('--v', j.xp / xpPara(j.nivel)); $('#xp b').textContent = j.nivel; document.querySelectorAll('#barra .esp').forEach((e, i) => { pintarEspaco(e, j.inv[i]); e.classList.toggle('on', i === j.sel); });
   pintarEspaco($('#mao2'), j.mao2[0]); $('#mao2').hidden = !j.mao2[0];
-  const c = J.g.coluna(Math.floor(j.p[0]), Math.floor(j.p[2])), lugar = J.livre ? NOME_BIOMA[c.bio] : 'Subterrâneo', txt = `Dia ${J.dia} · ${lugar}`; if ($('#lugar').textContent !== txt) $('#lugar').textContent = txt; $('#relogio').style.setProperty('--t', J.t);
-  while (j.passo !== 99 && PASSOS[j.passo || 0]?.[1](j)) { j.passo = (j.passo || 0) + 1; if (j.passo >= PASSOS.length) j.passo = 99; else Som.tom(660, 990, .2, .15, 'triangle'); } const p = j.passo === 99 ? '' : `Guia ${(j.passo || 0) + 1} de ${PASSOS.length} · ${PASSOS[j.passo || 0][0]}`; $('#passo').hidden = !OP.guia || !p; if ($('#passo').textContent !== p) $('#passo').textContent = p;
+  const c = J.g.coluna(Math.floor(j.p[0]), Math.floor(j.p[2])), lugar = J.livre ? NOME_BIOMA[c.bio] : 'Subterrâneo', txt = `Dia ${J.dia} · ${lugar}`; if ($('#lugar').textContent !== txt) $('#lugar').textContent = txt; $('#relogio').style.setProperty('--t', J.t); $('#relogio').classList.toggle('noite', R.noite > .5);
+  const tipo = !J.livre ? 'gruta' : (J.clima?.i || 0) > .2 ? (c.bio === 3 || c.bio === 4 ? 'neve' : 'chuva') : c.bio === 3 || c.bio === 4 ? 'neve' : c.bio === 2 || c.bio === 5 ? 'sol' : 'folha', cl = $('#clima'); if (cl.dataset.t !== tipo) { cl.dataset.t = tipo; cl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${CLIMA_ICO[tipo]}</svg>`; }
+  const co = $('#coords'); co.hidden = !OP.mini; co.style.setProperty('--t', TAMANHOS[OP.miniTam] + 'px'); co.querySelectorAll('b').forEach((e, i) => e.textContent = `${'XYZ'[i]}: ${Math.floor(j.p[i])}`); co.querySelector('i').textContent = lugar; co.querySelector('i').style.fontStyle = 'normal';
+  while (j.passo !== 99 && PASSOS[j.passo || 0]?.[1](j)) { j.passo = (j.passo || 0) + 1; if (j.passo >= PASSOS.length) j.passo = 99; else Som.tom(660, 990, .2, .15, 'triangle'); } const np = j.passo === 99 ? 0 : (j.passo || 0) + 1, gp = $('#passo'); gp.hidden = !OP.guia || !np; if (gp.dataset.p !== String(np)) { gp.dataset.p = np; gp.innerHTML = np ? `<header>Guia ${np} de ${PASSOS.length}<small>${np}/${PASSOS.length}</small></header><div class="trilha"><i style="width:${np / PASSOS.length * 100}%"></i></div><p><span>${PASSOS[np - 1][0].replace(/\(([A-Z])\)/, '<kbd>$1</kbd>')}</span></p>` : ''; }
   const nm = J.alvoMob ? `${J.alvoMob.d.n} · ${Math.ceil(J.alvoMob.vida)}` : textoAlvo(); if ($('#nome').textContent !== nm) $('#nome').textContent = nm;
   $('#info').hidden = !J.info; if (J.info) $('#info').textContent = `${R.fps | 0} qps · ${R.w}×${R.h} · ${R.r.info.render.calls} desenhos · ${(R.r.info.render.triangles / 1e3) | 0} mil triângulos\nx ${j.p[0].toFixed(1)}  y ${j.p[1].toFixed(1)}  z ${j.p[2].toFixed(1)} · ${J.m.c.size} chunks · ${J.mobs.length} criaturas\nsemente ${J.seed}`;
 }
@@ -1160,7 +1166,7 @@ function minimapa() {
   const j = J.j, cv = $('#mini'); cv.hidden = !j || !OP.mini; if (cv.hidden) return;
   cv.style.setProperty('--t', TAMANHOS[OP.miniTam] + 'px'); cv.classList.toggle('quadrado', !!OP.miniForma);
   const c = cv.getContext('2d'), L = cv.width, m = L / 2, s = ZOOMS[OP.miniZoom], a = OP.miniGira ? j.yaw : 0, cos = Math.cos(a), sen = Math.sin(a);
-  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#151027'; c.fillRect(0, 0, L, L);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1d2838'; c.fillRect(0, 0, L, L);
   c.save(); c.translate(m, m); c.rotate(a); terreno(c, j.p[0], j.p[2], s, m * 1.45 / s); c.restore();
   // Leva um deslocamento do mundo para a tela, sem deixar passar da borda.
   const borda = (dx, dz, folga, sempre) => {
@@ -1196,7 +1202,7 @@ function telaMapa() {
 }
 function desenharMapa() {
   const cv = $('#cartografia'), c = cv.getContext('2d'), L = cv.width, esc_ = [1.25, 2.5, 5][J.tela.zoom], [ox, oz] = J.tela.centro, X = x => L / 2 + (x - ox) * esc_, Z = z => L / 2 + (z - oz) * esc_;
-  c.fillStyle = '#151027'; c.fillRect(0, 0, L, L);
+  c.fillStyle = '#1d2838'; c.fillRect(0, 0, L, L);
   c.save(); c.translate(L / 2, L / 2); terreno(c, ox, oz, esc_, L / 2 / esc_); c.restore();
   const marca = (x, z, cor, i, nome) => {
     const a = trava(X(x), 16, L - 16), b = trava(Z(z), 16, L - 16);

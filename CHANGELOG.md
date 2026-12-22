@@ -4,6 +4,17 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.28.0 | 22/12/2026 | Interface renovada
+
+### Adicionado
+- Coordenadas e nome do lugar abaixo do minimapa.
+- Etiqueta do clima ao lado do relógio e barra de progresso no guia.
+
+### Ajustado
+- HUD, mochila, baú, fornalha, mapa e diário em vidro azul-acinzentado.
+- Relógio maior, bússola em linha, medidor do jetpack em gomos e valores de vida e fome à mostra.
+- Espaços de equipamento com desenho do que vai em cada um.
+
 ## 1.27.0 | 22/12/2026 | Menu novo
 
 ### Adicionado
