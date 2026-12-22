@@ -265,6 +265,13 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.25.0 | 22/12/2026 | Corpo solto
+
+### Ajustado
+- O personagem ficou menos quadrado, com formas arredondadas.
+- Cotovelos e joelhos dobram ao andar, correr, agachar, pular e golpear.
+- A cabeça acompanha o olhar, os olhos piscam e o corpo respira e se vira aos poucos para onde anda.
+
 ## 1.24.0 | 22/12/2026 | Quem caiu do céu
 
 ### Adicionado
@@ -2709,20 +2716,6 @@ const BRACO = [
   ...[-.066, 0, .066].map(x => [x, -.012, -.365, .064, .14, .1, PELE_JOG, .5]),
   [-.118, -.03, -.27, .075, .085, .15, PELE_JOG, .6],
 ];
-// Corpo inteiro (frente = -z): as mesmas peças, mais a parte que se move: 'pe', 'pd', 'be' ou 'bd'.
-const QUADRIL = .66, OMBRO = 1.15;
-const VIAJANTE = [
-  ...[[-1, 'pe', 'be'], [1, 'pd', 'bd']].flatMap(([s, perna, braco]) => [
-    [s * .145, .095, -.03, .25, .19, .33, TRAJE_ESCURO, .3, 0, perna], [s * .145, .42, 0, .22, .48, .26, TRAJE_CLARO, .2, 0, perna], [s * .145, .35, -.005, .235, .08, .28, TRAJE_CINZA, .2, 0, perna],
-    [s * .375, .92, 0, .2, .52, .23, TRAJE_CLARO, .3, 0, braco], [s * .375, .99, 0, .215, .07, .245, C.ambar, .25, 0, braco], [s * .375, .58, -.01, .18, .17, .2, TRAJE_CINZA, .45, 0, braco],
-    [s * .105, 1.47, -.212, .08, .1, .03, C.preto, .2], [s * .235, 1.54, .07, .07, .24, .3, CABELO, .3]]),
-  [0, .68, 0, .52, .1, .34, TRAJE_ESCURO, .2], [0, .95, 0, .54, .48, .34, TRAJE_CLARO, .25], [0, 1.2, 0, .44, .09, .4, TRAJE_CINZA, .5],
-  [0, .98, -.18, .28, .2, .05, TRAJE_ESCURO, .25], [-.065, 1.0, -.212, .055, .055, .02, C.gelo, .4, .9], [.065, 1.0, -.212, .055, .055, .02, C.ambar, .4, .9],
-  // Mochila com dois cilindros.
-  [0, .97, .25, .42, .46, .18, TRAJE_CINZA, .3], [-.11, .99, .37, .14, .42, .14, TRAJE_CLARO, .85], [.11, .99, .37, .14, .42, .14, TRAJE_CLARO, .85], [0, .82, .37, .4, .06, .1, C.ambar, .2],
-  [0, 1.44, 0, .46, .42, .42, PELE_JOG, .22], [0, 1.39, -.232, .085, .08, .07, PELE_JOG.map(v => v * .82), .35],
-  [0, 1.665, .01, .5, .13, .47, CABELO, .45], [0, 1.53, .2, .49, .3, .1, CABELO, .3], [0, 1.63, -.19, .47, .075, .09, CABELO, .4],
-];
 // 0 = primeira pessoa, 1 = de costas, 2 = de frente. A conversa e a morte são sempre em primeira.
 const vistaAtual = () => !J.j || J.estado === 'morto' || J.tela?.t === 'troca' ? 0 : J.vista || 0;
 function trocarVista() { J.vista = ((J.vista || 0) + 1) % 3; recado(['Primeira pessoa', 'Terceira pessoa', 'Vendo de frente'][J.vista]); }
@@ -2741,26 +2734,54 @@ function cameraTerceira(c, vista) {
   const x = alvo[0] - c.position.x, y = alvo[1] - c.position.y, z = alvo[2] - c.position.z;
   c.rotation.set(Math.atan2(y, Math.hypot(x, z)), Math.atan2(-x, -z), 0); J.recuo = longe;
 }
-function desenharViajante(t, item, g) {
+// Corpo com articulações: quadril > tronco > cabeça e ombro > cotovelo; quadril > joelho. Frente = -z.
+const voltas = a => Math.atan2(Math.sin(a), Math.cos(a));
+function junta(pai, x, y, z, rx = 0, ry = 0, rz = 0) { const m = new mA.constructor(); monta(m, x, y, z, rx, ry, rz, 1, 1, 1); return pai ? m.premultiply(pai) : m; }
+function desenharViajante(t, item, g, dt) {
   const j = J.j; if ((J.recuo ?? 4) < .8) return;
-  const barco = j.barco != null, agacha = j.agacha && !barco, desce = barco ? -.3 : agacha ? -.2 : 0, passo = Math.sin(j.anda * 2.4) * .75 * (j.ritmo || 0), luz = luzEm([j.p[0], j.p[1] + 1, j.p[2]]);
-  const vira = { pe: barco ? 1.45 : passo, pd: barco ? 1.45 : -passo, be: -passo * .8, bd: J.comendo ? 1.7 : g > 0 ? .3 + g * 1.5 : passo * .8 + (item ? .3 : 0) };
-  const corpo = new mA.constructor(); monta(corpo, j.p[0], j.p[1], j.p[2], 0, j.yaw, 0, 1, 1, 1);
-  const girar = (y, z, pivo, a) => [pivo + (y - pivo) * Math.cos(a) - z * Math.sin(a), (y - pivo) * Math.sin(a) + z * Math.cos(a)];
-  for (const [x, y, z, sx, sy, sz, cor, redondo, brilho, parte] of VIAJANTE) {
-    const a = vira[parte] || 0, perna = parte?.[0] === 'p';
-    let [Y, Z] = parte ? girar(y, z, perna ? QUADRIL : OMBRO, a) : [y, z], alt = sy;
-    if (perna && agacha) { Y *= .7; alt *= .7; } else Y += desce;
-    monta(mB, x, Y, Z, a, 0, 0, sx, alt, sz); mB.premultiply(corpo); R.peca(mB, cor, luz, { redondo, brilho });
+  const barco = j.barco != null, anda = Math.hypot(j.v[0], j.v[2]) > .5, p = J.pose?.de === j ? J.pose : (J.pose = { de: j, yaw: j.yaw, ag: 0, ar: 0, ch: 0 });
+  // O corpo se vira aos poucos para onde anda; parado, só quando a cabeça já não alcança.
+  let rel = anda ? voltas(Math.atan2(-j.v[0], -j.v[2]) - j.yaw) : 0, sentido = 1; if (Math.abs(rel) > 1.7) { rel = voltas(rel - Math.PI); sentido = -1; }
+  const d = voltas(p.yaw - j.yaw), alvo = g > 0 || J.comendo || barco ? j.yaw : anda ? j.yaw + rel * .8 : j.yaw + Math.max(-.8, Math.min(.8, d));
+  p.yaw += voltas(alvo - p.yaw) * Math.min(1, dt * 11);
+  const rumo = (k, v, vel) => p[k] += (v - p[k]) * Math.min(1, dt * vel);
+  rumo('ag', j.agacha && !barco ? 1 : 0, 12); rumo('ar', !j.chao && !barco && !J.voa ? 1 : 0, 9); rumo('ch', j.corre && anda ? 1 : 0, 6);
+  const { ag, ar, ch } = p, r = (j.ritmo || 0) * (1 - ar), f = j.anda * 2.4, s = Math.sin(f) * sentido, c = Math.cos(f) * sentido, folego = Math.sin(t * 1.8), luz = luzEm([j.p[0], j.p[1] + 1, j.p[2]]);
+  const peca = (m, x, y, z, sx, sy, sz, cor, redondo = .6, brilho) => { monta(mB, x, y, z, 0, 0, 0, sx, sy, sz); mB.premultiply(m); R.peca(mB, cor, luz, { redondo, brilho }); };
+  const raiz = junta(null, j.p[0], j.p[1], j.p[2], 0, p.yaw, 0);
+  const quadril = junta(raiz, 0, .66 + (barco ? -.3 : -.17 * ag) + Math.abs(c) * .055 * r, 0, 0, s * .1 * r, s * .04 * r);
+  peca(quadril, 0, .02, 0, .48, .15, .32, TRAJE_ESCURO, .55);
+  // Pernas: o joelho dobra quando a perna vem para a frente.
+  for (const [lado, fase, dobra] of [[-1, s, c], [1, -s, -c]]) {
+    const coxa = barco ? 1.45 : fase * (.65 + ch * .25) * r + ag * .9 + ar * (lado < 0 ? .6 : -.1), joelho = barco ? -.3 : -Math.max(0, dobra) * (1 + ch * .5) * r - ag * 1.5 - ar * (lado < 0 ? .9 : .5) - .04;
+    const perna = junta(quadril, lado * .14, 0, 0, coxa), canela = junta(perna, 0, -.29, 0, joelho);
+    peca(perna, 0, -.14, 0, .23, .36, .26, TRAJE_CLARO, .65); peca(canela, 0, 0, 0, .215, .14, .25, TRAJE_CINZA, .8); peca(canela, 0, -.12, 0, .2, .31, .23, TRAJE_CLARO, .65); peca(canela, 0, -.27, -.035, .24, .19, .34, TRAJE_ESCURO, .65);
   }
-  // O que está nas mãos acompanha o braço.
-  const mao3 = (k, lado, a) => {
-    const it = itens[k], [y, z] = girar(.54, -.06, OMBRO, a), ferr = it.ferr;
-    const m = new mA.constructor(); monta(m, lado * .39, y + desce, z, ferr ? a - 1.35 : a * .3, ferr ? -Math.PI / 2 : .5, 0, ferr ? .7 : .36, ferr ? .7 : .36, ferr ? .7 : .36);
-    if (ferr) m.multiply(new mA.constructor().makeTranslation(0, .36, 0));
-    pecaItem(k, m.premultiply(corpo), luz);
-  };
-  if (item) mao3(item.k, 1, vira.bd); if (naEsquerda()) mao3('lanterna', -1, vira.be);
+  const tronco = junta(quadril, 0, 0, 0, -(.06 + ch * .16) * r - ag * .42 + ar * .08, -s * .18 * r - g * .3, 0);
+  peca(tronco, 0, .15, 0, .47, .34, .32, TRAJE_CLARO, .6); peca(tronco, 0, .35 + folego * .006, 0, .56, .38 + folego * .008, .36 + folego * .01, TRAJE_CLARO, .55); peca(tronco, 0, .54, 0, .4, .11, .37, TRAJE_CINZA, .85);
+  peca(tronco, 0, .34, -.175, .27, .19, .06, TRAJE_ESCURO, .5); peca(tronco, -.062, .36, -.207, .055, .055, .025, C.gelo, .8, .9); peca(tronco, .062, .36, -.207, .055, .055, .025, C.ambar, .8, .9);
+  // Mochila com dois cilindros.
+  peca(tronco, 0, .32, .24, .42, .45, .19, TRAJE_CINZA, .55); for (const x of [-.11, .11]) peca(tronco, x, .34, .36, .15, .44, .15, TRAJE_CLARO, .95); peca(tronco, 0, .17, .37, .4, .06, .1, C.ambar, .6);
+  // A cabeça segue o olhar, com o cabelo balançando um pouco.
+  const cabeca = junta(tronco, 0, .57, 0, j.pit * .6 + ag * .35 + folego * .012, Math.max(-1, Math.min(1, voltas(j.yaw - p.yaw))) + s * .12 * r, 0), mola = Math.abs(s) * .018 * r;
+  peca(cabeca, 0, .21, 0, .47, .44, .43, PELE_JOG, .45); peca(cabeca, 0, .15, -.222, .085, .075, .07, PELE_JOG.map(v => v * .82), .8);
+  const pisca = (t % 4.3) < .12 ? .015 : .095; for (const x of [-.103, .103]) peca(cabeca, x, .235, -.206, .075, pisca, .035, C.preto, .6);
+  peca(cabeca, 0, .425 + mola, .015, .52, .18, .49, CABELO, .7); peca(cabeca, 0, .3 + mola, .18, .48, .33, .14, CABELO, .65); peca(cabeca, .04, .39 + mola, -.18, .42, .1, .12, CABELO, .8);
+  for (const lado of [-1, 1]) peca(cabeca, lado * .225, .3 + mola, .06, .09, .25, .29, CABELO, .75);
+  // Braços: balançam ao contrário das pernas, com o cotovelo solto.
+  for (const [lado, fase] of [[-1, -s], [1, s]]) {
+    const direito = lado > 0, comer = direito && J.comendo, bate = direito && g > 0;
+    const ombro = bate ? .35 + g * 1.7 : comer ? .9 : barco ? .6 : fase * (.7 + ch * .35) * r + ag * .25 + folego * .035 + (direito && item ? .2 : 0);
+    const cotovelo = bate ? .2 + (1 - g) * .7 : comer ? 1.6 + Math.sin(t * 20) * .12 : .22 + (.3 + ch * .8) * r + Math.max(0, fase) * .35 * r + (direito && item ? .15 : 0);
+    const braco = junta(tronco, lado * .345, .46, 0, ombro, 0, lado * (.13 + folego * .03 + ar * .6 + s * lado * .02 * r)), ante = junta(braco, 0, -.25, 0, cotovelo);
+    peca(braco, 0, 0, 0, .22, .2, .23, TRAJE_CINZA, .9); peca(braco, 0, -.11, 0, .18, .31, .2, TRAJE_CLARO, .7); peca(braco, 0, -.09, 0, .195, .065, .215, C.ambar, .65);
+    peca(ante, 0, -.1, 0, .17, .27, .19, TRAJE_CLARO, .7); peca(ante, 0, -.22, 0, .185, .07, .2, TRAJE_CINZA, .7); peca(ante, 0, -.31, -.005, .16, .17, .17, PELE_JOG, .7);
+    // O que está nas mãos acompanha o antebraço.
+    const k = direito ? item?.k : naEsquerda() ? 'lanterna' : null; if (!k) continue;
+    const ferr = itens[k].ferr, e = ferr ? .7 : .36, m = junta(ante, 0, -.31, -.06, ferr ? -1.35 : -(ombro + cotovelo) * .7, ferr ? -Math.PI / 2 : .5, 0);
+    m.multiply(new mA.constructor().makeScale(e, e, e)); if (ferr) m.multiply(new mA.constructor().makeTranslation(0, .36, 0));
+    pecaItem(k, m, luz);
+  }
   if (j.fogo > 0) labaredas(j.p, .3, 1.75, t);
 }
 function desenharPecas(dt) {
@@ -2783,7 +2804,7 @@ function desenharPecas(dt) {
   const s = mao(); const ferrMao = s && itens[s.k].ferr;
   if (J.golpe > (J.golpeAnt || 0) + .01) Som.golpe(ferrMao); J.golpeAnt = J.golpe;
   J.troca = Math.min(1, (J.troca ?? 1) + dt * 5); if (J.kMao !== (s?.k || '')) { J.kMao = s?.k || ''; J.troca = 0; }
-  if (vistaAtual()) return desenharViajante(t, s === naEsquerda() ? null : s, J.golpe > 0 ? Math.sin((1 - J.golpe) * Math.PI) : 0);
+  if (vistaAtual()) return desenharViajante(t, s === naEsquerda() ? null : s, J.golpe > 0 ? Math.sin((1 - J.golpe) * Math.PI) : 0, dt);
   const g = Math.sin((1 - Math.max(0, J.golpe)) * Math.PI) * (J.golpe > 0 ? 1 : 0), bx = Math.sin(j.anda * 1.5) * .018 * j.ritmo, by = -Math.abs(Math.cos(j.anda * 1.5)) * .022 * j.ritmo, co = J.comendo ? 1 : 0, luz = luzEm(olho());
   const bas = (x, y, z, rx, ry, rz, e) => { monta(mA, x + bx - g * .16 - co * .22, y + by - g * .06 - (1 - J.troca) * .4 + co * (.1 + Math.sin(t * 22) * .02), z - g * .16, rx - g * 1.0, ry + g * .35, rz, e, e, e); return mA.clone().premultiply(R.cam.matrixWorld); };
   const esq = naEsquerda(), dir = s === esq ? null : s, al = forcaTiro(), mix = (a, b) => a + (b - a) * al;

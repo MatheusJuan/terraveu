@@ -4,6 +4,13 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.25.0 | 22/12/2026 | Corpo solto
+
+### Ajustado
+- O personagem ficou menos quadrado, com formas arredondadas.
+- Cotovelos e joelhos dobram ao andar, correr, agachar, pular e golpear.
+- A cabeça acompanha o olhar, os olhos piscam e o corpo respira e se vira aos poucos para onde anda.
+
 ## 1.24.0 | 22/12/2026 | Quem caiu do céu
 
 ### Adicionado
