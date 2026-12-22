@@ -37,6 +37,11 @@ P.relva_topo = relvaDe('#23705f', '#429c78', '#86cb8c', 51); P.relva_lado = lado
 P.ouro_topo = relvaDe('#9c6129', '#c78e3b', '#e8c06a', 61); P.ouro_lado = ladoDe(P.ouro_topo, 5);
 P.neve = (u, v) => { const n = vfbm(u, v, 4, 71); return { c: mescla(hex('#c9dcf2'), hex('#f6faff'), n), h: n, e: .35 }; }; P.neve_lado = ladoDe(P.neve, 7);
 P.terra = terra; P.rocha = rocha;
+P.barro = (u, v) => { const n = vfbm(u, v, 3, 351), m = vfbm(u, v, 9, 353), k = voro(u + n * .1, v, 3, 355), r = suave(0, .045, k.borda); return { c: mescla(mescla(hex('#8f452f'), hex('#c4714a'), trava((n * .6 + m * .4) * 1.8 - .4)), hex('#6a3022'), (1 - r) * .55), h: r * .35 + n * .3 + m * .2, e: .14 }; };
+const musgo = (u, v, teto) => { const R = rocha(u, v), n = vfbm(u, v, 5, 361), f = vfbm(u, v, 22, 363, 2), t = suave(teto - .07, teto + .07, n + (f - .5) * .4); return { c: mescla(R.c, mescla(hex('#2f5a32'), hex('#8fbf52'), f * .7 + n * .3), t), h: R.h * (1 - t) + (.55 + f * .45) * t, e: R.e * (1 - t) + .05 * t }; };
+P.musgo_topo = (u, v) => musgo(u, v, .34); P.musgo_lado = (u, v) => musgo(u, v, .44 + v * -.2 + .1);
+P.espinho = (u, v) => { const n = vfbm(u, v, 8, 371); return { c: mescla(hex('#d9c9a4'), hex('#fff3d2'), n), h: n, e: .25 }; };
+P.espinho_ponta = (u, v) => ({ c: mescla(hex('#8d1626'), hex('#e8384a'), vfbm(u, v, 6, 373)), h: .8, e: .35, l: .12 });
 P.pedra = (u, v) => { const k = voro(u, v, 4, 81), r = suave(.02, .3, k.borda); return { c: mescla(hex('#33374a'), mescla(hex('#6c7189'), hex('#a3a6b8'), k.id * .7 + vfbm(u, v, 10, 83) * .3), suave(.02, .12, k.borda)), h: r, e: .2 }; };
 P.areia = (u, v) => { const w = vfbm(u, v, 3, 91), f = Math.sin((v * 5 + w * 1.6 + Math.sin(u * 6.283) * .15) * 6.283) * .5 + .5; return { c: mescla(hex('#dcb877'), hex('#f6e2b0'), f * .5 + vfbm(u, v, 16, 93) * .5), h: f * .6, e: .12 }; };
 P.cascalho = (u, v) => { const k = voro(u, v, 7, 101), r = suave(.02, .35, k.borda); return { c: mescla(hex('#3a3a48'), mescla(mescla(hex('#77707a'), hex('#b3a79f'), k.id), hex('#5f6f86'), k.id > .7 ? .7 : 0), suave(0, .14, k.borda)), h: r, e: .15 }; };
@@ -87,7 +92,7 @@ const porta = cima => (u, v) => {
 P.porta = porta(false); P.porta_cima = porta(true);
 P.catre_manta = (u, v) => { const t = vfbm(u, v, 16, 331), f = (Math.floor(u * 16) + Math.floor(v * 16)) % 2, l = Math.abs((u * 2 % 1) - .5) < .07 || Math.abs((v * 2 % 1) - .5) < .07; return { c: mescla(mescla(hex('#a8435f'), hex('#d0667c'), t * .7 + f * .15), hex('#f0b45c'), l ? .28 : 0), h: f * .12 + t * .2, e: .04 }; };
 P.catre_lencol = (u, v) => { const t = vfbm(u, v, 5, 341), f = vfbm(u, v, 32, 343, 2); return { c: mescla(hex('#d9d0e8'), hex('#fbf6ff'), t * .7 + f * .3), h: t * .25 + f * .08, e: .08 }; };
-P.espinheiro = (u, v) => { const f = Math.abs(Math.sin(u * 6.283 * 3)), s = Math.hypot((u * 6 % 1) - .5, ((v * 4) % 1) - .5) < .13; return { c: s ? hex('#ffe7a8') : mescla(hex('#5a4a86'), hex('#9d86c9'), f), h: s ? 1.4 : f, e: .15 }; };
+P.espinheiro = (u, v) => { const f = Math.abs(Math.sin(u * 6.283 * 4 + vfbm(u, v, 4, 375) * 3)), n = vfbm(u, v, 9, 377); return { c: mescla(mescla(hex('#24162e'), hex('#5b2a48'), f), hex('#7d3a55'), suave(.62, .85, n)), h: f * .7 + n * .3, e: .1 }; };
 
 // Plantas, folhas e cristais: desenhadas em canvas, com alfa.
 const D = {}; const folhas = (cs, s, larg, comp, n) => c => {

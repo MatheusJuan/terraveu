@@ -58,7 +58,7 @@ ok('hortas selvagens aparecem no mapa, sobre terra arada', () => {
 });
 
 ok('todo item é alcançável a partir das mãos vazias', () => {
-  const tem = new Set(['felpa', 'couro', 'carne_crua', 'essencia', 'semente', 'espiga', 'lasca', 'peixe_cru', 'coroa_veu', 'cenoura', 'batata', 'abobora', 'algodao', 'semente_abobora', 'semente_algodao', 'muda_fruta', 'maca']); let nv = 0;
+  const tem = new Set(['felpa', 'couro', 'carne_crua', 'essencia', 'semente', 'espiga', 'lasca', 'peixe_cru', 'coroa_veu', 'barro', 'rocha_musgo', 'cenoura', 'batata', 'abobora', 'algodao', 'semente_abobora', 'semente_algodao', 'muda_fruta', 'maca']); let nv = 0;
   for (const k in itens) if (itens[k].base) tem.add(k); // saem da colheita ou das versões comuns
   const natural = 'relva relva_ouro terra rocha areia cascalho tronco_mar tronco_rubro tronco_gelo v_carvao v_cobre v_ferro v_prisma flor_ambar flor_lilas cogumelo arbusto espinheiro cristal corda viga basalto'.split(' ');
   for (let v = 0; v < 20; v++) {

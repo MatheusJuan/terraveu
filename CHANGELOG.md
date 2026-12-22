@@ -4,6 +4,17 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.12.0 | 22/12/2026 | Barro, musgo e amizade
+
+### Adicionado
+- Terra de barro e rocha com musgo, em manchas na superfície e nas cavernas.
+- Mercador favorito: aparece no minimapa e na bússola.
+- Amigo mercador: depois de 3 trocas no mesmo posto, as ofertas maiores saem cerca de 25% mais baratas.
+
+### Ajustado
+- Espinheiro com caule escuro e espinhos à mostra, de ponta vermelha.
+- Os mercadores aparecem só no mapa maior, com ícone de trigo (fazenda) ou picareta (mineração). No minimapa, só o favorito.
+
 ## 1.11.0 | 22/12/2026 | Ruínas e mercadores
 
 ### Adicionado

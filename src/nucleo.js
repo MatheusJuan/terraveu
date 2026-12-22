@@ -10,7 +10,8 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'v_carvao','v_cobre','v_ferro','v_prisma','bancada_topo','bancada_lado','forno_topo','forno_lado','forno_aceso','bau_topo','bau_lado',
   'lanterna','vidro','tijolo','gelo','agua','magma','matriz','viga','capim','flor_ambar','flor_lilas','cogumelo','arbusto','arbusto_vazio',
   'espinheiro','catre','arada','grao0','grao1','grao2','grao3','corda','basalto','cristal','lume','porta','capim_ouro','porta_cima','catre_manta','catre_lencol','arada_umida','arada_adubo','arada_adubo_umida',
-  'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda'];
+  'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
+  'barro','musgo_topo','musgo_lado','espinho','espinho_ponta'];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -63,7 +64,16 @@ bloco('flor_lilas', 'Flor-véu', 'flor_lilas', { ...CRUZ, luz: [0, 3] });
 bloco('cogumelo', 'Cogumelo-lume', 'cogumelo', { ...CRUZ, luz: [0, 8] });
 bloco('arbusto', 'Arbusto de bagas', 'arbusto', { ...CRUZ, dureza: .3, drop: 'bagas' });
 bloco('arbusto_vazio', 'Arbusto', 'arbusto_vazio', { ...CRUZ, dureza: .3, drop: null });
-bloco('espinheiro', 'Espinheiro', 'espinheiro', { tipo: 4, dureza: .5, caixas: [[3, 0, 3, 13, 16, 13]] });
+// Caule fino com espinhos para os quatro lados: base grossa e ponta vermelha.
+const ESPINHOS = [[5, 0, 5, 11, 15, 11]];
+for (const [d, y, l] of [[0, 2, 6], [2, 4, 9], [1, 6, 7], [3, 8, 5], [0, 9, 10], [2, 11, 6], [1, 12, 9], [3, 13, 8], [0, 14, 5], [1, 1, 9], [2, 1, 7], [3, 3, 6]]) {
+  const e = d >> 1 ? 0 : 2, c = d >> 1 ? 2 : 0, faz = (a0, a1, b0, b1, ya, yb, t) => { const min = [0, ya, 0], max = [0, yb, 0]; min[c] = a0; max[c] = a1; min[e] = b0; max[e] = b1; return [...min, ...max, t]; };
+  const vira = d & 1, lado = (a, b) => vira ? [16 - b, 16 - a] : [a, b];
+  ESPINHOS.push(faz(...lado(11, 13), l, l + 2, y, y + 2, undefined), faz(...lado(13, 16), l, l + 1, y, y + 1, undefined));
+}
+for (const [x, z] of [[5, 5], [9, 9], [8, 6]]) ESPINHOS.push([x, 15, z, x + 1, 16, z + 1]);
+bloco('espinheiro', 'Espinheiro', 'espinheiro', { tipo: 4, dureza: .5, caixas: ESPINHOS, corpo: [[4, 0, 4, 12, 16, 12]] });
+for (const c of blocos[B.espinheiro].caixas.slice(1)) c[6] = T[c[3] === 16 || c[0] === 0 || c[5] === 16 || c[2] === 0 || c[4] === 16 ? 'espinho_ponta' : 'espinho'];
 // Caixas da cama: [x0,y0,z0,x1,y1,z1,textura], com a cabeceira virada para +x.
 const MAD = T.tabua, MANTA = T.catre_manta, LENCOL = T.catre_lencol;
 // Catre de um bloco, mantido para os mundos antigos.
@@ -119,6 +129,8 @@ for (let i = 0; i < 4; i++) { blocos[B['grao' + i]].cultura = { c: 'trigo', e: i
 bloco('lanterna_abobora', 'Lanterna de abóbora', ['abobora_topo', 'abobora_cara', 'abobora_topo'], { dureza: .6, ferr: 'mac', luz: [15, 0] });
 bloco('folha_fruta', 'Folhas com frutas', 'folha_fruta', { dureza: .25, op: false, opac: 1, folha: true, drop: null });
 bloco('muda_fruta', 'Muda de macieira', 'muda', { ...CRUZ });
+bloco('barro', 'Terra de barro', 'barro', { dureza: .7, ferr: 'pa' });
+bloco('rocha_musgo', 'Rocha com musgo', ['musgo_topo', 'musgo_lado', 'musgo_lado'], { dureza: 2.1, ferr: 'pic', nivel: 1 });
 
 const N = blocos.length, tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
 const TIPOS = tab(b => b.tipo), OP = tab(b => +!!b.op), OPAC = tab(b => b.opac), SOLIDO = tab(b => +!!b.solido);
@@ -126,7 +138,7 @@ const FOLHA = tab(b => +!!b.folha), LUZ1 = tab(b => b.luz?.[0] || 0), LUZ2 = tab
 const AGUA = B.agua, nivel = id => id >= AGUA && id <= AGUA + 7 ? 8 - (id - AGUA) : 0;
 const NIVEL = tab((_, i) => nivel(i));
 const cheia = [[0, 0, 0, 1, 1, 1]];
-const colisao = blocos.map(b => !b.solido ? [] : b.cerca ? b.caixas.map(c => [c[0] / 16, c[1] / 16, c[2] / 16, c[3] / 16, 1.5, c[5] / 16]) : b.caixas ? b.caixas.map(c => c.map(v => v / 16)) : cheia);
+const colisao = blocos.map(b => !b.solido ? [] : b.cerca ? b.caixas.map(c => [c[0] / 16, c[1] / 16, c[2] / 16, c[3] / 16, 1.5, c[5] / 16]) : b.caixas ? (b.corpo || b.caixas).map(c => c.slice(0, 6).map(v => v / 16)) : cheia);
 
 /* ---------- itens ---------- */
 const itens = {};
@@ -413,10 +425,14 @@ function gerador(seed) {
     for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
       const c = coluna(x0 + x, z0 + z), { h, bio } = c, mar = h <= MAR + 2; cols.push(c);
       const topo = bio === 2 || bio === 5 ? B.areia : bio === 3 ? B.relva_neve : bio === 4 ? (h > MAR + 36 ? B.relva_neve : B.rocha) : bio === 1 ? B.relva_ouro : B.relva;
-      const sub = bio === 2 || bio === 5 ? B.areia : bio === 4 ? B.rocha : B.terra;
+      let sub = bio === 2 || bio === 5 ? B.areia : bio === 4 ? B.rocha : B.terra, chao = topo;
+      // Manchas em degradê: relva, um anel de terra e o barro no miolo; musgo na pedra dos picos.
+      const grao = (acaso(seed + 21, x0 + x, z0 + z) - .5) * .2, mancha = R.n2((x0 + x) / 27 + 311, (z0 + z) / 27 - 57) + grao;
+      if ((bio === 0 || bio === 1) && h <= MAR + 16) { if (mancha > .46) { chao = B.barro; sub = B.barro; } else if (mancha > .36) chao = B.terra; }
+      else if (bio === 4 && chao === B.rocha && mancha > .05) chao = B.rocha_musgo;
       const fundo = 3 + (acaso(seed + 5, x0 + x, z0 + z) * 2 | 0), i0 = x | z << 4;
       for (let y = 0; y <= Math.max(h, MAR); y++) {
-        let id = y > h ? (y === MAR && c.bio === 5 && R.n2((x0 + x) / 360 + 200, (z0 + z) / 360) < -.2 ? B.gelo : AGUA) : y === h ? topo : y > h - fundo ? sub : B.rocha;
+        let id = y > h ? (y === MAR && c.bio === 5 && R.n2((x0 + x) / 360 + 200, (z0 + z) / 360) < -.2 ? B.gelo : AGUA) : y === h ? chao : y > h - fundo ? sub : B.rocha;
         if (y < 1 || (y === 1 && acaso(seed + 6, x0 + x, z0 + z) < .5)) id = B.matriz;
         else if (y <= h && oco(amostra(x, y, z, 0), amostra(x, y, z, 1), amostra(x, y, z, 2), y, h, mar)) id = y < 7 ? B.magma : 0;
         b[i0 | y << 8] = id;
@@ -433,6 +449,13 @@ function gerador(seed) {
       }
     };
     veio(B.cascalho, 3, 22, 6, 60); veio(B.v_carvao, 13, 11, 8, 78); veio(B.v_cobre, 9, 8, 8, 52); veio(B.v_ferro, 8, 7, 4, 38); veio(B.v_prisma, 2, 5, 2, 15);
+    // Cavernas: musgo na rocha que encosta no vazio e veios de barro, com a borda falhada.
+    for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) for (let y = 6; y < Math.min(H - 14, cols[x + z * 16].h - 3); y++) {
+      const i = x | z << 4 | y << 8; if (b[i] !== B.rocha || !(!b[i + 256] || !b[i - 256] || (x && !b[i - 1]) || (x < 15 && !b[i + 1]) || (z && !b[i - 16]) || (z < 15 && !b[i + 16]))) continue;
+      const g = (acaso(seed + 22 + y, x0 + x, z0 + z) - .5) * .3, X = x0 + x, Z = z0 + z;
+      if (R.n3(X / 17 + 9, y / 12, Z / 17) + g > .16) b[i] = B.rocha_musgo; else if (R.n3(X / 21 - 40, y / 14 + 7, Z / 21 + 13) + g > .26) b[i] = B.barro;
+    }
+    veio(B.barro, 2, 26, 18, 56);
     const perto = minasPerto(x0 + 8, z0 + 8);
     for (const m of perto) {
       for (const s of m.seg) {

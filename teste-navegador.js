@@ -186,9 +186,14 @@ export default async function () {
     Object.assign(J.j, { p: [e.x + .5, e.h + 1, e.z + 3.4], v: [0, 0, 0], yaw: 0, pit: -.12, pico: e.h + 1 }); await espera(); J.pronto = false; await espera(); passa(30);
     confere('posto marcado no mapa', J.j.postos?.some(p => p.tipo === 'minerador'), J.j.postos);
     J.j.p = [e.x + .5, e.h + 1, e.z + 2.6]; J.j.sel = 7; J.j.inv[7] = null; passa(3); J.usou = 0; T.usar(); confere('abre a troca', J.tela?.t === 'troca' && document.querySelectorAll('[data-troca]').length === 8, J.tela);
-    J.j.inv[0] = { k: 'carvao', n: 40 }; T.abrirTela('troca', 'minerador'); document.querySelector('[data-troca="0"]').click();
+    J.j.inv[0] = { k: 'carvao', n: 40 }; T.abrirTela('troca', e.x + ',' + e.z); document.querySelector('[data-troca="0"]').click();
     const tem = k => J.j.inv.reduce((s, x) => s + (x?.k === k ? x.n : 0), 0); confere('troca entrega o item', tem('lanterna') >= 6 && tem('carvao') === 28, [tem('lanterna'), tem('carvao')]);
     document.querySelector('[data-troca="0"]').click(); document.querySelector('[data-troca="0"]').click(); confere('estoque acaba no dia', tem('carvao') === 4 && document.querySelector('[data-troca="0"]').disabled, tem('carvao'));
+    const ch = e.x + ',' + e.z, posto = J.j.postos.find(p => p.p[0] + ',' + p.p[2] === ch);
+    confere('vira Amigo mercador', posto.trocas === 3 && document.querySelector('.amizade.on'), posto);
+    J.j.inv[1] = { k: 'cobre', n: 5 }; T.abrirTela('troca', ch); document.querySelector('[data-troca="1"]').click(); confere('desconto de amigo', tem('cobre') === 0 && tem('ferro') >= 3, [tem('cobre'), tem('ferro')]);
+    document.querySelector('[data-favorito]').click(); T.fecharTela(); J.estado = 'jogo'; J.j.fogueiras.length = 0; T.quadro(12); confere('favorito na bússola', J.j.postoFav === ch && document.querySelector('#rumoFogos').children.length === 1, J.j.postoFav);
+    T.abrirTela('mapa'); confere('favorito no mapa maior', document.querySelector('.marcas .favorito.on'), J.j.postos.length); T.fecharTela();
     T.fecharTela(); J.estado = 'jogo'; J.j.passo = 0; T.quadro(2); confere('guia aparece', !document.querySelector('#passo').hidden && /Guia \d+ de 10/.test(document.querySelector('#passo').textContent), document.querySelector('#passo').textContent);
     T.OP.guia = 0; T.quadro(12); confere('guia desliga', document.querySelector('#passo').hidden); T.OP.guia = 1;
     const bk = '10,15,10'; J.cont.set(bk, { t: 'bau', slots: Array(24).fill(null) }); T.salvar(); T.carregar(J.id); J.semTrava = true; await espera(); confere('baú de mina aberto é preservado', [...J.ed.values()].some(m => [...m.values()].includes(B.bau)) && J.j.postos.length); }

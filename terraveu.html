@@ -80,6 +80,8 @@ body.criativo .medidas,body.criativo #ar,body.criativo #passo{display:none}
 /* Mercadores */
 .painel.troca{width:min(620px,100%);display:block;max-height:92vh;overflow:auto}.ofertas{display:grid;gap:8px;margin-top:10px}
 .oferta{display:grid;grid-template-columns:1fr 24px 1fr 130px;align-items:center;gap:8px;padding:8px 10px;text-align:left;border-radius:12px;background:rgba(16,11,34,.75);border:1px solid var(--linha)}.oferta:hover:enabled{border-color:var(--ambar)}.oferta:disabled{opacity:.45}.oferta i{font-style:normal;text-align:center}.oferta small{color:var(--fraco);text-align:right}.troca-item{display:flex;align-items:center;gap:8px}.troca-item img{width:34px;height:34px}
+.favorito{padding:6px 10px;border-radius:10px;border:1px solid var(--linha);background:rgba(196,180,255,.08);font-size:12px;white-space:nowrap}.favorito.on{border-color:var(--ambar);color:var(--ambar)}.marcas .favorito{justify-self:start;margin:-4px 0 6px}
+.amizade{margin:6px 0 0;font-size:13px;color:var(--fraco)}.amizade.on{color:var(--menta)}.troca-item s{opacity:.55}
 /* Minimapa */
 #mini{position:absolute;left:16px;bottom:16px;width:min(var(--t,190px),32vh);height:auto;aspect-ratio:1;border-radius:50%;border:3px solid rgba(196,180,255,.45);box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 0 0 1px #000}
 #mini.quadrado{border-radius:18px}
@@ -201,6 +203,17 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 20px;margin-bottom:22px}d
 Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acrescente uma versão no topo e monte o jogo de novo (`node montar.cjs`).
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
+
+## 1.12.0 | 22/12/2026 | Barro, musgo e amizade
+
+### Adicionado
+- Terra de barro e rocha com musgo, em manchas na superfície e nas cavernas.
+- Mercador favorito: aparece no minimapa e na bússola.
+- Amigo mercador: depois de 3 trocas no mesmo posto, as ofertas maiores saem cerca de 25% mais baratas.
+
+### Ajustado
+- Espinheiro com caule escuro e espinhos à mostra, de ponta vermelha.
+- Os mercadores aparecem só no mapa maior, com ícone de trigo (fazenda) ou picareta (mineração). No minimapa, só o favorito.
 
 ## 1.11.0 | 22/12/2026 | Ruínas e mercadores
 
@@ -367,7 +380,8 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'v_carvao','v_cobre','v_ferro','v_prisma','bancada_topo','bancada_lado','forno_topo','forno_lado','forno_aceso','bau_topo','bau_lado',
   'lanterna','vidro','tijolo','gelo','agua','magma','matriz','viga','capim','flor_ambar','flor_lilas','cogumelo','arbusto','arbusto_vazio',
   'espinheiro','catre','arada','grao0','grao1','grao2','grao3','corda','basalto','cristal','lume','porta','capim_ouro','porta_cima','catre_manta','catre_lencol','arada_umida','arada_adubo','arada_adubo_umida',
-  'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda'];
+  'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
+  'barro','musgo_topo','musgo_lado','espinho','espinho_ponta'];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -420,7 +434,16 @@ bloco('flor_lilas', 'Flor-véu', 'flor_lilas', { ...CRUZ, luz: [0, 3] });
 bloco('cogumelo', 'Cogumelo-lume', 'cogumelo', { ...CRUZ, luz: [0, 8] });
 bloco('arbusto', 'Arbusto de bagas', 'arbusto', { ...CRUZ, dureza: .3, drop: 'bagas' });
 bloco('arbusto_vazio', 'Arbusto', 'arbusto_vazio', { ...CRUZ, dureza: .3, drop: null });
-bloco('espinheiro', 'Espinheiro', 'espinheiro', { tipo: 4, dureza: .5, caixas: [[3, 0, 3, 13, 16, 13]] });
+// Caule fino com espinhos para os quatro lados: base grossa e ponta vermelha.
+const ESPINHOS = [[5, 0, 5, 11, 15, 11]];
+for (const [d, y, l] of [[0, 2, 6], [2, 4, 9], [1, 6, 7], [3, 8, 5], [0, 9, 10], [2, 11, 6], [1, 12, 9], [3, 13, 8], [0, 14, 5], [1, 1, 9], [2, 1, 7], [3, 3, 6]]) {
+  const e = d >> 1 ? 0 : 2, c = d >> 1 ? 2 : 0, faz = (a0, a1, b0, b1, ya, yb, t) => { const min = [0, ya, 0], max = [0, yb, 0]; min[c] = a0; max[c] = a1; min[e] = b0; max[e] = b1; return [...min, ...max, t]; };
+  const vira = d & 1, lado = (a, b) => vira ? [16 - b, 16 - a] : [a, b];
+  ESPINHOS.push(faz(...lado(11, 13), l, l + 2, y, y + 2, undefined), faz(...lado(13, 16), l, l + 1, y, y + 1, undefined));
+}
+for (const [x, z] of [[5, 5], [9, 9], [8, 6]]) ESPINHOS.push([x, 15, z, x + 1, 16, z + 1]);
+bloco('espinheiro', 'Espinheiro', 'espinheiro', { tipo: 4, dureza: .5, caixas: ESPINHOS, corpo: [[4, 0, 4, 12, 16, 12]] });
+for (const c of blocos[B.espinheiro].caixas.slice(1)) c[6] = T[c[3] === 16 || c[0] === 0 || c[5] === 16 || c[2] === 0 || c[4] === 16 ? 'espinho_ponta' : 'espinho'];
 // Caixas da cama: [x0,y0,z0,x1,y1,z1,textura], com a cabeceira virada para +x.
 const MAD = T.tabua, MANTA = T.catre_manta, LENCOL = T.catre_lencol;
 // Catre de um bloco, mantido para os mundos antigos.
@@ -476,6 +499,8 @@ for (let i = 0; i < 4; i++) { blocos[B['grao' + i]].cultura = { c: 'trigo', e: i
 bloco('lanterna_abobora', 'Lanterna de abóbora', ['abobora_topo', 'abobora_cara', 'abobora_topo'], { dureza: .6, ferr: 'mac', luz: [15, 0] });
 bloco('folha_fruta', 'Folhas com frutas', 'folha_fruta', { dureza: .25, op: false, opac: 1, folha: true, drop: null });
 bloco('muda_fruta', 'Muda de macieira', 'muda', { ...CRUZ });
+bloco('barro', 'Terra de barro', 'barro', { dureza: .7, ferr: 'pa' });
+bloco('rocha_musgo', 'Rocha com musgo', ['musgo_topo', 'musgo_lado', 'musgo_lado'], { dureza: 2.1, ferr: 'pic', nivel: 1 });
 
 const N = blocos.length, tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
 const TIPOS = tab(b => b.tipo), OP = tab(b => +!!b.op), OPAC = tab(b => b.opac), SOLIDO = tab(b => +!!b.solido);
@@ -483,7 +508,7 @@ const FOLHA = tab(b => +!!b.folha), LUZ1 = tab(b => b.luz?.[0] || 0), LUZ2 = tab
 const AGUA = B.agua, nivel = id => id >= AGUA && id <= AGUA + 7 ? 8 - (id - AGUA) : 0;
 const NIVEL = tab((_, i) => nivel(i));
 const cheia = [[0, 0, 0, 1, 1, 1]];
-const colisao = blocos.map(b => !b.solido ? [] : b.cerca ? b.caixas.map(c => [c[0] / 16, c[1] / 16, c[2] / 16, c[3] / 16, 1.5, c[5] / 16]) : b.caixas ? b.caixas.map(c => c.map(v => v / 16)) : cheia);
+const colisao = blocos.map(b => !b.solido ? [] : b.cerca ? b.caixas.map(c => [c[0] / 16, c[1] / 16, c[2] / 16, c[3] / 16, 1.5, c[5] / 16]) : b.caixas ? (b.corpo || b.caixas).map(c => c.slice(0, 6).map(v => v / 16)) : cheia);
 
 /* ---------- itens ---------- */
 const itens = {};
@@ -770,10 +795,14 @@ function gerador(seed) {
     for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
       const c = coluna(x0 + x, z0 + z), { h, bio } = c, mar = h <= MAR + 2; cols.push(c);
       const topo = bio === 2 || bio === 5 ? B.areia : bio === 3 ? B.relva_neve : bio === 4 ? (h > MAR + 36 ? B.relva_neve : B.rocha) : bio === 1 ? B.relva_ouro : B.relva;
-      const sub = bio === 2 || bio === 5 ? B.areia : bio === 4 ? B.rocha : B.terra;
+      let sub = bio === 2 || bio === 5 ? B.areia : bio === 4 ? B.rocha : B.terra, chao = topo;
+      // Manchas em degradê: relva, um anel de terra e o barro no miolo; musgo na pedra dos picos.
+      const grao = (acaso(seed + 21, x0 + x, z0 + z) - .5) * .2, mancha = R.n2((x0 + x) / 27 + 311, (z0 + z) / 27 - 57) + grao;
+      if ((bio === 0 || bio === 1) && h <= MAR + 16) { if (mancha > .46) { chao = B.barro; sub = B.barro; } else if (mancha > .36) chao = B.terra; }
+      else if (bio === 4 && chao === B.rocha && mancha > .05) chao = B.rocha_musgo;
       const fundo = 3 + (acaso(seed + 5, x0 + x, z0 + z) * 2 | 0), i0 = x | z << 4;
       for (let y = 0; y <= Math.max(h, MAR); y++) {
-        let id = y > h ? (y === MAR && c.bio === 5 && R.n2((x0 + x) / 360 + 200, (z0 + z) / 360) < -.2 ? B.gelo : AGUA) : y === h ? topo : y > h - fundo ? sub : B.rocha;
+        let id = y > h ? (y === MAR && c.bio === 5 && R.n2((x0 + x) / 360 + 200, (z0 + z) / 360) < -.2 ? B.gelo : AGUA) : y === h ? chao : y > h - fundo ? sub : B.rocha;
         if (y < 1 || (y === 1 && acaso(seed + 6, x0 + x, z0 + z) < .5)) id = B.matriz;
         else if (y <= h && oco(amostra(x, y, z, 0), amostra(x, y, z, 1), amostra(x, y, z, 2), y, h, mar)) id = y < 7 ? B.magma : 0;
         b[i0 | y << 8] = id;
@@ -790,6 +819,13 @@ function gerador(seed) {
       }
     };
     veio(B.cascalho, 3, 22, 6, 60); veio(B.v_carvao, 13, 11, 8, 78); veio(B.v_cobre, 9, 8, 8, 52); veio(B.v_ferro, 8, 7, 4, 38); veio(B.v_prisma, 2, 5, 2, 15);
+    // Cavernas: musgo na rocha que encosta no vazio e veios de barro, com a borda falhada.
+    for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) for (let y = 6; y < Math.min(H - 14, cols[x + z * 16].h - 3); y++) {
+      const i = x | z << 4 | y << 8; if (b[i] !== B.rocha || !(!b[i + 256] || !b[i - 256] || (x && !b[i - 1]) || (x < 15 && !b[i + 1]) || (z && !b[i - 16]) || (z < 15 && !b[i + 16]))) continue;
+      const g = (acaso(seed + 22 + y, x0 + x, z0 + z) - .5) * .3, X = x0 + x, Z = z0 + z;
+      if (R.n3(X / 17 + 9, y / 12, Z / 17) + g > .16) b[i] = B.rocha_musgo; else if (R.n3(X / 21 - 40, y / 14 + 7, Z / 21 + 13) + g > .26) b[i] = B.barro;
+    }
+    veio(B.barro, 2, 26, 18, 56);
     const perto = minasPerto(x0 + 8, z0 + 8);
     for (const m of perto) {
       for (const s of m.seg) {
@@ -1157,6 +1193,11 @@ P.relva_topo = relvaDe('#23705f', '#429c78', '#86cb8c', 51); P.relva_lado = lado
 P.ouro_topo = relvaDe('#9c6129', '#c78e3b', '#e8c06a', 61); P.ouro_lado = ladoDe(P.ouro_topo, 5);
 P.neve = (u, v) => { const n = vfbm(u, v, 4, 71); return { c: mescla(hex('#c9dcf2'), hex('#f6faff'), n), h: n, e: .35 }; }; P.neve_lado = ladoDe(P.neve, 7);
 P.terra = terra; P.rocha = rocha;
+P.barro = (u, v) => { const n = vfbm(u, v, 3, 351), m = vfbm(u, v, 9, 353), k = voro(u + n * .1, v, 3, 355), r = suave(0, .045, k.borda); return { c: mescla(mescla(hex('#8f452f'), hex('#c4714a'), trava((n * .6 + m * .4) * 1.8 - .4)), hex('#6a3022'), (1 - r) * .55), h: r * .35 + n * .3 + m * .2, e: .14 }; };
+const musgo = (u, v, teto) => { const R = rocha(u, v), n = vfbm(u, v, 5, 361), f = vfbm(u, v, 22, 363, 2), t = suave(teto - .07, teto + .07, n + (f - .5) * .4); return { c: mescla(R.c, mescla(hex('#2f5a32'), hex('#8fbf52'), f * .7 + n * .3), t), h: R.h * (1 - t) + (.55 + f * .45) * t, e: R.e * (1 - t) + .05 * t }; };
+P.musgo_topo = (u, v) => musgo(u, v, .34); P.musgo_lado = (u, v) => musgo(u, v, .44 + v * -.2 + .1);
+P.espinho = (u, v) => { const n = vfbm(u, v, 8, 371); return { c: mescla(hex('#d9c9a4'), hex('#fff3d2'), n), h: n, e: .25 }; };
+P.espinho_ponta = (u, v) => ({ c: mescla(hex('#8d1626'), hex('#e8384a'), vfbm(u, v, 6, 373)), h: .8, e: .35, l: .12 });
 P.pedra = (u, v) => { const k = voro(u, v, 4, 81), r = suave(.02, .3, k.borda); return { c: mescla(hex('#33374a'), mescla(hex('#6c7189'), hex('#a3a6b8'), k.id * .7 + vfbm(u, v, 10, 83) * .3), suave(.02, .12, k.borda)), h: r, e: .2 }; };
 P.areia = (u, v) => { const w = vfbm(u, v, 3, 91), f = Math.sin((v * 5 + w * 1.6 + Math.sin(u * 6.283) * .15) * 6.283) * .5 + .5; return { c: mescla(hex('#dcb877'), hex('#f6e2b0'), f * .5 + vfbm(u, v, 16, 93) * .5), h: f * .6, e: .12 }; };
 P.cascalho = (u, v) => { const k = voro(u, v, 7, 101), r = suave(.02, .35, k.borda); return { c: mescla(hex('#3a3a48'), mescla(mescla(hex('#77707a'), hex('#b3a79f'), k.id), hex('#5f6f86'), k.id > .7 ? .7 : 0), suave(0, .14, k.borda)), h: r, e: .15 }; };
@@ -1207,7 +1248,7 @@ const porta = cima => (u, v) => {
 P.porta = porta(false); P.porta_cima = porta(true);
 P.catre_manta = (u, v) => { const t = vfbm(u, v, 16, 331), f = (Math.floor(u * 16) + Math.floor(v * 16)) % 2, l = Math.abs((u * 2 % 1) - .5) < .07 || Math.abs((v * 2 % 1) - .5) < .07; return { c: mescla(mescla(hex('#a8435f'), hex('#d0667c'), t * .7 + f * .15), hex('#f0b45c'), l ? .28 : 0), h: f * .12 + t * .2, e: .04 }; };
 P.catre_lencol = (u, v) => { const t = vfbm(u, v, 5, 341), f = vfbm(u, v, 32, 343, 2); return { c: mescla(hex('#d9d0e8'), hex('#fbf6ff'), t * .7 + f * .3), h: t * .25 + f * .08, e: .08 }; };
-P.espinheiro = (u, v) => { const f = Math.abs(Math.sin(u * 6.283 * 3)), s = Math.hypot((u * 6 % 1) - .5, ((v * 4) % 1) - .5) < .13; return { c: s ? hex('#ffe7a8') : mescla(hex('#5a4a86'), hex('#9d86c9'), f), h: s ? 1.4 : f, e: .15 }; };
+P.espinheiro = (u, v) => { const f = Math.abs(Math.sin(u * 6.283 * 4 + vfbm(u, v, 4, 375) * 3)), n = vfbm(u, v, 9, 377); return { c: mescla(mescla(hex('#24162e'), hex('#5b2a48'), f), hex('#7d3a55'), suave(.62, .85, n)), h: f * .7 + n * .3, e: .1 }; };
 
 // Plantas, folhas e cristais: desenhadas em canvas, com alfa.
 const D = {}; const folhas = (cs, s, larg, comp, n) => c => {
@@ -1909,7 +1950,7 @@ function remalhar(chaves) {
 const CORES = ['#ff8a3d', '#ff6f6a', '#ffd84d', '#7ff0cf', '#6fb8ff', '#c79bff'];
 // Ícones em uma grade de 24: chama, casa, mina e estrela.
 const ICONES = ['M12 2c1 5 7 7 7 13a7 7 0 0 1-14 0c0-3 1.5-5 3-6 0 2 1 3 2 3 1.5-3 0-7 2-10z', 'M2 12 12 3l10 9h-3v9h-5v-6h-4v6H5v-9z', 'M4 8C9 2 17 3 21 9c-3-2-6-3-8-2l8 13-3 2L11 8c-2 0-5 0-7 0z', 'm12 2 3 7 7 .6-5.3 4.7L18.4 22 12 18l-6.4 4 1.7-7.700L2 9.6 9 9z'];
-const svgIcone = i => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONES[i] || ICONES[0]}" fill="currentColor"/></svg>`;
+const svgIcone = i => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONES[i] || (typeof i === 'string' ? i : ICONES[0])}" fill="currentColor"/></svg>`;
 function marcaDe(p) {
   const l = J.j.fogueiras; let f = l.find(f => f.p.join() === p.join());
   if (!f) { let n = 1; while (l.some(f => f.nome === 'Fogueira ' + n)) n++; l.push(f = { p, nome: 'Fogueira ' + n, cor: (n - 1) % CORES.length, icone: 0 }); }
@@ -2039,7 +2080,7 @@ function usar() {
     if (b.startsWith('porta')) { abrirPorta(a.x, a.y, a.z); Som.tom(140, 90, .14, .3, 'triangle'); J.golpe = 1; return; }
     if (b.startsWith('catre')) return dormir(a);
     if (b === 'arbusto') { por(a.x, a.y, a.z, B.arbusto_vazio); J.cresce.set(k, 200); soltar(novo('bagas', 2), [a.x + .5, a.y + .6, a.z + .5]); Som.bloco(a.id, true); return; }
-    if (it?.ferr === 'enx' && ['relva', 'relva_ouro', 'terra', 'relva_neve'].includes(b) && !J.m.get(a.x, a.y + 1, a.z)) { por(a.x, a.y, a.z, B.arada); J.solo.set(chaveDe(a.x, a.y, a.z), 0); usarFerr(); Som.bloco(B.terra, true); J.golpe = 1; return; }
+    if (it?.ferr === 'enx' && ['relva', 'relva_ouro', 'terra', 'relva_neve', 'barro'].includes(b) && !J.m.get(a.x, a.y + 1, a.z)) { por(a.x, a.y, a.z, B.arada); J.solo.set(chaveDe(a.x, a.y, a.z), 0); usarFerr(); Som.bloco(B.terra, true); J.golpe = 1; return; }
   }
   if (usarFazenda()) return;
   if (it?.come && (j.fome < 20 || it.cura)) { J.comendo = { k: s.k, t: 0 }; return; }
@@ -2555,8 +2596,8 @@ function bussola() {
   const j = J.j, b = $('#bussola'); b.hidden = !j || !OP.bussola; if (b.hidden) return;
   const rumo = -j.yaw * 180 / Math.PI;
   for (const [g, e] of marcas) { const r = volta(g - rumo); e.hidden = Math.abs(r) > 95; if (!e.hidden) e.style.left = 50 + r / 90 * 50 + '%'; }
-  const fg = $('#rumoFogos'), marcadas = j.fogueiras, sig = marcadas.map(f => f.cor + ':' + f.icone).join();
-  if (fg.dataset.s !== sig) { fg.dataset.s = sig; fg.innerHTML = marcadas.map(f => `<span style="color:${CORES[f.cor]}">${svgIcone(f.icone)}<b></b></span>`).join(''); }
+  const fav = favorito(), fg = $('#rumoFogos'), marcadas = fav ? [...j.fogueiras, { p: fav.p, cor: -1, icone: MERCADORES[fav.tipo].icone, tom: MERCADORES[fav.tipo].cor, nome: MERCADORES[fav.tipo].n }] : j.fogueiras, sig = marcadas.map(f => f.cor + ':' + f.icone).join();
+  if (fg.dataset.s !== sig) { fg.dataset.s = sig; fg.innerHTML = marcadas.map(f => `<span style="color:${f.tom || CORES[f.cor]}">${svgIcone(f.icone)}<b></b></span>`).join(''); }
   // Só a fogueira mais à frente mostra nome e distância, para os textos não se atropelarem.
   let frente_ = null, menor = 16; const giro = marcadas.map((f, i) => { const dx = f.p[0] + .5 - j.p[0], dz = f.p[2] + .5 - j.p[2], d = Math.hypot(dx, dz), r = d < 1.5 ? 0 : volta(Math.atan2(dx, -dz) * 180 / Math.PI - rumo); if (Math.abs(r) < menor) { menor = Math.abs(r); frente_ = i; } return [r, d]; });
   giro.forEach(([r, d], i) => { const e = fg.children[i], txt = i === frente_ ? `${marcadas[i].nome} · ${Math.round(d)} m` : ''; e.style.left = 50 + trava(r / 90, -.9, .9) * 50 + '%'; const t = e.lastChild; if (t.textContent !== txt) t.textContent = txt; });
@@ -2620,11 +2661,11 @@ function minimapa() {
     const [x, y] = borda(dx, dz, 15, true); c.fillStyle = 'rgba(18,13,38,.85)'; c.beginPath(); c.arc(x, y, 12, 0, 6.29); c.fill(); c.font = '700 17px Bahnschrift, sans-serif'; c.fillStyle = letra === 'N' ? '#ff6f6a' : '#f3eeff'; c.fillText(letra, x, y + 1);
   }
   const marca = (p, cor, icone) => {
-    const [x, y] = borda((p[0] + .5 - j.p[0]) * s, (p[2] + .5 - j.p[2]) * s, 30); c.save(); c.translate(x, y); c.fillStyle = 'rgba(18,13,38,.9)'; c.beginPath(); c.arc(0, 0, 13, 0, 6.29); c.fill(); c.strokeStyle = cor; c.lineWidth = 2; c.stroke(); c.translate(-9, -9); c.scale(.75, .75); c.fillStyle = cor; c.fill(new Path2D(ICONES[icone])); c.restore();
+    const [x, y] = borda((p[0] + .5 - j.p[0]) * s, (p[2] + .5 - j.p[2]) * s, 30); c.save(); c.translate(x, y); c.fillStyle = 'rgba(18,13,38,.9)'; c.beginPath(); c.arc(0, 0, 13, 0, 6.29); c.fill(); c.strokeStyle = cor; c.lineWidth = 2; c.stroke(); c.translate(-9, -9); c.scale(.75, .75); c.fillStyle = cor; c.fill(new Path2D(ICONES[icone] || icone)); c.restore();
   };
   if (j.cama) marca(j.cama, '#7ff0cf', 1);
   for (const f of j.fogueiras) marca(f.p, CORES[f.cor], f.icone);
-  for (const p of j.postos || []) marca(p.p, MERCADORES[p.tipo].cor, MERCADORES[p.tipo].icone);
+  const fav = favorito(); if (fav) marca(fav.p, MERCADORES[fav.tipo].cor, MERCADORES[fav.tipo].icone);
   c.save(); c.translate(m, m); c.rotate(OP.miniGira ? 0 : -j.yaw); c.fillStyle = '#fff'; c.strokeStyle = '#120e24'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -11); c.lineTo(8, 9); c.lineTo(0, 4); c.lineTo(-8, 9); c.closePath(); c.stroke(); c.fill(); c.restore();
 }
 function opcoesMini() {
@@ -2639,7 +2680,7 @@ function telaMapa() {
   const item = (x, z, cor, icone, nome) => `<button data-foco="${x},${z}" style="color:${cor}">${icone}<span>${esc(nome)}<small>${Math.round(Math.hypot(x - J.j.p[0], z - J.j.p[2]))} m</small></span></button>`;
   $('#tela').innerHTML = `<div class="painel mapa"><header class="topo-tela"><h2>Mapa</h2><span><kbd>M</kbd> fecha · norte para cima</span><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
     <div class="quadro"><canvas id="cartografia" width="640" height="640"></canvas><div class="zoom"><button data-zoom="1" aria-label="Aproximar">+</button><button data-zoom="-1" aria-label="Afastar">−</button><button data-zoom="0">Eu</button></div></div>
-    <section class="lado"><h3>Mapa no canto</h3><div class="minicfg"></div><p class="dica"><kbd>N</kbd> mostra ou esconde · <kbd>+</kbd> <kbd>−</kbd> zoom</p><h3>Marcações</h3><div class="marcas">${item(J.j.p[0], J.j.p[2], '#fff', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 19-8-4-8 4z" fill="currentColor"/></svg>', 'Você')}${J.j.cama ? item(J.j.cama[0], J.j.cama[2], '#7ff0cf', svgIcone(1), 'Cama') + botaoViagem(J.j.cama, 2) : ''}${J.j.fogueiras.map(f => item(f.p[0], f.p[2], CORES[f.cor], svgIcone(f.icone), f.nome) + botaoViagem(f.p, 1)).join('')}</div><p class="dica">${dicaViagem()}</p><p class="dica">Acenda fogueiras para marcar lugares. Só aparece o que você já explorou.</p></section></div>`;
+    <section class="lado"><h3>Mapa no canto</h3><div class="minicfg"></div><p class="dica"><kbd>N</kbd> mostra ou esconde · <kbd>+</kbd> <kbd>−</kbd> zoom</p><h3>Marcações</h3><div class="marcas">${item(J.j.p[0], J.j.p[2], '#fff', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 19-8-4-8 4z" fill="currentColor"/></svg>', 'Você')}${J.j.cama ? item(J.j.cama[0], J.j.cama[2], '#7ff0cf', svgIcone(1), 'Cama') + botaoViagem(J.j.cama, 2) : ''}${meusPostos().map(p => item(p.p[0], p.p[2], MERCADORES[p.tipo].cor, svgIcone(MERCADORES[p.tipo].icone), MERCADORES[p.tipo].n + (p.trocas >= AMIGO ? ' · amigo' : '')) + botaoFavorito(chavePosto(p))).join('')}${J.j.fogueiras.map(f => item(f.p[0], f.p[2], CORES[f.cor], svgIcone(f.icone), f.nome) + botaoViagem(f.p, 1)).join('')}</div><p class="dica">${dicaViagem()}</p><p class="dica">Acenda fogueiras para marcar lugares. Só aparece o que você já explorou.</p></section></div>`;
   opcoesMini(); desenharMapa();
 }
 function desenharMapa() {
@@ -2648,12 +2689,12 @@ function desenharMapa() {
   c.save(); c.translate(L / 2, L / 2); terreno(c, ox, oz, esc_, L / 2 / esc_); c.restore();
   const marca = (x, z, cor, i, nome) => {
     const a = trava(X(x), 16, L - 16), b = trava(Z(z), 16, L - 16);
-    c.save(); c.translate(a, b); c.fillStyle = 'rgba(18,13,38,.85)'; c.beginPath(); c.arc(0, 0, 15, 0, 6.29); c.fill(); c.strokeStyle = cor; c.lineWidth = 2; c.stroke(); c.translate(-10, -10); c.scale(.83, .83); c.fillStyle = cor; c.fill(new Path2D(ICONES[i])); c.restore();
+    c.save(); c.translate(a, b); c.fillStyle = 'rgba(18,13,38,.85)'; c.beginPath(); c.arc(0, 0, 15, 0, 6.29); c.fill(); c.strokeStyle = cor; c.lineWidth = 2; c.stroke(); c.translate(-10, -10); c.scale(.83, .83); c.fillStyle = cor; c.fill(new Path2D(ICONES[i] || i)); c.restore();
     if (nome) { c.font = '600 14px Bahnschrift, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(12,8,28,.9)'; c.strokeText(nome, a, b + 30); c.fillStyle = '#fff'; c.fillText(nome, a, b + 30); }
   };
   if (J.j.cama) marca(J.j.cama[0] + .5, J.j.cama[2] + .5, '#7ff0cf', 1, 'Cama');
   for (const f of J.j.fogueiras) marca(f.p[0] + .5, f.p[2] + .5, CORES[f.cor], f.icone, f.nome);
-  for (const p of J.j.postos || []) marca(p.p[0] + .5, p.p[2] + .5, MERCADORES[p.tipo].cor, MERCADORES[p.tipo].icone, MERCADORES[p.tipo].n);
+  for (const p of J.j.postos || []) marca(p.p[0] + .5, p.p[2] + .5, MERCADORES[p.tipo].cor, MERCADORES[p.tipo].icone, (chavePosto(p) === J.j.postoFav ? '★ ' : '') + MERCADORES[p.tipo].n);
   c.save(); c.translate(X(J.j.p[0]), Z(J.j.p[2])); c.rotate(-J.j.yaw); c.fillStyle = '#fff'; c.strokeStyle = '#120e24'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -13); c.lineTo(9, 10); c.lineTo(0, 5); c.lineTo(-9, 10); c.closePath(); c.stroke(); c.fill(); c.restore();
   c.font = '700 20px Bahnschrift, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ff6f6a'; c.fillText('N', L / 2, 24);
 }
@@ -3127,7 +3168,7 @@ function usarVida() {
   if (J.pesca) { pescar(); return true; }
   if (it?.ovo) { if (a) { const m = criarMob(it.ovo, [a.x + a.n[0] + .5, a.y + a.n[1] + .05, a.z + a.n[2] + .5]); m.manso = !m.d.mau; J.golpe = 1; coracoes(m); } return true; }
   if (J.alvoMob) return tratar(J.alvoMob);
-  const posto = mercadorNaMira(); if (posto) { abrirTela('troca', posto.tipo); Som.tom(440, 660, .2, .15, 'triangle'); return true; }
+  const posto = mercadorNaMira(); if (posto) { abrirTela('troca', registrarPosto(posto)); Som.tom(440, 660, .2, .15, 'triangle'); return true; }
   const i = barcoNaMira(); if (i >= 0 && !j.agacha) { embarcar(i); return true; }
   if (it?.pesca) { pescar(); return true; }
   if (s?.k === 'barco') { lancarBarco(); return true; }
@@ -3347,13 +3388,15 @@ function telaPlantio() {
 /* ====================== MERCADORES ====================== */
 // Fazendeiro e minerador, cada um no seu posto pelo mapa. O montar cola este arquivo no jogo.js.
 // Cada oferta: [o que você entrega, quantos, o que recebe, quantos, trocas por dia].
+// Ícone de trigo, para a fazenda; a mineração usa a picareta de ICONES.
+const TRIGO = 'M11 22v-8c-4 0-6-2-6-6 4 0 6 2 6 5V9C8 7 8 4 12 1c4 3 4 6 1 8v4c0-3 2-5 6-5 0 4-2 6-6 6v8z';
 const MERCADORES = {
-  fazendeiro: { n: 'Fazendeiro', fala: 'Colheita boa vale coisa boa.', cor: '#ffd84d', icone: 3, ofertas: [
+  fazendeiro: { n: 'Fazendeiro', fala: 'Colheita boa vale coisa boa.', cor: '#ffd84d', icone: TRIGO, ofertas: [
     ['espiga', 10, 'ferro', 2, 3], ['cenoura', 8, 'semente_algodao', 4, 3], ['abobora', 3, 'torta', 2, 3], ['algodao', 6, 'felpa', 3, 3],
     ['felpa', 5, 'muda_fruta', 1, 1], ['maca', 5, 'adubo', 4, 3], ['cobre', 3, 'regador', 1, 1], ['carvao', 6, 'semente_abobora', 3, 3], ['ferro', 1, 'batata', 6, 3]] },
   minerador: { n: 'Minerador', fala: 'Do fundo da terra eu entendo.', cor: '#ff8a3d', icone: 2, ofertas: [
     ['carvao', 12, 'lanterna', 6, 3], ['cobre', 6, 'ferro', 3, 3], ['pedra', 20, 'corda', 6, 3], ['pao', 3, 'carvao', 8, 3],
-    ['cobre', 4, 'pa_cobre', 1, 1], ['ferro', 5, 'pic_ferro', 1, 1], ['ferro', 8, 'prisma', 1, 1], ['prisma', 3, 'pic_prisma', 1, 1]] },
+    ['cobre', 4, 'pa_cobre', 1, 1], ['ferro', 5, 'pic_ferro', 1, 1], ['ferro', 8, 'prisma', 1, 1], ['prisma', 4, 'pic_prisma', 1, 1]] },
 };
 const postos = () => J.g.estruturasPerto(J.j.p[0], J.j.p[2]).filter(e => MERCADORES[e.tipo]);
 const lugarDe = e => [e.x + .5, e.h + 1, e.z + .5];
@@ -3363,14 +3406,21 @@ function mercadorNaMira() {
   for (const e of postos()) { const h = raioCaixa(o, f, caixaMercador(e)); if (h && h.t < t) { t = h.t; achou = e; } }
   return achou;
 }
-// Quem você já viu fica no mapa e no minimapa.
-function lembrarPostos() {
-  const l = J.j.postos || (J.j.postos = []);
-  for (const e of postos()) {
-    if (Math.hypot(e.x - J.j.p[0], e.z - J.j.p[2]) > 30 || Math.abs(e.h - J.j.p[1]) > 20 || l.some(p => p.p[0] === e.x && p.p[2] === e.z)) continue;
-    l.push({ p: [e.x, e.h, e.z], tipo: e.tipo }); J.mudou = true; recado(`${MERCADORES[e.tipo].n} encontrado: marcado no mapa`); Som.tom(660, 990, .2, .15, 'triangle');
-  }
+// Quem você já viu fica no mapa maior. Só o favorito vai também para o minimapa e a bússola.
+const AMIGO = 3;
+const chavePosto = p => p.p[0] + ',' + p.p[2];
+const meusPostos = () => J.j.postos || (J.j.postos = []);
+const postoDe = k => meusPostos().find(p => chavePosto(p) === k);
+const favorito = () => J.j.postoFav ? postoDe(J.j.postoFav) : null;
+function registrarPosto(e) {
+  const k = e.x + ',' + e.z; if (!postoDe(k)) { meusPostos().push({ p: [e.x, e.h, e.z], tipo: e.tipo }); J.mudou = true; recado(`${MERCADORES[e.tipo].n} encontrado: marcado no mapa`); Som.tom(660, 990, .2, .15, 'triangle'); }
+  return k;
 }
+function lembrarPostos() {
+  for (const e of postos()) if (Math.hypot(e.x - J.j.p[0], e.z - J.j.p[2]) <= 30 && Math.abs(e.h - J.j.p[1]) <= 20) registrarPosto(e);
+}
+function favoritar(k) { J.j.postoFav = J.j.postoFav === k ? null : k; J.mudou = true; Som.tom(520, 780, .1, .14, 'triangle'); }
+const botaoFavorito = k => `<button class="favorito${J.j.postoFav === k ? ' on' : ''}" data-favorito="${k}" aria-pressed="${J.j.postoFav === k}">${J.j.postoFav === k ? '★ Favorito' : '☆ Favoritar'}</button>`;
 const PELE = hex('#d99a72').map(v => v * v), PALHA = hex('#e0c060').map(v => v * v), CAMISA = hex('#4f8a4a').map(v => v * v), MACACAO = hex('#3d5f9a').map(v => v * v),
   COLETE = hex('#8a5a32').map(v => v * v), CALCA = hex('#4a4458').map(v => v * v), CAPACETE = hex('#e8a33a').map(v => v * v), BARBA = hex('#6b4a36').map(v => v * v), ESCURO = [.02, .015, .03];
 // Peças: x, y, z, largura, altura, fundo, cor. A frente é +z.
@@ -3393,19 +3443,26 @@ function desenharMercadores(t) {
 }
 const nomesMercadores = () => postos().filter(e => Math.hypot(e.x - J.j.p[0], e.z - J.j.p[2]) < 9).map(e => [`${MERCADORES[e.tipo].n} · clique direito`, e.x + .5, e.h + 3.25, e.z + .5]);
 function usadas() { const j = J.j; if (j.trocas?.dia !== J.dia) j.trocas = { dia: J.dia, n: {} }; return j.trocas.n; }
-function telaTroca(tipo) {
-  const m = MERCADORES[tipo], n = usadas(), fig = (k, q) => `<span class="troca-item"><img src="${icone(k)}" alt=""><span><b>${q}×</b> ${esc(itens[k].n)}</span></span>`;
-  $('#tela').innerHTML = `<div class="painel troca"><header class="topo-tela"><h2>${m.n}</h2><span><kbd>E</kbd> fecha</span><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header><p class="dica">${m.fala} O estoque volta a cada dia.</p><div class="ofertas">${m.ofertas.map(([de, q, para, r, max], i) => {
-    const tem = contar(J.j.inv, de), resta = max - (n[tipo + i] || 0);
-    return `<button class="oferta" data-troca="${i}" ${tem >= q && resta > 0 ? '' : 'disabled'}>${fig(de, q)}<i>→</i>${fig(para, r)}<small>${resta > 0 ? `você tem ${tem} · restam ${resta}` : 'esgotado hoje'}</small></button>`;
+// Amigo mercador paga cerca de 25% a menos nas ofertas que pedem 4 unidades ou mais.
+const preco = (p, q) => (p.trocas || 0) >= AMIGO && q >= 4 ? Math.round(q * .75) : q;
+function telaTroca(k) {
+  const p = postoDe(k), m = MERCADORES[p.tipo], n = usadas(), amigo = (p.trocas || 0) >= AMIGO, fig = (item, q, antes) => `<span class="troca-item"><img src="${icone(item)}" alt=""><span>${antes > q ? `<s>${antes}×</s> ` : ''}<b>${q}×</b> ${esc(itens[item].n)}</span></span>`;
+  $('#tela').innerHTML = `<div class="painel troca"><header class="topo-tela"><h2>${m.n}</h2><span><kbd>E</kbd> fecha</span>${botaoFavorito(k)}<button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header><p class="dica">${m.fala} O estoque volta a cada dia.</p><p class="amizade${amigo ? ' on' : ''}">${amigo ? '<b>Amigo mercador</b> · 25% de desconto nas ofertas maiores' : `Faça ${AMIGO - (p.trocas || 0)} troca${AMIGO - (p.trocas || 0) > 1 ? 's' : ''} para virar Amigo mercador`}</p><div class="ofertas">${m.ofertas.map(([de, q, para, r, max], i) => {
+    const custo = preco(p, q), tem = contar(J.j.inv, de), resta = max - (n[k + ':' + i] || 0);
+    return `<button class="oferta" data-troca="${i}" ${tem >= custo && resta > 0 ? '' : 'disabled'}>${fig(de, custo, q)}<i>→</i>${fig(para, r)}<small>${resta > 0 ? `você tem ${tem} · restam ${resta}` : 'esgotado hoje'}</small></button>`;
   }).join('')}</div></div>`;
 }
-function trocar(tipo, i) {
-  const [de, q, para, r, max] = MERCADORES[tipo].ofertas[i], n = usadas(); if (contar(J.j.inv, de) < q || (n[tipo + i] || 0) >= max) return;
-  tirar(J.j.inv, de, q); const sobra = guardar(J.j.inv, novo(para, r)); if (sobra) soltar(novo(para, sobra), [J.j.p[0], J.j.p[1] + 1, J.j.p[2]]);
-  n[tipo + i] = (n[tipo + i] || 0) + 1; conta('trocas'); J.mudou = true; Som.tom(520, 880, .15, .16, 'triangle'); telaTroca(tipo);
+function trocar(k, i) {
+  const p = postoDe(k), [de, q, para, r, max] = MERCADORES[p.tipo].ofertas[i], n = usadas(), custo = preco(p, q); if (contar(J.j.inv, de) < custo || (n[k + ':' + i] || 0) >= max) return;
+  tirar(J.j.inv, de, custo); const sobra = guardar(J.j.inv, novo(para, r)); if (sobra) soltar(novo(para, sobra), [J.j.p[0], J.j.p[1] + 1, J.j.p[2]]);
+  n[k + ':' + i] = (n[k + ':' + i] || 0) + 1; p.trocas = (p.trocas || 0) + 1; conta('trocas'); J.mudou = true; Som.tom(520, 880, .15, .16, 'triangle');
+  if (p.trocas === AMIGO) { recado(`Agora você é Amigo mercador do ${MERCADORES[p.tipo].n}`); [523, 659, 880].forEach((f, a) => Som.tom(f, f, .3, .18, 'triangle', a * .1)); }
+  telaTroca(k);
 }
-$('#tela').addEventListener('click', e => { const b = e.target.closest('[data-troca]'); if (b && J.tela?.t === 'troca') trocar(J.tela.k, +b.dataset.troca); });
+$('#tela').addEventListener('click', e => {
+  const f = e.target.closest('[data-favorito]'); if (f) { favoritar(f.dataset.favorito); return J.tela.t === 'troca' ? telaTroca(J.tela.k) : telaMapa(); }
+  const b = e.target.closest('[data-troca]'); if (b && J.tela?.t === 'troca') trocar(J.tela.k, +b.dataset.troca);
+});
 // Um baú de mina já aberto continua existindo mesmo que a geração atual não o coloque mais ali.
 function preservarBaus() {
   for (const [k, c] of J.cont) {
