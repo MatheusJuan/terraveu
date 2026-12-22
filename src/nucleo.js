@@ -352,6 +352,8 @@ function gerador(seed) {
       };
       for (let d = 0; d < 4; d++) if (d < 2 || r() < .6) anda(x, z, d, 0);
       if (!m.seg.some(s => s.fim)) m.seg.at(-1).fim = true;
+      // No máximo dois baús por mina: o primeiro e o último fim de corredor.
+      m.seg.filter(s => s.fim).slice(1, -1).forEach(s => s.fim = false);
     }
     minas.set(k, m); return m;
   }
@@ -359,6 +361,45 @@ function gerador(seed) {
     const rx = Math.floor(x / REG), rz = Math.floor(z / REG), l = [];
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const m = mina(rx + i, rz + j); if (m) l.push(m); }
     return l;
+  }
+  // Na superfície, de vez em quando: a ruína de um acampamento de mineiros ou um posto de troca.
+  const EST = 128, estruturas = new Map();
+  function estrutura(rx, rz) {
+    const k = rx + ',' + rz; let e = estruturas.get(k); if (e !== undefined) return e;
+    const r = sorteio(mistura(seed ^ 0x3c6e, rx, rz)), q = r(); e = null;
+    const x = rx * EST + 16 + (r() * 96 | 0), z = rz * EST + 16 + (r() * 96 | 0), { h, bio } = coluna(x, z);
+    const plano = [[-4, -4], [4, -4], [-4, 4], [4, 4]].every(([a, b]) => Math.abs(coluna(x + a, z + b).h - h) <= 2);
+    if (q < .6 && plano && h > MAR + 2 && bio !== BIOMA.PICO && bio !== BIOMA.PRAIA && !cavado(x, h, z) && !minasPerto(x, z).some(m => Math.abs(m.x - x) < 16 && Math.abs(m.z - z) < 16))
+      e = { x, z, h, tipo: q < .38 ? 'ruina' : q < .49 ? 'fazendeiro' : 'minerador' };
+    estruturas.set(k, e); return e;
+  }
+  function estruturasPerto(x, z) {
+    const rx = Math.floor(x / EST), rz = Math.floor(z / EST), l = [];
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const e = estrutura(rx + i, rz + j); if (e) l.push(e); }
+    return l;
+  }
+  function erguer(e, por) {
+    const { x, z, h, tipo } = e, ruina = tipo === 'ruina', R_ = ruina ? 3 : 2;
+    for (let a = -R_; a <= R_; a++) for (let b = -R_; b <= R_; b++) {
+      for (let y = h - 3; y < h; y++) por(x + a, y, z + b, B.terra, id => !OP[id]);
+      for (let y = h + 1; y <= h + 6; y++) por(x + a, y, z + b, 0);
+      por(x + a, h, z + b, !ruina ? (tipo === 'minerador' ? B.rocha : B.tabua) : acaso(seed + 11, x + a, z + b) < .55 ? B.tijolo : B.pedra);
+    }
+    if (ruina) {
+      for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) {
+        if (Math.max(Math.abs(a), Math.abs(b)) !== 3 || (b === 3 && Math.abs(a) < 2)) continue;
+        const canto = Math.abs(a) === 3 && Math.abs(b) === 3, alt = canto ? 3 : acaso(seed + 12, x + a, z + b) * 3 | 0;
+        for (let y = 1; y <= alt; y++) por(x + a, h + y, z + b, canto ? B.viga : B.tijolo);
+      }
+      por(x - 2, h + 1, z - 2, B.bau); por(x + 3, h + 4, z - 3, B.lanterna); por(x + 2, h + 1, z - 2, B.viga); por(x + 1, h + 1, z - 2, B.pedra);
+    } else {
+      for (const a of [-2, 2]) for (const b of [-2, 2]) for (let y = 1; y <= 3; y++) por(x + a, h + y, z + b, B.viga);
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) por(x + a, h + 4, z + b, tipo === 'fazendeiro' ? B.degrau_tabua : B.degrau_pedra);
+      for (const a of [-1, 0, 1]) por(x + a, h + 1, z + 1, B.tabua);
+      const enfeite = tipo === 'fazendeiro' ? B.lanterna_abobora : B.lanterna;
+      por(x - 2, h + 1, z - 1, tipo === 'fazendeiro' ? B.abobora3 || enfeite : B.v_carvao); por(x + 2, h + 1, z - 1, tipo === 'fazendeiro' ? enfeite : B.v_ferro);
+      por(x - 1, h + 2, z + 1, enfeite);
+    }
   }
   function gerar(cx, cz) {
     const b = new Uint8Array(256 * H), x0 = cx * 16, z0 = cz * 16, cols = [], r = sorteio(mistura(seed, cx, cz));
@@ -423,7 +464,9 @@ function gerador(seed) {
         por(m.x - 1, m.h + 5, m.z, B.lanterna); por(m.x + 2, m.h + 5, m.z, B.lanterna);
       }
     }
-    const noPoco = (x, z) => perto.some(m => Math.abs(m.x - x) < 6 && Math.abs(m.z - z) < 6);
+    const obras = estruturasPerto(x0 + 8, z0 + 8);
+    for (const e of obras) erguer(e, por);
+    const noPoco = (x, z) => perto.some(m => Math.abs(m.x - x) < 6 && Math.abs(m.z - z) < 6) || obras.some(e => Math.abs(e.x - x) < 8 && Math.abs(e.z - z) < 8);
     // Árvores: cada chunk redesenha as dos vizinhos que o alcançam, então a ordem não importa.
     const vazio = id => id === 0 || TIPOS[id] === 2;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
@@ -493,12 +536,19 @@ function gerador(seed) {
     }
     return [.5, coluna(0, 0).h + 2, .5];
   }
-  return { gerar, coluna, cavado, nascer, minasPerto };
+  return { gerar, coluna, cavado, nascer, minasPerto, estruturasPerto };
 }
+// Baús achados: os das minas (fundos) são de mineiro; os das ruínas (na superfície), de acampamento.
+const SAQUE = {
+  mina: { chance: .75, ferr: ['pic_pedra', 'pic_pedra', 'pic_cobre', 'pic_cobre', 'pa_cobre', 'mac_cobre', 'elmo_cobre', 'pic_ferro'],
+    itens: [['carvao', 4, 12], ['cobre', 2, 6], ['ferro', 1, 4], ['lanterna', 2, 6], ['corda', 3, 8], ['viga', 4, 10], ['lasca', 4, 12], ['pao', 1, 3], ['cobre_bruto', 2, 6], ['ferro_bruto', 1, 5], ['prisma', 1, 1], ['elixir', 1, 1]] },
+  ruina: { chance: .5, ferr: ['pic_pedra', 'mac_pedra', 'pa_pedra', 'pic_cobre', 'esp_cobre', 'estilingue', 'vara'],
+    itens: [['carvao', 3, 8], ['cobre', 1, 4], ['pao', 1, 3], ['corda', 2, 5], ['lanterna', 1, 4], ['couro', 1, 3], ['semente', 2, 5], ['felpa', 1, 4], ['lasca', 3, 8], ['ferro', 1, 2]] },
+};
 function saque(seed, x, y, z) {
-  const r = sorteio(mistura(seed ^ y * 7919, x, z)), s = Array(24).fill(null);
-  const op = [['carvao', 3, 9], ['cobre', 1, 5], ['ferro', 1, 4], ['pao', 1, 3], ['corda', 2, 6], ['lanterna', 2, 6], ['felpa', 1, 4], ['prisma', 1, 1], ['elixir', 1, 1], ['lasca', 4, 12], ['semente', 2, 5], ['cenoura', 2, 4]];
-  for (let i = 0, n = 4 + (r() * 4 | 0); i < n; i++) { const [k, a, b] = op[r() * op.length | 0]; s[r() * 24 | 0] = novo(k, a + (r() * (b - a + 1) | 0)); }
+  const r = sorteio(mistura(seed ^ y * 7919, x, z)), s = Array(24).fill(null), t = SAQUE[y <= 30 ? 'mina' : 'ruina'];
+  for (let i = 0, n = 4 + (r() * 4 | 0); i < n; i++) { const [k, a, b] = t.itens[r() * t.itens.length | 0]; s[r() * 24 | 0] = novo(k, a + (r() * (b - a + 1) | 0)); }
+  if (r() < t.chance) { const f = novo(t.ferr[r() * t.ferr.length | 0], 1); if (f.d) f.d = Math.ceil(f.d * (.35 + r() * .5)); s[r() * 24 | 0] = f; }
   return s;
 }
 

@@ -6,7 +6,7 @@ const TESTE = new URLSearchParams(location.search).has('teste');
 const PREF = TESTE ? 'terraveu-teste:' : 'terraveu:';
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem(PREF + k)) ?? p; } catch { return p; } };
 const gravar = (k, v) => { try { localStorage.setItem(PREF + k, JSON.stringify(v)); return true; } catch { return false; } };
-const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo: 1, bussola: 1, qual: null, sens: 1, som: .7, musica: .5, fov: 74, brilho: 1, ...ler('opcoes', {}) };
+const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo: 1, guia: 1, bussola: 1, qual: null, sens: 1, som: .7, musica: .5, fov: 74, brilho: 1, ...ler('opcoes', {}) };
 const sorte = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const pega = a => a[Math.random() * a.length | 0];
 const ESPACOS = 32, BARRA = 8, DIA = 840;
@@ -136,6 +136,7 @@ function carregar(id) {
   const s = ler('m:' + id, null), w = ler('mundos', []).find(w => w.id === id); if (!s || !w) return aviso('Não foi possível ler este mundo.');
   abrirMundo(s.seed); Object.assign(J, { id, dif: s.dif, t: s.t, dia: s.dia, cont: new Map(s.cont), mapa: new Map(s.mapa || []), cresce: new Map(s.cresce), plantas: new Map(s.plantas || []), solo: new Map(s.solo || []), solto: s.solto || [], barcos: s.barcos || [], rebanho: s.rebanho || [], clima: s.clima || novoClima(), chefeDia: s.chefeDia || 0, criativo: !!s.criativo, voa: !!s.voa }); J.j = { ...novoJogador([0, 60, 0]), ...s.j };
   for (const k in s.ed) { const t = atob(s.ed[k]), m = new Map(); for (let i = 0; i < t.length; i += 3) m.set(t.charCodeAt(i) | t.charCodeAt(i + 1) << 8, t.charCodeAt(i + 2)); J.ed.set(+k, m); }
+  preservarBaus();
   if (s.j.cama === undefined) { const ini = J.g.nascer(), n = J.j.nasce; if (Math.hypot(n[0] - ini[0], n[2] - ini[2]) > 2) J.j.cama = [Math.floor(n[0]), Math.floor(n[1] - 1), Math.floor(n[2])]; }
   entrarJogo(w.nome, J.j.vida <= 0);
 }
@@ -790,7 +791,7 @@ const aceitaEm = (l, i) => l === 'mao2' ? k => k === 'lanterna' : l === 'veste' 
 const espacos = (l, a, b, c = '') => `<div class="grade ${c}">${Array.from({ length: b - a }, (_, i) => `<button class="esp" data-l="${l}" data-i="${a + i}"></button>`).join('')}</div>`;
 function abrirTela(t, k) {
   J.tela = { t, k }; estado('tela'); document.exitPointerLock?.(); grupo = 'Básico'; busca = ''; soPosso = false;
-  if (t === 'diario') return telaDiario(); if (t === 'mapa') return telaMapa(); if (t === 'placa') return telaPlaca(k); if (t === 'criativo') return telaConstrutor();
+  if (t === 'diario') return telaDiario(); if (t === 'mapa') return telaMapa(); if (t === 'placa') return telaPlaca(k); if (t === 'criativo') return telaConstrutor(); if (t === 'troca') return telaTroca(k);
   const vagas = t === 'bau' ? J.cont.get(k).slots.length : 0;
   const fogueira = t === 'forno' && J.cont.get(k).fogueira;
   const lado = t === 'bau' ? `<h3>${vagas > 24 ? 'Baú grande' : 'Baú pequeno'} <small>${vagas} espaços</small></h3>${espacos('cont', 0, vagas, vagas > 24 ? '' : 'c6')}<div class="acoes"><button class="mini" data-acao="pegar">Pegar tudo</button><button class="mini" data-acao="guardar">Guardar a mochila</button></div>`
@@ -864,7 +865,7 @@ function acaoTela(a) {
   Som.tom(380, 520, .06, .12); J.mudou = true; atualizarTela();
 }
 function atualizarTela() {
-  if (!J.tela || ['diario', 'mapa', 'placa', 'criativo'].includes(J.tela.t)) return; const j = J.j;
+  if (!J.tela || ['diario', 'mapa', 'placa', 'criativo', 'troca'].includes(J.tela.t)) return; const j = J.j;
   document.querySelectorAll('#tela .esp').forEach(e => { const l = e.dataset.l, i = +e.dataset.i; pintarEspaco(e, LISTAS[l]()[i], (l === 'veste' || l === 'mao2' ? ROTULO[l] : l === 'cont' && J.tela.t === 'forno' ? ROTULO.forno : [])[i]); });
   pintarEspaco($('#cursor'), cursor); const def = j.veste.reduce((s, v) => s + (v ? itens[v.k].def : 0), 0);
   const it = mao() && itens[mao().k], dano = (it?.ferr ? it.dano : 1) * (1 + tal('forca') * .12), linha = (n, v) => `<span>${n}<b>${v}</b></span>`;
@@ -910,14 +911,24 @@ addEventListener('mousemove', e => {
   if (s && !cursor) { const it = itens[s.k], i = [it.info, it.ferr && `Dano ${it.dano} · velocidade ${it.vel}`, it.def && `Proteção ${it.def}`, it.come && `Fome +${it.come}${it.cura ? ` · vida +${it.cura}` : ''}`, s.d && `Durabilidade ${s.d}/${it.dur}`].filter(Boolean).join('<br>'); d.innerHTML = `<strong>${it.n}</strong>${i}`; d.style.transform = `translate(${Math.min(e.clientX + 16, innerWidth - 230)}px,${Math.min(e.clientY + 14, innerHeight - 90)}px)`; }
   if (J.estado === 'jogo' && (document.pointerLockElement || (J.semTrava && e.buttons & 4))) { const k = .0022 * OP.sens; J.j.yaw -= e.movementX * k; J.j.pit = trava(J.j.pit - e.movementY * k, -1.55, 1.55); }
 });
-const PASSOS = [['Quebre um tronco: segure o botão esquerdo', j => ['tronco_mar', 'tronco_rubro', 'tronco_gelo', 'tabua', 'bancada'].some(k => contar(j.inv, k)) || j.feitos], ['Abra a mochila (E) e faça tábuas e uma bancada', j => contar(j.inv, 'bancada') || j.feitos > 2], ['Ponha a bancada no chão (botão direito) e faça uma picareta', j => j.inv.some(s => s && itens[s.k].ferr === 'pic')], ['Junte pedra e carvão e faça uma lanterna', j => contar(j.inv, 'lanterna')], ['Faça uma fornalha e funda cobre ou ferro', j => contar(j.inv, 'cobre') || contar(j.inv, 'ferro')], ['Procure um poço com corda: ele leva às galerias', j => j.p[1] < 26 && J.g.minasPerto(j.p[0], j.p[2]).some(m => Math.abs(m.y - j.p[1]) < 3 && m.seg.some(s => Math.hypot(s.x - j.p[0], s.z - j.p[2]) < 14))], ['Encontre prisma nas profundezas', j => contar(j.inv, 'prisma')]];
+const PASSOS = [
+  ['Quebre um tronco: segure o botão esquerdo', j => ['tronco_mar', 'tronco_rubro', 'tronco_gelo', 'tabua', 'bancada'].some(k => contar(j.inv, k)) || j.feitos],
+  ['Abra a mochila (E) e faça tábuas e uma bancada', j => contar(j.inv, 'bancada') || j.feitos > 2],
+  ['Ponha a bancada no chão (botão direito) e faça uma picareta', j => j.inv.some(s => s && itens[s.k].ferr === 'pic')],
+  ['Junte pedra e carvão e faça uma lanterna', j => contar(j.inv, 'lanterna')],
+  ['Consiga comida: bagas, colheita ou carne', j => j.inv.some(s => s && itens[s.k].come)],
+  ['Faça um catre (felpa e tábuas), ponha no chão e use para marcar sua casa', j => j.cama],
+  ['Sobreviva à primeira noite (dormir no catre passa o tempo)', () => J.dia > 1],
+  ['Faça uma fornalha ou fogueira e funda cobre ou ferro', j => contar(j.inv, 'cobre') || contar(j.inv, 'ferro')],
+  ['Procure um poço com corda: ele leva às galerias e aos baús', j => j.p[1] < 26 && J.g.minasPerto(j.p[0], j.p[2]).some(m => Math.abs(m.y - j.p[1]) < 3 && m.seg.some(s => Math.hypot(s.x - j.p[0], s.z - j.p[2]) < 14))],
+  ['Encontre prisma nas profundezas', j => contar(j.inv, 'prisma')]];
 function hud() {
   const j = J.j; if (!j) return; const barra = (id, v, m) => { const e = $(id); e.style.setProperty('--v', trava(v / m)); e.querySelector('b').textContent = Math.max(0, Math.ceil(v)); };
   barra('#vida', j.vida, vidaMax()); barra('#fome', j.fome, 20); $('#vida').classList.toggle('mal', j.vida <= 6); $('#fome').classList.toggle('mal', j.fome <= 5); $('#ar').hidden = j.ar >= arMax() - .1; $('#ar').style.setProperty('--v', trava(j.ar / arMax()));
   $('#xp').style.setProperty('--v', j.xp / xpPara(j.nivel)); $('#xp b').textContent = j.nivel; document.querySelectorAll('#barra .esp').forEach((e, i) => { pintarEspaco(e, j.inv[i]); e.classList.toggle('on', i === j.sel); });
   pintarEspaco($('#mao2'), j.mao2[0]); $('#mao2').hidden = !j.mao2[0];
   const c = J.g.coluna(Math.floor(j.p[0]), Math.floor(j.p[2])), lugar = J.livre ? NOME_BIOMA[c.bio] : 'Subterrâneo', txt = `Dia ${J.dia} · ${lugar}`; if ($('#lugar').textContent !== txt) $('#lugar').textContent = txt; $('#relogio').style.setProperty('--t', J.t);
-  while (j.passo !== 99 && PASSOS[j.passo || 0]?.[1](j)) { j.passo = (j.passo || 0) + 1; if (j.passo >= PASSOS.length) j.passo = 99; else Som.tom(660, 990, .2, .15, 'triangle'); } const p = j.passo === 99 ? '' : PASSOS[j.passo || 0][0]; if ($('#passo').textContent !== p) $('#passo').textContent = p;
+  while (j.passo !== 99 && PASSOS[j.passo || 0]?.[1](j)) { j.passo = (j.passo || 0) + 1; if (j.passo >= PASSOS.length) j.passo = 99; else Som.tom(660, 990, .2, .15, 'triangle'); } const p = j.passo === 99 ? '' : `Guia ${(j.passo || 0) + 1} de ${PASSOS.length} · ${PASSOS[j.passo || 0][0]}`; $('#passo').hidden = !OP.guia || !p; if ($('#passo').textContent !== p) $('#passo').textContent = p;
   const nm = J.alvoMob ? `${J.alvoMob.d.n} · ${Math.ceil(J.alvoMob.vida)}` : textoAlvo(); if ($('#nome').textContent !== nm) $('#nome').textContent = nm;
   $('#info').hidden = !J.info; if (J.info) $('#info').textContent = `${R.fps | 0} qps · ${R.w}×${R.h} · ${R.r.info.render.calls} desenhos · ${(R.r.info.render.triangles / 1e3) | 0} mil triângulos\nx ${j.p[0].toFixed(1)}  y ${j.p[1].toFixed(1)}  z ${j.p[2].toFixed(1)} · ${J.m.c.size} chunks · ${J.mobs.length} criaturas\nsemente ${J.seed}`;
 }
@@ -999,6 +1010,7 @@ function minimapa() {
   };
   if (j.cama) marca(j.cama, '#7ff0cf', 1);
   for (const f of j.fogueiras) marca(f.p, CORES[f.cor], f.icone);
+  for (const p of j.postos || []) marca(p.p, MERCADORES[p.tipo].cor, MERCADORES[p.tipo].icone);
   c.save(); c.translate(m, m); c.rotate(OP.miniGira ? 0 : -j.yaw); c.fillStyle = '#fff'; c.strokeStyle = '#120e24'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -11); c.lineTo(8, 9); c.lineTo(0, 4); c.lineTo(-8, 9); c.closePath(); c.stroke(); c.fill(); c.restore();
 }
 function opcoesMini() {
@@ -1027,6 +1039,7 @@ function desenharMapa() {
   };
   if (J.j.cama) marca(J.j.cama[0] + .5, J.j.cama[2] + .5, '#7ff0cf', 1, 'Cama');
   for (const f of J.j.fogueiras) marca(f.p[0] + .5, f.p[2] + .5, CORES[f.cor], f.icone, f.nome);
+  for (const p of J.j.postos || []) marca(p.p[0] + .5, p.p[2] + .5, MERCADORES[p.tipo].cor, MERCADORES[p.tipo].icone, MERCADORES[p.tipo].n);
   c.save(); c.translate(X(J.j.p[0]), Z(J.j.p[2])); c.rotate(-J.j.yaw); c.fillStyle = '#fff'; c.strokeStyle = '#120e24'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -13); c.lineTo(9, 10); c.lineTo(0, 5); c.lineTo(-9, 10); c.closePath(); c.stroke(); c.fill(); c.restore();
   c.font = '700 20px Bahnschrift, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ff6f6a'; c.fillText('N', L / 2, 24);
 }
@@ -1107,7 +1120,7 @@ function listarMundos() {
   const l = ler('mundos', []); $('#lista').innerHTML = l.length ? l.map(w => `<li><button data-abrir="${esc(w.id)}"><strong>${esc(w.nome)}</strong><span>Dia ${+w.dia} · nível ${+w.nivel || 0} · ${w.criativo ? 'Construtor' : ['Calmo', 'Normal', 'Duro'][w.dif] || ''} · ${new Date(w.em).toLocaleDateString('pt-BR')}</span></button><button class="apagar" data-apagar="${esc(w.id)}">Apagar</button></li>`).join('') : '<li class="vazio">Nenhum mundo ainda. Crie o primeiro.</li>';
 }
 function opcoes() {
-  $('#campos').innerHTML = `<label>Qualidade<select data-op="qual">${Object.entries(QUAL).map(([k, q]) => `<option value="${k}" ${k === R.nomeQ ? 'selected' : ''}>${q.nome}</option>`).join('')}</select></label><label>Relevo 3D<select data-op="relevo"><option value="1" ${OP.relevo ? 'selected' : ''}>Ligado</option><option value="0" ${OP.relevo ? '' : 'selected'}>Desligado</option></select></label><label>Bússola<select data-op="bussola"><option value="1" ${OP.bussola ? 'selected' : ''}>Mostrar</option><option value="0" ${OP.bussola ? '' : 'selected'}>Esconder</option></select></label>` + [['fov', 'Campo de visão', 60, 100, 1], ['sens', 'Sensibilidade do mouse', .2, 3, .1], ['brilho', 'Brilho', .7, 1.6, .05], ['som', 'Efeitos sonoros', 0, 1, .05], ['musica', 'Música', 0, 1, .05]].map(([k, n, a, b, p]) => `<label>${n}<input type="range" data-op="${k}" min="${a}" max="${b}" step="${p}" value="${OP[k]}"></label>`).join('');
+  $('#campos').innerHTML = `<label>Qualidade<select data-op="qual">${Object.entries(QUAL).map(([k, q]) => `<option value="${k}" ${k === R.nomeQ ? 'selected' : ''}>${q.nome}</option>`).join('')}</select></label><label>Guia inicial<select data-op="guia"><option value="1" ${OP.guia ? 'selected' : ''}>Mostrar</option><option value="0" ${OP.guia ? '' : 'selected'}>Desligado</option></select></label><label>Relevo 3D<select data-op="relevo"><option value="1" ${OP.relevo ? 'selected' : ''}>Ligado</option><option value="0" ${OP.relevo ? '' : 'selected'}>Desligado</option></select></label><label>Bússola<select data-op="bussola"><option value="1" ${OP.bussola ? 'selected' : ''}>Mostrar</option><option value="0" ${OP.bussola ? '' : 'selected'}>Esconder</option></select></label>` + [['fov', 'Campo de visão', 60, 100, 1], ['sens', 'Sensibilidade do mouse', .2, 3, .1], ['brilho', 'Brilho', .7, 1.6, .05], ['som', 'Efeitos sonoros', 0, 1, .05], ['musica', 'Música', 0, 1, .05]].map(([k, n, a, b, p]) => `<label>${n}<input type="range" data-op="${k}" min="${a}" max="${b}" step="${p}" value="${OP[k]}"></label>`).join('');
 }
 $('#campos').addEventListener('input', e => { const k = e.target.dataset.op; OP[k] = k === 'qual' ? e.target.value : +e.target.value; if (k === 'qual') { R.qualidade(OP.qual); J.lista = null; for (const c of J.m.c.values()) c.sujo = true; } aplicarOpcoes(); gravar('opcoes', OP); });
 function aplicarOpcoes() { R.cam.fov = OP.fov; R.cam.updateProjectionMatrix(); R.brilho = OP.brilho; U.uRelevo.value = OP.relevo; Som.volumes(); }
@@ -1145,6 +1158,7 @@ addEventListener('resize', () => R.tamanho());
 
 //@@VIDA@@
 //@@FAZENDA@@
+//@@MERCADO@@
 
 /* ====================== LAÇO PRINCIPAL ====================== */
 let relAgua = 0, relForno = 0, relPovo = 0, relSalva = 0, relHud = 0, relVer = 0;

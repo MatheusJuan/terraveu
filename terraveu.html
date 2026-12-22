@@ -77,6 +77,9 @@ body.criativo .medidas,body.criativo #ar,body.criativo #passo{display:none}
 #catalogo{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;height:min(300px,40vh);overflow:auto;align-content:start;padding:2px}
 #catalogo .peca{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 4px;font-size:11.5px;line-height:1.2}.peca{border-radius:12px;background:rgba(16,11,34,.75);border:1px solid var(--linha)}.peca:hover,.peca.on{border-color:var(--ambar)}.peca img{width:40px;height:40px;object-fit:contain}
 #vagas{display:flex;gap:6px;flex-wrap:wrap}#vagas .peca{width:52px;height:52px;display:grid;place-items:center;padding:4px}
+/* Mercadores */
+.painel.troca{width:min(620px,100%);display:block;max-height:92vh;overflow:auto}.ofertas{display:grid;gap:8px;margin-top:10px}
+.oferta{display:grid;grid-template-columns:1fr 24px 1fr 130px;align-items:center;gap:8px;padding:8px 10px;text-align:left;border-radius:12px;background:rgba(16,11,34,.75);border:1px solid var(--linha)}.oferta:hover:enabled{border-color:var(--ambar)}.oferta:disabled{opacity:.45}.oferta i{font-style:normal;text-align:center}.oferta small{color:var(--fraco);text-align:right}.troca-item{display:flex;align-items:center;gap:8px}.troca-item img{width:34px;height:34px}
 /* Minimapa */
 #mini{position:absolute;left:16px;bottom:16px;width:min(var(--t,190px),32vh);height:auto;aspect-ratio:1;border-radius:50%;border:3px solid rgba(196,180,255,.45);box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 0 0 1px #000}
 #mini.quadrado{border-radius:18px}
@@ -198,6 +201,17 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 20px;margin-bottom:22px}d
 Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acrescente uma versão no topo e monte o jogo de novo (`node montar.cjs`).
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
+
+## 1.11.0 | 22/12/2026 | Ruínas e mercadores
+
+### Adicionado
+- Ruínas de acampamentos pelo mapa, cada uma com um baú.
+- Fazendeiro e Minerador em postos de troca raros, que ficam marcados no mapa depois de encontrados. O estoque volta a cada dia.
+- Opção "Guia inicial" no menu, para mostrar ou desligar os primeiros objetivos.
+
+### Ajustado
+- Baús das minas limitados a 2 por mina, com coisas de mineiro e, muitas vezes, uma ferramenta já usada.
+- Guia inicial com mais passos: comida, catre e a primeira noite.
 
 ## 1.10.1 | 22/12/2026 | Projeto no GitHub
 
@@ -695,6 +709,8 @@ function gerador(seed) {
       };
       for (let d = 0; d < 4; d++) if (d < 2 || r() < .6) anda(x, z, d, 0);
       if (!m.seg.some(s => s.fim)) m.seg.at(-1).fim = true;
+      // No máximo dois baús por mina: o primeiro e o último fim de corredor.
+      m.seg.filter(s => s.fim).slice(1, -1).forEach(s => s.fim = false);
     }
     minas.set(k, m); return m;
   }
@@ -702,6 +718,45 @@ function gerador(seed) {
     const rx = Math.floor(x / REG), rz = Math.floor(z / REG), l = [];
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const m = mina(rx + i, rz + j); if (m) l.push(m); }
     return l;
+  }
+  // Na superfície, de vez em quando: a ruína de um acampamento de mineiros ou um posto de troca.
+  const EST = 128, estruturas = new Map();
+  function estrutura(rx, rz) {
+    const k = rx + ',' + rz; let e = estruturas.get(k); if (e !== undefined) return e;
+    const r = sorteio(mistura(seed ^ 0x3c6e, rx, rz)), q = r(); e = null;
+    const x = rx * EST + 16 + (r() * 96 | 0), z = rz * EST + 16 + (r() * 96 | 0), { h, bio } = coluna(x, z);
+    const plano = [[-4, -4], [4, -4], [-4, 4], [4, 4]].every(([a, b]) => Math.abs(coluna(x + a, z + b).h - h) <= 2);
+    if (q < .6 && plano && h > MAR + 2 && bio !== BIOMA.PICO && bio !== BIOMA.PRAIA && !cavado(x, h, z) && !minasPerto(x, z).some(m => Math.abs(m.x - x) < 16 && Math.abs(m.z - z) < 16))
+      e = { x, z, h, tipo: q < .38 ? 'ruina' : q < .49 ? 'fazendeiro' : 'minerador' };
+    estruturas.set(k, e); return e;
+  }
+  function estruturasPerto(x, z) {
+    const rx = Math.floor(x / EST), rz = Math.floor(z / EST), l = [];
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const e = estrutura(rx + i, rz + j); if (e) l.push(e); }
+    return l;
+  }
+  function erguer(e, por) {
+    const { x, z, h, tipo } = e, ruina = tipo === 'ruina', R_ = ruina ? 3 : 2;
+    for (let a = -R_; a <= R_; a++) for (let b = -R_; b <= R_; b++) {
+      for (let y = h - 3; y < h; y++) por(x + a, y, z + b, B.terra, id => !OP[id]);
+      for (let y = h + 1; y <= h + 6; y++) por(x + a, y, z + b, 0);
+      por(x + a, h, z + b, !ruina ? (tipo === 'minerador' ? B.rocha : B.tabua) : acaso(seed + 11, x + a, z + b) < .55 ? B.tijolo : B.pedra);
+    }
+    if (ruina) {
+      for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) {
+        if (Math.max(Math.abs(a), Math.abs(b)) !== 3 || (b === 3 && Math.abs(a) < 2)) continue;
+        const canto = Math.abs(a) === 3 && Math.abs(b) === 3, alt = canto ? 3 : acaso(seed + 12, x + a, z + b) * 3 | 0;
+        for (let y = 1; y <= alt; y++) por(x + a, h + y, z + b, canto ? B.viga : B.tijolo);
+      }
+      por(x - 2, h + 1, z - 2, B.bau); por(x + 3, h + 4, z - 3, B.lanterna); por(x + 2, h + 1, z - 2, B.viga); por(x + 1, h + 1, z - 2, B.pedra);
+    } else {
+      for (const a of [-2, 2]) for (const b of [-2, 2]) for (let y = 1; y <= 3; y++) por(x + a, h + y, z + b, B.viga);
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) por(x + a, h + 4, z + b, tipo === 'fazendeiro' ? B.degrau_tabua : B.degrau_pedra);
+      for (const a of [-1, 0, 1]) por(x + a, h + 1, z + 1, B.tabua);
+      const enfeite = tipo === 'fazendeiro' ? B.lanterna_abobora : B.lanterna;
+      por(x - 2, h + 1, z - 1, tipo === 'fazendeiro' ? B.abobora3 || enfeite : B.v_carvao); por(x + 2, h + 1, z - 1, tipo === 'fazendeiro' ? enfeite : B.v_ferro);
+      por(x - 1, h + 2, z + 1, enfeite);
+    }
   }
   function gerar(cx, cz) {
     const b = new Uint8Array(256 * H), x0 = cx * 16, z0 = cz * 16, cols = [], r = sorteio(mistura(seed, cx, cz));
@@ -766,7 +821,9 @@ function gerador(seed) {
         por(m.x - 1, m.h + 5, m.z, B.lanterna); por(m.x + 2, m.h + 5, m.z, B.lanterna);
       }
     }
-    const noPoco = (x, z) => perto.some(m => Math.abs(m.x - x) < 6 && Math.abs(m.z - z) < 6);
+    const obras = estruturasPerto(x0 + 8, z0 + 8);
+    for (const e of obras) erguer(e, por);
+    const noPoco = (x, z) => perto.some(m => Math.abs(m.x - x) < 6 && Math.abs(m.z - z) < 6) || obras.some(e => Math.abs(e.x - x) < 8 && Math.abs(e.z - z) < 8);
     // Árvores: cada chunk redesenha as dos vizinhos que o alcançam, então a ordem não importa.
     const vazio = id => id === 0 || TIPOS[id] === 2;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
@@ -836,12 +893,19 @@ function gerador(seed) {
     }
     return [.5, coluna(0, 0).h + 2, .5];
   }
-  return { gerar, coluna, cavado, nascer, minasPerto };
+  return { gerar, coluna, cavado, nascer, minasPerto, estruturasPerto };
 }
+// Baús achados: os das minas (fundos) são de mineiro; os das ruínas (na superfície), de acampamento.
+const SAQUE = {
+  mina: { chance: .75, ferr: ['pic_pedra', 'pic_pedra', 'pic_cobre', 'pic_cobre', 'pa_cobre', 'mac_cobre', 'elmo_cobre', 'pic_ferro'],
+    itens: [['carvao', 4, 12], ['cobre', 2, 6], ['ferro', 1, 4], ['lanterna', 2, 6], ['corda', 3, 8], ['viga', 4, 10], ['lasca', 4, 12], ['pao', 1, 3], ['cobre_bruto', 2, 6], ['ferro_bruto', 1, 5], ['prisma', 1, 1], ['elixir', 1, 1]] },
+  ruina: { chance: .5, ferr: ['pic_pedra', 'mac_pedra', 'pa_pedra', 'pic_cobre', 'esp_cobre', 'estilingue', 'vara'],
+    itens: [['carvao', 3, 8], ['cobre', 1, 4], ['pao', 1, 3], ['corda', 2, 5], ['lanterna', 1, 4], ['couro', 1, 3], ['semente', 2, 5], ['felpa', 1, 4], ['lasca', 3, 8], ['ferro', 1, 2]] },
+};
 function saque(seed, x, y, z) {
-  const r = sorteio(mistura(seed ^ y * 7919, x, z)), s = Array(24).fill(null);
-  const op = [['carvao', 3, 9], ['cobre', 1, 5], ['ferro', 1, 4], ['pao', 1, 3], ['corda', 2, 6], ['lanterna', 2, 6], ['felpa', 1, 4], ['prisma', 1, 1], ['elixir', 1, 1], ['lasca', 4, 12], ['semente', 2, 5], ['cenoura', 2, 4]];
-  for (let i = 0, n = 4 + (r() * 4 | 0); i < n; i++) { const [k, a, b] = op[r() * op.length | 0]; s[r() * 24 | 0] = novo(k, a + (r() * (b - a + 1) | 0)); }
+  const r = sorteio(mistura(seed ^ y * 7919, x, z)), s = Array(24).fill(null), t = SAQUE[y <= 30 ? 'mina' : 'ruina'];
+  for (let i = 0, n = 4 + (r() * 4 | 0); i < n; i++) { const [k, a, b] = t.itens[r() * t.itens.length | 0]; s[r() * 24 | 0] = novo(k, a + (r() * (b - a + 1) | 0)); }
+  if (r() < t.chance) { const f = novo(t.ferr[r() * t.ferr.length | 0], 1); if (f.d) f.d = Math.ceil(f.d * (.35 + r() * .5)); s[r() * 24 | 0] = f; }
   return s;
 }
 
@@ -1556,7 +1620,7 @@ const TESTE = new URLSearchParams(location.search).has('teste');
 const PREF = TESTE ? 'terraveu-teste:' : 'terraveu:';
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem(PREF + k)) ?? p; } catch { return p; } };
 const gravar = (k, v) => { try { localStorage.setItem(PREF + k, JSON.stringify(v)); return true; } catch { return false; } };
-const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo: 1, bussola: 1, qual: null, sens: 1, som: .7, musica: .5, fov: 74, brilho: 1, ...ler('opcoes', {}) };
+const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo: 1, guia: 1, bussola: 1, qual: null, sens: 1, som: .7, musica: .5, fov: 74, brilho: 1, ...ler('opcoes', {}) };
 const sorte = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const pega = a => a[Math.random() * a.length | 0];
 const ESPACOS = 32, BARRA = 8, DIA = 840;
@@ -1686,6 +1750,7 @@ function carregar(id) {
   const s = ler('m:' + id, null), w = ler('mundos', []).find(w => w.id === id); if (!s || !w) return aviso('Não foi possível ler este mundo.');
   abrirMundo(s.seed); Object.assign(J, { id, dif: s.dif, t: s.t, dia: s.dia, cont: new Map(s.cont), mapa: new Map(s.mapa || []), cresce: new Map(s.cresce), plantas: new Map(s.plantas || []), solo: new Map(s.solo || []), solto: s.solto || [], barcos: s.barcos || [], rebanho: s.rebanho || [], clima: s.clima || novoClima(), chefeDia: s.chefeDia || 0, criativo: !!s.criativo, voa: !!s.voa }); J.j = { ...novoJogador([0, 60, 0]), ...s.j };
   for (const k in s.ed) { const t = atob(s.ed[k]), m = new Map(); for (let i = 0; i < t.length; i += 3) m.set(t.charCodeAt(i) | t.charCodeAt(i + 1) << 8, t.charCodeAt(i + 2)); J.ed.set(+k, m); }
+  preservarBaus();
   if (s.j.cama === undefined) { const ini = J.g.nascer(), n = J.j.nasce; if (Math.hypot(n[0] - ini[0], n[2] - ini[2]) > 2) J.j.cama = [Math.floor(n[0]), Math.floor(n[1] - 1), Math.floor(n[2])]; }
   entrarJogo(w.nome, J.j.vida <= 0);
 }
@@ -2340,7 +2405,7 @@ const aceitaEm = (l, i) => l === 'mao2' ? k => k === 'lanterna' : l === 'veste' 
 const espacos = (l, a, b, c = '') => `<div class="grade ${c}">${Array.from({ length: b - a }, (_, i) => `<button class="esp" data-l="${l}" data-i="${a + i}"></button>`).join('')}</div>`;
 function abrirTela(t, k) {
   J.tela = { t, k }; estado('tela'); document.exitPointerLock?.(); grupo = 'Básico'; busca = ''; soPosso = false;
-  if (t === 'diario') return telaDiario(); if (t === 'mapa') return telaMapa(); if (t === 'placa') return telaPlaca(k); if (t === 'criativo') return telaConstrutor();
+  if (t === 'diario') return telaDiario(); if (t === 'mapa') return telaMapa(); if (t === 'placa') return telaPlaca(k); if (t === 'criativo') return telaConstrutor(); if (t === 'troca') return telaTroca(k);
   const vagas = t === 'bau' ? J.cont.get(k).slots.length : 0;
   const fogueira = t === 'forno' && J.cont.get(k).fogueira;
   const lado = t === 'bau' ? `<h3>${vagas > 24 ? 'Baú grande' : 'Baú pequeno'} <small>${vagas} espaços</small></h3>${espacos('cont', 0, vagas, vagas > 24 ? '' : 'c6')}<div class="acoes"><button class="mini" data-acao="pegar">Pegar tudo</button><button class="mini" data-acao="guardar">Guardar a mochila</button></div>`
@@ -2414,7 +2479,7 @@ function acaoTela(a) {
   Som.tom(380, 520, .06, .12); J.mudou = true; atualizarTela();
 }
 function atualizarTela() {
-  if (!J.tela || ['diario', 'mapa', 'placa', 'criativo'].includes(J.tela.t)) return; const j = J.j;
+  if (!J.tela || ['diario', 'mapa', 'placa', 'criativo', 'troca'].includes(J.tela.t)) return; const j = J.j;
   document.querySelectorAll('#tela .esp').forEach(e => { const l = e.dataset.l, i = +e.dataset.i; pintarEspaco(e, LISTAS[l]()[i], (l === 'veste' || l === 'mao2' ? ROTULO[l] : l === 'cont' && J.tela.t === 'forno' ? ROTULO.forno : [])[i]); });
   pintarEspaco($('#cursor'), cursor); const def = j.veste.reduce((s, v) => s + (v ? itens[v.k].def : 0), 0);
   const it = mao() && itens[mao().k], dano = (it?.ferr ? it.dano : 1) * (1 + tal('forca') * .12), linha = (n, v) => `<span>${n}<b>${v}</b></span>`;
@@ -2460,14 +2525,24 @@ addEventListener('mousemove', e => {
   if (s && !cursor) { const it = itens[s.k], i = [it.info, it.ferr && `Dano ${it.dano} · velocidade ${it.vel}`, it.def && `Proteção ${it.def}`, it.come && `Fome +${it.come}${it.cura ? ` · vida +${it.cura}` : ''}`, s.d && `Durabilidade ${s.d}/${it.dur}`].filter(Boolean).join('<br>'); d.innerHTML = `<strong>${it.n}</strong>${i}`; d.style.transform = `translate(${Math.min(e.clientX + 16, innerWidth - 230)}px,${Math.min(e.clientY + 14, innerHeight - 90)}px)`; }
   if (J.estado === 'jogo' && (document.pointerLockElement || (J.semTrava && e.buttons & 4))) { const k = .0022 * OP.sens; J.j.yaw -= e.movementX * k; J.j.pit = trava(J.j.pit - e.movementY * k, -1.55, 1.55); }
 });
-const PASSOS = [['Quebre um tronco: segure o botão esquerdo', j => ['tronco_mar', 'tronco_rubro', 'tronco_gelo', 'tabua', 'bancada'].some(k => contar(j.inv, k)) || j.feitos], ['Abra a mochila (E) e faça tábuas e uma bancada', j => contar(j.inv, 'bancada') || j.feitos > 2], ['Ponha a bancada no chão (botão direito) e faça uma picareta', j => j.inv.some(s => s && itens[s.k].ferr === 'pic')], ['Junte pedra e carvão e faça uma lanterna', j => contar(j.inv, 'lanterna')], ['Faça uma fornalha e funda cobre ou ferro', j => contar(j.inv, 'cobre') || contar(j.inv, 'ferro')], ['Procure um poço com corda: ele leva às galerias', j => j.p[1] < 26 && J.g.minasPerto(j.p[0], j.p[2]).some(m => Math.abs(m.y - j.p[1]) < 3 && m.seg.some(s => Math.hypot(s.x - j.p[0], s.z - j.p[2]) < 14))], ['Encontre prisma nas profundezas', j => contar(j.inv, 'prisma')]];
+const PASSOS = [
+  ['Quebre um tronco: segure o botão esquerdo', j => ['tronco_mar', 'tronco_rubro', 'tronco_gelo', 'tabua', 'bancada'].some(k => contar(j.inv, k)) || j.feitos],
+  ['Abra a mochila (E) e faça tábuas e uma bancada', j => contar(j.inv, 'bancada') || j.feitos > 2],
+  ['Ponha a bancada no chão (botão direito) e faça uma picareta', j => j.inv.some(s => s && itens[s.k].ferr === 'pic')],
+  ['Junte pedra e carvão e faça uma lanterna', j => contar(j.inv, 'lanterna')],
+  ['Consiga comida: bagas, colheita ou carne', j => j.inv.some(s => s && itens[s.k].come)],
+  ['Faça um catre (felpa e tábuas), ponha no chão e use para marcar sua casa', j => j.cama],
+  ['Sobreviva à primeira noite (dormir no catre passa o tempo)', () => J.dia > 1],
+  ['Faça uma fornalha ou fogueira e funda cobre ou ferro', j => contar(j.inv, 'cobre') || contar(j.inv, 'ferro')],
+  ['Procure um poço com corda: ele leva às galerias e aos baús', j => j.p[1] < 26 && J.g.minasPerto(j.p[0], j.p[2]).some(m => Math.abs(m.y - j.p[1]) < 3 && m.seg.some(s => Math.hypot(s.x - j.p[0], s.z - j.p[2]) < 14))],
+  ['Encontre prisma nas profundezas', j => contar(j.inv, 'prisma')]];
 function hud() {
   const j = J.j; if (!j) return; const barra = (id, v, m) => { const e = $(id); e.style.setProperty('--v', trava(v / m)); e.querySelector('b').textContent = Math.max(0, Math.ceil(v)); };
   barra('#vida', j.vida, vidaMax()); barra('#fome', j.fome, 20); $('#vida').classList.toggle('mal', j.vida <= 6); $('#fome').classList.toggle('mal', j.fome <= 5); $('#ar').hidden = j.ar >= arMax() - .1; $('#ar').style.setProperty('--v', trava(j.ar / arMax()));
   $('#xp').style.setProperty('--v', j.xp / xpPara(j.nivel)); $('#xp b').textContent = j.nivel; document.querySelectorAll('#barra .esp').forEach((e, i) => { pintarEspaco(e, j.inv[i]); e.classList.toggle('on', i === j.sel); });
   pintarEspaco($('#mao2'), j.mao2[0]); $('#mao2').hidden = !j.mao2[0];
   const c = J.g.coluna(Math.floor(j.p[0]), Math.floor(j.p[2])), lugar = J.livre ? NOME_BIOMA[c.bio] : 'Subterrâneo', txt = `Dia ${J.dia} · ${lugar}`; if ($('#lugar').textContent !== txt) $('#lugar').textContent = txt; $('#relogio').style.setProperty('--t', J.t);
-  while (j.passo !== 99 && PASSOS[j.passo || 0]?.[1](j)) { j.passo = (j.passo || 0) + 1; if (j.passo >= PASSOS.length) j.passo = 99; else Som.tom(660, 990, .2, .15, 'triangle'); } const p = j.passo === 99 ? '' : PASSOS[j.passo || 0][0]; if ($('#passo').textContent !== p) $('#passo').textContent = p;
+  while (j.passo !== 99 && PASSOS[j.passo || 0]?.[1](j)) { j.passo = (j.passo || 0) + 1; if (j.passo >= PASSOS.length) j.passo = 99; else Som.tom(660, 990, .2, .15, 'triangle'); } const p = j.passo === 99 ? '' : `Guia ${(j.passo || 0) + 1} de ${PASSOS.length} · ${PASSOS[j.passo || 0][0]}`; $('#passo').hidden = !OP.guia || !p; if ($('#passo').textContent !== p) $('#passo').textContent = p;
   const nm = J.alvoMob ? `${J.alvoMob.d.n} · ${Math.ceil(J.alvoMob.vida)}` : textoAlvo(); if ($('#nome').textContent !== nm) $('#nome').textContent = nm;
   $('#info').hidden = !J.info; if (J.info) $('#info').textContent = `${R.fps | 0} qps · ${R.w}×${R.h} · ${R.r.info.render.calls} desenhos · ${(R.r.info.render.triangles / 1e3) | 0} mil triângulos\nx ${j.p[0].toFixed(1)}  y ${j.p[1].toFixed(1)}  z ${j.p[2].toFixed(1)} · ${J.m.c.size} chunks · ${J.mobs.length} criaturas\nsemente ${J.seed}`;
 }
@@ -2549,6 +2624,7 @@ function minimapa() {
   };
   if (j.cama) marca(j.cama, '#7ff0cf', 1);
   for (const f of j.fogueiras) marca(f.p, CORES[f.cor], f.icone);
+  for (const p of j.postos || []) marca(p.p, MERCADORES[p.tipo].cor, MERCADORES[p.tipo].icone);
   c.save(); c.translate(m, m); c.rotate(OP.miniGira ? 0 : -j.yaw); c.fillStyle = '#fff'; c.strokeStyle = '#120e24'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -11); c.lineTo(8, 9); c.lineTo(0, 4); c.lineTo(-8, 9); c.closePath(); c.stroke(); c.fill(); c.restore();
 }
 function opcoesMini() {
@@ -2577,6 +2653,7 @@ function desenharMapa() {
   };
   if (J.j.cama) marca(J.j.cama[0] + .5, J.j.cama[2] + .5, '#7ff0cf', 1, 'Cama');
   for (const f of J.j.fogueiras) marca(f.p[0] + .5, f.p[2] + .5, CORES[f.cor], f.icone, f.nome);
+  for (const p of J.j.postos || []) marca(p.p[0] + .5, p.p[2] + .5, MERCADORES[p.tipo].cor, MERCADORES[p.tipo].icone, MERCADORES[p.tipo].n);
   c.save(); c.translate(X(J.j.p[0]), Z(J.j.p[2])); c.rotate(-J.j.yaw); c.fillStyle = '#fff'; c.strokeStyle = '#120e24'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -13); c.lineTo(9, 10); c.lineTo(0, 5); c.lineTo(-9, 10); c.closePath(); c.stroke(); c.fill(); c.restore();
   c.font = '700 20px Bahnschrift, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ff6f6a'; c.fillText('N', L / 2, 24);
 }
@@ -2657,7 +2734,7 @@ function listarMundos() {
   const l = ler('mundos', []); $('#lista').innerHTML = l.length ? l.map(w => `<li><button data-abrir="${esc(w.id)}"><strong>${esc(w.nome)}</strong><span>Dia ${+w.dia} · nível ${+w.nivel || 0} · ${w.criativo ? 'Construtor' : ['Calmo', 'Normal', 'Duro'][w.dif] || ''} · ${new Date(w.em).toLocaleDateString('pt-BR')}</span></button><button class="apagar" data-apagar="${esc(w.id)}">Apagar</button></li>`).join('') : '<li class="vazio">Nenhum mundo ainda. Crie o primeiro.</li>';
 }
 function opcoes() {
-  $('#campos').innerHTML = `<label>Qualidade<select data-op="qual">${Object.entries(QUAL).map(([k, q]) => `<option value="${k}" ${k === R.nomeQ ? 'selected' : ''}>${q.nome}</option>`).join('')}</select></label><label>Relevo 3D<select data-op="relevo"><option value="1" ${OP.relevo ? 'selected' : ''}>Ligado</option><option value="0" ${OP.relevo ? '' : 'selected'}>Desligado</option></select></label><label>Bússola<select data-op="bussola"><option value="1" ${OP.bussola ? 'selected' : ''}>Mostrar</option><option value="0" ${OP.bussola ? '' : 'selected'}>Esconder</option></select></label>` + [['fov', 'Campo de visão', 60, 100, 1], ['sens', 'Sensibilidade do mouse', .2, 3, .1], ['brilho', 'Brilho', .7, 1.6, .05], ['som', 'Efeitos sonoros', 0, 1, .05], ['musica', 'Música', 0, 1, .05]].map(([k, n, a, b, p]) => `<label>${n}<input type="range" data-op="${k}" min="${a}" max="${b}" step="${p}" value="${OP[k]}"></label>`).join('');
+  $('#campos').innerHTML = `<label>Qualidade<select data-op="qual">${Object.entries(QUAL).map(([k, q]) => `<option value="${k}" ${k === R.nomeQ ? 'selected' : ''}>${q.nome}</option>`).join('')}</select></label><label>Guia inicial<select data-op="guia"><option value="1" ${OP.guia ? 'selected' : ''}>Mostrar</option><option value="0" ${OP.guia ? '' : 'selected'}>Desligado</option></select></label><label>Relevo 3D<select data-op="relevo"><option value="1" ${OP.relevo ? 'selected' : ''}>Ligado</option><option value="0" ${OP.relevo ? '' : 'selected'}>Desligado</option></select></label><label>Bússola<select data-op="bussola"><option value="1" ${OP.bussola ? 'selected' : ''}>Mostrar</option><option value="0" ${OP.bussola ? '' : 'selected'}>Esconder</option></select></label>` + [['fov', 'Campo de visão', 60, 100, 1], ['sens', 'Sensibilidade do mouse', .2, 3, .1], ['brilho', 'Brilho', .7, 1.6, .05], ['som', 'Efeitos sonoros', 0, 1, .05], ['musica', 'Música', 0, 1, .05]].map(([k, n, a, b, p]) => `<label>${n}<input type="range" data-op="${k}" min="${a}" max="${b}" step="${p}" value="${OP[k]}"></label>`).join('');
 }
 $('#campos').addEventListener('input', e => { const k = e.target.dataset.op; OP[k] = k === 'qual' ? e.target.value : +e.target.value; if (k === 'qual') { R.qualidade(OP.qual); J.lista = null; for (const c of J.m.c.values()) c.sujo = true; } aplicarOpcoes(); gravar('opcoes', OP); });
 function aplicarOpcoes() { R.cam.fov = OP.fov; R.cam.updateProjectionMatrix(); R.brilho = OP.brilho; U.uRelevo.value = OP.relevo; Som.volumes(); }
@@ -2760,6 +2837,7 @@ function letreiros() {
     if (c.t !== 'placa' || !c.texto) continue; const [x, y, z] = k.split(',').map(Number); if (Math.hypot(x + .5 - J.j.p[0], y - J.j.p[1], z + .5 - J.j.p[2]) > 12) continue;
     vProj.set(x + .5, y + 1.3, z + .5).project(R.cam); if (vProj.z < 1 && Math.abs(vProj.x) < 1 && Math.abs(vProj.y) < 1) l.push([c.texto, (vProj.x + 1) * 50, (1 - vProj.y) * 50]);
   }
+  if (J.j && J.estado === 'jogo') for (const [t, x, y, z] of nomesMercadores()) { vProj.set(x, y, z).project(R.cam); if (vProj.z < 1 && Math.abs(vProj.x) < 1 && Math.abs(vProj.y) < 1) l.push([t, (vProj.x + 1) * 50, (1 - vProj.y) * 50]); }
   while (caixa.children.length < l.length) caixa.append(el('span'));
   [...caixa.children].forEach((e, i) => { e.hidden = i >= l.length; if (e.hidden) return; const [t, x, y] = l[i]; if (e.textContent !== t) e.textContent = t; e.style.left = x + '%'; e.style.top = y + '%'; });
 }
@@ -3049,6 +3127,7 @@ function usarVida() {
   if (J.pesca) { pescar(); return true; }
   if (it?.ovo) { if (a) { const m = criarMob(it.ovo, [a.x + a.n[0] + .5, a.y + a.n[1] + .05, a.z + a.n[2] + .5]); m.manso = !m.d.mau; J.golpe = 1; coracoes(m); } return true; }
   if (J.alvoMob) return tratar(J.alvoMob);
+  const posto = mercadorNaMira(); if (posto) { abrirTela('troca', posto.tipo); Som.tom(440, 660, .2, .15, 'triangle'); return true; }
   const i = barcoNaMira(); if (i >= 0 && !j.agacha) { embarcar(i); return true; }
   if (it?.pesca) { pescar(); return true; }
   if (s?.k === 'barco') { lancarBarco(); return true; }
@@ -3065,11 +3144,11 @@ function usarVida() {
 
 /* ---------- a cada quadro ---------- */
 function viver(dt) {
-  clima(dt); plantio(dt); peixes(dt); linha(dt); criacao(dt); chefe(dt);
+  if (J.estado === 'jogo') lembrarPostos(); clima(dt); plantio(dt); peixes(dt); linha(dt); criacao(dt); chefe(dt);
   if ((J.relMissao = (J.relMissao || 0) - dt) <= 0) { J.relMissao = .5; if (J.estado !== 'morto' && !J.criativo) { missoes(); missoesPlantio(); } }
 }
 function desenharVida(t) {
-  desenharAves(t); desenharChuva(t); if (!J.j) return; desenharPeixes(); desenharBarcos(t); if (J.estado !== 'menu' && J.estado !== 'morto') desenharLinha(t);
+  desenharAves(t); desenharChuva(t); if (!J.j) return; desenharPeixes(); desenharBarcos(t); desenharMercadores(t); if (J.estado !== 'menu' && J.estado !== 'morto') desenharLinha(t);
 }
 
 /* ====================== MODO CONSTRUTOR ====================== */
@@ -3263,6 +3342,76 @@ function telaPlantio() {
   const feitas = J.j.metas || {}, s = stats();
   return `<h3>Missões de plantação <small>${Object.keys(feitas).length} de ${METAS.length}</small></h3><div class="missoes">${METAS.map(([id, nome, texto, quanto, alvo]) => `<div class="missao meta${feitas[id] ? ' feita' : ''}" data-meta="${id}"><b>${feitas[id] ? '✓' : ''}</b><span>${nome}: ${texto}<small>${Math.min(alvo, quanto())}/${alvo} · ${PONTOS_META} pontos de talento</small></span></div>`).join('')}</div>`
     + `<h3>Culturas</h3><div class="missoes">${Object.entries(CULTURAS).map(([c, d]) => { const n = s['h_' + c] || 0; return `<div class="missao cultura${n ? ' feita' : ''}" data-cultura="${c}"><img src="${icone(d.fruto)}" alt="" width="28" height="28"><span>${d.n}<small>${n ? `${n} colheitas · melhor: ${NOME_Q[s['q_' + c] || 0]}` : 'Ainda não colhida'}</small></span></div>`; }).join('')}</div>`;
+}
+
+/* ====================== MERCADORES ====================== */
+// Fazendeiro e minerador, cada um no seu posto pelo mapa. O montar cola este arquivo no jogo.js.
+// Cada oferta: [o que você entrega, quantos, o que recebe, quantos, trocas por dia].
+const MERCADORES = {
+  fazendeiro: { n: 'Fazendeiro', fala: 'Colheita boa vale coisa boa.', cor: '#ffd84d', icone: 3, ofertas: [
+    ['espiga', 10, 'ferro', 2, 3], ['cenoura', 8, 'semente_algodao', 4, 3], ['abobora', 3, 'torta', 2, 3], ['algodao', 6, 'felpa', 3, 3],
+    ['felpa', 5, 'muda_fruta', 1, 1], ['maca', 5, 'adubo', 4, 3], ['cobre', 3, 'regador', 1, 1], ['carvao', 6, 'semente_abobora', 3, 3], ['ferro', 1, 'batata', 6, 3]] },
+  minerador: { n: 'Minerador', fala: 'Do fundo da terra eu entendo.', cor: '#ff8a3d', icone: 2, ofertas: [
+    ['carvao', 12, 'lanterna', 6, 3], ['cobre', 6, 'ferro', 3, 3], ['pedra', 20, 'corda', 6, 3], ['pao', 3, 'carvao', 8, 3],
+    ['cobre', 4, 'pa_cobre', 1, 1], ['ferro', 5, 'pic_ferro', 1, 1], ['ferro', 8, 'prisma', 1, 1], ['prisma', 3, 'pic_prisma', 1, 1]] },
+};
+const postos = () => J.g.estruturasPerto(J.j.p[0], J.j.p[2]).filter(e => MERCADORES[e.tipo]);
+const lugarDe = e => [e.x + .5, e.h + 1, e.z + .5];
+const caixaMercador = e => { const [x, y, z] = lugarDe(e); return [x - .4, y, z - .4, x + .4, y + 1.9, z + .4]; };
+function mercadorNaMira() {
+  const o = olho(), f = frente(); let achou = null, t = 4.5;
+  for (const e of postos()) { const h = raioCaixa(o, f, caixaMercador(e)); if (h && h.t < t) { t = h.t; achou = e; } }
+  return achou;
+}
+// Quem você já viu fica no mapa e no minimapa.
+function lembrarPostos() {
+  const l = J.j.postos || (J.j.postos = []);
+  for (const e of postos()) {
+    if (Math.hypot(e.x - J.j.p[0], e.z - J.j.p[2]) > 30 || Math.abs(e.h - J.j.p[1]) > 20 || l.some(p => p.p[0] === e.x && p.p[2] === e.z)) continue;
+    l.push({ p: [e.x, e.h, e.z], tipo: e.tipo }); J.mudou = true; recado(`${MERCADORES[e.tipo].n} encontrado: marcado no mapa`); Som.tom(660, 990, .2, .15, 'triangle');
+  }
+}
+const PELE = hex('#d99a72').map(v => v * v), PALHA = hex('#e0c060').map(v => v * v), CAMISA = hex('#4f8a4a').map(v => v * v), MACACAO = hex('#3d5f9a').map(v => v * v),
+  COLETE = hex('#8a5a32').map(v => v * v), CALCA = hex('#4a4458').map(v => v * v), CAPACETE = hex('#e8a33a').map(v => v * v), BARBA = hex('#6b4a36').map(v => v * v), ESCURO = [.02, .015, .03];
+// Peças: x, y, z, largura, altura, fundo, cor. A frente é +z.
+const CORPO = (tronco, perna) => [
+  [-.13, .32, 0, .2, .64, .24, perna], [.13, .32, 0, .2, .64, .24, perna], [0, .93, 0, .54, .6, .32, tronco],
+  [-.36, .92, .04, .16, .58, .2, tronco], [.36, .92, .04, .16, .58, .2, tronco], [-.36, .6, .06, .14, .12, .17, PELE], [.36, .6, .06, .14, .12, .17, PELE],
+  [0, 1.45, 0, .42, .42, .4, PELE], [-.1, 1.49, .21, .07, .08, .02, ESCURO], [.1, 1.49, .21, .07, .08, .02, ESCURO]];
+const TRAJE = {
+  fazendeiro: [...CORPO(CAMISA, MACACAO), [0, .84, .17, .36, .34, .03, MACACAO], [0, 1.68, 0, .78, .06, .76, PALHA], [0, 1.78, 0, .44, .18, .42, PALHA]],
+  minerador: [...CORPO(COLETE, CALCA), [0, 1.3, .2, .34, .2, .05, BARBA], [0, 1.72, 0, .5, .2, .48, CAPACETE], [0, 1.64, .24, .54, .05, .1, CAPACETE]],
+};
+function desenharMercadores(t) {
+  for (const e of postos()) {
+    if (Math.hypot(e.x - J.j.p[0], e.z - J.j.p[2]) > 70 || !J.m.chunk(e.x >> 4, e.z >> 4)) continue;
+    const [x, y, z] = lugarDe(e), perto = Math.hypot(x - J.j.p[0], z - J.j.p[2]) < 9, giro = perto ? Math.atan2(J.j.p[0] - x, J.j.p[2] - z) : 0;
+    const luz = luzEm([x, y + 1.2, z]); monta(mA, x, y + Math.sin(t * 1.6 + e.x) * .012, z, 0, giro, 0, 1, 1, 1);
+    for (const [a, b, c, sx, sy, sz, cor] of TRAJE[e.tipo]) { monta(mB, a, b, c, 0, 0, 0, sx, sy, sz); mB.premultiply(mA); R.peca(mB, cor, luz, { redondo: .2 }); }
+    if (e.tipo === 'minerador') { monta(mB, 0, 1.73, .27, 0, 0, 0, .12, .1, .05); mB.premultiply(mA); R.peca(mB, [2, 1.7, .8], [15, 0, 0], { redondo: .5, brilho: 1 }); }
+  }
+}
+const nomesMercadores = () => postos().filter(e => Math.hypot(e.x - J.j.p[0], e.z - J.j.p[2]) < 9).map(e => [`${MERCADORES[e.tipo].n} · clique direito`, e.x + .5, e.h + 3.25, e.z + .5]);
+function usadas() { const j = J.j; if (j.trocas?.dia !== J.dia) j.trocas = { dia: J.dia, n: {} }; return j.trocas.n; }
+function telaTroca(tipo) {
+  const m = MERCADORES[tipo], n = usadas(), fig = (k, q) => `<span class="troca-item"><img src="${icone(k)}" alt=""><span><b>${q}×</b> ${esc(itens[k].n)}</span></span>`;
+  $('#tela').innerHTML = `<div class="painel troca"><header class="topo-tela"><h2>${m.n}</h2><span><kbd>E</kbd> fecha</span><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header><p class="dica">${m.fala} O estoque volta a cada dia.</p><div class="ofertas">${m.ofertas.map(([de, q, para, r, max], i) => {
+    const tem = contar(J.j.inv, de), resta = max - (n[tipo + i] || 0);
+    return `<button class="oferta" data-troca="${i}" ${tem >= q && resta > 0 ? '' : 'disabled'}>${fig(de, q)}<i>→</i>${fig(para, r)}<small>${resta > 0 ? `você tem ${tem} · restam ${resta}` : 'esgotado hoje'}</small></button>`;
+  }).join('')}</div></div>`;
+}
+function trocar(tipo, i) {
+  const [de, q, para, r, max] = MERCADORES[tipo].ofertas[i], n = usadas(); if (contar(J.j.inv, de) < q || (n[tipo + i] || 0) >= max) return;
+  tirar(J.j.inv, de, q); const sobra = guardar(J.j.inv, novo(para, r)); if (sobra) soltar(novo(para, sobra), [J.j.p[0], J.j.p[1] + 1, J.j.p[2]]);
+  n[tipo + i] = (n[tipo + i] || 0) + 1; conta('trocas'); J.mudou = true; Som.tom(520, 880, .15, .16, 'triangle'); telaTroca(tipo);
+}
+$('#tela').addEventListener('click', e => { const b = e.target.closest('[data-troca]'); if (b && J.tela?.t === 'troca') trocar(J.tela.k, +b.dataset.troca); });
+// Um baú de mina já aberto continua existindo mesmo que a geração atual não o coloque mais ali.
+function preservarBaus() {
+  for (const [k, c] of J.cont) {
+    if (c.t !== 'bau' || c.slots.length !== 24) continue; const [x, y, z] = k.split(',').map(Number); if (y > 30) continue;
+    const ch = chave(x >> 4, z >> 4), i = x & 15 | (z & 15) << 4 | y << 8; if (!J.ed.has(ch)) J.ed.set(ch, new Map()); if (!J.ed.get(ch).has(i)) J.ed.get(ch).set(i, B.bau);
+  }
 }
 
 

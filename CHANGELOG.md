@@ -4,6 +4,17 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.11.0 | 22/12/2026 | Ruínas e mercadores
+
+### Adicionado
+- Ruínas de acampamentos pelo mapa, cada uma com um baú.
+- Fazendeiro e Minerador em postos de troca raros, que ficam marcados no mapa depois de encontrados. O estoque volta a cada dia.
+- Opção "Guia inicial" no menu, para mostrar ou desligar os primeiros objetivos.
+
+### Ajustado
+- Baús das minas limitados a 2 por mina, com coisas de mineiro e, muitas vezes, uma ferramenta já usada.
+- Guia inicial com mais passos: comida, catre e a primeira noite.
+
 ## 1.10.1 | 22/12/2026 | Projeto no GitHub
 
 ### Adicionado

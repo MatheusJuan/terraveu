@@ -65,6 +65,7 @@ function letreiros() {
     if (c.t !== 'placa' || !c.texto) continue; const [x, y, z] = k.split(',').map(Number); if (Math.hypot(x + .5 - J.j.p[0], y - J.j.p[1], z + .5 - J.j.p[2]) > 12) continue;
     vProj.set(x + .5, y + 1.3, z + .5).project(R.cam); if (vProj.z < 1 && Math.abs(vProj.x) < 1 && Math.abs(vProj.y) < 1) l.push([c.texto, (vProj.x + 1) * 50, (1 - vProj.y) * 50]);
   }
+  if (J.j && J.estado === 'jogo') for (const [t, x, y, z] of nomesMercadores()) { vProj.set(x, y, z).project(R.cam); if (vProj.z < 1 && Math.abs(vProj.x) < 1 && Math.abs(vProj.y) < 1) l.push([t, (vProj.x + 1) * 50, (1 - vProj.y) * 50]); }
   while (caixa.children.length < l.length) caixa.append(el('span'));
   [...caixa.children].forEach((e, i) => { e.hidden = i >= l.length; if (e.hidden) return; const [t, x, y] = l[i]; if (e.textContent !== t) e.textContent = t; e.style.left = x + '%'; e.style.top = y + '%'; });
 }
@@ -354,6 +355,7 @@ function usarVida() {
   if (J.pesca) { pescar(); return true; }
   if (it?.ovo) { if (a) { const m = criarMob(it.ovo, [a.x + a.n[0] + .5, a.y + a.n[1] + .05, a.z + a.n[2] + .5]); m.manso = !m.d.mau; J.golpe = 1; coracoes(m); } return true; }
   if (J.alvoMob) return tratar(J.alvoMob);
+  const posto = mercadorNaMira(); if (posto) { abrirTela('troca', posto.tipo); Som.tom(440, 660, .2, .15, 'triangle'); return true; }
   const i = barcoNaMira(); if (i >= 0 && !j.agacha) { embarcar(i); return true; }
   if (it?.pesca) { pescar(); return true; }
   if (s?.k === 'barco') { lancarBarco(); return true; }
@@ -370,11 +372,11 @@ function usarVida() {
 
 /* ---------- a cada quadro ---------- */
 function viver(dt) {
-  clima(dt); plantio(dt); peixes(dt); linha(dt); criacao(dt); chefe(dt);
+  if (J.estado === 'jogo') lembrarPostos(); clima(dt); plantio(dt); peixes(dt); linha(dt); criacao(dt); chefe(dt);
   if ((J.relMissao = (J.relMissao || 0) - dt) <= 0) { J.relMissao = .5; if (J.estado !== 'morto' && !J.criativo) { missoes(); missoesPlantio(); } }
 }
 function desenharVida(t) {
-  desenharAves(t); desenharChuva(t); if (!J.j) return; desenharPeixes(); desenharBarcos(t); if (J.estado !== 'menu' && J.estado !== 'morto') desenharLinha(t);
+  desenharAves(t); desenharChuva(t); if (!J.j) return; desenharPeixes(); desenharBarcos(t); desenharMercadores(t); if (J.estado !== 'menu' && J.estado !== 'morto') desenharLinha(t);
 }
 
 /* ====================== MODO CONSTRUTOR ====================== */

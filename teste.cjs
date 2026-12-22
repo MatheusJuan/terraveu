@@ -71,6 +71,19 @@ ok('todo item é alcançável a partir das mãos vazias', () => {
   for (const r of receitas) for (const k of [r.k, ...Object.keys(r.usa)]) assert.ok(itens[k], k);
   for (const k of Object.keys(QUEIMA)) assert.ok(itens[k], k);
 });
+ok('ruínas, postos de troca e no máximo 2 baús por mina', () => {
+  const g = N.gerador(5), tipos = {}; let perto = [], minas = [];
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) { perto.push(...g.estruturasPerto(i * 384, j * 384)); minas.push(...g.minasPerto(i * 336, j * 336)); }
+  for (const e of new Set(perto)) tipos[e.tipo] = (tipos[e.tipo] || 0) + 1;
+  assert.ok(tipos.ruina && tipos.fazendeiro && tipos.minerador, JSON.stringify(tipos));
+  for (const m of minas) assert.ok(m.seg.filter(s => s.fim).length <= 2);
+  const le = (x, y, z) => g.gerar(x >> 4, z >> 4).b[x & 15 | (z & 15) << 4 | y << 8], r = perto.find(e => e.tipo === 'ruina'), f = perto.find(e => e.tipo === 'minerador');
+  assert.equal(le(r.x - 2, r.h + 1, r.z - 2), B.bau); assert.equal(le(f.x, f.h + 1, f.z + 1), B.tabua); assert.equal(le(f.x, f.h + 1, f.z), 0);
+});
+ok('baú de mina traz coisas de mineiro', () => {
+  const todos = []; for (let i = 0; i < 200; i++) todos.push(N.saque(5, i * 7, 15, i * 3).filter(Boolean));
+  assert.ok(todos.filter(l => l.some(s => N.itens[s.k].ferr === 'pic')).length > 60); assert.ok(!todos.flat().some(s => s.k === 'semente' || s.k === 'cenoura'));
+});
 ok('minas existem, com corda, baú e escora', () => {
   const g = N.gerador(5), m = [0, 1, 2, 3].flatMap(i => g.minasPerto(i * 400, 0))[0]; assert.ok(m);
   const s = m.seg.find(s => s.fim), le = (x, y, z) => g.gerar(x >> 4, z >> 4).b[x & 15 | (z & 15) << 4 | y << 8];

@@ -17,6 +17,7 @@ Funciona sem internet, no Chrome ou no Edge. Os mundos ficam salvos no próprio 
 - **Mundo:** biomas, cavernas, minas, chuva, neve, ciclo de dia e noite, pássaros e peixes.
 - **Criar e construir:** bancada, fornalha, fogueira, baús, portas, camas, vidro, escadas, cercas, placas e lanternas.
 - **Fazenda:** canteiros, regador, adubo, várias culturas, qualidade da colheita e macieira.
+- **Exploração:** ruínas com baús, minas e postos de troca do Fazendeiro e do Minerador.
 - **Animais:** criação, filhotes, tosa e um diário de tudo o que você encontrou.
 - **Aventura:** criaturas do véu, o chefe Guardião do Véu, pesca, barco, talentos e missões.
 - **Orientação:** mapa, minimapa, bússola e viagem rápida entre fogueiras.
@@ -53,6 +54,7 @@ No modo Construtor, aperte `Espaço` duas vezes para voar. O botão do meio copi
 | `src/jogo.js` | Jogador, criaturas, interface, som, salvamento e laço principal |
 | `src/vida.js` | Clima, bichos, pesca, barco, criação, viagem, chefe, missões e modo Construtor |
 | `src/fazenda.js` | Plantio, qualidade, culturas e missões de plantação |
+| `src/mercado.js` | Fazendeiro, Minerador e a tela de troca |
 | `src/pagina.html` | HTML e CSS |
 | `montar.cjs` / `montar.py` | Juntam tudo em `terraveu.html` |
 

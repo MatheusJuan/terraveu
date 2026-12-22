@@ -180,6 +180,18 @@ export default async function () {
     bc.value = 'bolim'; bc.dispatchEvent(new Event('input')); document.querySelector('[data-dar=ovo_bolim]')?.click(); T.fecharTela(); J.mobs.length = 0; k.pit = -.7; passa(3); J.usou = 0; T.usar(); confere('chama criatura', J.mobs.some(m => m.t === 'bolim' && m.manso), J.mobs.length);
     J.mobs.length = 0; J.t = .7; T.criarMob('espreita', [X + .5, Y + .2, Z - 3]); passa(300); confere('hostil não ataca', k.vida === 20); T.abrirTela('diario'); confere('sem missões no construtor', !document.querySelector('.missao')); T.fecharTela();
     T.salvar(); T.carregar(J.id); J.semTrava = true; await espera(); confere('modo é salvo', J.criativo === true); }
+  // Mercadores, ruínas e guia inicial.
+  { if (J.tela) T.fecharTela(); T.criarMundo('troca', '5', 1); J.semTrava = true; await espera(); J.t = .2;
+    let e; for (let i = 0; i < 40 && !e; i++) e = J.g.estruturasPerto(i * 128, 0).find(q => q.tipo === 'minerador');
+    Object.assign(J.j, { p: [e.x + .5, e.h + 1, e.z + 3.4], v: [0, 0, 0], yaw: 0, pit: -.12, pico: e.h + 1 }); await espera(); J.pronto = false; await espera(); passa(30);
+    confere('posto marcado no mapa', J.j.postos?.some(p => p.tipo === 'minerador'), J.j.postos);
+    J.j.p = [e.x + .5, e.h + 1, e.z + 2.6]; J.j.sel = 7; J.j.inv[7] = null; passa(3); J.usou = 0; T.usar(); confere('abre a troca', J.tela?.t === 'troca' && document.querySelectorAll('[data-troca]').length === 8, J.tela);
+    J.j.inv[0] = { k: 'carvao', n: 40 }; T.abrirTela('troca', 'minerador'); document.querySelector('[data-troca="0"]').click();
+    const tem = k => J.j.inv.reduce((s, x) => s + (x?.k === k ? x.n : 0), 0); confere('troca entrega o item', tem('lanterna') >= 6 && tem('carvao') === 28, [tem('lanterna'), tem('carvao')]);
+    document.querySelector('[data-troca="0"]').click(); document.querySelector('[data-troca="0"]').click(); confere('estoque acaba no dia', tem('carvao') === 4 && document.querySelector('[data-troca="0"]').disabled, tem('carvao'));
+    T.fecharTela(); J.estado = 'jogo'; J.j.passo = 0; T.quadro(2); confere('guia aparece', !document.querySelector('#passo').hidden && /Guia \d+ de 10/.test(document.querySelector('#passo').textContent), document.querySelector('#passo').textContent);
+    T.OP.guia = 0; T.quadro(12); confere('guia desliga', document.querySelector('#passo').hidden); T.OP.guia = 1;
+    const bk = '10,15,10'; J.cont.set(bk, { t: 'bau', slots: Array(24).fill(null) }); T.salvar(); T.carregar(J.id); J.semTrava = true; await espera(); confere('baú de mina aberto é preservado', [...J.ed.values()].some(m => [...m.values()].includes(B.bau)) && J.j.postos.length); }
   // Atualizações: versão na tela inicial e histórico completo.
   { const botao = document.querySelector('#versao'), primeira = document.querySelector('#historico details b').textContent; confere('versão atual na home', /^\d+\.\d+\.\d+$/.test(primeira) && botao.textContent.includes('Versão ' + primeira), botao.textContent);
     botao.click(); confere('créditos com os dois links', [...document.querySelectorAll('.creditos a')].map(a => a.href).join() === 'https://github.com/Hualter,https://github.com/MatheusJuan'); confere('histórico abre com todas as versões', !document.querySelector('#atualizacoes').hidden && document.querySelectorAll('#historico details').length >= 8 && document.querySelector('#historico details[open] li')); document.querySelector('#atualizacoes [data-ir=inicio]').click(); confere('voltar para a home', !document.querySelector('#inicio').hidden); }
