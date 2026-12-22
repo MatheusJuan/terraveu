@@ -4,6 +4,15 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.24.0 | 22/12/2026 | Quem caiu do céu
+
+### Adicionado
+- Visão em terceira pessoa: a tecla V alterna entre primeira pessoa, de costas e de frente.
+- O personagem agora tem corpo: traje de astronauta sem capacete, mochila e o que estiver nas mãos.
+
+### Ajustado
+- O braço em primeira pessoa usa o mesmo traje.
+
 ## 1.23.0 | 22/12/2026 | De braços novos
 
 ### Ajustado

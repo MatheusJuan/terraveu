@@ -200,11 +200,11 @@ const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const U = {
   uTempo: { value: 0 }, uSol: { value: v3(0, 1, 0) }, uLuz: { value: v3(0, 1, 0) }, uLuzCor: { value: v3() }, uSolCor: { value: v3() }, uAmb: { value: v3() }, uZen: { value: v3() }, uHor: { value: v3() }, uPor: { value: v3() },
   uNev: { value: .008 }, uBruma: { value: 0 }, uCam: { value: v3() }, uSM: { value: new THREE.Matrix4() }, uSombra: { value: null }, uTex: { value: null }, uNrm: { value: null }, uAlt: { value: null }, uRelevo: { value: 1 }, uRuido: { value: null },
-  uMao: { value: 0 }, uCorte: { value: new THREE.Vector3(0, 0, -1) }, uAgua: { value: 0 }, uNoite: { value: 0 }, uCeuCam: { value: 1 }, uCena: { value: null }, uProf: { value: null }, uRes: { value: new THREE.Vector2() }, uPV: { value: new THREE.Matrix4() }, uIPV: { value: new THREE.Matrix4() }, uSombraTx: { value: 1 / 2048 },
+  uMao: { value: 0 }, uMaoP: { value: v3() }, uCorte: { value: new THREE.Vector3(0, 0, -1) }, uAgua: { value: 0 }, uNoite: { value: 0 }, uCeuCam: { value: 1 }, uCena: { value: null }, uProf: { value: null }, uRes: { value: new THREE.Vector2() }, uPV: { value: new THREE.Matrix4() }, uIPV: { value: new THREE.Matrix4() }, uSombraTx: { value: 1 / 2048 },
 };
 const COMUM = /* glsl */`
 precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray;
-uniform float uTempo,uNev,uBruma,uAgua,uNoite,uCeuCam,uSombraTx,uMao; uniform vec3 uSol,uLuz,uLuzCor,uSolCor,uAmb,uZen,uHor,uPor,uCam; uniform mat4 uSM,uPV,uIPV; uniform vec2 uRes;
+uniform float uTempo,uNev,uBruma,uAgua,uNoite,uCeuCam,uSombraTx,uMao; uniform vec3 uSol,uLuz,uLuzCor,uSolCor,uAmb,uZen,uHor,uPor,uCam,uMaoP; uniform mat4 uSM,uPV,uIPV; uniform vec2 uRes;
 uniform sampler2D uRuido;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 ceuBase(vec3 d){
@@ -239,7 +239,7 @@ vec3 iluminar(vec3 alb,vec3 N,vec3 w,vec4 L,float esp,float emi,float planta){
   if(aberto>0.&&dif>0.) sv=sombra(w,planta>.5?vec3(0.,.4,0.):N)*aberto;
   vec3 amb=uAmb*mix(.62,1.12,N.y*.5+.5)*ceu*ao+uLuzCor*.045*ceu*max(0.,-N.y*.5+.6);
   float q=L.y*L.y*(.25+.75*L.y),f=L.z*L.z*(.25+.75*L.z); q*=.94+.06*sin(uTempo*9.+w.x*2.+sin(uTempo*5.));
-  float dm=length(uCam-w), lm=uMao*clamp(1.-dm/13.,0.,1.)*mix(.45,1.,smoothstep(.8,3.,dm))*(1.-.6*ceu*(1.-uNoite)); q=max(q,lm*lm*(.3+.7*lm)*(.55+.45*max(dot(N,V),0.)));
+  float dm=length(uMaoP-w), lm=uMao*clamp(1.-dm/13.,0.,1.)*mix(.45,1.,smoothstep(.8,3.,dm))*(1.-.6*ceu*(1.-uNoite)); q=max(q,lm*lm*(.3+.7*lm)*(.55+.45*max(dot(N,V),0.)));
   vec3 bl=(vec3(1.95,1.15,.56)*q+vec3(.32,1.0,1.45)*f)*(.35+.65*ao);
   vec3 c=alb*(amb+bl+uLuzCor*dif*sv+vec3(.012,.013,.02)*ao);
   if(planta>.5) c+=alb*uLuzCor*sv*pow(max(dot(-V,uLuz),0.),5.)*.9;

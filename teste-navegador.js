@@ -255,6 +255,17 @@ export default async function () {
     J.j.inv[0] = { k: 'felpa', n: 3 }; T.salvar(); T.carregar(a); J.semTrava = true; await espera();
     confere('cada mundo guarda a própria mochila', J.j.inv[0]?.k === 'corda' && !J.j.inv.some(s => s?.k === 'felpa'), J.j.inv[0]);
     T.carregar(b); J.semTrava = true; await espera(); confere('e a do outro continua lá', J.j.inv[0]?.k === 'felpa', J.j.inv[0]); }
+  // Câmera: V alterna as três vistas, e a parede aproxima a terceira pessoa.
+  { if (J.tela) T.fecharTela(); T.criarMundo('vista', '5', 1); J.semTrava = true; await espera(); const k = J.j, X = Math.floor(k.p[0]), Z = Math.floor(k.p[2]), Y = 90;
+    for (let x = -6; x <= 6; x++) for (let z = -6; z <= 8; z++) for (let y = -1; y <= 6; y++) T.por(X + x, Y + y, Z + z, y < 0 ? B.pedra : 0, false);
+    Object.assign(k, { p: [X + .5, Y, Z + .5], v: [0, 0, 0], pico: Y, yaw: 0, pit: 0 }); J.estado = 'jogo';
+    const longe = () => Math.hypot(T.R.cam.position.x - k.p[0], T.R.cam.position.z - k.p[2]), V = () => { dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyV' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyV' })); T.quadro(3); };
+    T.quadro(20); confere('começa em primeira pessoa', longe() < .2, longe());
+    V(); confere('V põe a câmera atrás', longe() > 3 && T.R.cam.position.z > k.p[2], longe());
+    for (let y = 0; y <= 4; y++) for (let x = -2; x <= 2; x++) T.por(X + x, Y + y, Z + 2, B.pedra, false); T.quadro(3);
+    confere('parede aproxima a câmera', T.R.cam.position.z < Z + 2 && longe() > .5, T.R.cam.position.z - Z);
+    V(); confere('V vira para a frente', T.R.cam.position.z < k.p[2] - 3, T.R.cam.position.z - k.p[2]);
+    V(); confere('V volta à primeira pessoa', longe() < .2, longe()); }
   // Tema: o arquivo carrega.
   { if (T.tema.readyState < 1) await new Promise(f => { T.tema.onloadedmetadata = f; T.tema.onerror = f; T.tema.load(); setTimeout(f, 4000); });
     confere('música tema carrega', T.tema.duration > 30 && !T.tema.error, [T.tema.duration, T.tema.error?.code]); }

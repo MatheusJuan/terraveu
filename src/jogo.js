@@ -720,16 +720,71 @@ function elastico(base, luz) {
 function labaredas([x, y, z], l, h, t) {
   for (let i = 0; i < 7; i++) { const a = i * 2.4 + t * .7, k = (t * 1.6 + i * .37) % 1, s = (1 - k) * .2 + .04; monta(mA, x + Math.cos(a) * (l + .08), y + k * (h + .3), z + Math.sin(a) * (l + .08), 0, a, Math.sin(t * 9 + i) * .25, s, s * 2.2, s); R.peca(mA, k < .45 ? [3.2, 1.5, .25] : [2.6, .6, .08], [15, 15, 15], { brilho: 1.4, redondo: .8 }); }
 }
+/* ---------- o viajante: traje de astronauta, sem capacete ---------- */
+const PELE_JOG = hex('#d99a72').map(v => v * v), TRAJE_CLARO = hex('#dfe4f0').map(v => v * v), TRAJE_CINZA = hex('#8c93ab').map(v => v * v), TRAJE_ESCURO = hex('#3a3552').map(v => v * v), CABELO = hex('#4a2f22').map(v => v * v);
 // Braço em primeira pessoa (mão direita vazia): x, y, z, largura, altura, fundo, cor, redondo, brilho. Frente = -z.
-const PELE_JOG = hex('#d99a72').map(x => x * x);
 const BRACO = [
-  [0, 0, .34, .25, .24, .5, C.anil, .4], [0, 0, 0, .215, .205, .3, C.anil, .4], [0, 0, -.16, .235, .225, .075, C.osso, .3],
+  [0, 0, .34, .25, .24, .5, TRAJE_CLARO, .4], [0, 0, .12, .265, .255, .08, C.ambar, .35], [0, 0, 0, .215, .205, .3, TRAJE_CLARO, .4], [0, 0, -.16, .235, .225, .075, TRAJE_CINZA, .3],
   // Pulseira do traje, com um visor aceso.
-  [0, .108, -.06, .11, .04, .13, C.noitec, .3], [0, .132, -.06, .065, .012, .085, C.gelo, .25, .7],
+  [0, .108, -.06, .11, .04, .13, TRAJE_ESCURO, .3], [0, .132, -.06, .065, .012, .085, C.gelo, .25, .7],
   [0, -.002, -.265, .2, .165, .16, PELE_JOG, .4],
   ...[-.066, 0, .066].map(x => [x, -.012, -.365, .064, .14, .1, PELE_JOG, .5]),
   [-.118, -.03, -.27, .075, .085, .15, PELE_JOG, .6],
 ];
+// Corpo inteiro (frente = -z): as mesmas peças, mais a parte que se move: 'pe', 'pd', 'be' ou 'bd'.
+const QUADRIL = .66, OMBRO = 1.15;
+const VIAJANTE = [
+  ...[[-1, 'pe', 'be'], [1, 'pd', 'bd']].flatMap(([s, perna, braco]) => [
+    [s * .145, .095, -.03, .25, .19, .33, TRAJE_ESCURO, .3, 0, perna], [s * .145, .42, 0, .22, .48, .26, TRAJE_CLARO, .2, 0, perna], [s * .145, .35, -.005, .235, .08, .28, TRAJE_CINZA, .2, 0, perna],
+    [s * .375, .92, 0, .2, .52, .23, TRAJE_CLARO, .3, 0, braco], [s * .375, .99, 0, .215, .07, .245, C.ambar, .25, 0, braco], [s * .375, .58, -.01, .18, .17, .2, TRAJE_CINZA, .45, 0, braco],
+    [s * .105, 1.47, -.212, .08, .1, .03, C.preto, .2], [s * .235, 1.54, .07, .07, .24, .3, CABELO, .3]]),
+  [0, .68, 0, .52, .1, .34, TRAJE_ESCURO, .2], [0, .95, 0, .54, .48, .34, TRAJE_CLARO, .25], [0, 1.2, 0, .44, .09, .4, TRAJE_CINZA, .5],
+  [0, .98, -.18, .28, .2, .05, TRAJE_ESCURO, .25], [-.065, 1.0, -.212, .055, .055, .02, C.gelo, .4, .9], [.065, 1.0, -.212, .055, .055, .02, C.ambar, .4, .9],
+  // Mochila com dois cilindros.
+  [0, .97, .25, .42, .46, .18, TRAJE_CINZA, .3], [-.11, .99, .37, .14, .42, .14, TRAJE_CLARO, .85], [.11, .99, .37, .14, .42, .14, TRAJE_CLARO, .85], [0, .82, .37, .4, .06, .1, C.ambar, .2],
+  [0, 1.44, 0, .46, .42, .42, PELE_JOG, .22], [0, 1.39, -.232, .085, .08, .07, PELE_JOG.map(v => v * .82), .35],
+  [0, 1.665, .01, .5, .13, .47, CABELO, .45], [0, 1.53, .2, .49, .3, .1, CABELO, .3], [0, 1.63, -.19, .47, .075, .09, CABELO, .4],
+];
+// 0 = primeira pessoa, 1 = de costas, 2 = de frente. A conversa e a morte são sempre em primeira.
+const vistaAtual = () => !J.j || J.estado === 'morto' || J.tela?.t === 'troca' ? 0 : J.vista || 0;
+function trocarVista() { J.vista = ((J.vista || 0) + 1) % 3; recado(['Primeira pessoa', 'Terceira pessoa', 'Vendo de frente'][J.vista]); }
+// Recua a câmera a partir dos olhos, parando antes da parede.
+function recuo(o, d, max) {
+  for (let s = .1; s <= max; s += .1) for (const [a, b, c] of [[0, 0, 0], [.2, 0, 0], [-.2, 0, 0], [0, .2, 0], [0, -.2, 0], [0, 0, .2], [0, 0, -.2]])
+    if (SOLIDO[J.m.get(Math.floor(o[0] + d[0] * s + a), Math.floor(o[1] + d[1] * s + b), Math.floor(o[2] + d[2] * s + c))]) return s - .1;
+  return max;
+}
+function cameraTerceira(c, vista) {
+  const o = olho(), f = frente(), s = vista === 1 ? -1 : 1, p = [o[0] + f[0] * s * 4, o[1] + f[1] * s * 4 + .5, o[2] + f[2] * s * 4];
+  const d = p.map((v, i) => v - o[i]), n = Math.hypot(...d), dir = d.map(v => v / n), longe = recuo(o, dir, n);
+  c.position.set(o[0] + dir[0] * longe, o[1] + dir[1] * longe, o[2] + dir[2] * longe);
+  // De costas olha para onde a mira aponta; de frente, para o personagem.
+  const k = J.alvo?.t ?? 8, alvo = vista === 1 ? o.map((v, i) => v + f[i] * k) : [o[0], o[1] - .35, o[2]];
+  const x = alvo[0] - c.position.x, y = alvo[1] - c.position.y, z = alvo[2] - c.position.z;
+  c.rotation.set(Math.atan2(y, Math.hypot(x, z)), Math.atan2(-x, -z), 0); J.recuo = longe;
+}
+function desenharViajante(t, item, g) {
+  const j = J.j; if ((J.recuo ?? 4) < .8) return;
+  const barco = j.barco != null, agacha = j.agacha && !barco, desce = barco ? -.3 : agacha ? -.2 : 0, passo = Math.sin(j.anda * 2.4) * .75 * (j.ritmo || 0), luz = luzEm([j.p[0], j.p[1] + 1, j.p[2]]);
+  const vira = { pe: barco ? 1.45 : passo, pd: barco ? 1.45 : -passo, be: -passo * .8, bd: J.comendo ? 1.7 : g > 0 ? .3 + g * 1.5 : passo * .8 + (item ? .3 : 0) };
+  const corpo = new mA.constructor(); monta(corpo, j.p[0], j.p[1], j.p[2], 0, j.yaw, 0, 1, 1, 1);
+  const girar = (y, z, pivo, a) => [pivo + (y - pivo) * Math.cos(a) - z * Math.sin(a), (y - pivo) * Math.sin(a) + z * Math.cos(a)];
+  for (const [x, y, z, sx, sy, sz, cor, redondo, brilho, parte] of VIAJANTE) {
+    const a = vira[parte] || 0, perna = parte?.[0] === 'p';
+    let [Y, Z] = parte ? girar(y, z, perna ? QUADRIL : OMBRO, a) : [y, z], alt = sy;
+    if (perna && agacha) { Y *= .7; alt *= .7; } else Y += desce;
+    monta(mB, x, Y, Z, a, 0, 0, sx, alt, sz); mB.premultiply(corpo); R.peca(mB, cor, luz, { redondo, brilho });
+  }
+  // O que está nas mãos acompanha o braço.
+  const mao3 = (k, lado, a) => {
+    const it = itens[k], [y, z] = girar(.54, -.06, OMBRO, a), ferr = it.ferr;
+    const m = new mA.constructor(); monta(m, lado * .39, y + desce, z, ferr ? a - 1.35 : a * .3, ferr ? -Math.PI / 2 : .5, 0, ferr ? .7 : .36, ferr ? .7 : .36, ferr ? .7 : .36);
+    if (ferr) m.multiply(new mA.constructor().makeTranslation(0, .36, 0));
+    pecaItem(k, m.premultiply(corpo), luz);
+  };
+  if (item) mao3(item.k, 1, vira.bd); if (naEsquerda()) mao3('lanterna', -1, vira.be);
+  if (j.fogo > 0) labaredas(j.p, .3, 1.75, t);
+}
 function desenharPecas(dt) {
   R.zerar(); const t = U.uTempo.value, j = J.j;
   for (const m of J.mobs) {
@@ -750,6 +805,7 @@ function desenharPecas(dt) {
   const s = mao(); const ferrMao = s && itens[s.k].ferr;
   if (J.golpe > (J.golpeAnt || 0) + .01) Som.golpe(ferrMao); J.golpeAnt = J.golpe;
   J.troca = Math.min(1, (J.troca ?? 1) + dt * 5); if (J.kMao !== (s?.k || '')) { J.kMao = s?.k || ''; J.troca = 0; }
+  if (vistaAtual()) return desenharViajante(t, s === naEsquerda() ? null : s, J.golpe > 0 ? Math.sin((1 - J.golpe) * Math.PI) : 0);
   const g = Math.sin((1 - Math.max(0, J.golpe)) * Math.PI) * (J.golpe > 0 ? 1 : 0), bx = Math.sin(j.anda * 1.5) * .018 * j.ritmo, by = -Math.abs(Math.cos(j.anda * 1.5)) * .022 * j.ritmo, co = J.comendo ? 1 : 0, luz = luzEm(olho());
   const bas = (x, y, z, rx, ry, rz, e) => { monta(mA, x + bx - g * .16 - co * .22, y + by - g * .06 - (1 - J.troca) * .4 + co * (.1 + Math.sin(t * 22) * .02), z - g * .16, rx - g * 1.0, ry + g * .35, rz, e, e, e); return mA.clone().premultiply(R.cam.matrixWorld); };
   const esq = naEsquerda(), dir = s === esq ? null : s, al = forcaTiro(), mix = (a, b) => a + (b - a) * al;
@@ -1250,6 +1306,7 @@ addEventListener('keydown', e => {
   if (e.target.matches?.('input,select') && !(e.code === 'Escape' && J.estado === 'tela')) return; const k = e.code;
   if (J.estado === 'tela') { const atalho = k === 'KeyJ' ? 'diario' : k === 'KeyM' ? 'mapa' : null; if (k === 'KeyE' || k === 'Escape' || (atalho && J.tela.t === atalho)) { e.preventDefault(); fecharTela(); travar(); } else if (atalho) { fecharTela(); abrirTela(atalho); } return; }
   if (J.estado === 'pausa' && k === 'Escape') { estado('jogo'); travar(); return; } if (J.estado !== 'jogo') return;
+  if ((k === 'KeyV' || k === 'F5') && !e.repeat) { e.preventDefault(); return trocarVista(); }
   if (k === 'Escape') return pausar(); if (k === 'Space' && J.criativo && !e.repeat) { const agora = performance.now(); if (agora - (J.ultEspaco || 0) < 300) { J.voa = !J.voa; J.j.v[1] = 0; J.ultEspaco = 0; recado(J.voa ? 'Voando: Espaço sobe, Shift desce, R acelera' : 'Voo desligado'); } else J.ultEspaco = agora; } if (['Space', 'Tab', 'F3'].includes(k) || k.startsWith('Digit')) e.preventDefault(); J.tecla[k] = true;
   if (/^Digit[1-8]$/.test(k)) J.j.sel = +k[5] - 1; else if (k === 'KeyE') { abrirTela(J.criativo ? 'criativo' : 'mao'); } else if (k === 'KeyQ') largar(e.shiftKey); else if (k === 'KeyF') trocarEsquerda(); else if (k === 'KeyJ') abrirTela('diario'); else if (k === 'KeyM') abrirTela('mapa'); else if (k === 'KeyN') ajustarMini('mini', OP.mini ? 0 : 1); else if (k === 'Equal' || k === 'NumpadAdd') ajustarMini('miniZoom', OP.miniZoom + 1); else if (k === 'Minus' || k === 'NumpadSubtract') ajustarMini('miniZoom', OP.miniZoom - 1); else if (k === 'F3' || k === 'KeyI') J.info = !J.info;
 });
@@ -1291,7 +1348,7 @@ const suav = { ceu: 1 };
 function camera(dt) {
   const c = R.cam, j = J.j; c.rotation.order = 'YXZ';
   if (!j) { const [x, y, z] = J.centro, a = U.uTempo.value * .035 + 2.2; let q = y + 11; const X = x + Math.cos(a) * 26, Z = z + Math.sin(a) * 26; q = Math.max(q, J.g.coluna(Math.round(X), Math.round(Z)).h + 9); J.alt = J.alt === undefined ? q : J.alt + (q - J.alt) * dt; c.position.set(X, J.alt, Z); c.rotation.set(-.12, -a - .9, 0); U.uAgua.value = 0; suav.ceu = 1; J.livre = true; }
-  else { const o = olho(), b = j.ritmo || 0; suav.y = suav.y === undefined || Math.abs(suav.y - o[1]) > 1.5 ? o[1] : suav.y + (o[1] - suav.y) * Math.min(1, dt * 24); c.position.set(o[0], suav.y + Math.abs(Math.sin(j.anda * 1.5)) * .045 * b, o[2]); c.rotation.set(j.pit, j.yaw, Math.sin(j.anda * 1.5) * .0035 * b + R.dano * .02); U.uAgua.value = J.subm ? 1 : 0; const l = J.m.luz(...o.map(Math.floor), 0) / 15; suav.ceu += (l * l - suav.ceu) * Math.min(1, dt * 2.2); J.livre = l > .25; J.caverna = !J.livre && J.g.coluna(Math.floor(o[0]), Math.floor(o[2])).h - o[1] > 2; R.lon.visible = !J.caverna && !J.subm; const f = OP.fov * (j.corre && b > .6 ? 1.07 : 1) * (J.subm ? .94 : 1) * (1 - forcaTiro() * .08); if (Math.abs(f - c.fov) > .05) { c.fov += (f - c.fov) * Math.min(1, dt * 8); c.updateProjectionMatrix(); } }
+  else { const o = olho(), b = j.ritmo || 0; suav.y = suav.y === undefined || Math.abs(suav.y - o[1]) > 1.5 ? o[1] : suav.y + (o[1] - suav.y) * Math.min(1, dt * 24); c.position.set(o[0], suav.y + Math.abs(Math.sin(j.anda * 1.5)) * .045 * b, o[2]); c.rotation.set(j.pit, j.yaw, Math.sin(j.anda * 1.5) * .0035 * b + R.dano * .02); const vista = vistaAtual(); if (vista) cameraTerceira(c, vista); U.uMaoP.value.copy(c.position); if (vista) { U.uMaoP.value.set(o[0], o[1] - .4, o[2]); U.uAgua.value = NIVEL[J.m.get(Math.floor(c.position.x), Math.floor(c.position.y), Math.floor(c.position.z))] ? 1 : 0; } document.body.classList.toggle('vistaFrente', vista === 2); U.uAgua.value = J.subm ? 1 : 0; const l = J.m.luz(...o.map(Math.floor), 0) / 15; suav.ceu += (l * l - suav.ceu) * Math.min(1, dt * 2.2); J.livre = l > .25; J.caverna = !J.livre && J.g.coluna(Math.floor(o[0]), Math.floor(o[2])).h - o[1] > 2; R.lon.visible = !J.caverna && !J.subm; const f = OP.fov * (j.corre && b > .6 ? 1.07 : 1) * (J.subm ? .94 : 1) * (1 - forcaTiro() * .08); if (Math.abs(f - c.fov) > .05) { c.fov += (f - c.fov) * Math.min(1, dt * 8); c.updateProjectionMatrix(); } }
   const lanterna = j && J.estado !== 'morto' && naEsquerda() ? 1 : 0; U.uMao.value += (lanterna - U.uMao.value) * Math.min(1, dt * 8);
   U.uCeuCam.value = suav.ceu; R.expAlvo = (1.05 + R.noite * .85) * suav.ceu + 1.9 * (1 - suav.ceu); R.expAlvo *= 1 - .3 * (j && J.clima ? J.clima.i : 0) * suav.ceu; c.updateMatrixWorld();
 }
