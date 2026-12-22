@@ -409,7 +409,7 @@ function usarVida() {
   if (J.pesca) { pescar(); return true; }
   if (it?.ovo) { if (a) { const m = criarMob(it.ovo, [a.x + a.n[0] + .5, a.y + a.n[1] + .05, a.z + a.n[2] + .5]); m.manso = !m.d.mau; J.golpe = 1; coracoes(m); } return true; }
   if (J.alvoMob) return tratar(J.alvoMob);
-  const posto = mercadorNaMira(); if (posto) { abrirTela('troca', registrarPosto(posto)); Som.tom(440, 660, .2, .15, 'triangle'); return true; }
+  const posto = mercadorNaMira(); if (posto) { const k = registrarPosto(posto); if (!atendem()) { recado('O mercador se recolheu. Volte quando o sol nascer.'); return true; } abrirTela('troca', k); Som.tom(440, 660, .2, .15, 'triangle'); return true; }
   const i = barcoNaMira(); if (i >= 0 && !j.agacha) { embarcar(i); return true; }
   if (it?.pesca) { pescar(); return true; }
   if (s?.k === 'barco') { lancarBarco(); return true; }

@@ -4,6 +4,15 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.16.0 | 22/12/2026 | Conversas na estrada
+
+### Adicionado
+- Conversas com os mercadores: pergunte sobre a lua, o Véu, as noites e a queda. Fazendeiro e minerador respondem cada um do seu jeito.
+- Perguntas novas depois da primeira troca e ao virar Amigo mercador.
+
+### Ajustado
+- Os mercadores se recolhem ao anoitecer e voltam quando o sol nasce.
+
 ## 1.15.0 | 22/12/2026 | A queda
 
 ### Adicionado

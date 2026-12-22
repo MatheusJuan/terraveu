@@ -11,6 +11,41 @@ const MERCADORES = {
     ['carvao', 12, 'lanterna', 6, 3], ['cobre', 6, 'ferro', 3, 3], ['pedra', 20, 'corda', 6, 3], ['pao', 3, 'carvao', 8, 3],
     ['cobre', 4, 'pa_cobre', 1, 1], ['ferro', 5, 'pic_ferro', 1, 1], ['ferro', 8, 'prisma', 1, 1], ['prisma', 4, 'pic_prisma', 1, 1]] },
 };
+// À noite é perigoso demais: eles se recolhem ao anoitecer e voltam quando o sol nasce.
+const atendem = () => J.t < .48;
+// Conversas sobre o mundo. Cada item: [trocas necessárias, pergunta, resposta do fazendeiro, resposta do minerador].
+const CONVERSAS = [
+  [0, 'Onde eu caí?',
+    'Numa lua, forasteiro. Aquele gigante de anéis no céu é quem manda aqui; a gente só gira em volta dele. Chamamos de Terravéu.',
+    'Numa rocha que gira em volta do grandão dos anéis. Por baixo é pedra, cristal e lava. Por cima, o Véu.'],
+  [0, 'O que é o Véu?',
+    'A luz que dança à noite. Minha avó dizia que ela segura o vazio lá fora. Sem ela, nem semente vingava.',
+    'Um escudo. Ninguém daqui sabe quem acendeu. Só sei que antes ele não tinha rachaduras.'],
+  [0, 'Por que a noite é tão perigosa?',
+    'Escureceu, as coisas descem pelas rachaduras. Elas não gostam de claridade: cerque sua casa de luz e durma numa cama.',
+    'No escuro elas brotam, de dia o sol as queima. Fogueira e lanterna são o que separa você de virar jantar. No subsolo é sempre noite.'],
+  [1, 'Você viu minha cápsula cair?',
+    'Vi um risco no céu, bem onde o Véu está mais fino. Ninguém chega por ali... quase ninguém.',
+    'Senti o chão tremer. Essa lataria é igual à das ruínas antigas. Você caiu como os nossos avós caíram.'],
+  [1, 'Quem são vocês?',
+    'Netos da frota. Os velhos caíram aqui, perderam as naves e aprenderam a plantar. A gente ficou.',
+    'Filhos de quem sobreviveu à queda. Uns foram para a terra, eu fui para o fundo dela.'],
+  [3, 'O que vocês não contam a ninguém?',
+    'Que o Guardião não começou como inimigo. Os antigos diziam que ele remendava o Véu. Alguma coisa mudou.',
+    'Nas noites em que o Guardião aparece, as rachaduras param de crescer. Pense bem antes de derrubar ele.'],
+];
+function conversa(p, m) {
+  const i = J.tela.falou, ouviu = p.ouviu || [], quem = p.tipo === 'fazendeiro' ? 2 : 3, trocas = p.trocas || 0;
+  const fala = i === undefined ? `<p><b>${m.n}</b> ${m.fala} Quer saber de alguma coisa?</p>` : `<p class="eu"><b>Você</b> ${CONVERSAS[i][1]}</p><p><b>${m.n}</b> ${CONVERSAS[i][quem]}</p>`;
+  const falta = CONVERSAS.find(c => c[0] > trocas);
+  return `<div class="conversa" aria-live="polite">${fala}<div class="perguntas">${CONVERSAS.map((c, n) => c[0] > trocas ? '' : `<button data-pergunta="${n}" class="${n === i ? 'on' : ouviu.includes(n) ? 'ouvida' : ''}">${c[1]}</button>`).join('')}</div>${falta ? `<small>${falta[0] >= AMIGO ? 'Vire Amigo mercador' : 'Faça uma troca'} para ganhar a confiança dele e perguntar mais.</small>` : ''}</div>`;
+}
+function perguntar(k, n) {
+  const p = postoDe(k); if (!CONVERSAS[n] || CONVERSAS[n][0] > (p.trocas || 0)) return;
+  J.tela.falou = n; (p.ouviu || (p.ouviu = [])).includes(n) || p.ouviu.push(n); J.mudou = true; Som.tom(p.tipo === 'minerador' ? 170 : 260, p.tipo === 'minerador' ? 130 : 330, .16, .12, 'triangle'); telaTroca(k);
+}
+// Anoiteceu com a conversa aberta: o posto fecha.
+function fecharPosto() { fecharTela(); travar(); recado('Escureceu: o mercador se recolheu. Volte quando o sol nascer.'); }
 const postos = () => J.g.estruturasPerto(J.j.p[0], J.j.p[2]).filter(e => MERCADORES[e.tipo]);
 const lugarDe = e => [e.x + .5, e.h + 1, e.z + .5];
 const caixaMercador = e => { const [x, y, z] = lugarDe(e); return [x - .4, y, z - .4, x + .4, y + 1.9, z + .4]; };
@@ -46,6 +81,8 @@ const TRAJE = {
   minerador: [...CORPO(COLETE, CALCA), [0, 1.3, .2, .34, .2, .05, BARBA], [0, 1.72, 0, .5, .2, .48, CAPACETE], [0, 1.64, .24, .54, .05, .1, CAPACETE]],
 };
 function desenharMercadores(t) {
+  if (J.tela?.t === 'troca' && !atendem()) fecharPosto();
+  if (!atendem()) return;
   for (const e of postos()) {
     if (Math.hypot(e.x - J.j.p[0], e.z - J.j.p[2]) > 70 || !J.m.chunk(e.x >> 4, e.z >> 4)) continue;
     const [x, y, z] = lugarDe(e), perto = Math.hypot(x - J.j.p[0], z - J.j.p[2]) < 9, giro = perto ? Math.atan2(J.j.p[0] - x, J.j.p[2] - z) : 0;
@@ -54,13 +91,13 @@ function desenharMercadores(t) {
     if (e.tipo === 'minerador') { monta(mB, 0, 1.73, .27, 0, 0, 0, .12, .1, .05); mB.premultiply(mA); R.peca(mB, [2, 1.7, .8], [15, 0, 0], { redondo: .5, brilho: 1 }); }
   }
 }
-const nomesMercadores = () => postos().filter(e => Math.hypot(e.x - J.j.p[0], e.z - J.j.p[2]) < 9).map(e => [`${MERCADORES[e.tipo].n} · clique direito`, e.x + .5, e.h + 3.25, e.z + .5]);
+const nomesMercadores = () => postos().filter(e => Math.hypot(e.x - J.j.p[0], e.z - J.j.p[2]) < 9).map(e => [atendem() ? `${MERCADORES[e.tipo].n} · clique direito` : `${MERCADORES[e.tipo].n} · volta ao amanhecer`, e.x + .5, e.h + 3.25, e.z + .5]);
 function usadas() { const j = J.j; if (j.trocas?.dia !== J.dia) j.trocas = { dia: J.dia, n: {} }; return j.trocas.n; }
 // Amigo mercador paga cerca de 25% a menos nas ofertas que pedem 4 unidades ou mais.
 const preco = (p, q) => (p.trocas || 0) >= AMIGO && q >= 4 ? Math.round(q * .75) : q;
 function telaTroca(k) {
   const p = postoDe(k), m = MERCADORES[p.tipo], n = usadas(), amigo = (p.trocas || 0) >= AMIGO, fig = (item, q, antes) => `<span class="troca-item"><img src="${icone(item)}" alt=""><span>${antes > q ? `<s>${antes}×</s> ` : ''}<b>${q}×</b> ${esc(itens[item].n)}</span></span>`;
-  $('#tela').innerHTML = `<div class="painel troca"><header class="topo-tela"><h2>${m.n}</h2><span><kbd>E</kbd> fecha</span>${botaoFavorito(k)}<button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header><p class="dica">${m.fala} O estoque volta a cada dia.</p><p class="amizade${amigo ? ' on' : ''}">${amigo ? '<b>Amigo mercador</b> · 25% de desconto nas ofertas maiores' : `Faça ${AMIGO - (p.trocas || 0)} troca${AMIGO - (p.trocas || 0) > 1 ? 's' : ''} para virar Amigo mercador`}</p><div class="ofertas">${m.ofertas.map(([de, q, para, r, max], i) => {
+  $('#tela').innerHTML = `<div class="painel troca"><header class="topo-tela"><h2>${m.n}</h2><span><kbd>E</kbd> fecha</span>${botaoFavorito(k)}<button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>${conversa(p, m)}<h3>Trocas</h3><p class="dica">O estoque volta a cada dia.</p><p class="amizade${amigo ? ' on' : ''}">${amigo ? '<b>Amigo mercador</b> · 25% de desconto nas ofertas maiores' : `Faça ${AMIGO - (p.trocas || 0)} troca${AMIGO - (p.trocas || 0) > 1 ? 's' : ''} para virar Amigo mercador`}</p><div class="ofertas">${m.ofertas.map(([de, q, para, r, max], i) => {
     const custo = preco(p, q), tem = contar(J.j.inv, de), resta = max - (n[k + ':' + i] || 0);
     return `<button class="oferta" data-troca="${i}" ${tem >= custo && resta > 0 ? '' : 'disabled'}>${fig(de, custo, q)}<i>→</i>${fig(para, r)}<small>${resta > 0 ? `você tem ${tem} · restam ${resta}` : 'esgotado hoje'}</small></button>`;
   }).join('')}</div></div>`;
@@ -74,6 +111,7 @@ function trocar(k, i) {
 }
 $('#tela').addEventListener('click', e => {
   const f = e.target.closest('[data-favorito]'); if (f) { favoritar(f.dataset.favorito); return J.tela.t === 'troca' ? telaTroca(J.tela.k) : telaMapa(); }
+  const q = e.target.closest('[data-pergunta]'); if (q && J.tela?.t === 'troca') return perguntar(J.tela.k, +q.dataset.pergunta);
   const b = e.target.closest('[data-troca]'); if (b && J.tela?.t === 'troca') trocar(J.tela.k, +b.dataset.troca);
 });
 // Um baú de mina já aberto continua existindo mesmo que a geração atual não o coloque mais ali.

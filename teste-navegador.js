@@ -195,6 +195,12 @@ export default async function () {
     const tem = k => J.j.inv.reduce((s, x) => s + (x?.k === k ? x.n : 0), 0); confere('troca entrega o item', tem('lanterna') >= 6 && tem('carvao') === 28, [tem('lanterna'), tem('carvao')]);
     document.querySelector('[data-troca="0"]').click(); document.querySelector('[data-troca="0"]').click(); confere('estoque acaba no dia', tem('carvao') === 4 && document.querySelector('[data-troca="0"]').disabled, tem('carvao'));
     const ch = e.x + ',' + e.z, posto = J.j.postos.find(p => p.p[0] + ',' + p.p[2] === ch);
+    T.abrirTela('troca', ch); confere('amigo ouve tudo', document.querySelectorAll('[data-pergunta]').length === 6, document.querySelectorAll('[data-pergunta]').length);
+    document.querySelector('[data-pergunta="0"]').click(); confere('mercador responde', /Onde eu caí/.test(document.querySelector('.conversa .eu').textContent) && posto.ouviu.includes(0), document.querySelector('.conversa').textContent);
+    { const vezes = posto.trocas; posto.trocas = 0; T.abrirTela('troca', ch); confere('confiança libera perguntas', document.querySelectorAll('[data-pergunta]').length === 3); posto.trocas = vezes; }
+    T.abrirTela('troca', ch); J.t = .7; J.estado = 'tela'; T.quadro(3); confere('anoiteceu, posto fecha', !J.tela, J.tela);
+    J.estado = 'jogo'; J.j.sel = 7; J.j.inv[7] = null; J.j.yaw = 0; J.j.pit = -.12; J.usou = 0; T.usar(); confere('não atende à noite', !J.tela, J.tela); J.t = .2;
+    T.abrirTela('troca', ch);
     confere('vira Amigo mercador', posto.trocas === 3 && document.querySelector('.amizade.on'), posto);
     J.j.inv[1] = { k: 'cobre', n: 5 }; T.abrirTela('troca', ch); document.querySelector('[data-troca="1"]').click(); confere('desconto de amigo', tem('cobre') === 0 && tem('ferro') >= 3, [tem('cobre'), tem('ferro')]);
     document.querySelector('[data-favorito]').click(); T.fecharTela(); J.estado = 'jogo'; J.j.fogueiras.length = 0; T.quadro(12); confere('favorito na bússola', J.j.postoFav === ch && document.querySelector('#rumoFogos').children.length === 1, J.j.postoFav);
