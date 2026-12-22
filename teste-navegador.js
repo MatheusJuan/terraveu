@@ -279,6 +279,14 @@ export default async function () {
     T.quadro(100); solta(); confere('sem energia o jetpack desliga', !k.jato && k.comb < .2, [k.jato, k.comb]);
     Object.assign(k, { p: [X + .5, Y, Z + .5], v: [0, 0, 0], pico: Y }); T.quadro(400); confere('recarrega no chão', k.comb === 3, k.comb);
     k.tal.jato = 5; T.quadro(400); confere('talento aumenta o tempo', k.comb === 10.5 && /10,5 s/.test(hud()), [k.comb, hud()]); }
+  // Menu: cartões no lugar das listas, dado de semente e opções em botões.
+  { const q = s => document.querySelector(s);
+    confere('menu sem listas suspensas', !document.querySelector('#menu select'));
+    q('#semente').value = ''; q('[data-faz=dado]').click(); confere('dado sorteia a semente', /^\d+$/.test(q('#semente').value), q('#semente').value);
+    q('[name=modo][value="1"]').click(); q('[name=dif][value="2"]').click(); const f = new FormData(q('#novo form')); confere('cartões escolhem modo e dificuldade', f.get('modo') === '1' && f.get('dif') === '2', [f.get('modo'), f.get('dif')]);
+    q('[name=modo][value="0"]').click(); q('[name=dif][value="1"]').click();
+    q('[data-ir=opcoes]').click(); const chave = q('[data-op=bussola]'), antes = chave.checked; chave.click(); confere('chave muda a opção', JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.endsWith('opcoes')))).bussola === (antes ? 0 : 1)); q('[data-op=bussola]').click();
+    q('#opcoes [data-faz=voltar]').click(); }
   // Tema: o arquivo carrega.
   { if (T.tema.readyState < 1) await new Promise(f => { T.tema.onloadedmetadata = f; T.tema.onerror = f; T.tema.load(); setTimeout(f, 4000); });
     confere('música tema carrega', T.tema.duration > 30 && !T.tema.error, [T.tema.duration, T.tema.error?.code]); }

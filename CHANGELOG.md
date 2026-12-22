@@ -4,6 +4,16 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.27.0 | 22/12/2026 | Menu novo
+
+### Adicionado
+- Botão de dado para sortear a semente.
+
+### Ajustado
+- Criar mundo com cartões grandes para o modo de jogo e a dificuldade.
+- Opções com botões grandes no lugar das listas, e o valor ao lado de cada controle deslizante.
+- As telas do menu ganharam um painel com moldura dourada.
+
 ## 1.26.0 | 22/12/2026 | Propulsores
 
 ### Adicionado
