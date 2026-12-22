@@ -32,6 +32,7 @@ O histórico completo está no [CHANGELOG.md](CHANGELOG.md) e também dentro do 
 | `Shift` | Correr |
 | `Espaço` | Pular, nadar, subir na corda |
 | `C` | Agachar, mergulhar, desembarcar |
+| `Espaço` duas vezes | Jetpack na sobrevivência (`Espaço` sobe, `C` desce) |
 | `V` | Trocar a câmera: primeira pessoa, de costas, de frente |
 | Botão esquerdo | Minerar e atacar |
 | Botão direito | Usar, colocar, comer, alimentar, pescar, embarcar |

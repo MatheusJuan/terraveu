@@ -19,8 +19,9 @@ const TAL = {
   forca: ['Força', 'esp_ferro', 'Dano em criaturas', n => `+${n * 12}%`, () => 'de dano'],
   passo: ['Passo leve', 'bota_couro', 'Velocidade ao andar', n => `+${n * 4}%`, () => 'de velocidade'],
   sorte: ['Faro', 'prisma', 'Dobro nos veios', n => `${n * 8}%`, () => 'de chance'],
+  jato: ['Propulsor', 'lanterna', 'Tempo de jetpack', n => `+${n * 50}%`, n => `${String(3 + n * 1.5).replace('.', ',')} s de voo`],
 };
-const tal = k => J.j?.tal[k] || 0, vidaMax = () => 20 + tal('vigor') * 2, arMax = () => 12 * (1 + tal('folego') * .4), xpPara = n => 8 + n * 6;
+const tal = k => J.j?.tal[k] || 0, vidaMax = () => 20 + tal('vigor') * 2, arMax = () => 12 * (1 + tal('folego') * .4), xpPara = n => 8 + n * 6, jatoMax = () => 3 + tal('jato') * 1.5;
 const novoJogador = p => ({ p: [...p], v: [0, 0, 0], l: .3, h: 1.75, yaw: .6, pit: -.05, vida: 20, fome: 20, sac: 6, exa: 0, ar: 12, fogueiras: [], xp: 0, nivel: 0, pontos: 0, tal: {}, inv: Array(ESPACOS).fill(null), veste: [null, null, null], mao2: [null], cama: null, diario: {}, sel: 0, nasce: [...p], chao: false, pico: p[1], feitos: 0, abates: 0 });
 
 /* ====================== SOM (sintetizado) ====================== */
@@ -37,8 +38,12 @@ const Som = {
     for (let k = 0; k < 2; k++) { const a = ir.getChannelData(k); for (let i = 0; i < a.length; i++) { const t = i / c.sampleRate; a[i] = (Math.random() * 2 - 1) * Math.exp(-t * 2.6) * (t > .03 ? .22 : 0); } for (const [t, f] of [[.11, 1], [.23, .7], [.41, .45], [.67, .28]]) { const i = (t + k * .013) * c.sampleRate | 0; for (let q = 0; q < 90; q++) a[i + q] += f * (1 - q / 90) * (q % 2 ? -.5 : .5); } }
     const sala = c.createConvolver(), abafa = c.createBiquadFilter(); sala.buffer = ir; abafa.type = 'lowpass'; abafa.frequency.value = 2600; this.eco = c.createGain(); this.eco.gain.value = 0; this.fx.connect(this.eco); this.eco.connect(sala); sala.connect(abafa); abafa.connect(c.destination);
     const v = c.createBufferSource(); v.buffer = n; v.loop = true; this.vf = c.createBiquadFilter(); this.vf.type = 'lowpass'; this.vf.frequency.value = 380; this.vg = c.createGain(); this.vg.gain.value = 0; v.connect(this.vf); this.vf.connect(this.vg); this.vg.connect(this.fx); v.start();
+    // Ronco do jetpack: chiado grave e um zumbido, calados até ligar.
+    const r = c.createBufferSource(), rf = c.createBiquadFilter(), o = c.createOscillator(), of = c.createGain(); r.buffer = n; r.loop = true; rf.type = 'lowpass'; rf.frequency.value = 1100; this.jg = c.createGain(); this.jg.gain.value = 0; o.type = 'sawtooth'; o.frequency.value = 72; of.gain.value = .16; r.connect(rf); rf.connect(this.jg); o.connect(of); of.connect(this.jg); this.jg.connect(this.fx); r.start(); o.start();
     this.volumes();
   },
+  // Renovado a cada quadro: se o jogo parar, o ronco se cala sozinho.
+  jato(v) { const c = this.c; if (!c) return; const g = this.jg.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(v, t, .04); if (v) g.setTargetAtTime(0, t + .25, .05); },
   volumes() { if (this.c) { this.fx.gain.value = OP.som; this.mus.gain.value = OP.musica * .5; } },
   chiado(f, dur, vol, q = 1, tipo = 'bandpass') { const c = this.c; if (!c) return; const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime; s.buffer = this.ruido; b.type = tipo; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(b); b.connect(g); g.connect(this.fx); s.start(t, Math.random()); s.stop(t + dur); },
   tom(f0, f1, dur, vol, tipo = 'sine', atraso = 0, saida) { const c = this.c; if (!c) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + atraso; o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.02, dur / 4)); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(saida || this.fx); o.start(t); o.stop(t + dur + .02); },
@@ -204,6 +209,21 @@ const olho = () => { const j = J.j; return [j.p[0], j.p[1] + (j.agacha ? 1.32 : 
 const frente = () => { const j = J.j, c = Math.cos(j.pit); return [-Math.sin(j.yaw) * c, Math.sin(j.pit), -Math.cos(j.yaw) * c]; };
 
 /* ====================== JOGADOR ====================== */
+function ligarJato() {
+  const j = J.j; j.comb ??= jatoMax();
+  if (j.jato) { j.jato = false; Som.chiado(500, .25, .25, 1, 'lowpass'); return; }
+  if (j.barco != null || NIVEL[J.m.get(...[j.p[0], j.p[1] + .35, j.p[2]].map(Math.floor))]) return;
+  if (j.comb < .4) { Som.tom(160, 90, .15, .25, 'square'); return recado('Jetpack recarregando'); }
+  j.jato = true; J.jatoBaixo = false; Som.chiado(700, .45, .55, 1, 'lowpass'); Som.tom(90, 420, .35, .25, 'sawtooth'); for (let i = 0; i < 14; i++) part(j.p[0] + sorte(-.3, .3), j.p[1] + .4, j.p[2] + sorte(-.3, .3), [2.8, 1.3, .25], { v: [sorte(-2, 2), sorte(-3, 0), sorte(-2, 2)], g: 0, vida: .4, tam: .14, brilho: 1.2 });
+}
+function voarJato(dt, k) {
+  const j = J.j; j.v[1] += ((k.Space ? 6.5 : k.KeyC ? -6 : -1.2) - j.v[1]) * Math.min(1, dt * 6); j.pico = j.p[1]; j.comb -= dt;
+  const yaw = vistaAtual() && J.pose ? J.pose.yaw : j.yaw, x = j.p[0] + Math.sin(yaw) * .36, z = j.p[2] + Math.cos(yaw) * .36;
+  if (Math.random() < dt * 60) part(x + sorte(-.1, .1), j.p[1] + .65, z + sorte(-.1, .1), Math.random() < .5 ? [3.2, 1.6, .3] : [2.6, .7, .1], { v: [sorte(-.6, .6), -4.5, sorte(-.6, .6)], g: 0, vida: .3, tam: .12, brilho: 1.3 });
+  if (Math.random() < dt * 14) part(x, j.p[1] + .35, z, [.45, .44, .5], { v: [sorte(-.5, .5), -1.2, sorte(-.5, .5)], g: 0, vida: .9, tam: .2 });
+  if (!J.jatoBaixo && j.comb < jatoMax() * .3) { J.jatoBaixo = true; Som.tom(880, 870, .1, .25, 'square'); Som.tom(880, 870, .1, .25, 'square', .16); }
+  if (j.comb <= 0) { j.comb = 0; j.jato = false; Som.chiado(300, .5, .4, 1, 'lowpass'); Som.tom(260, 60, .45, .25, 'sawtooth'); recado('Jetpack sem energia'); }
+}
 function jogador(dt) {
   if (J.j.barco != null) return navegar(dt);
   const j = J.j, k = J.estado === 'jogo' ? J.tecla : {}, [x, y, z] = j.p, em = h => J.m.get(Math.floor(x), Math.floor(y + h), Math.floor(z));
@@ -212,13 +232,17 @@ function jogador(dt) {
   let fx = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), fz = (k.KeyS ? 1 : 0) - (k.KeyW ? 1 : 0); const n = Math.hypot(fx, fz) || 1; fx /= n; fz /= n;
   j.corre = !!k.ShiftLeft && fz < 0 && !j.agacha && j.fome > 5; const vel = (quente ? 1.9 : nada ? 2.7 : j.agacha ? 1.6 : j.corre ? 6.1 : 4.3) * (1 + tal('passo') * .04) * (J.comendo || J.tiro ? .45 : 1), s = Math.sin(j.yaw), c = Math.cos(j.yaw), turbo = voa ? (k.KeyR ? 4 : 2.2) : 1, ax = (fx * c + fz * s) * vel * turbo, az = (-fx * s + fz * c) * vel * turbo, r = Math.min(1, dt * (voa ? 9 : j.chao ? 13 : nada ? 5 : 3.2));
   j.v[0] += (ax - j.v[0]) * r; j.v[2] += (az - j.v[2]) * r;
-  if (voa) { j.v[1] = k.Space ? 10 : k.ShiftLeft || k.ShiftRight || k.KeyC ? -10 : 0; j.pico = y; }
+  if (j.jato && (J.criativo || nada || quente || corda)) j.jato = false;
+  if (j.jato) voarJato(dt, k);
+  else if (voa) { j.v[1] = k.Space ? 10 : k.ShiftLeft || k.ShiftRight || k.KeyC ? -10 : 0; j.pico = y; }
   else if (corda) { j.v[1] = k.Space ? 3.6 : k.KeyC ? -3.8 : Math.max(-.9, Math.min(0, j.v[1])); j.pico = y; }
   else if (nada || quente) { j.v[1] += (k.Space ? 15 : k.KeyC ? -14 : -5) * dt; j.v[1] *= 1 - 2.6 * dt; j.pico = y; if (k.Space && j.bateu) j.v[1] = 6.2; }
   else { j.v[1] = Math.max(-46, j.v[1] - 26 * dt); if (k.Space && j.chao) { j.v[1] = 8.3; j.chao = false; gastar(.05); } }
   const antes = [...j.p], cai = j.v[1]; j.bateu = false;
   for (const a of [0, 2]) { const guarda = j.p[a]; if (eixo(j, a, j.v[a] * dt) && !(j.chao && degrau(j, a, guarda, j.v[a] * dt))) { j.v[a] = 0; j.bateu = true; } if (j.agacha && j.chao) { const t = { ...j, p: [...j.p] }; if (!eixo(t, 1, -.6)) { j.p[a] = guarda; j.v[a] = 0; } } }
-  const era = j.chao; j.chao = false; if (eixo(j, 1, j.v[1] * dt)) { if (cai < 0) { j.chao = true; J.voa = false; } j.v[1] = 0; }
+  const era = j.chao; j.chao = false; if (eixo(j, 1, j.v[1] * dt)) { if (cai < 0) { j.chao = true; J.voa = false; if (j.jato && !k.Space) j.jato = false; } j.v[1] = 0; }
+  // A energia volta com os pés no chão ou na água: cerca de 6 s para encher.
+  j.comb ??= jatoMax(); if (!j.jato && (j.chao || nada)) j.comb = Math.min(jatoMax(), j.comb + jatoMax() / 6 * dt);
   j.pico = Math.max(j.pico, j.p[1]);
   if (j.chao) { const q = j.pico - j.p[1]; if (!era && q > .6) Som.chiado(240, .12, .25); if (q > 3.6 && !nada) ferir(Math.floor(q - 2.8), 'caiu de muito alto'); j.pico = j.p[1]; }
   const and = Math.hypot(j.p[0] - antes[0], j.p[2] - antes[2]); j.anda = (j.anda || 0) + and; j.ritmo = (j.ritmo || 0) + ((j.chao ? Math.min(1, and / dt / 5) : 0) - (j.ritmo || 0)) * Math.min(1, dt * 9);
@@ -244,7 +268,7 @@ function ferir(d, motivo, kx = 0, kz = 0, direto = false) {
 }
 function morrer(motivo) {
   const j = J.j; j.vida = 0; if (J.tela) fecharTela(); for (const l of [j.inv, j.veste, j.mao2]) l.forEach((s, i) => { if (s) soltar(s, [j.p[0], j.p[1] + .8, j.p[2]], [sorte(-3, 3), sorte(3, 6), sorte(-3, 3)]); l[i] = null; });
-  j.barco = null; J.pesca = null; estado('morto'); document.exitPointerLock?.(); $('#morte p').textContent = `Você ${motivo}. Seus itens ficam no local por 5 minutos, e o nível caiu pela metade.`; j.xp = 0; j.nivel = Math.floor(j.nivel / 2); j.pontos = Math.min(j.pontos, j.nivel); Som.tom(180, 40, 1.4, .5, 'triangle');
+  j.barco = null; j.jato = false; J.pesca = null; estado('morto'); document.exitPointerLock?.(); $('#morte p').textContent = `Você ${motivo}. Seus itens ficam no local por 5 minutos, e o nível caiu pela metade.`; j.xp = 0; j.nivel = Math.floor(j.nivel / 2); j.pontos = Math.min(j.pontos, j.nivel); Som.tom(180, 40, 1.4, .5, 'triangle');
 }
 function renascer() { const j = J.j, p = j.nasce; J.lista = null; J.pronto = false; $('#carga').hidden = false; Object.assign(j, { p: [...p], v: [0, 0, 0], vida: vidaMax(), fome: 20, sac: 6, ar: 12, fogo: 0, pico: p[1], inv0: 2 }); estado('jogo'); travar(); salvar(); }
 function ganhar(n) { if (J.criativo) return; const j = J.j; j.xp += n; Som.tom(620 + sorte(200), 1200, .09, .12); while (j.xp >= xpPara(j.nivel)) { j.xp -= xpPara(j.nivel); j.nivel++; j.pontos++; [523, 659, 880].forEach((f, i) => Som.tom(f, f, .35, .2, 'triangle', i * .1)); recado(`Nível ${j.nivel}: você ganhou 1 ponto de talento (tecla E)`); } }
@@ -777,6 +801,7 @@ function desenharViajante(t, item, g, dt) {
   peca(tronco, 0, .34, -.175, .27, .19, .06, TRAJE_ESCURO, .5); peca(tronco, -.062, .36, -.207, .055, .055, .025, C.gelo, .8, .9); peca(tronco, .062, .36, -.207, .055, .055, .025, C.ambar, .8, .9);
   // Mochila com dois cilindros.
   peca(tronco, 0, .32, .24, .42, .45, .19, TRAJE_CINZA, .55); for (const x of [-.11, .11]) peca(tronco, x, .34, .36, .15, .44, .15, TRAJE_CLARO, .95); peca(tronco, 0, .17, .37, .4, .06, .1, C.ambar, .6);
+  if (j.jato) for (const x of [-.11, .11]) { const h = .24 + Math.sin(t * 43 + x * 40) * .06; peca(tronco, x, .12 - h / 2, .36, .12, h, .12, [3.2, 1.6, .3], .95, 1.4); peca(tronco, x, .08 - h, .36, .085, h * 1.2, .085, [2.6, .6, .08], 1, 1.2); }
   // A cabeça segue o olhar, com o cabelo balançando um pouco.
   const cabeca = junta(tronco, 0, .57, 0, j.pit * .6 + ag * .35 + folego * .012, Math.max(-1, Math.min(1, voltas(j.yaw - p.yaw))) + s * .12 * r, 0), mola = Math.abs(s) * .018 * r;
   peca(cabeca, 0, .21, 0, .47, .44, .43, PELE_JOG, .45); peca(cabeca, 0, .15, -.222, .085, .075, .07, PELE_JOG.map(v => v * .82), .8);
@@ -1065,6 +1090,7 @@ const PASSOS = [
 function hud() {
   const j = J.j; if (!j) return; const barra = (id, v, m) => { const e = $(id); e.style.setProperty('--v', trava(v / m)); e.querySelector('b').textContent = Math.max(0, Math.ceil(v)); };
   barra('#vida', j.vida, vidaMax()); barra('#fome', j.fome, 20); $('#vida').classList.toggle('mal', j.vida <= 6); $('#fome').classList.toggle('mal', j.fome <= 5); $('#ar').hidden = j.ar >= arMax() - .1; $('#ar').style.setProperty('--v', trava(j.ar / arMax()));
+  { const v = trava((j.comb ?? jatoMax()) / jatoMax()), e = $('#jato'); e.hidden = false; e.style.setProperty('--v', v); e.classList.toggle('medio', v <= .6 && v > .3); e.classList.toggle('baixo', v <= .3); e.querySelector('b').textContent = `Jetpack ${v <= .3 ? 'baixo' : v <= .6 ? 'médio' : 'alto'} · ${(v * jatoMax()).toFixed(1).replace('.', ',')} s`; }
   $('#xp').style.setProperty('--v', j.xp / xpPara(j.nivel)); $('#xp b').textContent = j.nivel; document.querySelectorAll('#barra .esp').forEach((e, i) => { pintarEspaco(e, j.inv[i]); e.classList.toggle('on', i === j.sel); });
   pintarEspaco($('#mao2'), j.mao2[0]); $('#mao2').hidden = !j.mao2[0];
   const c = J.g.coluna(Math.floor(j.p[0]), Math.floor(j.p[2])), lugar = J.livre ? NOME_BIOMA[c.bio] : 'Subterrâneo', txt = `Dia ${J.dia} · ${lugar}`; if ($('#lugar').textContent !== txt) $('#lugar').textContent = txt; $('#relogio').style.setProperty('--t', J.t);
@@ -1321,7 +1347,8 @@ addEventListener('keydown', e => {
   if (J.estado === 'tela') { const atalho = k === 'KeyJ' ? 'diario' : k === 'KeyM' ? 'mapa' : null; if (k === 'KeyE' || k === 'Escape' || (atalho && J.tela.t === atalho)) { e.preventDefault(); fecharTela(); travar(); } else if (atalho) { fecharTela(); abrirTela(atalho); } return; }
   if (J.estado === 'pausa' && k === 'Escape') { estado('jogo'); travar(); return; } if (J.estado !== 'jogo') return;
   if ((k === 'KeyV' || k === 'F5') && !e.repeat) { e.preventDefault(); return trocarVista(); }
-  if (k === 'Escape') return pausar(); if (k === 'Space' && J.criativo && !e.repeat) { const agora = performance.now(); if (agora - (J.ultEspaco || 0) < 300) { J.voa = !J.voa; J.j.v[1] = 0; J.ultEspaco = 0; recado(J.voa ? 'Voando: Espaço sobe, Shift desce, R acelera' : 'Voo desligado'); } else J.ultEspaco = agora; } if (['Space', 'Tab', 'F3'].includes(k) || k.startsWith('Digit')) e.preventDefault(); J.tecla[k] = true;
+  if (k === 'Escape') return pausar(); if (k === 'Space' && !J.criativo && !e.repeat) { const agora = performance.now(); if (agora - (J.ultEspaco || 0) < 300) { ligarJato(); J.ultEspaco = 0; } else J.ultEspaco = agora; }
+  if (k === 'Space' && J.criativo && !e.repeat) { const agora = performance.now(); if (agora - (J.ultEspaco || 0) < 300) { J.voa = !J.voa; J.j.v[1] = 0; J.ultEspaco = 0; recado(J.voa ? 'Voando: Espaço sobe, Shift desce, R acelera' : 'Voo desligado'); } else J.ultEspaco = agora; } if (['Space', 'Tab', 'F3'].includes(k) || k.startsWith('Digit')) e.preventDefault(); J.tecla[k] = true;
   if (/^Digit[1-8]$/.test(k)) J.j.sel = +k[5] - 1; else if (k === 'KeyE') { abrirTela(J.criativo ? 'criativo' : 'mao'); } else if (k === 'KeyQ') largar(e.shiftKey); else if (k === 'KeyF') trocarEsquerda(); else if (k === 'KeyJ') abrirTela('diario'); else if (k === 'KeyM') abrirTela('mapa'); else if (k === 'KeyN') ajustarMini('mini', OP.mini ? 0 : 1); else if (k === 'Equal' || k === 'NumpadAdd') ajustarMini('miniZoom', OP.miniZoom + 1); else if (k === 'Minus' || k === 'NumpadSubtract') ajustarMini('miniZoom', OP.miniZoom - 1); else if (k === 'F3' || k === 'KeyI') J.info = !J.info;
 });
 addEventListener('keyup', e => { J.tecla[e.code] = false; });
@@ -1363,7 +1390,8 @@ function camera(dt) {
   const c = R.cam, j = J.j; c.rotation.order = 'YXZ';
   if (!j) { const [x, y, z] = J.centro, a = U.uTempo.value * .035 + 2.2; let q = y + 11; const X = x + Math.cos(a) * 26, Z = z + Math.sin(a) * 26; q = Math.max(q, J.g.coluna(Math.round(X), Math.round(Z)).h + 9); J.alt = J.alt === undefined ? q : J.alt + (q - J.alt) * dt; c.position.set(X, J.alt, Z); c.rotation.set(-.12, -a - .9, 0); U.uAgua.value = 0; suav.ceu = 1; J.livre = true; }
   else { const o = olho(), b = j.ritmo || 0; suav.y = suav.y === undefined || Math.abs(suav.y - o[1]) > 1.5 ? o[1] : suav.y + (o[1] - suav.y) * Math.min(1, dt * 24); c.position.set(o[0], suav.y + Math.abs(Math.sin(j.anda * 1.5)) * .045 * b, o[2]); c.rotation.set(j.pit, j.yaw, Math.sin(j.anda * 1.5) * .0035 * b + R.dano * .02); const vista = vistaAtual(); if (vista) cameraTerceira(c, vista); U.uMaoP.value.copy(c.position); if (vista) { U.uMaoP.value.set(o[0], o[1] - .4, o[2]); U.uAgua.value = NIVEL[J.m.get(Math.floor(c.position.x), Math.floor(c.position.y), Math.floor(c.position.z))] ? 1 : 0; } document.body.classList.toggle('vistaFrente', vista === 2); U.uAgua.value = J.subm ? 1 : 0; const l = J.m.luz(...o.map(Math.floor), 0) / 15; suav.ceu += (l * l - suav.ceu) * Math.min(1, dt * 2.2); J.livre = l > .25; J.caverna = !J.livre && J.g.coluna(Math.floor(o[0]), Math.floor(o[2])).h - o[1] > 2; R.lon.visible = !J.caverna && !J.subm; const f = OP.fov * (j.corre && b > .6 ? 1.07 : 1) * (J.subm ? .94 : 1) * (1 - forcaTiro() * .08); if (Math.abs(f - c.fov) > .05) { c.fov += (f - c.fov) * Math.min(1, dt * 8); c.updateProjectionMatrix(); } }
-  const lanterna = j && J.estado !== 'morto' && naEsquerda() ? 1 : 0; U.uMao.value += (lanterna - U.uMao.value) * Math.min(1, dt * 8);
+  const lanterna = j && J.estado !== 'morto' && naEsquerda() ? 1 : 0; const ligado = !!J.j?.jato && (J.estado === 'jogo' || J.estado === 'tela'), fogo = ligado ? .9 + Math.sin(U.uTempo.value * 37) * .1 : 0;
+  U.uMao.value += (Math.max(lanterna, fogo) - U.uMao.value) * Math.min(1, dt * (ligado ? 20 : 8)); Som.jato(ligado ? .5 : 0); $('#jatofx').classList.toggle('on', ligado);
   U.uCeuCam.value = suav.ceu; R.expAlvo = (1.05 + R.noite * .85) * suav.ceu + 1.9 * (1 - suav.ceu); R.expAlvo *= 1 - .3 * (j && J.clima ? J.clima.i : 0) * suav.ceu; c.updateMatrixWorld();
 }
 let ult = performance.now();

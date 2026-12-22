@@ -4,6 +4,14 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.26.0 | 22/12/2026 | Propulsores
+
+### Adicionado
+- Jetpack na sobrevivência: toque duas vezes no Espaço para ligar; Espaço sobe e C desce.
+- Talento Propulsor: de 3 segundos de voo até 10,5.
+- Fogo, fumaça, luz, clarão na tela e ronco enquanto o jetpack está ligado.
+- Medidor de energia no HUD (alto, médio ou baixo), que recarrega no chão.
+
 ## 1.25.0 | 22/12/2026 | Corpo solto
 
 ### Ajustado

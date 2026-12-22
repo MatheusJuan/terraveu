@@ -266,6 +266,19 @@ export default async function () {
     confere('parede aproxima a câmera', T.R.cam.position.z < Z + 2 && longe() > .5, T.R.cam.position.z - Z);
     V(); confere('V vira para a frente', T.R.cam.position.z < k.p[2] - 3, T.R.cam.position.z - k.p[2]);
     V(); confere('V volta à primeira pessoa', longe() < .2, longe()); }
+  // Jetpack: liga com dois toques no Espaço, gasta, sobe, acaba e recarrega no chão.
+  { if (J.tela) T.fecharTela(); T.criarMundo('jato', '5', 1); J.semTrava = true; await espera(); const k = J.j, X = Math.floor(k.p[0]), Z = Math.floor(k.p[2]), Y = 80;
+    for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) for (let y = -1; y <= 40; y++) T.por(X + x, Y + y, Z + z, y < 0 ? B.pedra : 0, false);
+    Object.assign(k, { p: [X + .5, Y, Z + .5], v: [0, 0, 0], pico: Y, comb: undefined }); J.estado = 'jogo'; J.tecla = {}; T.quadro(10);
+    const toque = () => { dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })); }, solta = () => dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' }));
+    const hud = () => document.querySelector('#jato b').textContent;
+    T.quadro(10); confere('medidor do jetpack cheio', /alto · 3,0 s/.test(hud()), hud());
+    toque(); solta(); T.quadro(4); toque(); confere('dois toques ligam o jetpack', k.jato === true, [k.jato, k.comb]);
+    T.quadro(60); confere('jetpack sobe e gasta energia', k.p[1] > Y + 3 && k.comb < 2.2, [k.p[1] - Y, k.comb]);
+    T.quadro(80); confere('aviso de energia baixa', /baixo/.test(hud()), hud());
+    T.quadro(100); solta(); confere('sem energia o jetpack desliga', !k.jato && k.comb < .2, [k.jato, k.comb]);
+    Object.assign(k, { p: [X + .5, Y, Z + .5], v: [0, 0, 0], pico: Y }); T.quadro(400); confere('recarrega no chão', k.comb === 3, k.comb);
+    k.tal.jato = 5; T.quadro(400); confere('talento aumenta o tempo', k.comb === 10.5 && /10,5 s/.test(hud()), [k.comb, hud()]); }
   // Tema: o arquivo carrega.
   { if (T.tema.readyState < 1) await new Promise(f => { T.tema.onloadedmetadata = f; T.tema.onerror = f; T.tema.load(); setTimeout(f, 4000); });
     confere('música tema carrega', T.tema.duration > 30 && !T.tema.error, [T.tema.duration, T.tema.error?.code]); }
