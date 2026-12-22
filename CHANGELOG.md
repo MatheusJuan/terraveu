@@ -4,6 +4,19 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.32.0 | 22/12/2026 | Nomes próprios e caminho clássico
+
+### Adicionado
+- Voltaram as ferramentas de minério (picareta, machado, pá, lâmina e enxada), para quem prefere jogar sem a multiferramenta.
+- Bancada de criação e processador, que funde as barras, podem ser fabricados de novo.
+
+### Ajustado
+- Minérios com nomes próprios: cuprel, ferrite, carvite e adamante.
+- Culturas com nomes próprios: trigálio, cenorava, batatuva, abobrilha, algodim e pomalva.
+- Baús e mercadores voltam a oferecer ferramentas.
+- Em mundos antigos, as ferramentas liberam os módulos e continuam com o jogador.
+- Os talentos Garimpo e Força não mexem mais na multiferramenta, que evolui só pelos módulos.
+
 ## 1.31.0 | 22/12/2026 | Roda de módulos, diamante e armadura
 
 ### Adicionado

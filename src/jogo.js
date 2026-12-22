@@ -15,8 +15,8 @@ const J = { estado: 'menu', m: null, t: .06, dia: 1, mobs: [], solto: [], proj: 
 const TAL = {
   vigor: ['Vigor', 'elixir', 'Vida máxima', n => `+${n * 10}%`, n => `${20 + n * 2} de vida`],
   folego: ['Fôlego', 'bagas', 'Mais ar e menos fome', n => `+${n * 40}%`, n => `de ar · −${n * 8}% de fome`],
-  minerar: ['Garimpo', 'pic_ferro', 'Velocidade ao minerar', n => `+${n * 15}%`, () => 'de velocidade'],
-  forca: ['Força', 'esp_ferro', 'Dano em criaturas', n => `+${n * 12}%`, () => 'de dano'],
+  minerar: ['Garimpo', 'pic_ferro', 'Minerar sem o traje', n => `+${n * 15}%`, () => 'de velocidade'],
+  forca: ['Força', 'esp_ferro', 'Dano sem o traje', n => `+${n * 12}%`, () => 'de dano'],
   passo: ['Passo leve', 'bota_couro', 'Velocidade ao andar', n => `+${n * 4}%`, () => 'de velocidade'],
   sorte: ['Faro', 'prisma', 'Dobro nos veios', n => `${n * 8}%`, () => 'de chance'],
   jato: ['Propulsor', 'lanterna', 'Tempo de jetpack', n => `+${n * 50}%`, n => `${String(3 + n * 1.5).replace('.', ',')} s de voo`],
@@ -182,7 +182,7 @@ function carregar(id) {
   const antigo = s.j.fab === undefined; if (antigo) atualizarTraje();
   darMulti();
   if (s.j.cama === undefined) { const ini = J.g.nascer(), n = J.j.nasce; if (Math.hypot(n[0] - ini[0], n[2] - ini[2]) > 2) J.j.cama = [Math.floor(n[0]), Math.floor(n[1] - 1), Math.floor(n[2])]; }
-  entrarJogo(w.nome, J.j.vida <= 0); if (antigo) recado('Suas ferramentas viraram módulos da multiferramenta do traje');
+  entrarJogo(w.nome, J.j.vida <= 0); if (antigo) recado('Suas ferramentas também liberaram módulos da multiferramenta');
 }
 // A multiferramenta faz parte do traje: quem não a tem recebe de novo.
 function darMulti() {
@@ -299,7 +299,9 @@ function trocarEsquerda() {
 function usarFerr(n = 1) { const s = mao(); if (!J.criativo && s?.d) { s.d -= n; if (s.d > 0 && !s.avisou && s.d <= itens[s.k].dur * .12) { s.avisou = 1; recado(`${itens[s.k].n} está quase quebrando`); Som.tom(330, 220, .3, .3, 'square'); Som.tom(330, 220, .3, .3, 'square', .22); } if (s.d <= 0) { J.j.inv[J.j.sel] = null; Som.chiado(1200, .3, .6); recado(`${itens[s.k].n} quebrou`); } } }
 // O que a mão faz neste bloco: a multiferramenta troca de módulo sozinha.
 function emUso(id) { const s = mao(); return !s ? null : s.k === 'multi' ? Nucleo.ferramenta(J.j.mod, J.j.fixo || blocos[id]?.ferr || 'pic') : itens[s.k]; }
-function tempoDe(id) { const b = blocos[id], it = emUso(id), certo = b.ferr && it?.ferr === b.ferr; return b.dureza * (certo ? 1 / it.vel : b.nivel ? 2.4 : 1) / (1 + tal('minerar') * .15) * (J.subm ? 2.5 : 1) * .8; }
+// A multiferramenta evolui só pelos módulos: talentos valem para a mão e as ferramentas comuns.
+const bonus = (k, passo) => mao()?.k === 'multi' ? 0 : tal(k) * passo;
+function tempoDe(id) { const b = blocos[id], it = emUso(id), certo = b.ferr && it?.ferr === b.ferr; return b.dureza * (certo ? 1 / it.vel : b.nivel ? 2.4 : 1) / (1 + bonus('minerar', .15)) * (J.subm ? 2.5 : 1) * .8; }
 const colhe = id => { const b = blocos[id], it = emUso(id); return !b.nivel || (it?.ferr === b.ferr && it.nivel >= b.nivel); };
 function quebrar(x, y, z, natural = false) {
   if (J.bau?.celulas.some(c => c[0] === x && c[1] === y && c[2] === z)) fimDoBau();
@@ -489,7 +491,7 @@ function minerar(dt) {
   if (m.p >= 1) { quebrar(a.x, a.y, a.z); usarFerr(itens[mao()?.k]?.ferr === 'esp' ? 2 : 1); gastar(.02); J.minera = null; }
 }
 function atacar() {
-  J.golpe = 1; const m = J.alvoMob; if (!m || J.recarga > 0) return; J.recarga = .38; const it = mao()?.k === 'multi' ? Nucleo.ferramenta(J.j.mod, J.j.fixo || (m.t === 'cascudo' ? 'pic' : 'esp')) : mao() && itens[mao().k]; let d = J.criativo ? 999 : (it?.ferr ? it.dano : 1) * (1 + tal('forca') * .12); if (!J.j.chao && J.j.v[1] < -1) d *= 1.4; if (m.t === 'cascudo') d *= it?.ferr === 'pic' ? 2.4 : .6;
+  J.golpe = 1; const m = J.alvoMob; if (!m || J.recarga > 0) return; J.recarga = .38; const it = mao()?.k === 'multi' ? Nucleo.ferramenta(J.j.mod, J.j.fixo || (m.t === 'cascudo' ? 'pic' : 'esp')) : mao() && itens[mao().k]; let d = J.criativo ? 999 : (it?.ferr ? it.dano : 1) * (1 + bonus('forca', .12)); if (!J.j.chao && J.j.v[1] < -1) d *= 1.4; if (m.t === 'cascudo') d *= it?.ferr === 'pic' ? 2.4 : .6;
   const f = frente(); ferirMob(m, d, f[0] * 6, f[2] * 6); usarFerr(it?.ferr === 'esp' ? 1 : 2); gastar(.1);
 }
 function usar() {
@@ -1022,7 +1024,7 @@ function abrirTela(t, k) {
     : t === 'forno' ? (J.cont.get(k).fab ? abasFab('refinar') : '') + telaForno(fogueira ? marcaDe(k.split(',').map(Number)) : null)
     : t === 'fab' ? abasFab('criar') + '<div id="aba"></div>'
     : `<nav class="abas"><button data-aba="criar" class="on">${t === 'bancada' ? 'Fabricar' : 'Criar'}</button><button data-aba="talentos">Talentos<sup hidden></sup></button></nav><div id="aba"></div>`;
-  $('#tela').innerHTML = `<div class="painel${vagas > 24 ? ' largo' : ''}"><header class="topo-tela"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0M6 21V10a6 6 0 0 1 12 0v11zM9 14h6v4H9zM6 12H4v6h2M18 12h2v6h-2"/></svg>${fogueira ? 'Fogueira' : { bau: 'Baú', forno: J.cont.get(k)?.fab ? 'Fabricador' : 'Fornalha', bancada: 'Bancada', fab: 'Fabricador' }[t] || 'Mochila'}</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
+  $('#tela').innerHTML = `<div class="painel${vagas > 24 ? ' largo' : ''}"><header class="topo-tela"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0M6 21V10a6 6 0 0 1 12 0v11zM9 14h6v4H9zM6 12H4v6h2M18 12h2v6h-2"/></svg>${fogueira ? 'Fogueira' : { bau: 'Baú', forno: J.cont.get(k)?.fab ? 'Fabricador' : 'Processador', bancada: 'Bancada de criação', fab: 'Fabricador' }[t] || 'Mochila'}</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
     <section class="mochila"><div class="perfil"><div class="equip">${espacos('veste', 0, 3, 'contents')}${espacos('mao2', 0, 1, 'contents')}</div><div class="ficha"></div></div>
     <h3>Itens <small id="ocupado"></small><button class="mini" data-acao="organizar">Organizar</button></h3>${espacos('inv', BARRA, ESPACOS)}<h3>Barra rápida</h3>${espacos('inv', 0, BARRA, 'barra')}</section><section class="lado">${lado}</section></div>`;
   if ($('#aba')) aba(t === 'fab' && !estagio() ? 'traje' : 'criar'); atualizarTela();
@@ -1046,7 +1048,7 @@ function atualizarForno() {
   $('.resta').textContent = aceso ? `queima por mais ${Math.ceil(c.fogo)} s` : comb ? 'pronto para acender' : 'vazio';
   $('.estado').textContent = travado ? 'Retire o que está pronto para continuar.' : !e ? 'Escolha o que fundir.' : !r ? (c.fogueira && Nucleo.FUSAO[e.k] ? 'A fogueira não refina isso: use a refinaria.' : 'Isso não funde.') : !aceso && !comb ? 'Falta combustível.' : `Virando ${itens[r[0]].n.toLowerCase()} · ${e.n} na fila, cerca de ${Math.ceil(e.n * Nucleo.T_FUSAO - c.prog)} s`;
   document.querySelectorAll('.fichas').forEach(d => {
-    const v = +d.dataset.vaga, tab = v ? Nucleo.QUEIMA : Nucleo.FUSAO, html = Object.keys(tab).filter(k => contar(J.j.inv, k) && (v || Nucleo.aceitaForno(c, k))).map(k => `<button data-poe="${v}|${k}"><img src="${icone(k)}" alt=""><span>${itens[k].n}<small>${v ? tab[k] + ' s' : '→ ' + itens[tab[k][0]].n}</small></span><b>${contar(J.j.inv, k)}</b></button>`).join('') || `<p class="dica">${v ? 'Sem carvão nem madeira na mochila.' : 'Nada para fundir na mochila.'}</p>`;
+    const v = +d.dataset.vaga, tab = v ? Nucleo.QUEIMA : Nucleo.FUSAO, html = Object.keys(tab).filter(k => contar(J.j.inv, k) && (v || Nucleo.aceitaForno(c, k))).map(k => `<button data-poe="${v}|${k}"><img src="${icone(k)}" alt=""><span>${itens[k].n}<small>${v ? tab[k] + ' s' : '→ ' + itens[tab[k][0]].n}</small></span><b>${contar(J.j.inv, k)}</b></button>`).join('') || `<p class="dica">${v ? 'Sem carvite nem madeira na mochila.' : 'Nada para fundir na mochila.'}</p>`;
     if (d.dataset.h !== html) { d.dataset.h = html; d.innerHTML = html; }
   });
 }
@@ -1085,7 +1087,7 @@ function aba(n) {
   else if (n === 'traje') a.innerHTML = htmlTraje();
   else if (n === 'talentos') a.innerHTML = `<div class="pontos"></div><div class="tal">${Object.entries(TAL).map(([k, [nome, ic, d]]) => `<div class="cartao" data-cartao="${k}"><img src="${k === 'jato' ? ICO_JATO : icone(ic)}" alt=""><strong>${nome}</strong><small>${d}</small><div class="valor"></div><div class="pips">${'<i></i>'.repeat(5)}</div><button data-tal="${k}"></button></div>`).join('')}</div>`;
   else {
-    a.innerHTML = `<div class="busca"><input id="busca" type="search" placeholder="Buscar receita" autocomplete="off" aria-label="Buscar receita"><button data-acao="filtro">Só o que posso fazer</button></div><div class="grupos"></div><div class="receitas"></div>${J.tela.t === 'fab' ? (estagio() >= 3 ? '' : '<p class="dica">A aba Traje conserta o fabricador e libera mais receitas.</p>') : J.tela.t === 'bancada' ? '' : '<p class="dica">Use o fabricador da cápsula para casa, ferramentas e proteção.</p>'}`;
+    a.innerHTML = `<div class="busca"><input id="busca" type="search" placeholder="Buscar receita" autocomplete="off" aria-label="Buscar receita"><button data-acao="filtro">Só o que posso fazer</button></div><div class="grupos"></div><div class="receitas"></div>${J.tela.t === 'fab' ? (estagio() >= 3 ? '' : '<p class="dica">A aba Traje conserta o fabricador e libera mais receitas.</p>') : J.tela.t === 'bancada' ? '' : '<p class="dica">Faça a bancada de criação (4 tábuas) ou use o fabricador da cápsula.</p>'}`;
     $('#busca').value = busca; $('#busca').addEventListener('input', e => { busca = e.target.value; listarReceitas(); }); listarReceitas();
   }
   atualizarTela();
@@ -1093,7 +1095,7 @@ function aba(n) {
 const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // Com busca preenchida, procura em todos os grupos; sem busca, mostra o grupo escolhido.
 function listarReceitas() {
-  const banc = J.tela.t === 'bancada' || J.tela.t === 'fab', pode = r => r.em === 'mao' || (banc && r.estagio <= estagio()), gs = [...new Set(receitas.filter(r => pode(r) && !r.oculta).map(r => r.grupo))]; if (!gs.includes(grupo)) grupo = gs[0];
+  const pode = r => r.em === 'mao' || J.tela.t === 'bancada' || (J.tela.t === 'fab' && r.estagio <= estagio()), gs = [...new Set(receitas.filter(r => pode(r) && !r.oculta).map(r => r.grupo))]; if (!gs.includes(grupo)) grupo = gs[0];
   $('.grupos').innerHTML = gs.map(g => `<button data-grupo="${g}" class="${g === grupo && !busca ? 'on' : ''}">${g}</button>`).join('');
   const b = semAcento(busca.trim());
   $('.receitas').innerHTML = receitas.map((r, i) => pode(r) && (!r.oculta || Nucleo.podeFazer(J.j.inv, r)) && (b ? semAcento(itens[r.k].n).includes(b) : r.grupo === grupo) ? `<button class="rec" data-r="${i}"><img src="${icone(r.k)}" alt=""><span><strong>${itens[r.k].n}${r.n > 1 ? ` <small>× ${r.n}</small>` : ''}</strong><span class="usa">${usaHtml(r.usa)}</span></span><i>Criar</i></button>` : '').join('') || '<p class="dica">Nenhuma receita com esse nome.</p>';
@@ -1117,7 +1119,7 @@ function atualizarTela() {
   if (!J.tela || ['diario', 'mapa', 'placa', 'criativo', 'troca'].includes(J.tela.t)) return; const j = J.j;
   document.querySelectorAll('#tela .esp').forEach(e => { const l = e.dataset.l, i = +e.dataset.i; pintarEspaco(e, LISTAS[l]()[i], (l === 'veste' || l === 'mao2' ? ROTULO[l] : l === 'cont' && J.tela.t === 'forno' ? ROTULO.forno : [])[i]); });
   pintarEspaco($('#cursor'), cursor); const def = j.veste.reduce((s, v) => s + Nucleo.defesaDe(v), 0);
-  const it = mao()?.k === 'multi' ? Nucleo.ferramenta(j.mod, 'esp') : mao() && itens[mao().k], dano = (it?.ferr ? it.dano : 1) * (1 + tal('forca') * .12), linha = (n, v) => `<span><i style="color:${ICO_FICHA[n]?.[1]}">${ICO_FICHA[n]?.[0] || ''}</i>${n}<b>${v}</b></span>`;
+  const it = mao()?.k === 'multi' ? Nucleo.ferramenta(j.mod, 'esp') : mao() && itens[mao().k], dano = (it?.ferr ? it.dano : 1) * (1 + bonus('forca', .12)), linha = (n, v) => `<span><i style="color:${ICO_FICHA[n]?.[1]}">${ICO_FICHA[n]?.[0] || ''}</i>${n}<b>${v}</b></span>`;
   const ficha = `<span class="nivel" style="--v:${(j.xp / xpPara(j.nivel)).toFixed(2)}">Nível ${j.nivel}<b>${Math.floor(j.xp)} de ${xpPara(j.nivel)} XP</b></span>` + linha('Vida', `${Math.ceil(j.vida)}/${vidaMax()}`) + linha('Fome', `${Math.ceil(j.fome)}/20`) + linha('Proteção', `${Math.round(Math.min(.75, def * .055) * 100)}%`) + linha('Dano', +dano.toFixed(1)) + linha('Vencidas', j.abates) + linha('Talentos', j.pontos ? `<mark>${j.pontos} livre${j.pontos > 1 ? 's' : ''}</mark>` : 'em dia');
   const f = $('.ficha'); if (f.dataset.h !== ficha) { f.dataset.h = ficha; f.innerHTML = ficha; }
   $('#ocupado').textContent = `${j.inv.slice(BARRA).filter(Boolean).length} de ${ESPACOS - BARRA}`;
@@ -1179,11 +1181,11 @@ const PASSOS = [
   ['Quebre um tronco com a multiferramenta: segure o botão esquerdo', j => ['tronco_mar', 'tronco_rubro', 'tronco_gelo', 'tabua'].some(k => contar(j.inv, k)) || j.feitos],
   ['Abra a mochila (E) e faça tábuas', j => contar(j.inv, 'tabua') >= 4 || j.fab > 0],
   ['Na cápsula, use o fabricador e faça o primeiro reparo (8 tábuas, 6 pedras)', j => j.fab > 0],
-  ['Junte pedra e carvão e faça uma lanterna', j => contar(j.inv, 'lanterna')],
+  ['Junte pedra e carvite e faça uma lanterna', j => contar(j.inv, 'lanterna')],
   ['Consiga comida: bagas, colheita ou carne', j => j.inv.some(s => s && itens[s.k].come)],
   ['Faça um catre (felpa e tábuas), ponha no chão e use para marcar sua casa', j => j.cama],
   ['Sobreviva à primeira noite (dormir no catre passa o tempo)', () => J.dia > 1],
-  ['Religue a refinaria do fabricador e refine cobre ou ferro', j => contar(j.inv, 'cobre') || contar(j.inv, 'ferro')],
+  ['Refine cuprel ou ferrite num processador ou no fabricador', j => contar(j.inv, 'cobre') || contar(j.inv, 'ferro')],
   ['Procure um poço com corda: ele leva às galerias e aos baús', j => j.p[1] < 26 && J.g.minasPerto(j.p[0], j.p[2]).some(m => Math.abs(m.y - j.p[1]) < 3 && m.seg.some(s => Math.hypot(s.x - j.p[0], s.z - j.p[2]) < 14))],
   ['Encontre prisma nas profundezas', j => contar(j.inv, 'prisma')]];
 const CLIMA_ICO = { neve: '<path d="M12 2v20M3.500 7l17 10M3.500 17l17-10M9 3l3 3 3-3M9 21l3-3 3 3"/>', chuva: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', folha: '<path d="M5 19C5 9 11 5 20 4c0 10-5 15-12 15zM5 20c3-5 6-8 10-10"/>', gruta: '<path d="M3 20L10 7l3 5 3-4 5 12z"/>' };

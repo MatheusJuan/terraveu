@@ -1,11 +1,11 @@
 /* ====================== FAZENDA ====================== */
 // Água, adubo, qualidade, culturas, missões de plantação e árvore frutífera. O montar cola este arquivo no jogo.js.
 const CULTURAS = {
-  trigo: { n: 'Trigo', semente: 'semente', fruto: 'espiga', bloco: 'grao', qtd: [1, 2] },
-  cenoura: { n: 'Cenoura', semente: 'cenoura', fruto: 'cenoura', bloco: 'cenoura', qtd: [2, 3] },
-  batata: { n: 'Batata', semente: 'batata', fruto: 'batata', bloco: 'batata', qtd: [2, 3] },
-  abobora: { n: 'Abóbora', semente: 'semente_abobora', fruto: 'abobora', bloco: 'abobora', qtd: [1, 1] },
-  algodao: { n: 'Algodão', semente: 'semente_algodao', fruto: 'algodao', bloco: 'algodao', qtd: [2, 3] },
+  trigo: { n: 'Trigálio', semente: 'semente', fruto: 'espiga', bloco: 'grao', qtd: [1, 2] },
+  cenoura: { n: 'Cenorava', semente: 'cenoura', fruto: 'cenoura', bloco: 'cenoura', qtd: [2, 3] },
+  batata: { n: 'Batatuva', semente: 'batata', fruto: 'batata', bloco: 'batata', qtd: [2, 3] },
+  abobora: { n: 'Abobrilha', semente: 'semente_abobora', fruto: 'abobora', bloco: 'abobora', qtd: [1, 1] },
+  algodao: { n: 'Algodim', semente: 'semente_algodao', fruto: 'algodao', bloco: 'algodao', qtd: [2, 3] },
 };
 const NOME_Q = ['comum', 'boa', 'perfeita'], SUFIXO = ['', '_boa', '_perfeita'];
 const baseDe = k => itens[k]?.base || k;
@@ -130,7 +130,7 @@ function textoAlvo() {
 /* ---------- missões de plantação ---------- */
 const PONTOS_META = 3;
 const METAS = [
-  ['horta', 'Primeira horta', 'Colher 10 trigos', () => stats().h_trigo || 0, 10],
+  ['horta', 'Primeira horta', 'Colher 10 trigálios', () => stats().h_trigo || 0, 10],
   ['mao', 'Mão verde', 'Colher 10 culturas boas ou perfeitas', () => stats().boas || 0, 10],
   ['adubo', 'Terra rica', 'Colher 15 culturas adubadas', () => stats().adubadas || 0, 15],
   ['variedade', 'Variedade', 'Colher as 5 culturas', () => Object.keys(CULTURAS).filter(c => stats()['h_' + c]).length, 5],

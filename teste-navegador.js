@@ -26,13 +26,18 @@ export default async function () {
   da('tabua', 30); da('pedra', 40); da('carvao', 6); T.abrirTela('fab', J.tela.k); const toca = s => document.querySelector(s).click();
   confere('broca presa antes do reparo', document.querySelector('[data-mod=pic]').disabled);
   toca('[data-reparo]'); confere('primeiro reparo', j.fab === 1, j.fab); toca('[data-aba=refinar]'); confere('refinaria ainda fechada', J.tela.t === 'fab' && !!document.querySelector('#aba .dica'));
-  toca('[data-aba=traje]'); toca('[data-reparo]'); confere('módulo pede cobre', document.querySelector('[data-mod=pic]').disabled);
+  toca('[data-aba=traje]'); toca('[data-reparo]'); confere('módulo pede cuprel', document.querySelector('[data-mod=pic]').disabled);
   da('cobre', 4); T.abrirTela('fab', J.tela.k); toca('[data-aba=traje]'); toca('[data-mod=pic]'); confere('broca Mk II', j.mod.pic === 2, j.mod);
   j.veste = [null, N.novo('peito_ferro'), null]; da('essencia', 2); T.abrirTela('fab', J.tela.k); toca('[data-aba=traje]'); toca('[data-armadura="1"]');
   confere('armadura Mk II protege mais', j.veste[1].mk === 2 && N.defesaDe(j.veste[1]) > N.itens.peito_ferro.def, j.veste[1]); j.veste = [null, null, null];
   toca('[data-aba=refinar]'); confere('refinaria na aba', J.tela?.t === 'forno' && J.cont.get(J.tela.k).fab === true && !!document.querySelector('[data-aba=traje]'), J.tela);
   toca('[data-aba=criar]'); confere('volta para fabricar', J.tela?.t === 'fab' && !!document.querySelector('.rec'), J.tela); T.fecharTela();
-  j.fab = 0; j.mod = N.modulosNovos(); j.inv = antes;
+  j.fab = 0; j.mod = N.modulosNovos();
+  // Caminho clássico, sem a multiferramenta: bancada de criação, ferramentas e processador.
+  j.inv.fill(null); da('tabua', 20); da('graveto', 6); da('pedra', 12); T.abrirTela('bancada'); grupo('Ferramentas'); clica(rec('Picareta de madeira')); confere('bancada faz ferramenta', tem('pic_madeira') === 1, inv());
+  grupo('Casa'); clica(rec('Processador')); confere('bancada faz o processador', tem('fornalha') === 1, inv()); T.fecharTela();
+  confere('nomes próprios', N.itens.cobre.n === 'Barra de cuprel' && N.itens.elmo_ferro.n === 'Elmo de ferrite' && N.itens.pic_cobre.n === 'Picareta de cuprel' && N.itens.espiga.n === 'Trigálio', [N.itens.cobre.n, N.itens.elmo_ferro.n]);
+  j.inv = antes;
   // As ferramentas soltas seguem valendo em mundos antigos; os testes abaixo usam as de madeira.
   da('pic_madeira'); da('esp_madeira');
   const bx = J.alvo; T.por(bx.x, bx.y, bx.z, B.rocha); passa(2); j.sel = j.inv.findIndex(s => !s); baixa(0); passa(600); solta(0); confere('rocha não cai sem picareta', !J.m.get(bx.x, bx.y, bx.z) && !tem('pedra'), [inv(), J.minera]); passa(60);
@@ -309,6 +314,8 @@ export default async function () {
     zera(); T.por(px, y + 1, pz - 2, B.rocha); passa(3); baixa(0); passa(2); confere('troca para a broca', J.modo === 'pic', [J.modo, J.alvo && N.blocos[J.alvo.id].k, J.alvo?.y - j.p[1], !!J.alvoMob, !!J.minera, J.golpe]); passa(120); solta(0); confere('broca quebra rocha sem desgastar', !J.m.get(px, y + 1, pz - 2) && j.inv[0]?.k === 'multi' && j.inv[0].d === undefined, j.inv[0]);
     T.por(px, y, pz - 2, B.v_ferro); passa(3); baixa(0); passa(300); solta(0); confere('ferro pede broca Mk II', !J.solto.some(s => s.s.k === 'ferro_bruto') && !j.inv.some(s => s?.k === 'ferro_bruto'));
     const roda = (x, y) => { tecla('Tab'); dispatchEvent(new MouseEvent('mousemove', { movementX: x, movementY: y, bubbles: true })); tecla('Tab', 'keyup'); };
+    { const vel = () => { zera(); T.por(px, y + 1, pz - 2, B.rocha); passa(3); baixa(0); passa(20); const p = J.minera?.p || 0; solta(0); passa(2); return p; };
+      j.fixo = null; const sem = vel(), tal = j.tal; j.tal = { ...tal, minerar: 5, forca: 5 }; const com = vel(); confere('talento não acelera a multiferramenta', sem > 0 && Math.abs(com - sem) < 1e-6, [sem, com]); j.tal = tal; zera(); }
     confere('barra com 9 espaços', document.querySelectorAll('#barra .esp').length === 9);
     j.sel = 8; tecla('Digit9'); tecla('Digit9', 'keyup'); confere('tecla 9 escolhe o nono', j.sel === 8, j.sel);
     roda(78, -45); confere('roda do Tab escolhe a broca', j.fixo === 'pic' && j.sel === 0, [j.fixo, j.sel]);
@@ -319,7 +326,7 @@ export default async function () {
 
   // Mundo salvo antes da multiferramenta: as ferramentas viram módulos.
   { j = J.j; const id = J.id; j.inv.fill(null); j.inv[0] = N.novo('pic_ferro'); j.inv[1] = N.novo('mac_pedra'); T.salvar(); const chave = Object.keys(localStorage).find(k => k.endsWith('m:' + id)), s = JSON.parse(localStorage.getItem(chave)); delete s.j.fab; delete s.j.mod; localStorage.setItem(chave, JSON.stringify(s)); J.id = null; T.carregar(id); await espera(); j = J.j;
-    confere('ferramentas antigas viram módulos', j.mod.pic === 4 && j.mod.mac === 2 && j.fab === 3 && j.inv.some(x => x?.k === 'multi') && j.inv.some(x => x?.k === 'fabricador') && !j.inv.some(x => x && N.itens[x.k].ferr), [j.mod, j.inv]); }
+    confere('ferramentas antigas liberam módulos', j.mod.pic === 4 && j.mod.mac === 2 && j.fab === 3 && j.inv.some(x => x?.k === 'multi') && j.inv.some(x => x?.k === 'fabricador') && j.inv.some(x => x?.k === 'pic_ferro'), [j.mod, j.inv]); }
   // Atualizações: versão na tela inicial e histórico completo.
   { const botao = document.querySelector('#versao'), primeira = document.querySelector('#historico details b').textContent; confere('versão atual na home', /^Alpha \d+\.\d+\.\d+$/.test(primeira) && botao.textContent.includes('Versão ' + primeira), botao.textContent);
     botao.click(); confere('créditos com os dois links', [...document.querySelectorAll('.creditos a')].map(a => a.href).join() === 'https://github.com/Hualter,https://github.com/MatheusJuan'); confere('histórico abre com todas as versões', !document.querySelector('#atualizacoes').hidden && document.querySelectorAll('#historico details').length >= 8 && document.querySelector('#historico details[open] li')); document.querySelector('#atualizacoes [data-ir=inicio]').click(); confere('voltar para a home', !document.querySelector('#inicio').hidden); }

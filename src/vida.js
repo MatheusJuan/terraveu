@@ -373,7 +373,7 @@ function chefe(dt) {
 }
 
 /* ---------- missões ---------- */
-const temFerro = j => Object.values(j.mod || {}).some(n => n >= 4);
+const temFerrite = j => Object.values(j.mod || {}).some(n => n >= 4);
 const MISSOES = [
   ['fogo', 'Faça sua primeira fogueira', j => j.fogueiras.length, [['carne_assada', 3]], 8],
   ['placa', 'Escreva em uma placa', () => [...J.cont.values()].some(c => c.t === 'placa' && c.texto), [['lanterna', 4]], 6],
@@ -383,7 +383,7 @@ const MISSOES = [
   ['tosa', 'Colha a felpa de um Bolim', () => stats().tosas, [['semente', 6]], 8],
   ['cria', 'Veja nascer um filhote', () => stats().crias, [['bagas', 8]], 15],
   ['viagem', 'Viaje entre fogueiras', () => stats().viagens, [['carvao', 6]], 10],
-  ['ferro', 'Melhore um módulo até Mk IV', temFerro, [['elixir', 2]], 20],
+  ['ferro', 'Melhore um módulo até Mk IV', temFerrite, [['elixir', 2]], 20],
   ['chefe', 'Vença o Guardião do Véu', () => stats().chefes, [['prisma', 5]], 60],
 ];
 const premio = (itensP, xp) => itensP.map(([k, n]) => `${n} ${itens[k].n}`).join(', ') + ` e ${xp} XP`;
