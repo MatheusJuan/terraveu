@@ -760,12 +760,17 @@ function desenharPecas(dt) {
 }
 
 /* ====================== ÍCONES ====================== */
+//@@FIGURAS@@
+// Já carregadas, para as versões com estrela desenharem por cima.
+const figurasImg = Object.fromEntries(Object.entries(FIGURAS).map(([k, u]) => { const i = new Image(); i.src = u; return [k, i]; }));
 const icones = {}; const cssDe = c => `rgb(${c.map(v => Math.sqrt(trava(v)) * 255 | 0).join()})`;
 function icone(k) {
   if (icones[k]) return icones[k]; if (k.startsWith('ovo_')) return icones[k] = retrato(k.slice(4)); const pedido = k, q = itens[k].q || 0; k = itens[k].base || k;
+  const chave = itens[k].ferr ? `${itens[k].ferr}|${itens[k].mat}` : k; if (FIGURAS[chave] && !q) return icones[pedido] = FIGURAS[chave];
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'), it = itens[k], b = it.bloco && blocos[it.bloco];
   const f = (cor, ...p) => { c.fillStyle = cor; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); }, el2 = (cor, x, y, a, d, r = 0) => { c.fillStyle = cor; c.beginPath(); c.ellipse(x, y, a, d, r, 0, 7); c.fill(); }, tr = (cor, l, ...p) => { c.strokeStyle = cor; c.lineWidth = l; c.lineCap = c.lineJoin = 'round'; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); };
-  if (k === 'lanterna') { tr('#5a4d68', 3, [24, 16], [32, 8], [40, 16]); f('#3b3344', [20, 16], [44, 16], [46, 22], [18, 22]); const g = c.createRadialGradient(32, 36, 2, 32, 36, 17); g.addColorStop(0, '#fff3c4'); g.addColorStop(1, '#ff8a2e'); c.fillStyle = g; c.beginPath(); c.roundRect(20, 22, 24, 28, 7); c.fill(); f('#3b3344', [17, 50], [47, 50], [49, 57], [15, 57]); }
+  if (figurasImg[chave]) c.drawImage(figurasImg[chave], 0, 0, 64, 64);
+  else if (k === 'lanterna') { tr('#5a4d68', 3, [24, 16], [32, 8], [40, 16]); f('#3b3344', [20, 16], [44, 16], [46, 22], [18, 22]); const g = c.createRadialGradient(32, 36, 2, 32, 36, 17); g.addColorStop(0, '#fff3c4'); g.addColorStop(1, '#ff8a2e'); c.fillStyle = g; c.beginPath(); c.roundRect(20, 22, 24, 28, 7); c.fill(); f('#3b3344', [17, 50], [47, 50], [49, 57], [15, 57]); }
   else if (k === 'porta') { c.drawImage(telas[Nucleo.T.porta_cima], 16, 2, 32, 30); c.drawImage(telas[Nucleo.T.porta], 16, 32, 32, 30); }
   else if (k === 'catre') { f('#6b4636', [6, 20], [12, 20], [12, 52], [6, 52]); f('#6b4636', [52, 30], [58, 30], [58, 52], [52, 52]); f('#a5764e', [8, 38], [56, 38], [56, 46], [8, 46]); f('#f4eefc', [12, 31], [52, 31], [52, 38], [12, 38]); f('#c4566f', [26, 29], [53, 29], [53, 40], [26, 40]); f('#f0b45c', [26, 29], [30, 29], [30, 40], [26, 40]); el2('#ffffff', 18, 29, 7, 5); }
   else if (k === 'placa_vidro') { f('rgba(150,220,235,.45)', [14, 12], [50, 6], [50, 52], [14, 58]); tr('#bfe6ea', 3.5, [14, 12], [50, 6], [50, 52], [14, 58], [14, 12]); tr('rgba(255,255,255,.85)', 3, [21, 34], [34, 17]); tr('rgba(255,255,255,.6)', 2, [28, 40], [44, 20]); }

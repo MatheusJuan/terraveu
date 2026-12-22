@@ -14,7 +14,7 @@ partes = {
     "@@THREE_NUCLEO@@": url(ler("vendor/three.core.min.js")),
     "@@NUCLEO@@": ler("src/nucleo.js"),
     "@@RENDER@@": ler("src/render.js"),
-    "@@JOGO@@": ler("src/jogo.js").replace("//@@VIDA@@", ler("src/vida.js")).replace("//@@FAZENDA@@", ler("src/fazenda.js")).replace("//@@MERCADO@@", ler("src/mercado.js")),
+    "@@JOGO@@": ler("src/jogo.js").replace("//@@FIGURAS@@", ler("src/figuras.js")).replace("//@@VIDA@@", ler("src/vida.js")).replace("//@@FAZENDA@@", ler("src/fazenda.js")).replace("//@@MERCADO@@", ler("src/mercado.js")),
     "@@MUDANCAS@@": ler("CHANGELOG.md"),
     "@@LOGO@@": imagem("img/logo.webp", "webp"),
     "@@ICONE@@": imagem("img/favicon.png", "png"),

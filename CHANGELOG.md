@@ -4,6 +4,11 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.22.0 | 22/12/2026 | Mochila ilustrada
+
+### Ajustado
+- Ícones novos para as ferramentas e para os principais materiais e comidas.
+
 ## 1.21.0 | 22/12/2026 | Mercadores de cara nova
 
 ### Ajustado
