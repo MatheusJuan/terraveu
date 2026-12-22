@@ -64,15 +64,19 @@ function lembrarPostos() {
 function favoritar(k) { J.j.postoFav = J.j.postoFav === k ? null : k; J.mudou = true; Som.tom(520, 780, .1, .14, 'triangle'); }
 const botaoFavorito = k => `<button class="favorito${J.j.postoFav === k ? ' on' : ''}" data-favorito="${k}" aria-pressed="${J.j.postoFav === k}">${J.j.postoFav === k ? '★ Favorito' : '☆ Favoritar'}</button>`;
 const PELE = hex('#d99a72').map(v => v * v), PALHA = hex('#e0c060').map(v => v * v), CAMISA = hex('#4f8a4a').map(v => v * v), MACACAO = hex('#3d5f9a').map(v => v * v),
-  COLETE = hex('#8a5a32').map(v => v * v), CALCA = hex('#4a4458').map(v => v * v), CAPACETE = hex('#e8a33a').map(v => v * v), BARBA = hex('#6b4a36').map(v => v * v), ESCURO = [.02, .015, .03];
-// Peças: x, y, z, largura, altura, fundo, cor. A frente é +z.
-const CORPO = (tronco, perna) => [
-  [-.13, .32, 0, .2, .64, .24, perna], [.13, .32, 0, .2, .64, .24, perna], [0, .93, 0, .54, .6, .32, tronco],
-  [-.36, .92, .04, .16, .58, .2, tronco], [.36, .92, .04, .16, .58, .2, tronco], [-.36, .6, .06, .14, .12, .17, PELE], [.36, .6, .06, .14, .12, .17, PELE],
-  [0, 1.45, 0, .42, .42, .4, PELE], [-.1, 1.49, .21, .07, .08, .02, ESCURO], [.1, 1.49, .21, .07, .08, .02, ESCURO]];
+  COLETE = hex('#8a5a32').map(v => v * v), CALCA = hex('#4a4458').map(v => v * v), CAPACETE = hex('#e8a33a').map(v => v * v), BARBA = hex('#6b4a36').map(v => v * v), ESCURO = [.02, .015, .03],
+  NARIZ = PELE.map(v => v * .82), BOLSO = MACACAO.map(v => v * 1.35);
+// Peças: x, y, z, largura, altura, fundo, cor, redondo. A frente é +z.
+const CORPO = (tronco, braco, perna) => [
+  ...[-1, 1].flatMap(s => [[s * .147, .095, .035, .26, .19, .34, ESCURO, .3], [s * .147, .4, 0, .22, .5, .27, perna],
+    [s * .37, .915, 0, .2, .54, .23, braco, .3], [s * .37, .57, .01, .17, .16, .19, PELE, .35], [s * .113, 1.45, .212, .085, .1, .03, ESCURO]]),
+  [0, .91, 0, .54, .6, .32, tronco], [0, 1.41, 0, .49, .42, .42, PELE], [0, 1.37, .235, .09, .08, .07, NARIZ, .35]];
 const TRAJE = {
-  fazendeiro: [...CORPO(CAMISA, MACACAO), [0, .84, .17, .36, .34, .03, MACACAO], [0, 1.68, 0, .78, .06, .76, PALHA], [0, 1.78, 0, .44, .18, .42, PALHA]],
-  minerador: [...CORPO(COLETE, CALCA), [0, 1.3, .2, .34, .2, .05, BARBA], [0, 1.72, 0, .5, .2, .48, CAPACETE], [0, 1.64, .24, .54, .05, .1, CAPACETE]],
+  fazendeiro: [...CORPO(CAMISA, CAMISA, MACACAO), [0, .77, .095, .56, .35, .19, MACACAO], [0, .65, 0, .56, .1, .34, MACACAO], [-.165, 1.07, .157, .085, .26, .045, MACACAO], [.165, 1.07, .157, .085, .26, .045, MACACAO],
+    [0, .8, .187, .3, .21, .05, BOLSO, .35], [0, 1.6, 0, .92, .095, .8, PALHA, .5], [0, 1.69, 0, .52, .1, .46, MACACAO], [0, 1.8, 0, .5, .15, .44, PALHA, .35]],
+  minerador: [...CORPO(BARBA, COLETE, CALCA), [0, .665, 0, .57, .09, .36, ESCURO], [-.25, .95, 0, .06, .5, .34, COLETE], [.25, .95, 0, .06, .5, .34, COLETE],
+    [-.133, .83, .17, .18, .17, .05, COLETE, .35], [.133, .83, .17, .18, .17, .05, COLETE, .35], [0, 1.25, .2, .36, .17, .08, BARBA, .3],
+    [0, 1.6, .02, .67, .09, .62, CAPACETE, .45], [0, 1.74, 0, .55, .23, .5, CAPACETE, .45], [0, 1.72, .255, .17, .17, .06, ESCURO, .3]],
 };
 function desenharMercadores(t) {
   if (J.tela?.t === 'troca') { if (!atendem()) fecharPosto(); else encarar(); }
@@ -81,8 +85,8 @@ function desenharMercadores(t) {
     if (Math.hypot(e.x - J.j.p[0], e.z - J.j.p[2]) > 70 || !J.m.chunk(e.x >> 4, e.z >> 4)) continue;
     const [x, y, z] = lugarDe(e), perto = Math.hypot(x - J.j.p[0], z - J.j.p[2]) < 9, giro = perto ? Math.atan2(J.j.p[0] - x, J.j.p[2] - z) : 0;
     const luz = luzEm([x, y + 1.2, z]); monta(mA, x, y + Math.sin(t * 1.6 + e.x) * .012, z, 0, giro, 0, 1, 1, 1);
-    for (const [a, b, c, sx, sy, sz, cor] of TRAJE[e.tipo]) { monta(mB, a, b, c, 0, 0, 0, sx, sy, sz); mB.premultiply(mA); R.peca(mB, cor, luz, { redondo: .2 }); }
-    if (e.tipo === 'minerador') { monta(mB, 0, 1.73, .27, 0, 0, 0, .12, .1, .05); mB.premultiply(mA); R.peca(mB, [2, 1.7, .8], [15, 0, 0], { redondo: .5, brilho: 1 }); }
+    for (const [a, b, c, sx, sy, sz, cor, redondo = .2] of TRAJE[e.tipo]) { monta(mB, a, b, c, 0, 0, 0, sx, sy, sz); mB.premultiply(mA); R.peca(mB, cor, luz, { redondo }); }
+    if (e.tipo === 'minerador') { monta(mB, 0, 1.72, .295, 0, 0, 0, .095, .095, .04); mB.premultiply(mA); R.peca(mB, [2, 1.7, .8], [15, 0, 0], { redondo: .5, brilho: 1 }); }
   }
 }
 const nomesMercadores = () => postos().filter(e => Math.hypot(e.x - J.j.p[0], e.z - J.j.p[2]) < 9).map(e => [atendem() ? `${MERCADORES[e.tipo].n} · clique direito` : `${MERCADORES[e.tipo].n} · volta ao amanhecer`, e.x + .5, e.h + 3.25, e.z + .5]);

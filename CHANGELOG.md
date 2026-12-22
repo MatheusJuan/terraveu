@@ -4,6 +4,12 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.21.0 | 22/12/2026 | Mercadores de cara nova
+
+### Ajustado
+- Fazendeiro ganhou botas, nariz, suspensórios, bolso no macacão e faixa no chapéu.
+- Minerador ganhou botas, nariz, cinto, bolsos no colete e um capacete com lanterna emoldurada.
+
 ## 1.20.0 | 22/12/2026 | Bichos de cara nova
 
 ### Ajustado
