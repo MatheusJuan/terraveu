@@ -57,6 +57,7 @@ No modo Construtor, aperte `Espaço` duas vezes para voar. O botão do meio copi
 | `src/mercado.js` | Fazendeiro, Minerador e a tela de troca |
 | `src/pagina.html` | HTML e CSS |
 | `montar.cjs` / `montar.py` | Juntam tudo em `terraveu.html` |
+| `img/` | Logo e ícone, embutidos no `terraveu.html` ao montar |
 | `musica/tema.mp3` | Música tema; precisa ficar nesta pasta, ao lado do `terraveu.html` |
 
 Depois de editar `src/`, monte o jogo:

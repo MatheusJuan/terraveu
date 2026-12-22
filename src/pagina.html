@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Terravéu</title>
+<link rel="icon" type="image/png" href="@@ICONE@@">
 <style>
 :root{--noite:#120e24;--vidro:rgba(22,16,44,.82);--linha:rgba(196,180,255,.18);--ambar:#ffb648;--menta:#7ff0cf;--coral:#ff6f6a;--texto:#f3eeff;--fraco:#b9aed8}
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
@@ -11,7 +12,7 @@ html,body{height:100%;overflow:hidden;background:var(--noite);color:var(--texto)
 #jogo{position:fixed;inset:0;width:100%;height:100%;display:block}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}
 :focus-visible{outline:2px solid var(--ambar);outline-offset:2px}
-h1{font-size:clamp(52px,9vw,116px);font-weight:700;letter-spacing:-.035em;line-height:.9;background:linear-gradient(100deg,#fff 15%,var(--menta) 48%,#b98cff 78%);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{line-height:0}#logo{width:min(560px,100%,78vh);height:auto;filter:drop-shadow(0 10px 28px rgba(0,0,0,.5))}#abLogo{width:min(340px,100%);height:auto;display:block;margin:0 auto}
 h2{font-size:17px;font-weight:650;margin-bottom:12px}
 /* HUD */
 #hud{position:fixed;inset:0;pointer-events:none;opacity:0}
@@ -227,7 +228,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 20px;margin-bottom:22px}d
 </div>
 <div id="tela"></div>
 <div id="menu">
-  <section id="inicio"><h1>Terravéu</h1><p>De dia, a terra é sua. Quando o véu acende no céu, o que dormia embaixo dela sobe.</p>
+  <section id="inicio"><h1><img id="logo" src="@@LOGO@@" alt="Terravéu" width="960" height="427"></h1><p>De dia, a terra é sua. Quando o véu acende no céu, o que dormia embaixo dela sobe.</p>
     <button class="op forte" data-ir="mundos">Jogar</button><button class="op" data-ir="opcoes">Opções</button><button class="op" data-ir="controles">Controles</button>
     <button id="versao" data-ir="atualizacoes">Atualizações<small></small></button></section>
   <section id="atualizacoes" hidden><h2>Atualizações</h2><div id="historico" tabindex="0"></div><a id="github" class="op" target="_blank" rel="noopener" hidden>Ver no GitHub</a><button class="op" data-ir="inicio">Voltar</button><footer class="creditos"><span>Criado por <a href="https://github.com/Hualter" target="_blank" rel="noopener noreferrer">Hualter</a></span><span>Atualizações por <a href="https://github.com/MatheusJuan" target="_blank" rel="noopener noreferrer">MatheusJuan</a></span></footer></section>
@@ -243,7 +244,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 20px;margin-bottom:22px}d
 <div id="carga" hidden><p></p><div><i></i></div></div>
 <div id="abertura" hidden role="dialog" aria-labelledby="abTitulo"><div>
   <small>Registro de emergência · cápsula 07</small>
-  <h2 id="abTitulo">Terravéu</h2>
+  <h2 id="abTitulo"><img id="abLogo" alt="Terravéu" width="960" height="427"></h2>
+  <script>abLogo.src = logo.src;</script>
   <p>Terravéu é uma lua envolta em luz. Há gerações, a frota caiu aqui, e o <b>Véu</b> protegeu os sobreviventes do vazio.</p>
   <p>Agora o Véu está rachado. A cada noite, coisas de fora atravessam.</p>
   <p>Você acorda em uma cápsula que ainda solta fumaça. Não lembra de onde veio, mas sabe de uma coisa: chegou por uma das rachaduras.</p>

@@ -4,6 +4,7 @@ from pathlib import Path
 
 P = Path(__file__).parent
 ler = lambda c: (P / c).read_text(encoding="utf-8")
+imagem = lambda c, tipo: f"data:image/{tipo};base64," + base64.b64encode((P / c).read_bytes()).decode()
 url = lambda t: "data:text/javascript;base64," + base64.b64encode(t.encode()).decode()
 
 tres = ler("vendor/three.module.min.js")
@@ -15,6 +16,8 @@ partes = {
     "@@RENDER@@": ler("src/render.js"),
     "@@JOGO@@": ler("src/jogo.js").replace("//@@VIDA@@", ler("src/vida.js")).replace("//@@FAZENDA@@", ler("src/fazenda.js")).replace("//@@MERCADO@@", ler("src/mercado.js")),
     "@@MUDANCAS@@": ler("CHANGELOG.md"),
+    "@@LOGO@@": imagem("img/logo.webp", "webp"),
+    "@@ICONE@@": imagem("img/favicon.png", "png"),
 }
 html = ler("src/pagina.html")
 for marca, texto in partes.items():
