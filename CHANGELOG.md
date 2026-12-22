@@ -4,6 +4,20 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.13.0 | 22/12/2026 | Pescaria e musgo
+
+### Adicionado
+- Minijogo de pesca: segure o botão do mouse para manter o peixe dentro da barra. Há peixes mansos, ariscos e brigões.
+- Peixe bom e perfeito, conforme o seu desempenho. Matam mais a fome, crus ou assados.
+- Madeira com musgo em galerias, ruínas e troncos.
+
+### Ajustado
+- Musgo com várias texturas, para não repetir o mesmo desenho, e um pouco menos presente nas cavernas.
+- No Construtor, Shift desce durante o voo (C continua descendo) e R acelera.
+
+### Corrigido
+- Quebrar rocha ou madeira com musgo devolve o material sem musgo.
+
 ## 1.12.0 | 22/12/2026 | Barro, musgo e amizade
 
 ### Adicionado

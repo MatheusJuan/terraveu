@@ -175,9 +175,9 @@ function jogador(dt) {
   const pe = em(.35), cab = J.m.get(...olho().map(Math.floor)), nada = !!NIVEL[pe], corda = blocos[em(.4)].sobe || blocos[em(1.2)].sobe, quente = em(.2) === B.magma || em(1) === B.magma;
   J.subm = !!NIVEL[cab]; const voa = J.criativo && J.voa; j.agacha = !!k.KeyC && !corda && !voa; if (J.criativo) { j.fogo = 0; if (j.p[1] < -12) { j.p[1] = 90; J.voa = true; } }
   let fx = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), fz = (k.KeyS ? 1 : 0) - (k.KeyW ? 1 : 0); const n = Math.hypot(fx, fz) || 1; fx /= n; fz /= n;
-  j.corre = !!k.ShiftLeft && fz < 0 && !j.agacha && j.fome > 5; const vel = (nada || quente ? 2.7 : j.agacha ? 1.6 : j.corre ? 6.1 : 4.3) * (1 + tal('passo') * .04) * (J.comendo || J.tiro ? .45 : 1), s = Math.sin(j.yaw), c = Math.cos(j.yaw), turbo = voa ? (k.ShiftLeft ? 4 : 2.2) : 1, ax = (fx * c + fz * s) * vel * turbo, az = (-fx * s + fz * c) * vel * turbo, r = Math.min(1, dt * (voa ? 9 : j.chao ? 13 : nada ? 5 : 3.2));
+  j.corre = !!k.ShiftLeft && fz < 0 && !j.agacha && j.fome > 5; const vel = (nada || quente ? 2.7 : j.agacha ? 1.6 : j.corre ? 6.1 : 4.3) * (1 + tal('passo') * .04) * (J.comendo || J.tiro ? .45 : 1), s = Math.sin(j.yaw), c = Math.cos(j.yaw), turbo = voa ? (k.KeyR ? 4 : 2.2) : 1, ax = (fx * c + fz * s) * vel * turbo, az = (-fx * s + fz * c) * vel * turbo, r = Math.min(1, dt * (voa ? 9 : j.chao ? 13 : nada ? 5 : 3.2));
   j.v[0] += (ax - j.v[0]) * r; j.v[2] += (az - j.v[2]) * r;
-  if (voa) { j.v[1] = k.Space ? 10 : k.KeyC ? -10 : 0; j.pico = y; }
+  if (voa) { j.v[1] = k.Space ? 10 : k.ShiftLeft || k.ShiftRight || k.KeyC ? -10 : 0; j.pico = y; }
   else if (corda) { j.v[1] = k.Space ? 3.6 : k.KeyC ? -3.8 : Math.max(-.9, Math.min(0, j.v[1])); j.pico = y; }
   else if (nada || quente) { j.v[1] += (k.Space ? 15 : k.KeyC ? -14 : -5) * dt; j.v[1] *= 1 - 2.6 * dt; j.pico = y; if (k.Space && j.bateu) j.v[1] = 6.2; }
   else { j.v[1] = Math.max(-46, j.v[1] - 26 * dt); if (k.Space && j.chao) { j.v[1] = 8.3; j.chao = false; gastar(.05); } }
@@ -260,22 +260,23 @@ function abrirPorta(x, y, z) {
 const FOLHAS_DE = { [B.tronco_mar]: B.folha_mar, [B.tronco_rubro]: B.folha_rubra, [B.tronco_gelo]: B.folha_gelo };
 // Só conta o que a geração criou: tronco posto pelo jogador está em J.ed, e construção não desaba.
 const posto = (x, y, z) => J.ed.get(chave(x >> 4, z >> 4))?.has(x & 15 | (z & 15) << 4 | y << 8);
+const madeiraDe = v => blocos[v].casca ? B[blocos[v].casca] : v;
 function acharArvore(x0, y0, z0, id) {
-  const folha = FOLHAS_DE[id]; if (folha === undefined || posto(x0, y0, z0)) return null;
+  id = madeiraDe(id); const folha = FOLHAS_DE[id]; if (folha === undefined || posto(x0, y0, z0)) return null;
   const troncos = [[x0, y0, z0]], visto = new Set([x0 + ',' + y0 + ',' + z0]); let temFolha = false;
   for (let q = 0; q < troncos.length && troncos.length < 48; q++) {
     const [x, y, z] = troncos[q];
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
       const X = x + dx, Y = y + dy, Z = z + dz, k = X + ',' + Y + ',' + Z, v = J.m.get(X, Y, Z);
       if (v === folha) temFolha = true;
-      if (v !== id || visto.has(k) || Math.abs(X - x0) > 1 || Math.abs(Z - z0) > 1 || posto(X, Y, Z)) continue;
+      if (madeiraDe(v) !== id || visto.has(k) || Math.abs(X - x0) > 1 || Math.abs(Z - z0) > 1 || posto(X, Y, Z)) continue;
       visto.add(k); troncos.push([X, Y, Z]);
     }
   }
   if (!temFolha) return null;
   // Copa: folhas ligadas ao tronco e mais perto dele do que de outra árvore do mesmo tipo.
   const topo = Math.max(...troncos.map(t => t[1])), outros = [];
-  for (let dx = -7; dx <= 7; dx++) for (let dz = -7; dz <= 7; dz++) for (let y = topo - 4; y <= topo + 1; y++) if (J.m.get(x0 + dx, y, z0 + dz) === id && !visto.has((x0 + dx) + ',' + y + ',' + (z0 + dz))) { outros.push([x0 + dx, z0 + dz]); break; }
+  for (let dx = -7; dx <= 7; dx++) for (let dz = -7; dz <= 7; dz++) for (let y = topo - 4; y <= topo + 1; y++) if (madeiraDe(J.m.get(x0 + dx, y, z0 + dz)) === id && !visto.has((x0 + dx) + ',' + y + ',' + (z0 + dz))) { outros.push([x0 + dx, z0 + dz]); break; }
   const folhas = [], fila = troncos.map(t => [...t, 0]);
   for (let q = 0; q < fila.length && folhas.length < 420; q++) {
     const [x, y, z, n] = fila[q]; if (n >= 6) continue;
@@ -360,7 +361,7 @@ function derrubar(x, y, z, id) {
   remalhar(chaves);
   // Cai para longe do jogador, num dos quatro lados.
   const dx = x + .5 - J.j.p[0], dz = z + .5 - J.j.p[2], dir = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dz) || 1];
-  J.quedas.push({ o: [x + .5, base, z + .5], dir, pecas, t: 0, madeira: a.troncos.length, tronco: id, folhas: a.folhas.length });
+  J.quedas.push({ o: [x + .5, base, z + .5], dir, pecas, t: 0, madeira: a.troncos.length, tronco: madeiraDe(id), folhas: a.folhas.length });
   for (let i = 1; i < a.troncos.length; i++) usarFerr();
   Som.bloco(id, true); Som.tom(90, 45, 1.1, .3, 'sawtooth'); return true;
 }
@@ -399,7 +400,7 @@ function desenharQuedas() {
 }
 
 function minerar(dt) {
-  const a = J.alvo; J.relQuebra = J.rato[0] ? (J.relQuebra || 0) - dt : 0; if (!J.rato[0] || !a || J.alvoMob) { J.minera = null; return; } if (blocos[a.id].dureza === Infinity) return;
+  const a = J.alvo; J.relQuebra = J.rato[0] ? (J.relQuebra || 0) - dt : 0; if (!J.rato[0] || !a || J.alvoMob || J.pesca?.jogo) { J.minera = null; return; } if (blocos[a.id].dureza === Infinity) return;
   if (J.criativo) { if (J.relQuebra <= 0) { J.relQuebra = .22; J.golpe = 1; quebrar(a.x, a.y, a.z); } return; }
   const k = a.x + ',' + a.y + ',' + a.z, m = J.minera?.k === k ? J.minera : (J.minera = { k, p: 0, s: 0 }); m.p += dt / tempoDe(a.id); m.s -= dt;
   if (J.golpe <= 0) J.golpe = 1; if (m.s <= 0) { m.s = .24; Som.bloco(a.id, false); estilhaco(a.x, a.y, a.z, a.id, 2, a.n); }
@@ -1141,7 +1142,7 @@ addEventListener('keydown', e => {
   if (e.target.matches?.('input,select') && !(e.code === 'Escape' && J.estado === 'tela')) return; const k = e.code;
   if (J.estado === 'tela') { const atalho = k === 'KeyJ' ? 'diario' : k === 'KeyM' ? 'mapa' : null; if (k === 'KeyE' || k === 'Escape' || (atalho && J.tela.t === atalho)) { e.preventDefault(); fecharTela(); travar(); } else if (atalho) { fecharTela(); abrirTela(atalho); } return; }
   if (J.estado === 'pausa' && k === 'Escape') { estado('jogo'); travar(); return; } if (J.estado !== 'jogo') return;
-  if (k === 'Escape') return pausar(); if (k === 'Space' && J.criativo && !e.repeat) { const agora = performance.now(); if (agora - (J.ultEspaco || 0) < 300) { J.voa = !J.voa; J.j.v[1] = 0; J.ultEspaco = 0; recado(J.voa ? 'Voando: Espaço sobe, C desce' : 'Voo desligado'); } else J.ultEspaco = agora; } if (['Space', 'Tab', 'F3'].includes(k) || k.startsWith('Digit')) e.preventDefault(); J.tecla[k] = true;
+  if (k === 'Escape') return pausar(); if (k === 'Space' && J.criativo && !e.repeat) { const agora = performance.now(); if (agora - (J.ultEspaco || 0) < 300) { J.voa = !J.voa; J.j.v[1] = 0; J.ultEspaco = 0; recado(J.voa ? 'Voando: Espaço sobe, Shift desce, R acelera' : 'Voo desligado'); } else J.ultEspaco = agora; } if (['Space', 'Tab', 'F3'].includes(k) || k.startsWith('Digit')) e.preventDefault(); J.tecla[k] = true;
   if (/^Digit[1-8]$/.test(k)) J.j.sel = +k[5] - 1; else if (k === 'KeyE') { abrirTela(J.criativo ? 'criativo' : 'mao'); } else if (k === 'KeyQ') largar(e.shiftKey); else if (k === 'KeyF') trocarEsquerda(); else if (k === 'KeyJ') abrirTela('diario'); else if (k === 'KeyM') abrirTela('mapa'); else if (k === 'KeyN') ajustarMini('mini', OP.mini ? 0 : 1); else if (k === 'Equal' || k === 'NumpadAdd') ajustarMini('miniZoom', OP.miniZoom + 1); else if (k === 'Minus' || k === 'NumpadSubtract') ajustarMini('miniZoom', OP.miniZoom - 1); else if (k === 'F3' || k === 'KeyI') J.info = !J.info;
 });
 addEventListener('keyup', e => { J.tecla[e.code] = false; });

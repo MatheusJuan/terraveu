@@ -11,7 +11,8 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'lanterna','vidro','tijolo','gelo','agua','magma','matriz','viga','capim','flor_ambar','flor_lilas','cogumelo','arbusto','arbusto_vazio',
   'espinheiro','catre','arada','grao0','grao1','grao2','grao3','corda','basalto','cristal','lume','porta','capim_ouro','porta_cima','catre_manta','catre_lencol','arada_umida','arada_adubo','arada_adubo_umida',
   'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
-  'barro','musgo_topo','musgo_lado','espinho','espinho_ponta'];
+  'barro','musgo_topo','musgo_lado','espinho','espinho_ponta',
+  'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2'];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -130,7 +131,16 @@ bloco('lanterna_abobora', 'Lanterna de abóbora', ['abobora_topo', 'abobora_cara
 bloco('folha_fruta', 'Folhas com frutas', 'folha_fruta', { dureza: .25, op: false, opac: 1, folha: true, drop: null });
 bloco('muda_fruta', 'Muda de macieira', 'muda', { ...CRUZ });
 bloco('barro', 'Terra de barro', 'barro', { dureza: .7, ferr: 'pa' });
-bloco('rocha_musgo', 'Rocha com musgo', ['musgo_topo', 'musgo_lado', 'musgo_lado'], { dureza: 2.1, ferr: 'pic', nivel: 1 });
+bloco('rocha_musgo', 'Rocha com musgo', ['musgo_topo', 'musgo_lado', 'musgo_lado'], { dureza: 2.1, ferr: 'pic', nivel: 1, drop: 'pedra' });
+// Madeira com musgo: quebrada, devolve a madeira limpa.
+bloco('tabua_musgo', 'Tábua com musgo', 'tabua_musgo0', { dureza: 1.5, ferr: 'mac', drop: 'tabua' });
+bloco('viga_musgo', 'Viga com musgo', 'viga_musgo0', { dureza: 1.6, ferr: 'mac', drop: 'viga' });
+bloco('tronco_mar_musgo', 'Tronco de lumeira com musgo', ['miolo_mar', 'casca_mar_musgo0', 'miolo_mar'], { dureza: 1.8, ferr: 'mac', drop: 'tronco_mar', casca: 'tronco_mar' });
+bloco('tronco_rubro_musgo', 'Tronco rubro com musgo', ['miolo_rubro', 'casca_rubra_musgo0', 'miolo_rubro'], { dureza: 1.8, ferr: 'mac', drop: 'tronco_rubro', casca: 'tronco_rubro' });
+// Variações: a malha sorteia uma por face, para o musgo não repetir.
+blocos[B.rocha_musgo].var = [0, 1, 2, 3].map(k => [T['musgo_topo' + (k || '')], T['musgo_lado' + (k || '')], T['musgo_lado' + (k || '')]]);
+for (const k of ['tabua_musgo', 'viga_musgo']) blocos[B[k]].var = [0, 1, 2].map(v => [T[k + v], T[k + v], T[k + v]]);
+for (const [k, c, m] of [['tronco_mar_musgo', 'casca_mar_musgo', 'miolo_mar'], ['tronco_rubro_musgo', 'casca_rubra_musgo', 'miolo_rubro']]) blocos[B[k]].var = [0, 1, 2].map(v => [T[m], T[c + v], T[m]]);
 
 const N = blocos.length, tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
 const TIPOS = tab(b => b.tipo), OP = tab(b => +!!b.op), OPAC = tab(b => b.opac), SOLIDO = tab(b => +!!b.solido);
@@ -226,12 +236,13 @@ const T_FUSAO = 8;
 
 /* ---------- qualidade ---------- */
 // Cada item de colheita tem versões boa e perfeita; receitas comuns aceitam qualquer uma.
-for (const k of ['espiga', 'cenoura', 'batata', 'abobora', 'algodao', 'pao', 'batata_assada', 'sopa_abobora', 'torta']) for (const [q, suf, f] of [[1, 'boa', 1.25], [2, 'perfeita', 1.5]]) {
+for (const k of ['espiga', 'cenoura', 'batata', 'abobora', 'algodao', 'pao', 'batata_assada', 'sopa_abobora', 'torta', 'peixe_cru', 'peixe_assado']) for (const [q, suf, f] of [[1, 'boa', 1.25], [2, 'perfeita', 1.5]]) {
   const b = itens[k]; itens[k + '_' + suf] = { ...b, k: k + '_' + suf, n: b.n + ' ' + suf + (q === 1 ? ' ★' : ' ★★'), base: k, q, ...(b.come && { come: Math.round(b.come * f), sac: Math.round(b.sac * f) }) };
 }
 for (const suf of ['_boa', '_perfeita']) {
   for (const r of receitas.filter(r => !r.oculta && ['pao', 'sopa_abobora', 'torta'].includes(r.k))) receitas.push({ ...r, k: r.k + suf, oculta: true, usa: Object.fromEntries(Object.entries(r.usa).map(([k, n]) => [k + suf, n])) });
   FUSAO['batata' + suf] = ['batata_assada' + suf, 1];
+  FUSAO['peixe_cru' + suf] = ['peixe_assado' + suf, 1];
 }
 
 /* ---------- inventário ---------- */
@@ -401,7 +412,7 @@ function gerador(seed) {
       for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) {
         if (Math.max(Math.abs(a), Math.abs(b)) !== 3 || (b === 3 && Math.abs(a) < 2)) continue;
         const canto = Math.abs(a) === 3 && Math.abs(b) === 3, alt = canto ? 3 : acaso(seed + 12, x + a, z + b) * 3 | 0;
-        for (let y = 1; y <= alt; y++) por(x + a, h + y, z + b, canto ? B.viga : B.tijolo);
+        for (let y = 1; y <= alt; y++) por(x + a, h + y, z + b, canto ? (acaso(seed + 33 + y, x + a, z + b) < .6 ? B.viga_musgo : B.viga) : B.tijolo);
       }
       por(x - 2, h + 1, z - 2, B.bau); por(x + 3, h + 4, z - 3, B.lanterna); por(x + 2, h + 1, z - 2, B.viga); por(x + 1, h + 1, z - 2, B.pedra);
     } else {
@@ -452,8 +463,8 @@ function gerador(seed) {
     // Cavernas: musgo na rocha que encosta no vazio e veios de barro, com a borda falhada.
     for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) for (let y = 6; y < Math.min(H - 14, cols[x + z * 16].h - 3); y++) {
       const i = x | z << 4 | y << 8; if (b[i] !== B.rocha || !(!b[i + 256] || !b[i - 256] || (x && !b[i - 1]) || (x < 15 && !b[i + 1]) || (z && !b[i - 16]) || (z < 15 && !b[i + 16]))) continue;
-      const g = (acaso(seed + 22 + y, x0 + x, z0 + z) - .5) * .3, X = x0 + x, Z = z0 + z;
-      if (R.n3(X / 17 + 9, y / 12, Z / 17) + g > .16) b[i] = B.rocha_musgo; else if (R.n3(X / 21 - 40, y / 14 + 7, Z / 21 + 13) + g > .26) b[i] = B.barro;
+      const g = (acaso(seed + 22 + y, x0 + x, z0 + z) - .5) * .5, X = x0 + x, Z = z0 + z;
+      if (R.n3(X / 17 + 9, y / 12, Z / 17) + g > .24) b[i] = B.rocha_musgo; else if (R.n3(X / 21 - 40, y / 14 + 7, Z / 21 + 13) + g > .26) b[i] = B.barro;
     }
     veio(B.barro, 2, 26, 18, 56);
     const perto = minasPerto(x0 + 8, z0 + 8);
@@ -463,14 +474,14 @@ function gerador(seed) {
         if (Math.max(s.x, X) < x0 - 2 || Math.min(s.x, X) > x0 + 17 || Math.max(s.z, Z) < z0 - 2 || Math.min(s.z, Z) > z0 + 17) continue;
         for (let i = -1; i <= s.n + 1; i++) for (let l = -1; l <= 1; l++) {
           const x = s.x + s.dx * i + px * l, z = s.z + s.dz * i + pz * l;
-          por(x, m.y - 1, z, B.tabua, id => !OP[id] || id === B.magma);
+          por(x, m.y - 1, z, acaso(seed + 31, x, z) < .25 ? B.tabua_musgo : B.tabua, id => !OP[id] || id === B.magma);
           for (let y = 0; y < 3; y++) por(x, m.y + y, z, 0);
         }
       }
       // Escoras depois de todos os corredores, para um corredor não apagar a escora do outro.
       for (const s of m.seg) for (let i = 4; i < s.n - 1; i += 5) {
         const px = +!s.dx, pz = +!s.dz, x = s.x + s.dx * i, z = s.z + s.dz * i;
-        for (const l of [-1, 1]) for (let y = 0; y < 2; y++) por(x + px * l, m.y + y, z + pz * l, B.viga);
+        for (const l of [-1, 1]) for (let y = 0; y < 2; y++) por(x + px * l, m.y + y, z + pz * l, acaso(seed + 32 + y, x + l, z) < .4 ? B.viga_musgo : B.viga);
         for (let l = -1; l <= 1; l++) por(x + px * l, m.y + 2, z + pz * l, B.viga);
         if (acaso(seed + 9, x, z) < .45) por(x + px + s.dx, m.y, z + pz + s.dz, B.lanterna);
       }
@@ -504,14 +515,14 @@ function gerador(seed) {
           for (const [ox, oy, oz, rad] of [[0, t, 0, 3.1], [torto * 4 - 2 | 0, t + 2, (torto * 7 % 1) * 4 - 2 | 0, 2.2]])
             for (let a = -3; a <= 3; a++) for (let c = -3; c <= 3; c++) for (let e = -1; e <= 2; e++)
               if (a * a + c * c + e * e * 2.6 < rad * rad + acaso(seed, x + a * 7, z + c * 13 + e) * 1.5 - .7) folha(x + ox + a, h + oy + e, z + oz + c, B.folha_mar);
-          for (let y = 1; y <= t + 1; y++) por(x, h + y, z, B.tronco_mar);
+          for (let y = 1; y <= t + 1; y++) por(x, h + y, z, y <= (torto * 11 % 1) * 6 - 3 ? B.tronco_mar_musgo : B.tronco_mar);
         } else if (bio === 1) {
           const t = 7 + (alt * 5 | 0);
           for (let a = -3; a <= 3; a++) for (let c = -3; c <= 3; c++) {
             const d = Math.hypot(a, c), cai = acaso(seed + 1, x + a, z + c);
             if (d < 3.3) for (let y = t + 2 - (d * .7 | 0); y >= t - 1 - (d > 2 ? cai * 4 | 0 : 0); y--) folha(x + a, h + y, z + c, B.folha_rubra);
           }
-          for (let y = 1; y <= t; y++) por(x, h + y, z, B.tronco_rubro);
+          for (let y = 1; y <= t; y++) por(x, h + y, z, y <= (torto * 13 % 1) * 6 - 3 ? B.tronco_rubro_musgo : B.tronco_rubro);
         } else {
           const t = 8 + (alt * 5 | 0);
           for (let y = 3; y <= t + 2; y++) { const rad = Math.max(.6, (t + 2 - y) * .34 + (y % 2) * .9); for (let a = -3; a <= 3; a++) for (let c = -3; c <= 3; c++) if (a * a + c * c <= rad * rad) folha(x + a, h + y, z + c, B.folha_gelo); }
@@ -735,7 +746,7 @@ function malhar(P, mato = true) {
           if (!D && !(A && C)) { s += LS[v + iu + iv]; q += LQ[v + iu + iv]; f += LF[v + iu + iv]; n++; }
           s4[c] = s * 17 / n; q4[c] = q * 17 / n; f4[c] = f * 17 / n; a4[c] = A && C ? 0 : 3 - A - C - D;
         }
-        const g = a4[0] + a4[2] < a4[1] + a4[3] ? 1 : 0, tex = def.tex[d === 2 ? 0 : d === 3 ? 2 : 1], nf = def.vidro ? d | 32 : d | FOLHA[id] << 3, saida = def.vidro ? vid : sol;
+        const g = a4[0] + a4[2] < a4[1] + a4[3] ? 1 : 0, tex = (def.var ? def.var[acaso(41 + y * 6 + d, X0 + x, Z0 + z) * def.var.length | 0] : def.tex)[d === 2 ? 0 : d === 3 ? 2 : 1], nf = def.vidro ? d | 32 : d | FOLHA[id] << 3, saida = def.vidro ? vid : sol;
         for (let e = 0; e < 4; e++) {
           const c = e + g & 3, [cu, cv] = CANTO[c];
           saida.v(x + F.o[0] + F.u[0] * cu + F.v[0] * cv, y + F.o[1] + F.u[1] * cu + F.v[1] * cv, z + F.o[2] + F.u[2] * cu + F.v[2] * cv, tex, nf, cu * 16, cv * 16, s4[c], q4[c], f4[c], 90 + a4[c] * 55);

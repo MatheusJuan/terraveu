@@ -174,9 +174,9 @@ function miraAgua(max = 9) {
 function pescar() {
   const p = J.pesca;
   if (p) {
-    J.pesca = null; Som.sopro(1500, 500, .2, .2);
-    if (p.janela > 0) { const s = novo('peixe_cru', 1); if (guardar(J.j.inv, s)) soltar(s, J.j.p); conta('peixes'); ganhar(3); usarFerr(); recado('Você pescou um peixe'); }
-    return;
+    if (p.jogo) return; // durante a briga o botão só controla a barra
+    if (p.janela > 0) return fisgar(p);
+    J.pesca = null; Som.sopro(1500, 500, .2, .2); return;
   }
   const c = miraAgua(); if (!c) return recado('Mire na água para lançar a linha');
   const perto = J.peixes.some(f => Math.hypot(f.p[0] - c[0], f.p[2] - c[2]) < 7);
@@ -184,13 +184,44 @@ function pescar() {
   J.golpe = 1; Som.sopro(500, 1600, .25, .2);
 }
 function linha(dt) {
-  const p = J.pesca; if (!p) return; const j = J.j;
-  if (j.sel !== p.k || !itens[mao()?.k]?.pesca || Math.hypot(p.p[0] - j.p[0], p.p[2] - j.p[2]) > 13) { J.pesca = null; return; }
+  const p = J.pesca; $('#pescaria').hidden = !p?.jogo || J.estado !== 'jogo'; if (!p) return; const j = J.j;
+  if (j.sel !== p.k || !itens[mao()?.k]?.pesca || Math.hypot(p.p[0] - j.p[0], p.p[2] - j.p[2]) > 13) { J.pesca = null; $('#pescaria').hidden = true; return; }
+  if (p.jogo) return brigar(p, dt);
   if (p.janela > 0) { if ((p.janela -= dt) <= 0) { p.t = sorte(3, 8); recado('O peixe escapou'); } return; }
   if ((p.t -= dt) <= 0) {
-    p.janela = 1.4; recado('Fisgou! Use de novo para puxar'); Som.tom(500, 180, .2, .35, 'triangle'); Som.chiado(900, .3, .35);
+    p.janela = 1.4; recado('Fisgou! Clique com o botão direito'); Som.tom(500, 180, .2, .35, 'triangle'); Som.chiado(900, .3, .35);
     for (let i = 0; i < 12; i++) part(p.p[0], p.p[1] + .1, p.p[2], [.7, .85, 1], { v: [sorte(-1.5, 1.5), sorte(1, 3), sorte(-1.5, 1.5)], vida: .7, tam: .07, brilho: .3 });
   }
+}
+/* A briga: segure o botão do mouse para a barra subir, solte para descer, e mantenha o peixe dentro dela. */
+const BARRA_PESCA = .28;
+const BRIGAS = [['Peixe manso', 1.6, 1.5], ['Peixe arisco', 2.6, 1], ['Peixe brigão', 3.8, .65]];
+function fisgar(p) {
+  const r = Math.random(), tipo = r < .5 ? 0 : r < .83 ? 1 : 2;
+  p.janela = 0; p.jogo = { tipo, zona: 0, vz: 0, f: .2, alvo: .5, troca: .4, prog: .35, dentro: 0, total: 0 };
+  $('#pescaria b').textContent = BRIGAS[tipo][0]; J.golpe = 1; J.minera = null; Som.tom(300, 600, .15, .2, 'triangle');
+}
+function brigar(p, dt) {
+  const g = p.jogo; if (J.estado !== 'jogo') return;
+  const [, vel, pausa] = BRIGAS[g.tipo], segura = J.rato[0] || J.rato[2];
+  g.vz = (g.vz + (segura ? 2.6 : -2.2) * dt) * Math.max(0, 1 - dt * 2.2); g.zona += g.vz * dt;
+  if (g.zona < 0) { g.zona = 0; g.vz = Math.max(0, -g.vz * .3); } else if (g.zona > 1 - BARRA_PESCA) { g.zona = 1 - BARRA_PESCA; g.vz = Math.min(0, -g.vz * .3); }
+  if ((g.troca -= dt) <= 0) { g.troca = pausa * sorte(.6, 1.5); g.alvo = sorte(.04, .96); }
+  g.f += (g.alvo - g.f) * Math.min(1, dt * vel);
+  const dentro = g.f >= g.zona && g.f <= g.zona + BARRA_PESCA; g.total += dt; if (dentro) g.dentro += dt;
+  // No primeiro instante o progresso não cai, para dar tempo de reagir.
+  g.prog += dentro ? dt * .24 : g.total > .8 ? -dt * .17 : 0;
+  const e = $('#pescaria'); e.classList.toggle('dentro', dentro);
+  e.style.setProperty('--z', g.zona); e.style.setProperty('--f', g.f); e.style.setProperty('--p', trava(g.prog));
+  if ((g.relSom = (g.relSom || 0) - dt) <= 0 && segura) { g.relSom = .11; Som.tom(160, 190, .04, .06, 'square'); }
+  if (g.prog >= 1) pegar(p); else if (g.prog <= 0) { J.pesca = null; e.hidden = true; recado('O peixe escapou'); Som.sopro(1500, 300, .3, .2); }
+}
+// Quanto mais tempo o peixe ficou dentro da barra, melhor a qualidade.
+function pegar(p) {
+  const g = p.jogo, r = g.dentro / g.total, q = r >= .85 ? 2 : r >= .68 ? 1 : 0, k = 'peixe_cru' + SUFIXO[q], s = novo(k, 1);
+  J.pesca = null; $('#pescaria').hidden = true; if (guardar(J.j.inv, s)) soltar(s, J.j.p);
+  conta('peixes'); ganhar(3 + q * 2 + g.tipo); usarFerr(); Som.chiado(700, .4, .3); [523, 659, 880].slice(0, q + 1).forEach((f, i) => Som.tom(f, f, .25, .2, 'triangle', i * .1));
+  recado(`Você pescou: ${itens[k].n}`);
 }
 function desenharLinha(t) {
   const p = J.pesca; if (!p) return; const j = J.j, y = p.p[1] + (p.janela > 0 ? -.18 + Math.sin(t * 30) * .06 : Math.sin(t * 2.5) * .025), luz = luzEm([p.p[0], p.p[1] + .5, p.p[2]]);

@@ -58,7 +58,7 @@ ok('hortas selvagens aparecem no mapa, sobre terra arada', () => {
 });
 
 ok('todo item é alcançável a partir das mãos vazias', () => {
-  const tem = new Set(['felpa', 'couro', 'carne_crua', 'essencia', 'semente', 'espiga', 'lasca', 'peixe_cru', 'coroa_veu', 'barro', 'rocha_musgo', 'cenoura', 'batata', 'abobora', 'algodao', 'semente_abobora', 'semente_algodao', 'muda_fruta', 'maca']); let nv = 0;
+  const tem = new Set(['felpa', 'couro', 'carne_crua', 'essencia', 'semente', 'espiga', 'lasca', 'peixe_cru', 'coroa_veu', 'barro', 'rocha_musgo', 'tabua_musgo', 'viga_musgo', 'tronco_mar_musgo', 'tronco_rubro_musgo', 'cenoura', 'batata', 'abobora', 'algodao', 'semente_abobora', 'semente_algodao', 'muda_fruta', 'maca']); let nv = 0;
   for (const k in itens) if (itens[k].base) tem.add(k); // saem da colheita ou das versões comuns
   const natural = 'relva relva_ouro terra rocha areia cascalho tronco_mar tronco_rubro tronco_gelo v_carvao v_cobre v_ferro v_prisma flor_ambar flor_lilas cogumelo arbusto espinheiro cristal corda viga basalto'.split(' ');
   for (let v = 0; v < 20; v++) {
@@ -79,6 +79,10 @@ ok('ruínas, postos de troca e no máximo 2 baús por mina', () => {
   for (const m of minas) assert.ok(m.seg.filter(s => s.fim).length <= 2);
   const le = (x, y, z) => g.gerar(x >> 4, z >> 4).b[x & 15 | (z & 15) << 4 | y << 8], r = perto.find(e => e.tipo === 'ruina'), f = perto.find(e => e.tipo === 'minerador');
   assert.equal(le(r.x - 2, r.h + 1, r.z - 2), B.bau); assert.equal(le(f.x, f.h + 1, f.z + 1), B.tabua); assert.equal(le(f.x, f.h + 1, f.z), 0);
+});
+ok('musgo não vai para o item e a geração usa as variações', () => {
+  for (const [k, d] of [['rocha_musgo', 'pedra'], ['tabua_musgo', 'tabua'], ['viga_musgo', 'viga'], ['tronco_mar_musgo', 'tronco_mar']]) assert.equal(N.blocos[B[k]].drop, d);
+  assert.equal(N.blocos[B.rocha_musgo].var.length, 4);
 });
 ok('baú de mina traz coisas de mineiro', () => {
   const todos = []; for (let i = 0; i < 200; i++) todos.push(N.saque(5, i * 7, 15, i * 3).filter(Boolean));

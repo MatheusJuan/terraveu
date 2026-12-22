@@ -38,8 +38,21 @@ P.ouro_topo = relvaDe('#9c6129', '#c78e3b', '#e8c06a', 61); P.ouro_lado = ladoDe
 P.neve = (u, v) => { const n = vfbm(u, v, 4, 71); return { c: mescla(hex('#c9dcf2'), hex('#f6faff'), n), h: n, e: .35 }; }; P.neve_lado = ladoDe(P.neve, 7);
 P.terra = terra; P.rocha = rocha;
 P.barro = (u, v) => { const n = vfbm(u, v, 3, 351), m = vfbm(u, v, 9, 353), k = voro(u + n * .1, v, 3, 355), r = suave(0, .045, k.borda); return { c: mescla(mescla(hex('#8f452f'), hex('#c4714a'), trava((n * .6 + m * .4) * 1.8 - .4)), hex('#6a3022'), (1 - r) * .55), h: r * .35 + n * .3 + m * .2, e: .14 }; };
-const musgo = (u, v, teto) => { const R = rocha(u, v), n = vfbm(u, v, 5, 361), f = vfbm(u, v, 22, 363, 2), t = suave(teto - .07, teto + .07, n + (f - .5) * .4); return { c: mescla(R.c, mescla(hex('#2f5a32'), hex('#8fbf52'), f * .7 + n * .3), t), h: R.h * (1 - t) + (.55 + f * .45) * t, e: R.e * (1 - t) + .05 * t }; };
-P.musgo_topo = (u, v) => musgo(u, v, .34); P.musgo_lado = (u, v) => musgo(u, v, .44 + v * -.2 + .1);
+// Musgo por cima de outra pintura. Cada variação muda o desenho, a cobertura e desloca o fundo.
+const cobrir = (base, k, teto) => (u, v) => {
+  const U = base === 'rocha' ? (u + k * .31) % 1 : u, V = base === 'rocha' ? (v + k * .43) % 1 : v, A = P[base](U, V);
+  const n = vfbm(u, v, 3 + k % 3, 361 + k * 17), f = vfbm(u, v, 20 + k * 4, 363 + k * 17, 2), verde = vfbm(u, v, 6, 367 + k * 17);
+  const corte = typeof teto === 'function' ? teto(u, v) : teto, t = suave(corte - .09, corte + .09, n + (f - .5) * .45);
+  const c = mescla(mescla(hex('#2b4f30'), hex('#5d8f3e'), verde), hex('#a6c95c'), suave(.55, .85, f) * .6);
+  return { c: mescla(A.c, c, t), h: A.h * (1 - t) + (.55 + f * .45) * t, e: A.e * (1 - t) + .05 * t };
+};
+[.34, .52, .62, .43].forEach((q, k) => {
+  P['musgo_topo' + (k || '')] = cobrir('rocha', k, q);
+  // Nos lados o musgo escorre de cima, em alturas diferentes.
+  P['musgo_lado' + (k || '')] = cobrir('rocha', k, (u, v) => q + .22 - v * .28);
+});
+for (const [nome, base] of [['tabua_musgo', 'tabua'], ['viga_musgo', 'viga'], ['casca_mar_musgo', 'casca_mar'], ['casca_rubra_musgo', 'casca_rubra']])
+  [.52, .6, .46].forEach((q, k) => { P[nome + k] = (u, v) => cobrir(base, k, (a, b) => q + .14 - b * .2)(u, v); });
 P.espinho = (u, v) => { const n = vfbm(u, v, 8, 371); return { c: mescla(hex('#d9c9a4'), hex('#fff3d2'), n), h: n, e: .25 }; };
 P.espinho_ponta = (u, v) => ({ c: mescla(hex('#8d1626'), hex('#e8384a'), vfbm(u, v, 6, 373)), h: .8, e: .35, l: .12 });
 P.pedra = (u, v) => { const k = voro(u, v, 4, 81), r = suave(.02, .3, k.borda); return { c: mescla(hex('#33374a'), mescla(hex('#6c7189'), hex('#a3a6b8'), k.id * .7 + vfbm(u, v, 10, 83) * .3), suave(.02, .12, k.borda)), h: r, e: .2 }; };
