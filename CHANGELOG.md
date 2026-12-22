@@ -4,6 +4,11 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.23.0 | 22/12/2026 | De braços novos
+
+### Ajustado
+- Braço do personagem mais encorpado, com mão de dedos e polegar e uma pulseira do traje.
+
 ## 1.22.2 | 22/12/2026 | Em alpha
 
 ### Ajustado

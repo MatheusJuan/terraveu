@@ -720,6 +720,16 @@ function elastico(base, luz) {
 function labaredas([x, y, z], l, h, t) {
   for (let i = 0; i < 7; i++) { const a = i * 2.4 + t * .7, k = (t * 1.6 + i * .37) % 1, s = (1 - k) * .2 + .04; monta(mA, x + Math.cos(a) * (l + .08), y + k * (h + .3), z + Math.sin(a) * (l + .08), 0, a, Math.sin(t * 9 + i) * .25, s, s * 2.2, s); R.peca(mA, k < .45 ? [3.2, 1.5, .25] : [2.6, .6, .08], [15, 15, 15], { brilho: 1.4, redondo: .8 }); }
 }
+// Braço em primeira pessoa (mão direita vazia): x, y, z, largura, altura, fundo, cor, redondo, brilho. Frente = -z.
+const PELE_JOG = hex('#d99a72').map(x => x * x);
+const BRACO = [
+  [0, 0, .34, .25, .24, .5, C.anil, .4], [0, 0, 0, .215, .205, .3, C.anil, .4], [0, 0, -.16, .235, .225, .075, C.osso, .3],
+  // Pulseira do traje, com um visor aceso.
+  [0, .108, -.06, .11, .04, .13, C.noitec, .3], [0, .132, -.06, .065, .012, .085, C.gelo, .25, .7],
+  [0, -.002, -.265, .2, .165, .16, PELE_JOG, .4],
+  ...[-.066, 0, .066].map(x => [x, -.012, -.365, .064, .14, .1, PELE_JOG, .5]),
+  [-.118, -.03, -.27, .075, .085, .15, PELE_JOG, .6],
+];
 function desenharPecas(dt) {
   R.zerar(); const t = U.uTempo.value, j = J.j;
   for (const m of J.mobs) {
@@ -758,7 +768,7 @@ function desenharPecas(dt) {
           for (let k = 1; k <= 9 && p - k * .03 > .22; k++) { const ate = v3(...ponto).applyMatrix4(pose(p - k * .03)), d = ate.clone().sub(de), L = d.length(); if (L > .001) { const e = (.034 - n * .006) * (1 - k / 10); mC.compose(de.clone().addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L * 1.1, e, e)); R.peca(mC, cor, luz, { mao: true, redondo: .6, brilho: (1 - k / 10) * .5 }); } de = ate; } } }
     } else pecaItem(dir.k, dir.k === 'estilingue' ? bas(mix(lado * .58, .13), mix(-.27, -.2), mix(-.62, -.66) - coice, mix(-.25, 0), mix(-.75, -.12), mix(.1, 0), .56) : bas(lado * .62, -.3, -.62, .1, .65, 0, .31), luz, true);
   }
-  else { mB.copy(bas(lado * .9, -.5, -.82, -.3, .35, .15, .82)); for (const [y, z, a, b, c, cor] of [[0, .12, .13, .13, .46, C.anil], [0, -.15, .115, .115, .16, hex('#d99a72').map(x => x * x)]]) { monta(mC, 0, y, z, 0, 0, 0, a, b, c); mC.premultiply(mB); R.peca(mC, cor, luz, { mao: true, redondo: .45 }); } }
+  else { mB.copy(bas(lado * .9, -.4, -.82, .08, .4, .12, .8)); for (const [x, y, z, a, b, c, cor, redondo, brilho] of BRACO) { monta(mC, x, y, z, 0, 0, 0, a, b, c); mC.premultiply(mB); R.peca(mC, cor, luz, { mao: true, redondo, brilho }); } }
 }
 
 /* ====================== ÍCONES ====================== */
