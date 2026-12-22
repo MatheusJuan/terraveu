@@ -501,7 +501,7 @@ function usar() {
   if (a && !j.agacha) {
     const k = a.x + ',' + a.y + ',' + a.z, b = blocos[a.id].k;
     if (b === 'fabricador') { Som.bancada(); faiscas(a.x, a.y, a.z, 8); return abrirTela('fab', k); }
-    if (blocos[a.id].gerador) return usarGerador(blocos[a.id].gerador, k);
+    if (blocos[a.id].gerador) { geradorEm(k); Som.forja(); return abrirTela('ger', k); }
     if (b === 'bancada') { Som.bancada(); estilhaco(a.x, a.y + .6, a.z, B.tabua, 7); return abrirTela('bancada'); }
     if (b === 'fogueira') { if (!J.cont.has(k)) J.cont.set(k, { t: 'forno', fogueira: true, slots: [null, null, null], fogo: 0, total: 0, prog: 0, xp: 0 }); marcaDe([a.x, a.y, a.z]); Som.forja(); faiscas(a.x, a.y, a.z, 12); return abrirTela('forno', k); }
     if (b.startsWith('fornalha')) { if (!J.cont.has(k)) J.cont.set(k, { t: 'forno', slots: [null, null, null], fogo: 0, total: 0, prog: 0, xp: 0 }); Som.forja(); faiscas(a.x, a.y, a.z, 8); return abrirTela('forno', k); }
@@ -567,22 +567,36 @@ function ventilar() {
   else { z.travado += 1; Som.tom(180, 90, .2, .3, 'square'); recado('Errou a ventilação'); }
 }
 const ceuAberto = (x, y, z) => { for (let h = y + 1; h < Nucleo.H; h++) if (Nucleo.OP[J.m.get(x, h, z)]) return false; return true; };
-const CARGA = { solar: 4, carvite: 9, veu: 22 }, COMBUSTIVEL = { carvite: ['carvao', 20, 'carvite'], veu: ['essencia', 60, 'essência de sombra'] };
-const geradorEm = k => { if (!J.cont.has(k)) J.cont.set(k, { t: 'ger', slots: [], fogo: 0 }); return J.cont.get(k); };
-// O melhor gerador em funcionamento a até 4 blocos.
+const geradorEm = k => {
+  let c = J.cont.get(k); if (!c) J.cont.set(k, c = Nucleo.novoGerador());
+  c.en ??= 0; if (c.slots.length < 2) c.slots = [c.slots[0] || null, c.slots[1] || null]; return c;
+};
+const tipoGerador = k => blocos[J.m.get(...k.split(',').map(Number))]?.gerador;
+// O gerador com mais energia a até 4 blocos.
 function procurarGerador() {
-  const [X, Y, Z] = J.j.p.map(Math.floor); let melhor = null;
+  const [X, Y, Z] = J.j.p.map(Math.floor); let melhor = null, mais = 0;
   for (let x = X - 4; x <= X + 4; x++) for (let z = Z - 4; z <= Z + 4; z++) for (let y = Y - 2; y <= Y + 2; y++) {
-    const tipo = blocos[J.m.get(x, y, z)]?.gerador; if (!tipo || (melhor && CARGA[tipo] <= CARGA[melhor.tipo])) continue;
-    const k = x + ',' + y + ',' + z; if (tipo === 'solar' ? J.t < .5 && ceuAberto(x, y, z) : geradorEm(k).fogo > 0) melhor = { tipo, k, x, y, z };
+    const tipo = blocos[J.m.get(x, y, z)]?.gerador; if (!tipo) continue;
+    const k = x + ',' + y + ',' + z, en = geradorEm(k).en; if (!melhor || en > mais) { melhor = { tipo, k, x, y, z }; mais = en; }
   }
   return melhor;
 }
-function usarGerador(tipo, k) {
-  if (tipo === 'solar') { const [x, y, z] = k.split(',').map(Number); return recado(J.t >= .5 ? 'O painel só carrega de dia' : ceuAberto(x, y, z) ? 'Carregando quem estiver por perto' : 'O painel precisa ver o céu'); }
-  const g = geradorEm(k), [item, seg, nome] = COMBUSTIVEL[tipo];
-  if (!J.criativo) { if (!contar(J.j.inv, item)) return recado(g.fogo > 0 ? `Gerador ligado: ${Math.ceil(g.fogo)} s restantes` : `Falta ${nome} na mochila`); tirar(J.j.inv, item, 1); }
-  g.fogo += seg; J.lz.rel = 0; J.mudou = true; Som.forja(); recado(`Gerador abastecido: ${Math.ceil(g.fogo)} s`);
+function telaGerador(k) {
+  const comb = Nucleo.GERADOR[tipoGerador(k)].item;
+  return `<div class="gerador"><div class="carga"><small>Energia guardada</small><b class="pct"></b><div class="barra-ger"><i></i></div></div>
+    <div class="carga traje-ger"><small>Bateria do traje</small><b class="pct-traje"></b><div class="barra-ger"><i></i></div></div>
+    <div class="vagas-ger">${comb ? `<div class="vaga">${espacos('cont', 0, 1)}<small>${itens[comb].n}</small></div>` : ''}<div class="vaga">${espacos('cont', 1, 2)}<small>Célula reserva</small></div></div>
+    <p class="estado" role="status"></p></div>
+    ${comb ? `<h3>Abastecer da mochila</h3><div class="fichas" data-vaga="0"></div>` : ''}<p class="dica">Fique a até 4 blocos para carregar o traje. Continua funcionando com a tela fechada.</p>`;
+}
+function atualizarGerador() {
+  const k = J.tela.k, c = geradorEm(k), tipo = tipoGerador(k); if (!tipo) return fecharTela();
+  const d = Nucleo.GERADOR[tipo], v = c.en / Nucleo.CAP_GERADOR, t = J.j.bat / BAT, [x, y, z] = k.split(',').map(Number), cheio = c.en >= Nucleo.CAP_GERADOR;
+  const barra = (sel, p) => { $(sel + ' .barra-ger i').style.width = p * 100 + '%'; };
+  $('.pct').textContent = Math.floor(v * 100) + '%'; barra('.carga', v); $('.pct-traje').textContent = Math.floor(t * 100) + '%'; barra('.traje-ger', t);
+  $('.gerador .estado').textContent = cheio ? 'Cheio: parado até gastar.' : !d.item ? (J.t >= .5 ? 'Sem sol: só carrega de dia.' : ceuAberto(x, y, z) ? `Carregando · ${d.taxa} por segundo` : 'O painel precisa ver o céu.') : c.fogo > 0 ? `Queimando · ${Math.ceil(c.fogo)} s restantes` : c.slots[0] ? 'Pronto para queimar.' : `Sem ${itens[d.item].n.toLowerCase()}.`;
+  const lista = $('.fichas'); if (!lista) return; const n = contar(J.j.inv, d.item), html = n ? `<button data-poe="0|${d.item}"><img src="${icone(d.item)}" alt=""><span>${itens[d.item].n}<small>${d.seg} s</small></span><b>${n}</b></button>` : `<p class="dica">Sem ${itens[d.item].n.toLowerCase()} na mochila.</p>`;
+  if (lista.dataset.h !== html) { lista.dataset.h = html; lista.innerHTML = html; }
 }
 function usarCelula(s) {
   const j = J.j, q = Math.min(s.c || 0, BAT - j.bat); if (q < 1) return recado(s.c >= 1 ? 'A bateria do traje já está cheia' : 'Célula vazia: carregue num gerador');
@@ -593,12 +607,10 @@ function energia(dt) {
   if (z.travado > 0) { z.travado = Math.max(0, z.travado - dt); if (!z.travado) z.calor = 0; } else if (!z.pausa) z.calor = Math.max(0, z.calor - .6 * dt);
   for (const r of J.raios) r.v -= dt; J.raios = J.raios.filter(r => r.v > 0);
   if (!j.jato && j.bat < RESERVA) j.bat = Math.min(RESERVA, j.bat + 1.2 * dt);
-  if ((z.rel -= dt) <= 0) { z.rel = .5; const antes = z.ger?.k; z.ger = procurarGerador(); if (z.ger && z.ger.k !== antes && j.bat < BAT - 1) recado('Traje carregando no gerador'); }
-  const g = z.ger; if (!g || blocos[J.m.get(g.x, g.y, g.z)]?.gerador !== g.tipo || (g.tipo === 'solar' && J.t >= .5)) return;
-  const cel = j.inv.find(s => s?.k === 'celula' && (s.c || 0) < BAT); if (j.bat >= BAT && !cel) return;
-  if (g.tipo !== 'solar') { const c = geradorEm(g.k); if (c.fogo <= 0) { z.ger = null; return; } c.fogo = Math.max(0, c.fogo - dt); }
-  if (j.bat < BAT) j.bat = Math.min(BAT, j.bat + CARGA[g.tipo] * dt); else cel.c = Math.min(BAT, (cel.c || 0) + CARGA[g.tipo] * dt);
-  if (Math.random() < dt * 8) part(g.x + sorte(.2, .8), g.y + .8, g.z + sorte(.2, .8), [.5, 1.6, 2.2], { v: [sorte(-.3, .3), 1.1, sorte(-.3, .3)], g: 0, vida: .7, tam: .06, brilho: 1.3 });
+  if ((z.rel -= dt) <= 0) { z.rel = .5; const antes = z.ger?.k; z.ger = procurarGerador(); if (z.ger && z.ger.k !== antes && geradorEm(z.ger.k).en >= 1 && j.bat < BAT - 1) recado('Traje carregando no gerador'); }
+  const g = z.ger; if (!g || blocos[J.m.get(g.x, g.y, g.z)]?.gerador !== g.tipo) return;
+  const c = geradorEm(g.k), cel = j.bat >= BAT ? j.inv.find(s => s?.k === 'celula' && (s.c || 0) < BAT) : null, falta = cel ? BAT - (cel.c || 0) : BAT - j.bat, q = Math.min(Nucleo.SAIDA * dt, c.en, falta);
+  if (q <= 0) return; c.en -= q; if (cel) cel.c = (cel.c || 0) + q; else j.bat = Math.min(BAT, j.bat + q);
 }
 const TEMPO_TIRO = .8, forcaTiro = () => J.tiro ? trava(J.tiro.t / TEMPO_TIRO) : 0;
 // Segurar o botão estica o elástico; soltar atira. Quanto mais esticado, mais longe e mais forte.
@@ -1074,8 +1086,8 @@ function pintarEspaco(e, s, vazio = '') {
 }
 const LISTAS = { inv: () => J.j.inv, mao2: () => J.j.mao2, veste: () => J.j.veste, cont: () => J.cont.get(J.tela.k)?.slots || [] };
 let busca = '', soPosso = false;
-const ROTULO = { mao2: ['Luz'], veste: ['Elmo', 'Peito', 'Botas'], forno: ['Entrada', 'Fogo', 'Saída'] };
-const aceitaEm = (l, i) => l === 'mao2' ? k => k === 'lanterna' : l === 'veste' ? k => itens[k].veste === i : l === 'cont' && J.tela.t === 'forno' ? k => i === 0 ? Nucleo.aceitaForno(J.cont.get(J.tela.k), k) : i === 1 ? !!Nucleo.QUEIMA[k] : false : l === 'cont' ? k => k !== 'multi' : () => true;
+const ROTULO = { mao2: ['Luz'], veste: ['Elmo', 'Peito', 'Botas'], forno: ['Entrada', 'Fogo', 'Saída'], ger: ['Fogo', 'Célula'] };
+const aceitaEm = (l, i) => l === 'mao2' ? k => k === 'lanterna' : l === 'veste' ? k => itens[k].veste === i : l === 'cont' && J.tela.t === 'forno' ? k => i === 0 ? Nucleo.aceitaForno(J.cont.get(J.tela.k), k) : i === 1 ? !!Nucleo.QUEIMA[k] : false : l === 'cont' && J.tela.t === 'ger' ? k => i === 0 ? Nucleo.GERADOR[tipoGerador(J.tela.k)]?.item === k : k === 'celula' : l === 'cont' ? k => k !== 'multi' : () => true;
 const espacos = (l, a, b, c = '') => `<div class="grade ${c}">${Array.from({ length: b - a }, (_, i) => `<button class="esp" data-l="${l}" data-i="${a + i}"></button>`).join('')}</div>`;
 function abrirTela(t, k) {
   document.body.classList.remove('emDialogo');
@@ -1086,8 +1098,9 @@ function abrirTela(t, k) {
   const lado = t === 'bau' ? `<h3>${vagas > 24 ? 'Baú grande' : 'Baú pequeno'} <small>${vagas} espaços</small></h3>${espacos('cont', 0, vagas, vagas > 24 ? '' : 'c6')}<div class="acoes"><button class="mini" data-acao="pegar">Pegar tudo</button><button class="mini" data-acao="guardar">Guardar a mochila</button></div>`
     : t === 'forno' ? (J.cont.get(k).fab ? abasFab('refinar') : '') + telaForno(fogueira ? marcaDe(k.split(',').map(Number)) : null)
     : t === 'fab' ? abasFab('criar') + '<div id="aba"></div>'
+    : t === 'ger' ? telaGerador(k)
     : `<nav class="abas"><button data-aba="criar" class="on">${t === 'bancada' ? 'Fabricar' : 'Criar'}</button><button data-aba="talentos">Talentos<sup hidden></sup></button></nav><div id="aba"></div>`;
-  $('#tela').innerHTML = `<div class="painel${vagas > 24 ? ' largo' : ''}"><header class="topo-tela"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0M6 21V10a6 6 0 0 1 12 0v11zM9 14h6v4H9zM6 12H4v6h2M18 12h2v6h-2"/></svg>${fogueira ? 'Fogueira' : { bau: 'Baú', forno: J.cont.get(k)?.fab ? 'Fabricador' : 'Processador', bancada: 'Bancada de criação', fab: 'Fabricador' }[t] || 'Mochila'}</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
+  $('#tela').innerHTML = `<div class="painel${vagas > 24 ? ' largo' : ''}"><header class="topo-tela"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0M6 21V10a6 6 0 0 1 12 0v11zM9 14h6v4H9zM6 12H4v6h2M18 12h2v6h-2"/></svg>${fogueira ? 'Fogueira' : { bau: 'Baú', forno: J.cont.get(k)?.fab ? 'Fabricador' : 'Processador', bancada: 'Bancada de criação', fab: 'Fabricador', ger: t === 'ger' && itens['ger_' + tipoGerador(k)].n }[t] || 'Mochila'}</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
     <section class="mochila"><div class="perfil"><div class="equip">${espacos('veste', 0, 3, 'contents')}${espacos('mao2', 0, 1, 'contents')}</div><div class="ficha"></div></div>
     <h3>Itens <small id="ocupado"></small><button class="mini" data-acao="organizar">Organizar</button></h3>${espacos('inv', BARRA, ESPACOS)}<h3>Barra rápida</h3>${espacos('inv', 0, BARRA, 'barra')}</section><section class="lado">${lado}</section></div>`;
   if ($('#aba')) aba(t === 'fab' && !estagio() ? 'traje' : 'criar'); atualizarTela();
@@ -1180,7 +1193,7 @@ function acaoTela(a) {
 }
 function atualizarTela() {
   if (!J.tela || ['diario', 'mapa', 'placa', 'criativo', 'troca'].includes(J.tela.t)) return; const j = J.j;
-  document.querySelectorAll('#tela .esp').forEach(e => { const l = e.dataset.l, i = +e.dataset.i; pintarEspaco(e, LISTAS[l]()[i], (l === 'veste' || l === 'mao2' ? ROTULO[l] : l === 'cont' && J.tela.t === 'forno' ? ROTULO.forno : [])[i]); });
+  document.querySelectorAll('#tela .esp').forEach(e => { const l = e.dataset.l, i = +e.dataset.i; pintarEspaco(e, LISTAS[l]()[i], (l === 'veste' || l === 'mao2' ? ROTULO[l] : l === 'cont' && J.tela.t === 'forno' ? ROTULO.forno : l === 'cont' && J.tela.t === 'ger' ? ROTULO.ger : [])[i]); });
   pintarEspaco($('#cursor'), cursor); const def = j.veste.reduce((s, v) => s + Nucleo.defesaDe(v), 0);
   const it = mao()?.k === 'multi' ? Nucleo.ferramenta(j.mod, 'esp') : mao() && itens[mao().k], dano = (it?.ferr ? it.dano : 1) * (1 + bonus('forca', .12)), linha = (n, v) => `<span><i style="color:${ICO_FICHA[n]?.[1]}">${ICO_FICHA[n]?.[0] || ''}</i>${n}<b>${v}</b></span>`;
   const ficha = `<span class="nivel" style="--v:${(j.xp / xpPara(j.nivel)).toFixed(2)}">Nível ${j.nivel}<b>${Math.floor(j.xp)} de ${xpPara(j.nivel)} XP</b></span>` + linha('Vida', `${Math.ceil(j.vida)}/${vidaMax()}`) + linha('Fome', `${Math.ceil(j.fome)}/20`) + linha('Proteção', `${Math.round(Math.min(.75, def * .055) * 100)}%`) + linha('Dano', +dano.toFixed(1)) + linha('Vencidas', j.abates) + linha('Talentos', j.pontos ? `<mark>${j.pontos} livre${j.pontos > 1 ? 's' : ''}</mark>` : 'em dia');
@@ -1193,7 +1206,8 @@ function atualizarTela() {
   const pt = $('.pontos'); if (pt) pt.innerHTML = `<b>${j.pontos}</b>${j.pontos === 1 ? 'ponto disponível' : 'pontos disponíveis'} · cada nível dá 1`;
   document.querySelectorAll('.cartao').forEach(e => { const k = e.dataset.cartao, [, , , pct, extra] = TAL[k], n = tal(k), b = e.querySelector('button'); e.classList.toggle('ativo', n > 0); e.querySelector('.valor').innerHTML = `${pct(n)}<small>${extra(n)}</small>`; e.querySelectorAll('.pips i').forEach((p, i) => p.classList.toggle('on', i < n)); b.disabled = !j.pontos || n >= 5; b.textContent = n >= 5 ? 'Nível máximo' : `Melhorar para ${pct(n + 1)}`; e.title = `Nível ${n} de 5`; });
   if (J.tela.t === 'forno') { if (!J.cont.get(J.tela.k)) return fecharTela(); atualizarForno(); }
-  if (J.tela.t === 'bau' && !J.cont.has(J.tela.k)) fecharTela();
+  if (J.tela.t === 'ger') atualizarGerador();
+  if (J.tela?.t === 'bau' && !J.cont.has(J.tela.k)) fecharTela();
 }
 function fecharTela() { if (cursor) { const r = guardar(J.j.inv, cursor); if (r) soltar({ ...cursor, n: r }, olho()); cursor = null; } J.tela = null; document.body.classList.remove('emDialogo'); if (J.bau) J.bau.alvo = 0; $('#tela').innerHTML = ''; $('#dica').hidden = true; pintarEspaco($('#cursor'), null); estado('jogo'); }
 function colherForno(c) { if (c.xp >= 1) { ganhar(Math.floor(c.xp)); c.xp = 0; } }
@@ -1202,7 +1216,7 @@ $('#tela').addEventListener('mousedown', e => {
   if (e.shiftKey && s && !cursor) {
     // Transferência rápida: mochila <-> recipiente, vestir, ou barra <-> mochila.
     const c = LISTAS.cont(), it = itens[s.k]; let r = s.n;
-    if (l !== 'inv') r = guardar(J.j.inv, s); else if (J.tela.t === 'bau') r = s.k === 'multi' ? s.n : guardar(c, s); else if (J.tela.t === 'forno' && (Nucleo.FUSAO[s.k] || Nucleo.QUEIMA[s.k])) { const p = Nucleo.FUSAO[s.k] && !(s.k.startsWith('tronco') && c[0]) ? 0 : 1; r = guardar(c, s, p, p + 1); } else if (it.veste !== undefined && !J.j.veste[it.veste]) { J.j.veste[it.veste] = s; r = 0; } else r = i < BARRA ? guardar(L, s, BARRA) : guardar(L, s, 0, BARRA);
+    if (l !== 'inv') r = guardar(J.j.inv, s); else if (J.tela.t === 'bau') r = s.k === 'multi' ? s.n : guardar(c, s); else if (J.tela.t === 'forno' && (Nucleo.FUSAO[s.k] || Nucleo.QUEIMA[s.k])) { const p = Nucleo.FUSAO[s.k] && !(s.k.startsWith('tronco') && c[0]) ? 0 : 1; r = guardar(c, s, p, p + 1); } else if (J.tela.t === 'ger' && (s.k === 'celula' || s.k === Nucleo.GERADOR[tipoGerador(J.tela.k)]?.item)) { const p = s.k === 'celula' ? 1 : 0; r = guardar(c, s, p, p + 1); } else if (J.tela.t === 'ger') r = i < BARRA ? guardar(L, s, BARRA) : guardar(L, s, 0, BARRA); else if (it.veste !== undefined && !J.j.veste[it.veste]) { J.j.veste[it.veste] = s; r = 0; } else r = i < BARRA ? guardar(L, s, BARRA) : guardar(L, s, 0, BARRA);
     if (r) s.n = r; else L[i] = null; if (forno && i === 2 && !r) colherForno(J.cont.get(J.tela.k));
   } else { const antes = cursor?.n || 0; cursor = clicar(L, i, cursor, e.button === 2, aceitaEm(l, i)); if (forno && i === 2 && (cursor?.n || 0) > antes) colherForno(J.cont.get(J.tela.k)); }
   Som.tom(380, 460, .04, .1); J.mudou = true; atualizarTela();
@@ -1581,7 +1595,7 @@ function simular(dt) {
   energia(dt); fogos(dt); viver(dt);
   if ((relAgua += dt) > .22) { relAgua = 0; if (J.fluxo.size) agua(); }
   if ((relLava += dt) > .6) { relLava = 0; if (J.fluxoLava.size) lava(); }
-  if ((relForno += dt) > .25) { for (const [k, c] of J.cont) if (c.t === 'forno') { const on = Nucleo.tickFornalha(c, relForno), [x, y, z] = k.split(',').map(Number); if (J.m.chunk(x >> 4, z >> 4)) { const id = J.m.get(x, y, z); if (blocos[id].k.startsWith('fornalha') && (id === B.fornalha_on) !== on) por(x, y, z, on ? B.fornalha_on : B.fornalha); if (on && Math.random() < .5) part(x + sorte(.3, .7), y + 1.05, z + sorte(.3, .7), [.3, .28, .32], { v: [0, 1, 0], g: 0, vida: 1.2, tam: .14 }); } } if (J.tela) atualizarTela();
+  if ((relForno += dt) > .25) { for (const [k, c] of J.cont) if (c.t === 'ger') { const [x, y, z] = k.split(',').map(Number); if (!J.m.chunk(x >> 4, z >> 4)) continue; const tipo = blocos[J.m.get(x, y, z)]?.gerador; if (tipo && Nucleo.tickGerador(geradorEm(k), tipo, J.t < .5 && ceuAberto(x, y, z), relForno) && Math.random() < .5) part(x + sorte(.2, .8), y + .95, z + sorte(.2, .8), [.5, 1.6, 2.2], { v: [sorte(-.3, .3), 1.1, sorte(-.3, .3)], g: 0, vida: .7, tam: .06, brilho: 1.3 }); } else if (c.t === 'forno') { const on = Nucleo.tickFornalha(c, relForno), [x, y, z] = k.split(',').map(Number); if (J.m.chunk(x >> 4, z >> 4)) { const id = J.m.get(x, y, z); if (blocos[id].k.startsWith('fornalha') && (id === B.fornalha_on) !== on) por(x, y, z, on ? B.fornalha_on : B.fornalha); if (on && Math.random() < .5) part(x + sorte(.3, .7), y + 1.05, z + sorte(.3, .7), [.3, .28, .32], { v: [0, 1, 0], g: 0, vida: 1.2, tam: .14 }); } } if (J.tela) atualizarTela();
     for (const [k, t] of J.cresce) { const r = t - relForno; if (r > 0) { J.cresce.set(k, r); continue; } const [x, y, z] = k.split(',').map(Number); if (!J.m.chunk(x >> 4, z >> 4)) continue; const id = J.m.get(x, y, z); J.cresce.delete(k); if (id === B.arbusto_vazio) por(x, y, z, B.arbusto); else if (blocos[id].cultura) avancar(x, y, z); else if (id === B.muda_fruta) brotarArvore(x, y, z); else if (id === B.folha_mar) por(x, y, z, B.folha_fruta); } relForno = 0; }
   if ((relPovo += dt) > 1.4) { relPovo = 0; povoar(); } if ((relSalva += dt) > 25) { relSalva = 0; salvar(); }
 }

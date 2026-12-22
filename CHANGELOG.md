@@ -4,6 +4,15 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.34.0 | 22/12/2026 | Tela dos geradores
+
+### Adicionado
+- Os geradores ganharam tela, com vaga de combustível, vaga para a célula reserva e a energia em %.
+
+### Ajustado
+- O gerador guarda a própria energia e continua produzindo com você longe.
+- O traje por perto carrega antes da célula encaixada.
+
 ## 1.33.0 | 22/12/2026 | Laser, bateria e geradores
 
 ### Adicionado

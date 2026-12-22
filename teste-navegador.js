@@ -298,14 +298,20 @@ export default async function () {
     T.quadro(100); solta(); confere('sem energia o jetpack desliga', !k.jato && k.bat < 5, [k.jato, k.bat]);
     const chao = () => { Object.assign(k, { p: [X + .5, Y, Z + .5], v: [0, 0, 0], pico: Y }); }, tecla = (code, tipo = 'keydown') => dispatchEvent(new KeyboardEvent(tipo, { code }));
     chao(); k.bat = 0; seg(40); confere('sozinha a bateria só volta à reserva', Math.abs(k.bat - 30) < .01, k.bat);
-    // Gerador solar: só de dia e a céu aberto.
-    chao(); J.t = .2; T.por(X + 2, Y, Z, B.ger_solar); seg(6); confere('gerador solar carrega de dia', k.bat > 45, k.bat);
-    k.bat = 30; J.t = .7; seg(3); confere('solar não carrega à noite', k.bat <= 30.01, k.bat);
-    k.bat = 30; J.t = .2; T.por(X + 2, Y + 3, Z, B.pedra); seg(3); confere('solar coberto não carrega', k.bat <= 30.01, k.bat); T.por(X + 2, Y + 3, Z, 0); T.por(X + 2, Y, Z, 0);
-    // Carvite: precisa de combustível; a célula carrega depois do traje.
+    // Gerador solar: guarda energia só de dia e a céu aberto, e o traje puxa dela.
+    const sol = [X + 2, Y, Z].join(), ger = () => J.cont.get(sol);
+    chao(); J.t = .2; T.por(X + 2, Y, Z, B.ger_solar); seg(8); confere('gerador solar carrega o traje de dia', k.bat > 45, k.bat);
+    k.bat = 100; J.t = .7; let antes = ger().en; seg(3); confere('solar não produz à noite', ger().en <= antes + .01, [antes, ger().en]);
+    J.t = .2; T.por(X + 2, Y + 3, Z, B.pedra); antes = ger().en; seg(3); confere('solar coberto não produz', ger().en <= antes + .01, [antes, ger().en]); T.por(X + 2, Y + 3, Z, 0); T.por(X + 2, Y, Z, 0);
+    // Carvite pela tela: combustível na vaga, energia em % e célula encaixada.
+    const clica = e => { for (const tipo of ['mousedown', 'mouseup', 'click']) e.dispatchEvent(new MouseEvent(tipo, { bubbles: true, cancelable: true })); };
     chao(); J.t = .7; T.por(X + 2, Y, Z, B.ger_carvite); k.bat = 30; seg(2); confere('gerador sem carvite não carrega', k.bat <= 30.01, k.bat);
-    J.cont.set([X + 2, Y, Z].join(), { t: 'ger', slots: [], fogo: 60 }); k.inv[5] = N.novo('celula'); seg(14); confere('carvite carrega o traje e depois a célula', k.bat === 100 && k.inv[5].c > 20, [k.bat, k.inv[5].c]);
-    T.por(X + 2, Y, Z, 0); confere('gerador quebrado perde o registro', !J.cont.has([X + 2, Y, Z].join()));
+    k.inv.fill(null, 1); k.inv[10] = N.novo('carvao', 3); T.abrirTela('ger', sol); confere('tela do gerador', document.querySelector('.gerador .pct').textContent === '0%' && !!document.querySelector('[data-poe="0|carvao"]'), document.querySelector('#tela').textContent.slice(0, 200));
+    clica(document.querySelector('[data-poe="0|carvao"]')); confere('carvite vai para a vaga', ger().slots[0]?.n === 3 && !k.inv[10], [ger().slots, k.inv[10]]);
+    seg(4); confere('a tela mostra a energia subindo', /^[1-9]\d*%$/.test(document.querySelector('.gerador .pct').textContent) || k.bat > 60, [document.querySelector('.gerador .pct').textContent, k.bat]); T.fecharTela(); J.estado = 'jogo';
+    k.inv[5] = N.novo('celula'); seg(20); confere('carvite carrega o traje e depois a célula', k.bat === 100 && k.inv[5].c > 60, [k.bat, k.inv[5].c]);
+    ger().slots[1] = N.novo('celula'); ger().fogo = 60; ger().en = 0; k.bat = 40; seg(3); confere('traje por perto tem prioridade sobre a célula', k.bat > 60 && (ger().slots[1].c || 0) < 5, [k.bat, ger().slots[1].c]);
+    T.por(X + 2, Y, Z, 0); confere('gerador quebrado perde o registro', !J.cont.has(sol));
     k.bat = 40; k.inv[5].c = 50; k.sel = 5; J.alvo = null; k.pit = .9; J.usou = 0; dispatchEvent(new MouseEvent('mouseup', { button: 2 })); document.querySelector('#jogo').dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true })); dispatchEvent(new MouseEvent('mouseup', { button: 2 })); confere('célula recarrega o traje', k.bat > 85 && k.inv[5].c < 6, [k.bat, k.inv[5].c]);
     // Laser: precisa do segundo reparo, gasta bateria, superaquece e ventila.
     const roda = () => { tecla('Tab'); dispatchEvent(new MouseEvent('mousemove', { movementX: -70, movementY: -56, bubbles: true })); tecla('Tab', 'keyup'); };

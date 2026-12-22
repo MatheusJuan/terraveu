@@ -319,6 +319,24 @@ function converter(mod, listas) {
   for (const l of listas) l.forEach(s => { const it = s && itens[s.k]; if (!it?.ferr) return; mod[it.ferr] = Math.max(mod[it.ferr] || 1, it.nivel); n++; });
   return n;
 }
+// Geradores do traje: energia por segundo, combustível e quanto ele dura.
+const GERADOR = { solar: { taxa: 4 }, carvite: { taxa: 9, item: 'carvao', seg: 20 }, veu: { taxa: 22, item: 'essencia', seg: 60 } }, CAP_GERADOR = 200, SAIDA = 25;
+const novoGerador = () => ({ t: 'ger', slots: [null, null], fogo: 0, total: 0, en: 0 });
+// Produz enquanto houver espaço (o combustível da vaga só é queimado aí) e carrega a célula encaixada.
+function tickGerador(g, tipo, sol, dt) {
+  const d = GERADOR[tipo]; let ligado = false;
+  // A célula fica só com o que sobrou do tique anterior: o traje por perto puxa primeiro.
+  const c = g.slots[1]; if (c?.k === 'celula') { const q = Math.min(SAIDA * dt, g.en, 100 - (c.c || 0)); c.c = (c.c || 0) + q; g.en -= q; }
+  if (g.en < CAP_GERADOR) {
+    if (!d.item) ligado = sol;
+    else {
+      const f = g.slots[0]; if (g.fogo <= 0 && f?.k === d.item) { if (--f.n <= 0) g.slots[0] = null; g.fogo = g.total = d.seg; }
+      if (g.fogo > 0) { ligado = true; g.fogo = Math.max(0, g.fogo - dt); }
+    }
+    if (ligado) g.en = Math.min(CAP_GERADOR, g.en + d.taxa * dt);
+  }
+  return ligado;
+}
 // A fogueira só cozinha e faz carvite; minério pede a refinaria.
 const aceitaForno = (f, k) => !!FUSAO[k] && (!f.fogueira || !!itens[FUSAO[k][0]].come || FUSAO[k][0] === 'carvao');
 const podeFazer = (inv, r) => Object.entries(r.usa).every(([k, n]) => contar(inv, k) >= n);
@@ -905,7 +923,7 @@ function malhar(P, mato = true) {
 }
 const buffers = m => [m.sol, m.pla, m.agu, m.vid].filter(Boolean).flatMap(g => [g.p.buffer, g.d.buffer, g.l.buffer]);
 
-return { CAMA, H, MAR, TEX, T, TIPO, blocos, B, TIPOS, OP, OPAC, SOLIDO, FOLHA, AGUA, NIVEL, LAVA, horizonte, colisao, itens, receitas, MODULOS, ARMA, MK, MELHORIA, BLINDAGEM, defesaDe, REPAROS, modulosNovos, ferramenta, converter, aceitaForno, FUSAO, QUEIMA, T_FUSAO, MATERIAIS, PILHA,
+return { CAMA, H, MAR, TEX, T, TIPO, blocos, B, TIPOS, OP, OPAC, SOLIDO, FOLHA, AGUA, NIVEL, LAVA, horizonte, colisao, itens, receitas, GERADOR, CAP_GERADOR, SAIDA, novoGerador, tickGerador, MODULOS, ARMA, MK, MELHORIA, BLINDAGEM, defesaDe, REPAROS, modulosNovos, ferramenta, converter, aceitaForno, FUSAO, QUEIMA, T_FUSAO, MATERIAIS, PILHA,
   novo, contar, guardar, tirar, podeFazer, clicar, tickFornalha, sorteio, mistura, acaso, sementeDe, ruido, gerador, saque, BIOMA, NOME_BIOMA, Mundo, chave, DIR, FACES, malhar, buffers };
 })();
 if (typeof module !== 'undefined') module.exports = Nucleo;

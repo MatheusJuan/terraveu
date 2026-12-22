@@ -96,6 +96,11 @@ body.criativo .medidas,body.criativo #ar,body.criativo #jato,body.criativo #jato
 @media(max-width:1180px){#mini{bottom:112px;width:min(var(--t,190px),26vh)}}
 .minicfg{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--fraco)}.minicfg>div{display:flex;gap:4px;justify-content:flex-end;align-items:center;flex-wrap:wrap}.minicfg b{min-width:46px;text-align:center;color:var(--texto)}
 .minicfg button{min-width:30px;padding:4px 9px;border-radius:9px;background:rgba(205,222,240,.1);border:1px solid transparent;color:var(--texto);font-size:12px}.minicfg button.on{background:rgba(255,182,72,.2);border-color:var(--ambar);color:var(--ambar)}.minicfg button:disabled{opacity:.35;cursor:default}
+/* Gerador */
+.gerador{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;border-radius:18px;background:radial-gradient(ellipse at 50% 30%,rgba(89,200,255,.14),rgba(14,21,32,.3));border:1px solid var(--linha)}
+.carga small{display:block;font-size:11px;color:var(--fraco)}.carga b{font-size:30px;line-height:1.3}
+.barra-ger{height:12px;border-radius:6px;background:rgba(205,222,240,.12);overflow:hidden}.barra-ger i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f8fd0,#8fe3ff);transition:width .25s}.traje-ger .barra-ger i{background:linear-gradient(90deg,#3fd0b0,#9ff5dd)}
+.vagas-ger{grid-column:1/-1;display:flex;gap:28px;justify-content:center;padding-top:10px;border-top:1px solid var(--linha)}.gerador .estado{grid-column:1/-1;margin:0}
 /* Fornalha */
 .forja{display:grid;grid-template-columns:1fr 112px 1fr;gap:8px 10px;align-items:center;justify-items:center;padding:14px;border-radius:18px;background:radial-gradient(ellipse at 50% 30%,rgba(205,222,240,.1),rgba(14,21,32,.3));border:1px solid var(--linha);transition:.4s}
 .forja.aceso{background:radial-gradient(ellipse at 50% 30%,rgba(255,138,46,.3),rgba(40,12,20,.35));border-color:rgba(255,138,46,.5)}

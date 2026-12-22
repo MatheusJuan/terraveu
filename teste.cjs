@@ -88,6 +88,10 @@ ok('todo item é alcançável a partir das mãos vazias', () => {
   assert.equal(fab, 3); assert.deepEqual(Object.values(mod), [5, 5, 5, 5, 5, 5]);
   tem.add('multi');
   const falta = Object.keys(itens).filter(k => !tem.has(k)); assert.deepEqual(falta, []);
+  { const g = N.novoGerador(); g.slots = [N.novo('carvao', 2), N.novo('celula')]; for (let i = 0; i < 100; i++) N.tickGerador(g, 'carvite', false, .25);
+    assert.ok(!g.slots[0] && g.slots[1].c === 100 && g.en === 125, JSON.stringify(g));
+    g.en = N.CAP_GERADOR; g.fogo = 0; g.slots = [N.novo('carvao'), null]; N.tickGerador(g, 'carvite', false, 1); assert.equal(g.slots[0].n, 1);
+    const s = N.novoGerador(); assert.equal(N.tickGerador(s, 'solar', false, 1), false); N.tickGerador(s, 'solar', true, 1); assert.equal(s.en, 4); }
   for (const r of receitas) for (const k of [r.k, ...Object.keys(r.usa)]) assert.ok(itens[k], k);
   for (const k of Object.keys(QUEIMA)) assert.ok(itens[k], k);
 });
