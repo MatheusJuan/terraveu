@@ -12,7 +12,8 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'espinheiro','catre','arada','grao0','grao1','grao2','grao3','corda','basalto','cristal','lume','porta','capim_ouro','porta_cima','catre_manta','catre_lencol','arada_umida','arada_adubo','arada_adubo_umida',
   'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
   'barro','musgo_topo','musgo_lado','espinho','espinho_ponta',
-  'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2'];
+  'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2',
+  'lodo','alga','capim_mar','coral'];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -56,7 +57,7 @@ bloco('tijolo', 'Tijolo de pedra', 'tijolo', { dureza: 2.4, ferr: 'pic', nivel: 
 bloco('gelo', 'Gelo', 'gelo', { dureza: .6, ferr: 'pic', drop: null });
 bloco('agua', 'Água', 'agua', { tipo: 3, opac: 2, solido: false, drop: null });
 for (let i = 7; i >= 1; i--) bloco('agua' + i, 'Água', 'agua', { tipo: 3, opac: 2, solido: false, drop: null });
-bloco('magma', 'Magma', 'magma', { solido: false, op: true, luz: [15, 0], drop: null });
+bloco('magma', 'Magma', 'magma', { tipo: 3, opac: 0, solido: false, luz: [15, 0], drop: null, lava: 8 });
 bloco('matriz', 'Rocha-mãe', 'matriz', { dureza: Infinity, drop: null });
 bloco('viga', 'Viga', 'viga', { dureza: 1.6, ferr: 'mac' });
 bloco('capim', 'Capim', 'capim', { ...CRUZ, drop: null, troca: true });
@@ -142,11 +143,17 @@ blocos[B.rocha_musgo].var = [0, 1, 2, 3].map(k => [T['musgo_topo' + (k || '')], 
 for (const k of ['tabua_musgo', 'viga_musgo']) blocos[B[k]].var = [0, 1, 2].map(v => [T[k + v], T[k + v], T[k + v]]);
 for (const [k, c, m] of [['tronco_mar_musgo', 'casca_mar_musgo', 'miolo_mar'], ['tronco_rubro_musgo', 'casca_rubra_musgo', 'miolo_rubro']]) blocos[B[k]].var = [0, 1, 2].map(v => [T[m], T[c + v], T[m]]);
 
+// Lava que escorreu (do nível 7 ao 1), lodo do fundo e a vida submersa.
+for (let i = 7; i >= 1; i--) bloco('magma' + (8 - i), 'Magma', 'magma', { tipo: 3, opac: 0, solido: false, luz: [14, 0], drop: null, lava: i });
+bloco('lodo', 'Lodo', 'lodo', { dureza: .7, ferr: 'pa' });
+for (const [k, n] of [['alga', 'Alga'], ['capim_mar', 'Capim do mar'], ['coral', 'Coral']]) bloco(k, n, k, { ...CRUZ, opac: 2, drop: null, troca: true, submersa: true });
+
 const N = blocos.length, tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
 const TIPOS = tab(b => b.tipo), OP = tab(b => +!!b.op), OPAC = tab(b => b.opac), SOLIDO = tab(b => +!!b.solido);
 const FOLHA = tab(b => +!!b.folha), LUZ1 = tab(b => b.luz?.[0] || 0), LUZ2 = tab(b => b.luz?.[1] || 0);
 const AGUA = B.agua, nivel = id => id >= AGUA && id <= AGUA + 7 ? 8 - (id - AGUA) : 0;
-const NIVEL = tab((_, i) => nivel(i));
+// As plantas submersas contam como água cheia: dá para nadar e não abre buraco na superfície.
+const NIVEL = tab((b, i) => b.submersa ? 8 : nivel(i)), LAVA = tab(b => b.lava || 0);
 const cheia = [[0, 0, 0, 1, 1, 1]];
 const colisao = blocos.map(b => !b.solido ? [] : b.cerca ? b.caixas.map(c => [c[0] / 16, c[1] / 16, c[2] / 16, c[3] / 16, 1.5, c[5] / 16]) : b.caixas ? (b.corpo || b.caixas).map(c => c.slice(0, 6).map(v => v / 16)) : cheia);
 
@@ -155,7 +162,7 @@ const itens = {};
 const PILHA = 60;
 function item(k, n, o = {}) { itens[k] = { k, n, max: PILHA, ...o }; }
 for (const b of blocos) {
-  if (/^(ar|matriz|magma|fornalha_on|capim|cristal|gelo|arbusto.*|porta_.*|catre_.*|placa_.|bau_g.*|bau_ab|fogueira|fogueira_apagada|tocha_w.|letreiro_.|degrau_.*|escada_.*|cerca.*|arada.*|relva.*|folha_.*|v_.*|agua.*|grao.|(cenoura|batata|abobora|algodao)[0-3]|muda_fruta)$/.test(b.k)) continue;
+  if (/^(ar|matriz|magma|fornalha_on|capim|cristal|gelo|arbusto.*|porta_.*|catre_.*|placa_.|bau_g.*|bau_ab|fogueira|fogueira_apagada|tocha_w.|letreiro_.|degrau_.*|escada_.*|cerca.*|arada.*|relva.*|folha_.*|v_.*|agua.*|magma[0-9]|alga|capim_mar|coral|grao.|(cenoura|batata|abobora|algodao)[0-3]|muda_fruta)$/.test(b.k)) continue;
   item(b.k, b.n, { bloco: B[b.k] });
 }
 item('porta', 'Porta', { bloco: B.porta_x });
@@ -441,6 +448,8 @@ function gerador(seed) {
       const grao = (acaso(seed + 21, x0 + x, z0 + z) - .5) * .2, mancha = R.n2((x0 + x) / 27 + 311, (z0 + z) / 27 - 57) + grao;
       if ((bio === 0 || bio === 1) && h <= MAR + 16) { if (mancha > .46) { chao = B.barro; sub = B.barro; } else if (mancha > .36) chao = B.terra; }
       else if (bio === 4 && chao === B.rocha && mancha > .05) chao = B.rocha_musgo;
+      // Debaixo d'água o fundo muda com a profundidade, com a borda falhada para fazer degradê.
+      if (h < MAR) { const d = MAR - h, w = R.n2((x0 + x) / 23 - 130, (z0 + z) / 23 + 88) + grao; if (d >= 9) chao = w > .28 ? B.basalto : B.lodo; else if (d >= 5) chao = w > .2 ? B.cascalho : w < -.18 ? B.lodo : w < -.02 ? B.barro : B.areia; else if (d >= 3) chao = w > .26 ? B.cascalho : w < -.34 ? B.barro : B.areia; }
       const fundo = 3 + (acaso(seed + 5, x0 + x, z0 + z) * 2 | 0), i0 = x | z << 4;
       for (let y = 0; y <= Math.max(h, MAR); y++) {
         let id = y > h ? (y === MAR && c.bio === 5 && R.n2((x0 + x) / 360 + 200, (z0 + z) / 360) < -.2 ? B.gelo : AGUA) : y === h ? chao : y > h - fundo ? sub : B.rocha;
@@ -556,6 +565,12 @@ function gerador(seed) {
         else if (chao === B.areia && bio === 2 && a > .991) { const n = 1 + (a * 1e4 % 3 | 0); for (let y = 1; y <= n; y++) if (!b[i | h + y << 8]) b[i | h + y << 8] = B.espinheiro; }
         if (p) b[i | h + 1 << 8] = p;
       }
+      if (h < MAR - 1 && b[i | h + 1 << 8] === AGUA) {
+        const d = MAR - h, v = acaso(seed + 41, x0 + x, z0 + z), moita = R.n2((x0 + x) / 17 + 60, (z0 + z) / 17 - 9);
+        if (d >= 4 && moita < -.25 && v < .14) b[i | h + 1 << 8] = B.coral;
+        else if (v < .03 + Math.max(0, moita) * .32) { const alto = 1 + (acaso(seed + 42, x0 + x, z0 + z) * Math.min(5, d - 1) | 0); for (let y = 1; y <= alto && b[i | h + y << 8] === AGUA; y++) b[i | h + y << 8] = B.alga; }
+        else if (v > .86) b[i | h + 1 << 8] = B.capim_mar;
+      }
       for (let y = 8; y < Math.min(h - 6, 50); y++) if (!b[i | y << 8] && b[i | y - 1 << 8] === B.rocha) {
         const c = acaso(seed + 3 + y, x0 + x, z0 + z); if (c > .985) b[i | y << 8] = y < 26 && c > .993 ? B.cristal : B.cogumelo;
       }
@@ -584,6 +599,44 @@ function saque(seed, x, y, z) {
   for (let i = 0, n = 4 + (r() * 4 | 0); i < n; i++) { const [k, a, b] = t.itens[r() * t.itens.length | 0]; s[r() * 24 | 0] = novo(k, a + (r() * (b - a + 1) | 0)); }
   if (r() < t.chance) { const f = novo(t.ferr[r() * t.ferr.length | 0], 1); if (f.d) f.d = Math.ceil(f.d * (.35 + r() * .5)); s[r() * 24 | 0] = f; }
   return s;
+}
+
+/* ---------- horizonte ---------- */
+// Colunas de 8 blocos com a cor do terreno, só para ver longe: custa uma malha, sem luz, plantas nem colisão.
+const PASSO_H = 8;
+function horizonte(g, px, pz, raio, furo) {
+  const sol = new Saida(), S = PASSO_H, n = Math.ceil(raio / S), ox = Math.floor(px / S) * S, oz = Math.floor(pz / S) * S, memo = new Map();
+  const canto = (i, j) => { const k = (i + 512) * 1024 + j + 512; let c = memo.get(k); if (!c) memo.set(k, c = g.coluna(ox + i * S, oz + j * S)); return c; };
+  const celula = (i, j) => {
+    const d = Math.hypot((i + .5) * S + ox - px, (j + .5) * S + oz - pz); if (d < furo || d > raio) return null;
+    const c = [canto(i, j), canto(i + 1, j), canto(i, j + 1), canto(i + 1, j + 1)];
+    const h = Math.round((c[0].h + c[1].h + c[2].h + c[3].h) / 4), bio = c[0].bio, agua = h < MAR;
+    const tex = agua ? T.agua : bio === 2 || bio === 5 ? T.areia : bio === 3 ? T.neve : bio === 4 ? (h > MAR + 36 ? T.neve : T.rocha) : bio === 1 ? T.ouro_topo : T.relva_topo;
+    return { y: agua ? MAR + .85 : h + 1, tex, bio, agua };
+  };
+  const face = (d, x, y0, z, l, y1, tex, a) => {
+    const F = FACES[d];
+    for (const [cu, cv] of CANTO) {
+      const p = [0, 1, 2].map(e => F.o[e] + F.u[e] * cu + F.v[e] * cv);
+      sol.v(x + p[0] * l, p[1] ? y1 : y0, z + p[2] * l, tex, d, cu * 64, cv * 64, 255, 0, 0, a);
+    }
+  };
+  const caixa = (x, y, z, l, alto, tex) => { face(2, x, y, z, l, y + alto, tex, 235); for (const d of [0, 1, 4, 5]) face(d, x, y, z, l, y + alto, tex, 180); };
+  const linhas = new Map(), pega = (i, j) => { const k = i + ',' + j; if (!linhas.has(k)) linhas.set(k, celula(i, j)); return linhas.get(k); };
+  let topo = MAR;
+  for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) {
+    const c = pega(i, j); if (!c) continue;
+    const x = ox + i * S, z = oz + j * S; topo = Math.max(topo, c.y + 14);
+    face(2, x, c.y - 1, z, S, c.y, c.tex, 235);
+    for (const [d, di, dj] of [[0, 1, 0], [1, -1, 0], [4, 0, 1], [5, 0, -1]]) {
+      // Na borda de um chunk a parede desce mais: tapa a fresta entre o chunk carregado e o relevo.
+      const v = pega(i + di, j + dj), borda = !(((di ? x + (di > 0 ? S : 0) : z + (dj > 0 ? S : 0))) & 15), ate = borda && !c.agua ? Math.min(v ? v.y : c.y, c.y - 8) : v ? v.y : c.y; if (ate < c.y - .5) face(d, x, ate, z, S, c.y, c.agua ? T.agua : c.bio === 4 ? T.rocha : T.terra, 190);
+    }
+    // Copas, para os bosques não sumirem ao longe.
+    const sorte_ = acaso(77, x, z);
+    if (!c.agua && sorte_ < [.3, .75, 0, .45, 0, 0][c.bio]) { const l = 4 + (sorte_ * 40 % 3 | 0), a = x + (sorte_ * 97 % 4 | 0), b = z + (sorte_ * 53 % 4 | 0); caixa(a, c.y + 3, b, l, 4 + (sorte_ * 71 % 3 | 0), c.bio === 1 ? T.folha_rubra : c.bio === 3 ? T.folha_gelo : T.folha_mar); }
+  }
+  return { sol: sol.fim(), topo };
 }
 
 /* ---------- mundo em memória: blocos, luz e água ---------- */
@@ -667,7 +720,7 @@ class Mundo {
   // Água: devolve o bloco que a célula deve ter agora, ou -1 se nada muda.
   fluir(x, y, z) {
     const id = this.get(x, y, z);
-    if (id === AGUA || (id && TIPOS[id] !== 3 && TIPOS[id] !== 2)) return -1;
+    if (id === AGUA || LAVA[id] || blocos[id].submersa || (id && TIPOS[id] !== 3 && TIPOS[id] !== 2)) return -1;
     let q = NIVEL[this.get(x, y + 1, z)] ? 7 : 0, fontes = 0;
     if (!q) for (const d of [0, 1, 4, 5]) {
       const X = x + DIR[d][0], Z = z + DIR[d][2], v = this.get(X, y, Z), n = NIVEL[v]; if (n < 2) continue;
@@ -677,6 +730,18 @@ class Mundo {
     if (fontes > 1 && (SOLIDO[this.get(x, y - 1, z)] || this.get(x, y - 1, z) === AGUA)) q = 8;
     const alvo = q ? AGUA + 8 - q : 0;
     return alvo === id || (!q && TIPOS[id] === 2) ? -1 : alvo;
+  }
+  // A lava anda menos que a água e nunca vira fonte.
+  fluirLava(x, y, z) {
+    const id = this.get(x, y, z);
+    if (id === B.magma || NIVEL[id] || (id && !LAVA[id] && TIPOS[id] !== 2)) return -1;
+    let q = LAVA[this.get(x, y + 1, z)] ? 6 : 0;
+    if (!q) for (const d of [0, 1, 4, 5]) {
+      const X = x + DIR[d][0], Z = z + DIR[d][2], n = LAVA[this.get(X, y, Z)]; if (n < 3) continue;
+      if (n === 8 || SOLIDO[this.get(X, y - 1, Z)]) q = Math.max(q, n - 2);
+    }
+    const alvo = q ? B.magma1 + 7 - q : 0;
+    return alvo === id || (!q && !LAVA[id]) ? -1 : alvo;
   }
   // Cópia de 18x98x18 (o chunk e uma borda de 1) para montar a malha fora daqui.
   recorte(c) {
@@ -725,9 +790,9 @@ function malhar(P, mato = true) {
       pla.v(cx + dx, y + alt, cz + dz, tex, 6 | bal << 3, 16, 16, s, q, f, 255); pla.v(cx - dx, y + alt, cz - dz, tex, 6 | bal << 3, 0, 16, s, q, f, 255);
     }
   };
-  const alturaAgua = (i, dx, dz) => {
+  const alturaAgua = (i, dx, dz, NIV = NIVEL) => {
     let s = 0, n = 0;
-    for (const j of [i, i + dx, i + dz * 18, i + dx + dz * 18]) { const v = NIVEL[b[j]]; if (!v) continue; if (NIVEL[b[j + 324]]) return 1; s += v / 9; n++; }
+    for (const j of [i, i + dx, i + dz * 18, i + dx + dz * 18]) { const v = NIV[b[j]]; if (!v) continue; if (NIV[b[j + 324]]) return 1; s += v / 9; n++; }
     return n ? s / n : .88;
   };
   for (let y = 0; y <= maxY; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
@@ -761,14 +826,14 @@ function malhar(P, mato = true) {
       const a = acaso(3, X0 + x, Z0 + z), corda = id === B.corda;
       cruz(x, y, z, id === B.capim && b[i - 324] === B.relva_ouro ? T.capim_ouro : def.tex[0], i, corda ? 1 : 1.1, id === B.capim ? .7 + a * .35 : 1, corda ? .785 : .5 + a * .6, corda || id === B.cristal ? 0 : 2);
     } else if (tipo === 3) {
-      const s = Math.max(LS[i], LS[i + 324]) * 17, q = LQ[i] * 17, f = LF[i] * 17, cima = NIVEL[b[i + 324]];
-      const hs = cima ? [1, 1, 1, 1] : [alturaAgua(i, -1, -1), alturaAgua(i, 1, -1), alturaAgua(i, 1, 1), alturaAgua(i, -1, 1)];
+      const s = Math.max(LS[i], LS[i + 324]) * 17, q = LQ[i] * 17, f = LF[i] * 17, NIV = def.lava ? LAVA : NIVEL, saida = def.lava ? sol : agu, cima = NIV[b[i + 324]];
+      const hs = cima ? [1, 1, 1, 1] : [alturaAgua(i, -1, -1, NIV), alturaAgua(i, 1, -1, NIV), alturaAgua(i, 1, 1, NIV), alturaAgua(i, -1, 1, NIV)];
       const alt = (cx, cz) => hs[cx ? (cz ? 2 : 1) : cz ? 3 : 0];
       for (let d = 0; d < 6; d++) {
-        const F = FACES[d], nb = b[i + F.pn]; if (NIVEL[nb] || (d !== 2 && OP[nb]) || (d === 2 && cima)) continue;
+        const F = FACES[d], nb = b[i + F.pn]; if (NIV[nb] || (d !== 2 && OP[nb]) || (d === 2 && cima)) continue;
         for (const [cu, cv] of CANTO) {
           const px = F.o[0] + F.u[0] * cu + F.v[0] * cv, py = F.o[1] + F.u[1] * cu + F.v[1] * cv, pz = F.o[2] + F.u[2] * cu + F.v[2] * cv;
-          agu.v(x + px, y + (py ? alt(px, pz) : 0), z + pz, def.tex[0], d, cu * 16, cv * 16, s, q, f, 255);
+          saida.v(x + px, y + (py ? alt(px, pz) : 0), z + pz, def.tex[0], d, cu * 16, cv * 16, s, q, f, 255);
         }
       }
     } else for (const cx of def.caixas) for (let d = 0; d < 6; d++) {
@@ -787,7 +852,7 @@ function malhar(P, mato = true) {
 }
 const buffers = m => [m.sol, m.pla, m.agu, m.vid].filter(Boolean).flatMap(g => [g.p.buffer, g.d.buffer, g.l.buffer]);
 
-return { CAMA, H, MAR, TEX, T, TIPO, blocos, B, TIPOS, OP, OPAC, SOLIDO, FOLHA, AGUA, NIVEL, colisao, itens, receitas, FUSAO, QUEIMA, T_FUSAO, MATERIAIS, PILHA,
+return { CAMA, H, MAR, TEX, T, TIPO, blocos, B, TIPOS, OP, OPAC, SOLIDO, FOLHA, AGUA, NIVEL, LAVA, horizonte, colisao, itens, receitas, FUSAO, QUEIMA, T_FUSAO, MATERIAIS, PILHA,
   novo, contar, guardar, tirar, podeFazer, clicar, tickFornalha, sorteio, mistura, acaso, sementeDe, ruido, gerador, saque, BIOMA, NOME_BIOMA, Mundo, chave, DIR, FACES, malhar, buffers };
 })();
 if (typeof module !== 'undefined') module.exports = Nucleo;

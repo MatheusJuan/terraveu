@@ -30,6 +30,21 @@ ok('luz por edição bate com a luz calculada do zero', () => {
   const n = new N.Mundo(); for (const c of m.c.values()) n.entrar(c.cx, c.cz, c.b, c.topo);
   for (const c of m.c.values()) for (let k = 0; k < 3; k++) assert.deepEqual(c.l[k], n.chunk(c.cx, c.cz).l[k]);
 });
+ok('lava escorre menos que a água e não vira fonte', () => {
+  const m = new N.Mundo(), b = new Uint8Array(256 * H); b.fill(B.rocha, 0, 256 * 10); m.entrar(0, 0, b, 9);
+  m.mudar(7, 10, 7, B.magma);
+  for (let v = 0, mexeu = 1; mexeu && v < 60; v++) { mexeu = 0; for (let x = 1; x < 15; x++) for (let z = 1; z < 15; z++) { const n = m.fluirLava(x, 10, z); if (n >= 0) { m.mudar(x, 10, z, n); mexeu = 1; } } }
+  assert.equal(N.LAVA[m.get(8, 10, 7)], 6); assert.equal(N.LAVA[m.get(10, 10, 7)], 2); assert.equal(N.LAVA[m.get(11, 10, 7)], 0);
+  m.mudar(7, 10, 7, 0);
+  for (let v = 0; v < 60; v++) for (let x = 1; x < 15; x++) for (let z = 1; z < 15; z++) { const n = m.fluirLava(x, 10, z); if (n >= 0) m.mudar(x, 10, z, n); }
+  assert.equal(N.LAVA[m.get(8, 10, 7)], 0);
+});
+ok('fundo de lagos e mares tem algas, coral e lodo', () => {
+  const g = N.gerador(5), achou = new Set(); let secos = 0;
+  for (let cx = -40; cx <= 40 && achou.size < 4; cx += 2) for (let cz = -40; cz <= 40; cz += 2) { if (g.coluna(cx * 16 + 8, cz * 16 + 8).h > N.MAR - 4) continue; const { b } = g.gerar(cx, cz); for (let i = 0; i < b.length; i++) { const id = b[i]; if (id === B.alga || id === B.coral || id === B.capim_mar) { achou.add(id); if (b[i + 256] === 0) secos++; } if (id === B.lodo) achou.add(id); } }
+  assert.equal(achou.size, 4); assert.equal(secos, 0);
+  const h = N.horizonte(g, 0, 0, 304, 90); assert.ok(h.sol.n > 4000 && h.sol.n % 4 === 0);
+});
 ok('malha sem erro e com faces', () => { const { m } = mundo(5, 1), g = N.malhar(m.recorte(m.chunk(0, 0))); assert.ok(g.sol.n > 500 && g.sol.n % 4 === 0); });
 
 ok('água escorre e seca', () => {
@@ -58,7 +73,7 @@ ok('hortas selvagens aparecem no mapa, sobre terra arada', () => {
 });
 
 ok('todo item é alcançável a partir das mãos vazias', () => {
-  const tem = new Set(['felpa', 'couro', 'carne_crua', 'essencia', 'semente', 'espiga', 'lasca', 'peixe_cru', 'coroa_veu', 'barro', 'rocha_musgo', 'tabua_musgo', 'viga_musgo', 'tronco_mar_musgo', 'tronco_rubro_musgo', 'cenoura', 'batata', 'abobora', 'algodao', 'semente_abobora', 'semente_algodao', 'muda_fruta', 'maca']); let nv = 0;
+  const tem = new Set(['felpa', 'couro', 'carne_crua', 'essencia', 'semente', 'espiga', 'lasca', 'peixe_cru', 'coroa_veu', 'barro', 'rocha_musgo', 'lodo', 'tabua_musgo', 'viga_musgo', 'tronco_mar_musgo', 'tronco_rubro_musgo', 'cenoura', 'batata', 'abobora', 'algodao', 'semente_abobora', 'semente_algodao', 'muda_fruta', 'maca']); let nv = 0;
   for (const k in itens) if (itens[k].base) tem.add(k); // saem da colheita ou das versões comuns
   const natural = 'relva relva_ouro terra rocha areia cascalho tronco_mar tronco_rubro tronco_gelo v_carvao v_cobre v_ferro v_prisma flor_ambar flor_lilas cogumelo arbusto espinheiro cristal corda viga basalto'.split(' ');
   for (let v = 0; v < 20; v++) {

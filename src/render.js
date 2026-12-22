@@ -37,6 +37,7 @@ P.relva_topo = relvaDe('#23705f', '#429c78', '#86cb8c', 51); P.relva_lado = lado
 P.ouro_topo = relvaDe('#9c6129', '#c78e3b', '#e8c06a', 61); P.ouro_lado = ladoDe(P.ouro_topo, 5);
 P.neve = (u, v) => { const n = vfbm(u, v, 4, 71); return { c: mescla(hex('#c9dcf2'), hex('#f6faff'), n), h: n, e: .35 }; }; P.neve_lado = ladoDe(P.neve, 7);
 P.terra = terra; P.rocha = rocha;
+P.lodo = (u, v) => { const n = vfbm(u, v, 4, 381), m = vfbm(u, v, 14, 383); return { c: mescla(mescla(hex('#1f3638'), hex('#3d5a4f'), trava((n * .7 + m * .3) * 1.8 - .4)), hex('#5c7560'), suave(.62, .85, m) * .5), h: n * .2 + m * .15, e: .2 }; };
 P.barro = (u, v) => { const n = vfbm(u, v, 3, 351), m = vfbm(u, v, 9, 353), k = voro(u + n * .1, v, 3, 355), r = suave(0, .045, k.borda); return { c: mescla(mescla(hex('#8f452f'), hex('#c4714a'), trava((n * .6 + m * .4) * 1.8 - .4)), hex('#6a3022'), (1 - r) * .55), h: r * .35 + n * .3 + m * .2, e: .14 }; };
 // Musgo por cima de outra pintura. Cada variação muda o desenho, a cobertura e desloca o fundo.
 const cobrir = (base, k, teto) => (u, v) => {
@@ -53,8 +54,8 @@ const cobrir = (base, k, teto) => (u, v) => {
 });
 for (const [nome, base] of [['tabua_musgo', 'tabua'], ['viga_musgo', 'viga'], ['casca_mar_musgo', 'casca_mar'], ['casca_rubra_musgo', 'casca_rubra']])
   [.52, .6, .46].forEach((q, k) => { P[nome + k] = (u, v) => cobrir(base, k, (a, b) => q + .14 - b * .2)(u, v); });
-P.espinho = (u, v) => { const n = vfbm(u, v, 8, 371); return { c: mescla(hex('#d9c9a4'), hex('#fff3d2'), n), h: n, e: .25 }; };
-P.espinho_ponta = (u, v) => ({ c: mescla(hex('#8d1626'), hex('#e8384a'), vfbm(u, v, 6, 373)), h: .8, e: .35, l: .12 });
+P.espinho = (u, v) => { const n = vfbm(u, v, 8, 371); return { c: mescla(hex('#d8cf8e'), hex('#fff6c4'), n), h: n, e: .25 }; };
+P.espinho_ponta = (u, v) => ({ c: mescla(hex('#6b3a1c'), hex('#a8632c'), vfbm(u, v, 6, 373)), h: .8, e: .25 });
 P.pedra = (u, v) => { const k = voro(u, v, 4, 81), r = suave(.02, .3, k.borda); return { c: mescla(hex('#33374a'), mescla(hex('#6c7189'), hex('#a3a6b8'), k.id * .7 + vfbm(u, v, 10, 83) * .3), suave(.02, .12, k.borda)), h: r, e: .2 }; };
 P.areia = (u, v) => { const w = vfbm(u, v, 3, 91), f = Math.sin((v * 5 + w * 1.6 + Math.sin(u * 6.283) * .15) * 6.283) * .5 + .5; return { c: mescla(hex('#dcb877'), hex('#f6e2b0'), f * .5 + vfbm(u, v, 16, 93) * .5), h: f * .6, e: .12 }; };
 P.cascalho = (u, v) => { const k = voro(u, v, 7, 101), r = suave(.02, .35, k.borda); return { c: mescla(hex('#3a3a48'), mescla(mescla(hex('#77707a'), hex('#b3a79f'), k.id), hex('#5f6f86'), k.id > .7 ? .7 : 0), suave(0, .14, k.borda)), h: r, e: .15 }; };
@@ -105,7 +106,7 @@ const porta = cima => (u, v) => {
 P.porta = porta(false); P.porta_cima = porta(true);
 P.catre_manta = (u, v) => { const t = vfbm(u, v, 16, 331), f = (Math.floor(u * 16) + Math.floor(v * 16)) % 2, l = Math.abs((u * 2 % 1) - .5) < .07 || Math.abs((v * 2 % 1) - .5) < .07; return { c: mescla(mescla(hex('#a8435f'), hex('#d0667c'), t * .7 + f * .15), hex('#f0b45c'), l ? .28 : 0), h: f * .12 + t * .2, e: .04 }; };
 P.catre_lencol = (u, v) => { const t = vfbm(u, v, 5, 341), f = vfbm(u, v, 32, 343, 2); return { c: mescla(hex('#d9d0e8'), hex('#fbf6ff'), t * .7 + f * .3), h: t * .25 + f * .08, e: .08 }; };
-P.espinheiro = (u, v) => { const f = Math.abs(Math.sin(u * 6.283 * 4 + vfbm(u, v, 4, 375) * 3)), n = vfbm(u, v, 9, 377); return { c: mescla(mescla(hex('#24162e'), hex('#5b2a48'), f), hex('#7d3a55'), suave(.62, .85, n)), h: f * .7 + n * .3, e: .1 }; };
+P.espinheiro = (u, v) => { const f = Math.abs(Math.sin(u * 6.283 * 3)), n = vfbm(u, v, 9, 377); return { c: mescla(mescla(hex('#2f6b3a'), hex('#6fae4e'), f), hex('#a8c96a'), suave(.66, .9, n) * .6), h: f * .75 + n * .25, e: .12 }; };
 
 // Plantas, folhas e cristais: desenhadas em canvas, com alfa.
 const D = {}; const folhas = (cs, s, larg, comp, n) => c => {
@@ -139,6 +140,9 @@ P.abobora_lado = gomos; P.abobora_topo = (u, v) => Math.hypot(u - .5, v - .5) < 
 P.abobora_cara = (u, v) => { const olho = x => Math.abs(u - x) < .11 * (1 - (v - .55) / .18) && v > .55 && v < .73, boca = v > .2 && v < .4 - Math.abs(Math.sin(u * 28)) * .07 && u > .2 && u < .8; return olho(.3) || olho(.7) || boca ? { c: hex('#ffd45c'), h: 0, e: 0, l: 1.5 } : gomos(u, v); };
 D.folha_fruta = c => { c.drawImage(telas[Nucleo.T.folha_mar], 0, 0, 64, 64); for (const [x, y] of [[18, 20], [44, 30], [28, 48]]) { bola(c, x, y, 8, '#a8202c', '#ff7b72'); talo(c, x, y - 7, y - 12, '#4c7a35', 2, 2); } };
 D.muda = c => { talo(c, 32, 64, 26, '#8a5f42', 4, 3); for (const [x, y, rr] of [[24, 30, 9], [42, 28, 9], [33, 18, 11]]) bola(c, x, y, rr, '#2f8a62', '#8fe0a8'); bola(c, 40, 30, 3.5, '#a8202c', '#ff7b72'); };
+D.alga = c => { for (const [x, l, f, cor] of [[20, 5, 0, '#1f7a4c'], [34, 6, 2.2, '#2f9a5a'], [46, 4, 4.1, '#17603f']]) { c.strokeStyle = cor; c.lineWidth = l; c.lineCap = 'round'; c.beginPath(); for (let y = 66; y >= -2; y -= 4) c.lineTo(x + Math.sin(y / 11 + f) * 6, y); c.stroke(); for (let y = 8; y < 60; y += 12) { c.fillStyle = cor; c.beginPath(); c.ellipse(x + Math.sin(y / 11 + f) * 6 + (y % 24 ? 6 : -6), y, 6, 3, y % 24 ? -.6 : .6, 0, 7); c.fill(); } } };
+D.capim_mar = c => { for (let i = 0; i < 9; i++) talo(c, 8 + i * 6, 64, 26 + (i * 17 % 22), i % 2 ? '#3fae6a' : '#2a8a5c', 3, (i % 3 - 1) * 6); };
+D.coral = c => { for (const [x, y, dx, cor] of [[30, 26, -16, '#e8576f'], [34, 20, 4, '#ff8a5c'], [36, 32, 18, '#d94c9a']]) { c.strokeStyle = cor; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(32, 66); c.quadraticCurveTo(32 + dx * .2, 44, 32 + dx, y); c.stroke(); c.lineWidth = 4; for (const l of [-9, 9]) { c.beginPath(); c.moveTo(32 + dx * .55, (y + 50) / 2); c.lineTo(32 + dx * .55 + l, y + 6); c.stroke(); bola(c, 32 + dx * .55 + l, y + 6, 3, cor, '#ffd9c2'); } bola(c, 32 + dx, y, 4, cor, '#ffd9c2'); } };
 D.corda = c => { for (let y = -8; y < 72; y += 8) { c.fillStyle = y / 8 % 2 ? '#c79a63' : '#e4c08c'; c.beginPath(); c.ellipse(32, y, 5.6, 6.4, .6, 0, 7); c.fill(); } };
 D.cristal = c => { for (const [x, w, h, d, a, b] of [[20, 7, 34, -9, '#3b9fd6', '#a9ecff'], [45, 7, 38, 9, '#7a5be0', '#d6c4ff'], [32, 9, 56, 1, '#39c9d9', '#e8ffff']]) { c.fillStyle = a; c.beginPath(); c.moveTo(x - w, 64); c.lineTo(x - w + d, 64 - h * .75); c.lineTo(x + d, 64 - h); c.lineTo(x + w + d, 64 - h * .75); c.lineTo(x + w, 64); c.fill(); c.fillStyle = b; c.beginPath(); c.moveTo(x - w, 64); c.lineTo(x - w + d, 64 - h * .75); c.lineTo(x + d, 64 - h); c.lineTo(x + d * .6, 64 - h * .6); c.lineTo(x, 64); c.fill(); } };
 const BRILHA = { cogumelo: .9, cristal: 1, flor_lilas: .5 };
@@ -185,16 +189,16 @@ function texturaRuido() {
 
 /* ====================== SHADERS ====================== */
 const QUAL = {
-  baixa: { nome: 'Baixa', relevo: 8, dist: 5, sombra: 1024, tapas: 4, nuv: 10, ssr: 0, vel: 6, escala: .7, mato: false, sombraCada: 3, fxaa: false },
-  media: { nome: 'Média', relevo: 12, dist: 7, sombra: 1536, tapas: 6, nuv: 14, ssr: 14, vel: 10, escala: .8, mato: true, sombraCada: 2, fxaa: true },
-  alta: { nome: 'Alta', relevo: 18, dist: 9, sombra: 2048, tapas: 9, nuv: 20, ssr: 24, vel: 16, escala: 1, mato: true, sombraCada: 1, fxaa: true },
-  ultra: { nome: 'Ultra', relevo: 28, dist: 13, sombra: 4096, tapas: 14, nuv: 28, ssr: 40, vel: 24, escala: 1, mato: true, sombraCada: 1, fxaa: true },
+  baixa: { nome: 'Baixa', relevo: 8, dist: 5, longe: 208, sombra: 1024, tapas: 4, nuv: 10, ssr: 0, vel: 6, escala: .7, mato: false, sombraCada: 3, fxaa: false },
+  media: { nome: 'Média', relevo: 12, dist: 7, longe: 304, sombra: 1536, tapas: 6, nuv: 14, ssr: 14, vel: 10, escala: .8, mato: true, sombraCada: 2, fxaa: true },
+  alta: { nome: 'Alta', relevo: 18, dist: 9, longe: 400, sombra: 2048, tapas: 9, nuv: 20, ssr: 24, vel: 16, escala: 1, mato: true, sombraCada: 1, fxaa: true },
+  ultra: { nome: 'Ultra', relevo: 28, dist: 13, longe: 480, sombra: 4096, tapas: 14, nuv: 28, ssr: 40, vel: 24, escala: 1, mato: true, sombraCada: 1, fxaa: true },
 };
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const U = {
   uTempo: { value: 0 }, uSol: { value: v3(0, 1, 0) }, uLuz: { value: v3(0, 1, 0) }, uLuzCor: { value: v3() }, uSolCor: { value: v3() }, uAmb: { value: v3() }, uZen: { value: v3() }, uHor: { value: v3() }, uPor: { value: v3() },
   uNev: { value: .008 }, uBruma: { value: 0 }, uCam: { value: v3() }, uSM: { value: new THREE.Matrix4() }, uSombra: { value: null }, uTex: { value: null }, uNrm: { value: null }, uAlt: { value: null }, uRelevo: { value: 1 }, uRuido: { value: null },
-  uMao: { value: 0 }, uAgua: { value: 0 }, uNoite: { value: 0 }, uCeuCam: { value: 1 }, uCena: { value: null }, uProf: { value: null }, uRes: { value: new THREE.Vector2() }, uPV: { value: new THREE.Matrix4() }, uIPV: { value: new THREE.Matrix4() }, uSombraTx: { value: 1 / 2048 },
+  uMao: { value: 0 }, uCorte: { value: new THREE.Vector3(0, 0, -1) }, uAgua: { value: 0 }, uNoite: { value: 0 }, uCeuCam: { value: 1 }, uCena: { value: null }, uProf: { value: null }, uRes: { value: new THREE.Vector2() }, uPV: { value: new THREE.Matrix4() }, uIPV: { value: new THREE.Matrix4() }, uSombraTx: { value: 1 / 2048 },
 };
 const COMUM = /* glsl */`
 precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray;
@@ -290,12 +294,24 @@ void main(){
   if(planta&&vB==1){ vec2 q=vUv.xy-.5; if(dot(q,q)>.235+.06*sin(atan(q.y,q.x)*7.)) discard; }
   if(t.a*(planta?1.25:1.)<.5) discard;
   vec3 alb=t.rgb*t.rgb;
-  if(int(vUv.z+.5)==MAGMA){ vec2 p=vW.xz*.09+vW.y*.07; float a=texture(uRuido,p+uTempo*.006).r,b=texture(uRuido,p*2.1-uTempo*.011+a*.35).g; float k=smoothstep(.36,.68,a*.55+b*.45); cor=vec4(nevoa(mix(vec3(.09,.012,.006),mix(vec3(2.6,.42,.05),vec3(5.,2.5,.6),k*k),k),vW,1.),1.); return; }
+  if(int(vUv.z+.5)==MAGMA){ vec2 p=vW.xz*.09+vW.y*.07; float a=texture(uRuido,p+uTempo*.006).r,b=texture(uRuido,p*2.1-uTempo*.011+a*.35).g; float k=smoothstep(.36,.68,a*.55+b*.45); cor=vec4(nevoa(mix(vec3(.09,.012,.006),mix(vec3(1.5,.17,.015),vec3(3.2,1.0,.1),k*k),k),vW,1.),1.); return; }
   vec4 m=textureGrad(uNrm,uv,gx,gy); vec2 x=m.xy*2.-1.; x*=1.6*smoothstep(70.,8.,dist);
   alb*=(1.-.3*cava)*(1.-.4*tapa);
   vec3 N=planta?normalize(vec3(0.,1.,0.)+normalize(uCam-vW)*.35):normalize(NO[vN]+TU[vN]*x.x+TV[vN]*x.y);
   float g=texture(uRuido,vW.xz*.013).r; alb*=.72+.56*g; if(planta||vB==1) alb*=.8+.4*texture(uRuido,vW.xz*.05+.5).g;
   cor=vec4(nevoa(iluminar(alb,N,vW,vL,m.z,m.w,planta||vB==1?1.:0.),vW,vL.x),1.);
+}`,
+  longe: /* glsl */`
+in vec3 vW; in vec3 vUv; in vec4 vL; flat in int vN; out vec4 cor; uniform sampler2DArray uTex; uniform vec3 uCorte; ${LUZES}
+const vec3 NO[7]=vec3[7](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,1,0));
+void main(){
+  // Onde há chunk carregado (mesma conta do carregamento) o relevo simplificado não aparece.
+  if(length(floor((vW.xz-NO[vN].xz*.5)/16.)-uCorte.xy)<=uCorte.z) discard;
+  vec3 t=textureLod(uTex,vec3(fract(vUv.xy*3.),vUv.z),3.).rgb, alb=t*t, N=NO[vN];
+  alb*=.72+.56*texture(uRuido,vW.xz*.013).r;
+  vec3 c=iluminar(alb,N,vW,vec4(1.,0.,0.,vL.a),.85,0.,0.);
+  if(int(vUv.z+.5)==AGUA){ vec3 v=normalize(vW-uCam), r=reflect(v,vec3(0.,1.,0.)); float f=.04+.96*pow(1.-max(-v.y,0.),5.); c=mix(c*.45,ceuBase(r),f); }
+  cor=vec4(nevoa(c,vW,1.),1.);
 }`,
   peca: /* glsl */`
 in vec3 vW,vN; in vec2 vUv; in vec4 vL,vC; flat in vec3 vT; in float vCima; out vec4 cor; uniform sampler2DArray uTex,uNrm; ${LUZES}
@@ -417,17 +433,17 @@ class Render {
     [U.uTex.value, U.uNrm.value, U.uAlt.value] = pintarTexturas(); U.uRuido.value = texturaRuido();
     this.cam = new THREE.PerspectiveCamera(74, 1, .07, 700); this.camS = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 420);
     this.sol = new THREE.Scene(); this.pla = new THREE.Scene(); this.agu = new THREE.Scene(); this.pec = new THREE.Scene(); this.ext = new THREE.Scene();
-    this.vid = new THREE.Scene(); for (const s of [this.sol, this.pla, this.agu, this.vid, this.pec, this.ext]) s.matrixWorldAutoUpdate = true;
+    this.lon = new THREE.Scene(); this.vid = new THREE.Scene(); for (const s of [this.sol, this.pla, this.agu, this.vid, this.pec, this.ext]) s.matrixWorldAutoUpdate = true;
     this.camT = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.cenaT = new THREE.Scene(); this.cenaT.add(this.quad);
     this.idx = null; this.quadros = 0; this.escala = 1; this.ms = 16; this.dano = 0; this.exp = 1; this.expAlvo = 1; this.brilho = 1; this.dia = 1; this.noite = 0;
     this.pecas(3600); this.marca();
   }
-  mat(vs, fs, o = {}, u = {}) { return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: COMUM + fs, uniforms: { ...U, ...u }, defines: { TAPAS: this.q.tapas, NUV: this.q.nuv, SSR: this.q.ssr, VEL: this.q.vel, PASSOS_RELEVO: this.q.relevo, MAGMA: Nucleo.T.magma, ...o.defines }, ...o.m }); }
+  mat(vs, fs, o = {}, u = {}) { return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: COMUM + fs, uniforms: { ...U, ...u }, defines: { AGUA: Nucleo.TEX.indexOf('agua'), TAPAS: this.q.tapas, NUV: this.q.nuv, SSR: this.q.ssr, VEL: this.q.vel, PASSOS_RELEVO: this.q.relevo, MAGMA: Nucleo.T.magma, ...o.defines }, ...o.m }); }
   qualidade(nome) {
     const q = this.q = QUAL[nome]; this.nomeQ = nome; for (const m of Object.values(this.m || {})) m.dispose();
     const semProf = { depthTest: false, depthWrite: false }, A = { uA: { value: null }, uPx: { value: new THREE.Vector2() } }, alfa = 'in vec3 vUv; flat in int vB; flat in int vN; uniform sampler2DArray uTex; out vec4 cor; void main(){ if(vN==6&&vB==1&&length(vUv.xy-.5)>.48) discard; if(texture(uTex,vUv).a<.5) discard; cor=vec4(1.); }';
     this.m = {
-      sol: this.mat(VERT.terreno, FRAG.terreno), pla: this.mat(VERT.terreno, FRAG.terreno, { m: { side: THREE.DoubleSide } }), agua: this.mat(VERT.agua, FRAG.agua, { m: { side: THREE.DoubleSide } }),
+      sol: this.mat(VERT.terreno, FRAG.terreno), longe: this.mat(VERT.terreno, FRAG.longe), pla: this.mat(VERT.terreno, FRAG.terreno, { m: { side: THREE.DoubleSide } }), agua: this.mat(VERT.agua, FRAG.agua, { m: { side: THREE.DoubleSide } }),
       solS: this.mat(VERT.terrenoS, alfa, { m: { side: THREE.DoubleSide } }), pec: this.mat(VERT.peca, FRAG.peca), pecS: this.mat(VERT.peca, 'out vec4 cor; void main(){ cor=vec4(1.); }', { defines: { SOMBRA: 1 } }),
       ceu: this.mat(VERT.fundo, FRAG.ceu, { m: { depthWrite: false, depthFunc: THREE.LessEqualDepth } }, { uNuv: { value: null }, uNPx: { value: new THREE.Vector2() } }), nuvem: this.mat(VERT.tela, FRAG.nuvem, { m: semProf }), copia: this.mat(VERT.tela, FRAG.copia, { m: semProf }, { uA: { value: null } }),
       desce: this.mat(VERT.tela, FRAG.desce, { m: semProf }, { uA: { value: null }, uPx: { value: new THREE.Vector2() }, uLim: { value: 0 } }), sobe: this.mat(VERT.tela, FRAG.sobe, { m: { ...semProf, blending: THREE.AdditiveBlending, transparent: true } }, A),
@@ -435,7 +451,7 @@ class Render {
       fim: this.mat(VERT.tela, FRAG.fim, { m: semProf }, { uA: { value: null }, uB: { value: null }, uR: { value: null }, uExp: { value: 1 }, uDano: { value: 0 }, uBrilho: { value: 1 }, uPx: { value: new THREE.Vector2() } }),
       fxaa: this.mat(VERT.tela, FRAG.fxaa, { m: semProf }, { uA: { value: null }, uPx: { value: new THREE.Vector2() } }),
     };
-    this.mPec.material = this.m.pec; this.sol.traverse(o => { if (o.isMesh) o.material = this.m.sol; }); this.pla.traverse(o => { if (o.isMesh) o.material = this.m.pla; }); for (const s of [this.agu, this.vid]) s.traverse(o => { if (o.isMesh) o.material = this.m.agua; });
+    this.mPec.material = this.m.pec; this.sol.traverse(o => { if (o.isMesh) o.material = this.m.sol; }); this.lon.traverse(o => { if (o.isMesh) o.material = this.m.longe; }); this.pla.traverse(o => { if (o.isMesh) o.material = this.m.pla; }); for (const s of [this.agu, this.vid]) s.traverse(o => { if (o.isMesh) o.material = this.m.agua; });
     this.sm?.depthTexture.dispose(); this.sm?.dispose();
     const dt = new THREE.DepthTexture(q.sombra, q.sombra, THREE.UnsignedIntType); dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter;
     this.sm = new THREE.WebGLRenderTarget(q.sombra, q.sombra, { depthTexture: dt, format: THREE.RedFormat }); U.uSombra.value = dt; U.uSombraTx.value = 1 / q.sombra;
@@ -456,6 +472,14 @@ class Render {
     b.setIndex(this.indice(g.n)); b.setDrawRange(0, g.n * 1.5); b.boundingSphere = new THREE.Sphere(v3(8, topo / 2, 8), Math.hypot(8, topo / 2, 8) + 1.5);
     const m = new THREE.Mesh(b, tipo === 'agu' || tipo === 'vid' ? this.m.agua : this.m[tipo]); m.position.set(cx * 16, 0, cz * 16); m.updateMatrix(); m.matrixAutoUpdate = false; this[tipo].add(m); return m;
   }
+  // O relevo distante é uma malha só, trocada inteira quando o jogador anda.
+  horizonte(h) {
+    this.soltar(this.malhaLonge); this.malhaLonge = null; if (!h?.sol) return;
+    const g = h.sol, b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(g.p, 3)); b.setAttribute('aD', new THREE.BufferAttribute(g.d, 4)); b.setAttribute('aL', new THREE.BufferAttribute(g.l, 4, true));
+    // Índice próprio: pode ser maior que o compartilhado dos chunks, que não deve ser trocado por causa disso.
+    const q = g.n / 4, i = new Uint32Array(q * 6); for (let k = 0; k < q; k++) i.set([k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3], k * 6); b.setIndex(new THREE.BufferAttribute(i, 1));
+    const m = this.malhaLonge = new THREE.Mesh(b, this.m.longe); m.frustumCulled = false; m.matrixAutoUpdate = false; this.lon.add(m);
+  }
   soltar(m) { if (!m) return; m.parent?.remove(m); m.geometry.index = null; m.geometry.dispose(); }
   // Tudo que não é terreno (criaturas, itens no chão, mão, partículas) sai num único desenho instanciado.
   pecas(max) {
@@ -473,7 +497,7 @@ class Render {
     U.uPor.value.set(1.15, .40, .16).multiplyScalar(por * .75); U.uSolCor.value.set(3.3, 2.75 - por * 1.1, 2.15 - por * 1.5).multiplyScalar(suave(-.1, .12, sol.y)); U.uNoite.value = noite;
     const deDia = sol.y > -.03; U.uLuz.value.copy(sol).multiplyScalar(deDia ? 1 : -1); if (!deDia) U.uLuz.value.y = Math.max(U.uLuz.value.y, .12); U.uLuz.value.normalize();
     if (deDia) U.uLuzCor.value.set(2.25, 1.95 - por * .7, 1.55 - por * 1.0).multiplyScalar(suave(-.03, .2, sol.y) * .95); else U.uLuzCor.value.set(.17, .24, .42).multiplyScalar(suave(-.05, -.2, sol.y));
-    U.uNev.value = 1.12 / (dist * 16); U.uBruma.value = .1 + por * .4 + noite * .16; this.dia = dia; this.noite = noite;
+    U.uNev.value = this.malhaLonge && this.lon.visible ? 1.3 / this.q.longe : 1.12 / (dist * 16); U.uBruma.value = .1 + por * .4 + noite * .16; this.dia = dia; this.noite = noite;
   }
   desenhar(dt) {
     const { r, cam, camS, m, q } = this; r.info.reset(); this.quadros++;
@@ -489,7 +513,7 @@ class Render {
       this.pec.overrideMaterial = m.pecS; r.render(this.pec, camS); this.pec.overrideMaterial = null;
     }
     this.passe(m.nuvem, this.nu); m.ceu.uniforms.uNuv.value = this.nu.texture; m.ceu.uniforms.uNPx.value.set(.75 / this.nu.width, .75 / this.nu.height);
-    r.setRenderTarget(this.a); r.clear(); r.render(this.pec, cam); r.render(this.sol, cam); r.render(this.pla, cam); this.passe(m.ceu, this.a); r.render(this.ext, cam);
+    r.setRenderTarget(this.a); r.clear(); r.render(this.pec, cam); r.render(this.sol, cam); r.render(this.pla, cam); r.render(this.lon, cam); this.passe(m.ceu, this.a); r.render(this.ext, cam);
     let cena = this.a;
     if (this.agu.children.length) { this.r.setRenderTarget(this.b); r.clear(); this.passe(m.copia, this.b, { uA: this.a.texture }); r.render(this.agu, cam); cena = this.b; }
     // O vidro lê a cena já com a água, para ela aparecer atrás da janela.

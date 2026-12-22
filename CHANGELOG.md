@@ -4,6 +4,23 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.14.0 | 22/12/2026 | Lava, eco e fundo do mar
+
+### Adicionado
+- Lava líquida: escorre como a água, mais devagar e mais curta, e vira basalto ao encontrar água.
+- Queimadura: chamas na tela e nas criaturas. A água apaga o fogo.
+- Eco nos sons dentro das cavernas.
+- Oito peixes nos lagos e mares: lambari, tilápia, dourado, peixe-palhaço, cirurgião, listrado, baiacu e arraia, em cardumes e em funduras diferentes.
+- Algas, capim do mar e coral no fundo.
+- Lodo, e fundo em degradê conforme a profundidade: areia, barro, cascalho, lodo e basalto.
+
+### Ajustado
+- Visão muito mais longa, com o relevo distante simplificado. O alcance cresce com a qualidade escolhida nas opções.
+- Espinheiro verde, na cor de um cacto do deserto.
+
+### Corrigido
+- Alguns trechos na borda da visão não eram desenhados.
+
 ## 1.13.0 | 22/12/2026 | Pescaria e musgo
 
 ### Adicionado

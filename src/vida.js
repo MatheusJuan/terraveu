@@ -41,7 +41,7 @@ function chegar() {
   const [x, y, z] = J.chegada; J.chegada = null;
   for (let r = 1; r <= 4; r++) for (const dy of [0, 1, -1, 2]) for (let a = 0; a < 8; a++) {
     const X = x + Math.round(Math.cos(a * Math.PI / 4) * r), Z = z + Math.round(Math.sin(a * Math.PI / 4) * r), Y = y + dy, p = [X + .5, Y + .01, Z + .5];
-    if (SOLIDO[J.m.get(X, Y - 1, Z)] && !NIVEL[J.m.get(X, Y, Z)] && !ehFogo(J.m.get(X, Y, Z)) && livreEm(p, .3, 1.75)) { J.j.p = p; J.j.pico = p[1]; salvar(); return; }
+    if (SOLIDO[J.m.get(X, Y - 1, Z)] && !NIVEL[J.m.get(X, Y, Z)] && !LAVA[J.m.get(X, Y, Z)] && !ehFogo(J.m.get(X, Y, Z)) && livreEm(p, .3, 1.75)) { J.j.p = p; J.j.pico = p[1]; salvar(); return; }
   }
   J.j.p[1] = y + 1.1; J.j.pico = y + 1.1; salvar();
 }
@@ -136,19 +136,38 @@ function desenharAves(t) {
 }
 
 /* ---------- peixes ---------- */
-const PEIXES = [C.coral, C.ambar, C.menta, C.rosa];
+// prof: fundura mínima e máxima da coluna d'água; t: largura, altura, comprimento; v: velocidade; n: tamanho do cardume.
+const PEIXES = [
+  { nome: 'lambari', cor: [.62, .72, .78], rabo: [.9, .72, .25], t: [.07, .11, .24], v: 1.5, n: 6, prof: [2, 7], peso: 5 },
+  { nome: 'tilapia', cor: [.34, .42, .30], rabo: [.45, .35, .28], t: [.13, .24, .40], v: .8, n: 3, prof: [2, 9], peso: 4 },
+  { nome: 'dourado', cor: [.95, .62, .08], rabo: [.85, .25, .05], t: [.16, .26, .60], v: 1.2, n: 1, prof: [3, 30], peso: 2 },
+  { nome: 'palhaco', cor: [.95, .32, .05], faixa: [.95, .95, .9], rabo: [.9, .28, .04], t: [.11, .2, .3], v: .9, n: 3, prof: [3, 30], peso: 3 },
+  { nome: 'cirurgiao', cor: [.07, .22, .80], rabo: [.98, .8, .1], t: [.09, .3, .34], v: 1.1, n: 4, prof: [4, 30], peso: 3 },
+  { nome: 'listrado', cor: [.9, .82, .35], faixa: [.08, .1, .14], rabo: [.9, .75, .2], t: [.09, .32, .30], v: 1, n: 3, prof: [3, 14], peso: 3 },
+  { nome: 'baiacu', cor: [.75, .66, .28], rabo: [.55, .45, .2], t: [.3, .28, .3], v: .45, n: 1, prof: [4, 30], peso: 1, espinhos: true },
+  { nome: 'arraia', cor: [.24, .20, .30], rabo: [.18, .15, .22], t: [.9, .07, .6], v: .7, n: 1, prof: [7, 30], peso: 2, chao: true },
+];
+function especiePara(prof) {
+  const l = PEIXES.filter(e => prof >= e.prof[0] && prof <= e.prof[1]); if (!l.length) return null;
+  let s = sorte(l.reduce((a, e) => a + e.peso, 0)); return l.find(e => (s -= e.peso) < 0) || l[0];
+}
 const naAgua = (x, y, z) => !!NIVEL[J.m.get(Math.floor(x), Math.floor(y), Math.floor(z))];
 function peixes(dt) {
   const j = J.j;
-  if (J.peixes.length < 18) for (let i = 0; i < 6; i++) {
-    const a = sorte(6.28), d = sorte(4, 30), x = j.p[0] + Math.cos(a) * d, z = j.p[2] + Math.sin(a) * d;
+  if (J.peixes.length < 34) for (let i = 0; i < 6; i++) {
+    const a = sorte(6.28), d = sorte(5, 34), x = j.p[0] + Math.cos(a) * d, z = j.p[2] + Math.sin(a) * d;
     let y = Nucleo.MAR + 2; while (y > Nucleo.MAR - 6 && !naAgua(x, y, z)) y--;
-    if (naAgua(x, y, z) && naAgua(x, y - 1, z)) { J.peixes.push({ p: [x, y - sorte(.2, .7), z], yaw: sorte(6.28), fase: sorte(9), cor: pega(PEIXES), vira: 0 }); break; }
+    if (!naAgua(x, y, z) || !naAgua(x, y - 1, z)) continue;
+    let prof = 1; while (prof < 24 && naAgua(x, y - prof, z)) prof++;
+    const e = especiePara(prof); if (!e) continue;
+    const nado = e.chao ? y - prof + 1.25 : y - sorte(.2, Math.max(.4, Math.min(prof - .6, 6))), yaw = sorte(6.28);
+    for (let k = 0; k < e.n; k++) { const p = [x + (k && sorte(-1.2, 1.2)), Math.min(y - .1, nado + (k && sorte(-.4, .4))), z + (k && sorte(-1.2, 1.2))]; if (naAgua(...p)) J.peixes.push({ p, e, yaw: yaw + sorte(-.3, .3), fase: sorte(9), tam: sorte(.8, 1.2), vira: sorte(1, 3) }); }
+    break;
   }
   J.peixes = J.peixes.filter(f => {
     const [x, y, z] = f.p; if (Math.hypot(x - j.p[0], z - j.p[2]) > 42 || !naAgua(x, y, z)) return false;
     f.vira -= dt; if (f.vira <= 0) { f.vira = sorte(1.5, 4); f.alvo = f.yaw + sorte(-1.6, 1.6); }
-    const susto = Math.hypot(x - j.p[0], y - j.p[1], z - j.p[2]) < 2.5, vel = susto ? 2.6 : .9; if (susto) f.alvo = Math.atan2(j.p[0] - x, j.p[2] - z);
+    const susto = Math.hypot(x - j.p[0], y - j.p[1], z - j.p[2]) < 2.5, vel = f.e.v * (susto ? 2.8 : 1); if (susto) f.alvo = Math.atan2(j.p[0] - x, j.p[2] - z);
     let dy = (f.alvo ?? f.yaw) - f.yaw; f.yaw += Math.atan2(Math.sin(dy), Math.cos(dy)) * Math.min(1, dt * 4);
     const nx = x - Math.sin(f.yaw) * vel * dt, nz = z - Math.cos(f.yaw) * vel * dt;
     if (naAgua(nx - Math.sin(f.yaw) * .4, y, nz - Math.cos(f.yaw) * .4)) { f.p[0] = nx; f.p[2] = nz; } else { f.alvo = f.yaw + Math.PI + sorte(-.6, .6); f.vira = 1.5; }
@@ -157,10 +176,14 @@ function peixes(dt) {
 }
 function desenharPeixes() {
   for (const f of J.peixes) {
-    const luz = luzEm(f.p); monta(mA, ...f.p, 0, f.yaw, 0, 1, 1, 1); const r = Math.sin(f.fase) * .35;
-    for (const [x, y, z, sx, sy, sz, ry, cor] of [[0, 0, 0, .13, .2, .42, 0, f.cor], [0, 0, .29 , .04, .2, .18, r, f.cor], [0, .13, .02, .03, .09, .18, 0, C.creme], [.07, .04, -.14, .02, .05, .05, 0, C.preto], [-.07, .04, -.14, .02, .05, .05, 0, C.preto]]) {
-      monta(mB, x + Math.sin(ry) * .08, y, z, 0, ry, 0, sx, sy, sz); mB.premultiply(mA); R.peca(mB, cor, luz, { redondo: .7, brilho: .22 });
-    }
+    const e = f.e, [lx, ly, lz] = e.t, luz = luzEm(f.p); monta(mA, ...f.p, 0, f.yaw, 0, f.tam, f.tam, f.tam); const r = Math.sin(f.fase) * .35;
+    const p = [[0, 0, 0, lx, ly, lz, 0, e.cor], [Math.sin(r) * .08, 0, lz / 2 + lz * .2, e.chao ? .05 : .04, e.chao ? .04 : ly, e.chao ? lz : lz * .42, r, e.rabo]];
+    if (e.chao) for (const s of [1, -1]) p.push([s * lx * .55, Math.sin(f.fase) * .09, .04, lx * .35, .04, lz * .5, 0, e.cor]);
+    else p.push([0, ly * .62, .02, .03, ly * .4, lz * .42, 0, e.rabo]);
+    if (e.faixa) for (const z of [-.12, .2]) p.push([0, 0, z * lz, lx * 1.08, ly * 1.04, lz * .13, 0, e.faixa]);
+    if (e.espinhos) for (const [a, b, c] of [[0, 1, 0], [1, .3, .2], [-1, .3, .2], [0, -1, .1]]) p.push([a * lx * .6, b * ly * .6, c * lz, .04, .04, .04, 0, C.creme]);
+    for (const s of [1, -1]) p.push([s * lx * (e.chao ? .2 : .52), e.chao ? ly * .7 : ly * .15, -lz * .32, .025, .045, .045, 0, C.preto]);
+    for (const [x, y, z, sx, sy, sz, ry, cor] of p) { monta(mB, x, y, z, 0, ry, 0, sx, sy, sz); mB.premultiply(mA); R.peca(mB, cor, luz, { redondo: .7, brilho: .16 }); }
   }
 }
 

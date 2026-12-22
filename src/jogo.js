@@ -1,5 +1,5 @@
 /* ====================== ESTADO E UTILIDADES ====================== */
-const { CAMA, B, blocos, itens, receitas, TIPOS, NIVEL, SOLIDO, colisao, novo, guardar, contar, tirar, clicar, acaso, chave, NOME_BIOMA } = Nucleo;
+const { CAMA, B, blocos, itens, receitas, TIPOS, NIVEL, LAVA, SOLIDO, colisao, novo, guardar, contar, tirar, clicar, acaso, chave, NOME_BIOMA } = Nucleo;
 const $ = s => document.querySelector(s), el = (t, c = '', h = '') => { const e = document.createElement(t); e.className = c; e.innerHTML = h; return e; };
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const TESTE = new URLSearchParams(location.search).has('teste');
@@ -10,7 +10,7 @@ const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo
 const sorte = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const pega = a => a[Math.random() * a.length | 0];
 const ESPACOS = 32, BARRA = 8, DIA = 840;
-const J = { estado: 'menu', m: null, t: .06, dia: 1, mobs: [], solto: [], proj: [], part: [], quedas: [], cont: new Map(), ed: new Map(), cresce: new Map(), fluxo: new Set(), tecla: {}, rato: [false, false, false], pronto: false };
+const J = { estado: 'menu', m: null, t: .06, dia: 1, mobs: [], solto: [], proj: [], part: [], quedas: [], cont: new Map(), ed: new Map(), cresce: new Map(), fluxo: new Set(), fluxoLava: new Set(), tecla: {}, rato: [false, false, false], pronto: false };
 // nome, ícone (de item), o que faz e o bônus total no nível n.
 const TAL = {
   vigor: ['Vigor', 'elixir', 'Vida máxima', n => `+${n * 10}%`, n => `${20 + n * 2} de vida`],
@@ -32,6 +32,10 @@ const Som = {
     const c = this.c; this.fx = c.createGain(); this.mus = c.createGain(); this.fx.connect(c.destination);
     const eco = c.createDelay(1), g = c.createGain(); eco.delayTime.value = .46; g.gain.value = .42; this.mus.connect(c.destination); this.mus.connect(eco); eco.connect(g); g.connect(eco); g.connect(c.destination);
     const n = this.ruido = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // Eco de caverna: os efeitos também passam por uma sala sintética (rebatidas soltas e cauda), fechada ao ar livre.
+    const ir = c.createBuffer(2, c.sampleRate * 2.4 | 0, c.sampleRate);
+    for (let k = 0; k < 2; k++) { const a = ir.getChannelData(k); for (let i = 0; i < a.length; i++) { const t = i / c.sampleRate; a[i] = (Math.random() * 2 - 1) * Math.exp(-t * 2.6) * (t > .03 ? .22 : 0); } for (const [t, f] of [[.11, 1], [.23, .7], [.41, .45], [.67, .28]]) { const i = (t + k * .013) * c.sampleRate | 0; for (let q = 0; q < 90; q++) a[i + q] += f * (1 - q / 90) * (q % 2 ? -.5 : .5); } }
+    const sala = c.createConvolver(), abafa = c.createBiquadFilter(); sala.buffer = ir; abafa.type = 'lowpass'; abafa.frequency.value = 2600; this.eco = c.createGain(); this.eco.gain.value = 0; this.fx.connect(this.eco); this.eco.connect(sala); sala.connect(abafa); abafa.connect(c.destination);
     const v = c.createBufferSource(); v.buffer = n; v.loop = true; this.vf = c.createBiquadFilter(); this.vf.type = 'lowpass'; this.vf.frequency.value = 380; this.vg = c.createGain(); this.vg.gain.value = 0; v.connect(this.vf); this.vf.connect(this.vg); this.vg.connect(this.fx); v.start();
     this.volumes();
   },
@@ -50,7 +54,9 @@ const Som = {
   martelo() { this.tom(880, 640, .09, .16, 'triangle'); this.tom(200, 90, .1, .32, 'triangle', .02); this.chiado(2600, .06, .22, 3); this.tom(820, 700, .07, .09, 'triangle', .14); },
   // Música: acordes longos numa escala própria, sorteados a cada vez.
   musica(dt) {
-    if (!this.c) return; const y = J.j ? J.j.p[1] : 60, fundo = J.j && !J.livre; this.vg.gain.value += ((fundo ? .05 : trava((y - 30) / 60, .04, .16)) - this.vg.gain.value) * dt; this.vf.frequency.value = fundo ? 130 : 330 + 160 * Math.sin(U.uTempo.value * .23);
+    if (!this.c) return; const y = J.j ? J.j.p[1] : 60, fundo = J.j && !J.livre;
+    // Só ecoa onde há rocha em volta: sem céu e abaixo do terreno (um telhado de casa não conta).
+    this.eco.gain.value += ((J.j && J.caverna ? .85 : 0) - this.eco.gain.value) * Math.min(1, dt * 2); this.vg.gain.value += ((fundo ? .05 : trava((y - 30) / 60, .04, .16)) - this.vg.gain.value) * dt; this.vf.frequency.value = fundo ? 130 : 330 + 160 * Math.sin(U.uTempo.value * .23);
     this.prox = (this.prox ?? 3) - dt; if (this.prox > 0) return; this.prox = sorte(5, 11);
     const base = fundo ? 98 : R.noite > .5 ? 130.8 : 174.6, esc = R.noite > .5 || fundo ? [0, 3, 5, 7, 10, 14] : [0, 2, 4, 7, 9, 14], n = 2 + (Math.random() * 3 | 0);
     for (let i = 0; i < n; i++) { const f = base * 2 ** (pega(esc) / 12) * (Math.random() < .3 ? 2 : 1), c = this.c, o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * sorte(.3, .9); o.type = i ? 'sine' : 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + 1.4); g.gain.linearRampToValueAtTime(0, t + 5.5); o.connect(g); g.connect(this.mus); o.start(t); o.stop(t + 5.6); }
@@ -61,6 +67,7 @@ const Som = {
 let R; const trabalhadores = [], fila = { ger: new Set(), mal: 0, chegou: [] };
 function abrirTrabalhadores() {
   const src = document.getElementById('nucleo').textContent + `;let g;onmessage=({data:d})=>{if(d.t==='ini'){g=Nucleo.gerador(d.seed);return;}
+    if(d.t==='hor'){const h=Nucleo.horizonte(g,d.px,d.pz,d.raio,d.furo);postMessage({t:'hor',e:d.e,h},h.sol?Nucleo.buffers({sol:h.sol}):[]);return;}
     if(d.t==='ger'){const r=g.gerar(d.cx,d.cz);postMessage({...d,...r},[r.b.buffer]);}else{const m=Nucleo.malhar(d.p,d.mato);postMessage({t:'mal',e:d.e,cx:d.p.cx,cz:d.p.cz,topo:d.p.maxY,m},Nucleo.buffers(m));}}`;
   const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
   for (let i = 0; i < 3; i++) { const w = new Worker(url); w.onmessage = e => { if (e.data.e === J.epoca) fila.chegou.push(e.data); }; trabalhadores.push(w); }
@@ -68,8 +75,8 @@ function abrirTrabalhadores() {
 let vezT = 0; const mandar = (d, tr = []) => trabalhadores[vezT++ % trabalhadores.length].postMessage({ ...d, e: J.epoca }, tr);
 function abrirMundo(seed) {
   if (J.m) for (const c of J.m.c.values()) largarMalha(c);
-  Object.assign(J, { m: new Nucleo.Mundo(), seed, g: Nucleo.gerador(seed), epoca: (J.epoca || 0) + 1, mobs: [], solto: [], proj: [], part: [], quedas: [], tiro: null, bau: null, mapa: new Map(), cont: new Map(), ed: new Map(), cresce: new Map(), plantas: new Map(), solo: new Map(), fluxo: new Set(), peixes: [], barcos: [], rebanho: [], clima: novoClima(), pesca: null, chegada: null, chefeDia: 0, aveC: null, criativo: false, voa: false, pronto: false, lista: null, alvo: null, minera: null, livre: true });
-  fila.ger.clear(); fila.mal = 0; fila.chegou.length = 0; for (const w of trabalhadores) w.postMessage({ t: 'ini', seed });
+  Object.assign(J, { m: new Nucleo.Mundo(), seed, g: Nucleo.gerador(seed), epoca: (J.epoca || 0) + 1, mobs: [], solto: [], proj: [], part: [], quedas: [], tiro: null, bau: null, mapa: new Map(), cont: new Map(), ed: new Map(), cresce: new Map(), plantas: new Map(), solo: new Map(), fluxo: new Set(), fluxoLava: new Set(), peixes: [], barcos: [], rebanho: [], clima: novoClima(), pesca: null, chegada: null, chefeDia: 0, aveC: null, criativo: false, voa: false, pronto: false, lista: null, alvo: null, minera: null, livre: true });
+  fila.ger.clear(); fila.mal = 0; fila.chegou.length = 0; J.hor = null; J.horPede = false; R.horizonte(null); for (const w of trabalhadores) w.postMessage({ t: 'ini', seed });
 }
 const largarMalha = c => { for (const k of ['sol', 'pla', 'agu', 'vid']) { R.soltar(c.g?.[k]); } c.g = null; };
 function instalar(c, m, topo) { largarMalha(c); c.g = {}; for (const k of ['sol', 'pla', 'agu', 'vid']) if (m[k]) c.g[k] = R.malha(m[k], c.cx, c.cz, topo, k); }
@@ -77,19 +84,23 @@ const vizinhos = (m, cx, cz) => { for (let i = -1; i <= 1; i++) for (let j = -1;
 function chunks(px, pz) {
   const m = J.m, cx = Math.floor(px / 16), cz = Math.floor(pz / 16), D = R.q.dist;
   if (!J.lista || J.lista.cx !== cx || J.lista.cz !== cz || J.lista.D !== D) {
-    const l = []; for (let i = -D - 1; i <= D + 1; i++) for (let j = -D - 1; j <= D + 1; j++) { const d = Math.hypot(i, j); if (d <= D + 1.5) l.push([cx + i, cz + j, d]); }
+    const l = []; for (let i = -D - 2; i <= D + 2; i++) for (let j = -D - 2; j <= D + 2; j++) { const d = Math.hypot(i, j); if (d <= D + 2) l.push([cx + i, cz + j, d]); }
     l.sort((a, b) => a[2] - b[2]); J.lista = Object.assign(l, { cx, cz, D });
     for (const c of [...m.c.values()]) if (Math.hypot(c.cx - cx, c.cz - cz) > D + 3.5) { largarMalha(c); m.tirarChunk(c); }
   }
   const ini = performance.now();
   while (fila.chegou.length && performance.now() - ini < 5) {
     const d = fila.chegou.shift();
-    if (d.t === 'ger') {
+    if (d.t === 'hor') { J.horPede = false; R.horizonte(d.h); }
+    else if (d.t === 'ger') {
       const k = chave(d.cx, d.cz), ed = J.ed.get(k); fila.ger.delete(k); if (m.c.has(k)) continue;
       if (ed) for (const [i, id] of ed) { d.b[i] = id; if (id) d.topo = Math.max(d.topo, i >> 8); }
       m.entrar(d.cx, d.cz, d.b, d.topo).sujo = true;
     } else { fila.mal--; const c = m.c.get(chave(d.cx, d.cz)); if (c) { c.pend = false; if (!c.pular) instalar(c, d.m, d.topo); c.pular = false; } }
   }
+  U.uCorte.value.set(cx, cz, D + .5);
+  // Relevo distante: refeito quando o jogador se afasta do centro ou muda a qualidade.
+  if (J.pronto && !J.horPede && (!J.hor || J.hor.D !== D || Math.hypot(px - J.hor.px, pz - J.hor.pz) > 16)) { J.hor = { px, pz, D }; J.horPede = true; mandar({ t: 'hor', px, pz, raio: R.q.longe, furo: D * 16 - 40 }); }
   for (const [x, z, d] of J.lista) {
     if (fila.ger.size > 8 && fila.mal > 6) break;
     const c = m.chunk(x, z);
@@ -106,7 +117,7 @@ function por(x, y, z, id, sinc = true) {
   const perto = new Set(); if (sinc) for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) perto.add(chave(x + a >> 4, z + b >> 4));
   for (const s of m.sujos) { const c = m.c.get(s); if (!c) continue; if (perto.has(s) && c.g && vizinhos(m, c.cx, c.cz)) { const p = m.recorte(c); instalar(c, Nucleo.malhar(p, R.q.mato), p.maxY); c.sujo = false; if (c.pend) c.pular = true; } else c.sujo = true; }
   m.sujos.clear();
-  for (const d of [[0, 0, 0], ...Nucleo.DIR]) { const X = x + d[0], Y = y + d[1], Z = z + d[2]; if (NIVEL[m.get(X, Y, Z)] || (!d[0] && !d[1] && !d[2])) for (const e of [[0, 0, 0], ...Nucleo.DIR]) J.fluxo.add(X + e[0] + ',' + (Y + e[1]) + ',' + (Z + e[2])); }
+  for (const d of [[0, 0, 0], ...Nucleo.DIR]) { const X = x + d[0], Y = y + d[1], Z = z + d[2]; const aq = NIVEL[m.get(X, Y, Z)], lv = LAVA[m.get(X, Y, Z)], eu = !d[0] && !d[1] && !d[2]; if (aq || lv || eu) for (const e of [[0, 0, 0], ...Nucleo.DIR]) { const c = X + e[0] + ',' + (Y + e[1]) + ',' + (Z + e[2]); if (aq || eu) J.fluxo.add(c); if (lv || eu) J.fluxoLava.add(c); } }
   const cima = m.get(x, y + 1, z); if (TIPOS[cima] === 2 && cima !== B.corda && !SOLIDO[id]) quebrar(x, y + 1, z, true);
   // Baú de mina nunca aberto ainda não tem conteúdo: sorteia agora para não perder o saque.
   if (ehFogo(era) && !ehFogo(id) && J.j) J.j.fogueiras = J.j.fogueiras.filter(f => f.p.join() !== x + ',' + y + ',' + z);
@@ -122,7 +133,16 @@ function agua() {
   const l = [...J.fluxo].slice(0, 160); for (const k of l) {
     J.fluxo.delete(k); const [x, y, z] = k.split(',').map(Number); if (!J.m.chunk(x >> 4, z >> 4)) continue;
     const n = J.m.fluir(x, y, z); if (n >= 0) por(x, y, z, n, false);
-    if (NIVEL[J.m.get(x, y, z)]) for (const d of Nucleo.DIR) if (J.m.get(x + d[0], y + d[1], z + d[2]) === B.magma) { por(x + d[0], y + d[1], z + d[2], B.basalto, false); Som.chiado(4000, .5, .3); }
+    if (NIVEL[J.m.get(x, y, z)]) for (const d of Nucleo.DIR) if (LAVA[J.m.get(x + d[0], y + d[1], z + d[2])]) petrificar(x + d[0], y + d[1], z + d[2]);
+  }
+}
+function petrificar(x, y, z) { por(x, y, z, B.basalto, false); Som.chiado(4000, .5, .3); for (let i = 0; i < 4; i++) part(x + sorte(1), y + 1.1, z + sorte(1), [.8, .8, .85], { v: [0, 1.2, 0], g: 0, vida: .9, tam: .12 }); }
+// Mais grossa que a água: anda em passos mais lentos e vira basalto ao se encontrarem.
+function lava() {
+  const l = [...J.fluxoLava].slice(0, 120); for (const k of l) {
+    J.fluxoLava.delete(k); const [x, y, z] = k.split(',').map(Number); if (!J.m.chunk(x >> 4, z >> 4)) continue;
+    const n = J.m.fluirLava(x, y, z); if (n >= 0) por(x, y, z, n, false);
+    if (LAVA[J.m.get(x, y, z)] && Nucleo.DIR.some(d => NIVEL[J.m.get(x + d[0], y + d[1], z + d[2])])) petrificar(x, y, z);
   }
 }
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
@@ -172,10 +192,10 @@ const frente = () => { const j = J.j, c = Math.cos(j.pit); return [-Math.sin(j.y
 function jogador(dt) {
   if (J.j.barco != null) return navegar(dt);
   const j = J.j, k = J.estado === 'jogo' ? J.tecla : {}, [x, y, z] = j.p, em = h => J.m.get(Math.floor(x), Math.floor(y + h), Math.floor(z));
-  const pe = em(.35), cab = J.m.get(...olho().map(Math.floor)), nada = !!NIVEL[pe], corda = blocos[em(.4)].sobe || blocos[em(1.2)].sobe, quente = em(.2) === B.magma || em(1) === B.magma;
+  const pe = em(.35), cab = J.m.get(...olho().map(Math.floor)), nada = !!NIVEL[pe], corda = blocos[em(.4)].sobe || blocos[em(1.2)].sobe, quente = !!(LAVA[em(.2)] || LAVA[em(1)]);
   J.subm = !!NIVEL[cab]; const voa = J.criativo && J.voa; j.agacha = !!k.KeyC && !corda && !voa; if (J.criativo) { j.fogo = 0; if (j.p[1] < -12) { j.p[1] = 90; J.voa = true; } }
   let fx = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), fz = (k.KeyS ? 1 : 0) - (k.KeyW ? 1 : 0); const n = Math.hypot(fx, fz) || 1; fx /= n; fz /= n;
-  j.corre = !!k.ShiftLeft && fz < 0 && !j.agacha && j.fome > 5; const vel = (nada || quente ? 2.7 : j.agacha ? 1.6 : j.corre ? 6.1 : 4.3) * (1 + tal('passo') * .04) * (J.comendo || J.tiro ? .45 : 1), s = Math.sin(j.yaw), c = Math.cos(j.yaw), turbo = voa ? (k.KeyR ? 4 : 2.2) : 1, ax = (fx * c + fz * s) * vel * turbo, az = (-fx * s + fz * c) * vel * turbo, r = Math.min(1, dt * (voa ? 9 : j.chao ? 13 : nada ? 5 : 3.2));
+  j.corre = !!k.ShiftLeft && fz < 0 && !j.agacha && j.fome > 5; const vel = (quente ? 1.9 : nada ? 2.7 : j.agacha ? 1.6 : j.corre ? 6.1 : 4.3) * (1 + tal('passo') * .04) * (J.comendo || J.tiro ? .45 : 1), s = Math.sin(j.yaw), c = Math.cos(j.yaw), turbo = voa ? (k.KeyR ? 4 : 2.2) : 1, ax = (fx * c + fz * s) * vel * turbo, az = (-fx * s + fz * c) * vel * turbo, r = Math.min(1, dt * (voa ? 9 : j.chao ? 13 : nada ? 5 : 3.2));
   j.v[0] += (ax - j.v[0]) * r; j.v[2] += (az - j.v[2]) * r;
   if (voa) { j.v[1] = k.Space ? 10 : k.ShiftLeft || k.ShiftRight || k.KeyC ? -10 : 0; j.pico = y; }
   else if (corda) { j.v[1] = k.Space ? 3.6 : k.KeyC ? -3.8 : Math.max(-.9, Math.min(0, j.v[1])); j.pico = y; }
@@ -192,7 +212,8 @@ function jogador(dt) {
   // Corpo: ar, calor, espinhos, fome e recuperação.
   j.inv0 = Math.max(0, (j.inv0 || 0) - dt); j.tick = (j.tick || 0) + dt;
   if (J.subm && !J.criativo) { j.ar -= dt; if (j.ar < 0) { j.ar = 1; ferir(2, 'ficou sem ar', 0, 0, true); } } else j.ar = Math.min(arMax(), j.ar + dt * 5);
-  if (quente) { j.fogo = 3; ferir(4, 'virou brasa no magma'); } if (nada) j.fogo = 0;
+  if (quente && !J.criativo) { j.fogo = 5; ferir(4, 'virou brasa na lava'); } if (nada && !quente && j.fogo > 0) { j.fogo = 0; Som.chiado(3600, .6, .35); }
+  $('#queima').hidden = !(j.fogo > 0); if (j.fogo > 0 && Math.random() < dt * 9) Som.estalo(1.3);
   if (j.fogo > 0) { j.fogo -= dt; ferir(1, 'queimou'); if (Math.random() < .4) part(j.p[0] + sorte(-.3, .3), j.p[1] + sorte(1.2), j.p[2] + sorte(-.3, .3), [3, .9, .2], { v: [0, 1.4, 0], g: 0, brilho: 1, vida: .6 }); }
   for (const [a, b] of [[.36, 0], [-.36, 0], [0, .36], [0, -.36]]) if (J.m.get(Math.floor(x + a), Math.floor(y + .5), Math.floor(z + b)) === B.espinheiro) ferir(1, 'se espetou num espinheiro');
   if (j.exa > 4) { j.exa -= 4; if (j.sac > 0) j.sac = Math.max(0, j.sac - 1); else if (J.dif) j.fome = Math.max(0, j.fome - 1); }
@@ -230,7 +251,7 @@ function quebrar(x, y, z, natural = false) {
   const id = J.m.get(x, y, z), b = blocos[id], c = [x + .5, y + .4, z + .5]; if (!id) return; const pode = natural || colhe(id);
   if (!natural && !J.criativo && mao() && itens[mao().k].ferr === 'mac' && derrubar(x, y, z, id)) return;
   const par = parDe(x, y, z, id);
-  por(x, y, z, 0); if (par) por(...par, 0); Som.bloco(id, true); estilhaco(x, y, z, id, 14);
+  por(x, y, z, b.submersa ? B.agua : 0); if (par) por(...par, 0); Som.bloco(id, true); estilhaco(x, y, z, id, 14);
   if (b.k.startsWith('catre') && J.j.cama && [[x, y, z], par].some(p => p && String(p) === String(J.j.cama))) J.j.cama = null;
   if (!pode || J.criativo) return; const d = []; if (b.drop) d.push([b.drop, b.k === 'arbusto' ? 2 + sorte(2) | 0 : 1]);
   if (b.k === 'capim' && Math.random() < .28) d.push(['semente', 1]); if (b.folha) { if (Math.random() < .1) d.push(['graveto', 1]); if (Math.random() < .05) d.push(['bagas', 1]); }
@@ -519,7 +540,7 @@ function mobs(dt) {
   const j = J.j;
   for (const m of [...J.mobs]) {
     const D = m.d, dx = j.p[0] - m.p[0], dy = j.p[1] - m.p[1], dz = j.p[2] - m.p[2], dh = Math.hypot(dx, dz), dist = Math.hypot(dh, dy); if (dist > 78 || !J.m.chunk(Math.floor(m.p[0]) >> 4, Math.floor(m.p[2]) >> 4)) { if (m.manso) J.rebanho.push(guardaMob(m)); J.mobs.splice(J.mobs.indexOf(m), 1); continue; }
-    m.dor = Math.max(0, m.dor - dt); m.espera -= dt; m.pensa -= dt; m.medo = Math.max(0, m.medo - dt); let vel = 0, cx = Math.floor(m.p[0]), cy = Math.floor(m.p[1] + .3), cz = Math.floor(m.p[2]); const la = J.m.get(cx, cy, cz), nada = !!NIVEL[la];
+    m.dor = Math.max(0, m.dor - dt); m.espera -= dt; m.pensa -= dt; m.medo = Math.max(0, m.medo - dt); let vel = 0, cx = Math.floor(m.p[0]), cy = Math.floor(m.p[1] + .3), cz = Math.floor(m.p[2]); const la = J.m.get(cx, cy, cz), nada = !!NIVEL[la] || !!LAVA[la];
     const cacando = D.mau && !J.criativo && J.estado !== 'morto' && dist < (m.bravo ? 30 : j.agacha ? 9 : 19);
     if (cacando) {
       m.alvoYaw = Math.atan2(-dx, -dz); vel = D.vel;
@@ -549,16 +570,17 @@ function mobs(dt) {
     // Passivos evitam cair de penhascos.
     if (!cacando && m.chao && vel) { let q = 0; const X = Math.floor(m.p[0] - Math.sin(m.yaw)), Z = Math.floor(m.p[2] - Math.cos(m.yaw)); while (q < 5 && !SOLIDO[J.m.get(X, cy - q, Z)]) q++; if (q > 3) { m.alvoYaw += 2.4; m.pensa = 1; } }
     const and = Math.hypot(m.v[0], m.v[2]); m.fase += dt * (1 + and * 1.6); m.anda = and; m.bote = Math.max(0, (m.bote || 0) - dt * 4);
-    const brasa = la === B.magma; if (brasa || D.mau && !D.chefe && !J.criativo && R.dia > .55 && J.m.luz(cx, cy + 1, cz, 0) > 13) { if (Math.random() < .5) part(m.p[0] + sorte(-.4, .4), m.p[1] + sorte(m.h), m.p[2] + sorte(-.4, .4), brasa ? C.brasa : C.roxo, { v: [0, 1.6, 0], g: 0, brilho: 1.2, vida: .8 }); m.vida -= dt * (brasa ? 12 : 3); if (m.vida <= 0) J.mobs.splice(J.mobs.indexOf(m), 1); }
+    const brasa = !!LAVA[la]; if (brasa) m.fogo = 4; else if (NIVEL[la]) m.fogo = 0; else if (m.fogo > 0) m.fogo -= dt;
+    const sol = D.mau && !D.chefe && !J.criativo && R.dia > .55 && J.m.luz(cx, cy + 1, cz, 0) > 13; if (brasa || sol || m.fogo > 0) { if (Math.random() < .5) part(m.p[0] + sorte(-.4, .4), m.p[1] + sorte(m.h), m.p[2] + sorte(-.4, .4), brasa || m.fogo > 0 ? C.brasa : C.roxo, { v: [0, 1.6, 0], g: 0, brilho: 1.2, vida: .8 }); m.vida -= dt * (brasa ? 10 : sol ? 3 : 1.5); if (m.vida <= 0) J.mobs.splice(J.mobs.indexOf(m), 1); }
     if (D.fumo && Math.random() < .25) part(m.p[0] + sorte(-.3, .3), m.p[1] + sorte(.2, .7), m.p[2] + sorte(-.3, .3), D.fumo, { v: [0, .5, 0], g: 0, vida: .9, tam: .16 });
   }
 }
 // Há água logo abaixo deste ponto?
-const sobreAgua = (x, y, z) => { for (let d = 0; d < 5; d++) { const v = J.m.get(Math.floor(x), Math.floor(y) - d, Math.floor(z)); if (NIVEL[v]) return true; if (SOLIDO[v]) return false; } return false; };
+const sobreAgua = (x, y, z) => { for (let d = 0; d < 5; d++) { const v = J.m.get(Math.floor(x), Math.floor(y) - d, Math.floor(z)); if (NIVEL[v] || LAVA[v]) return true; if (SOLIDO[v]) return false; } return false; };
 const caminhoSeco = (m, yaw) => !sobreAgua(m.p[0] - Math.sin(yaw) * (m.l + .7), m.p[1] + .3, m.p[2] - Math.cos(yaw) * (m.l + .7));
 // Ponto de terra firme mais próximo, para quem caiu na água.
 function acharMargem(m) {
-  const cy = Math.floor(m.p[1] + .3), seco = v => !SOLIDO[v] && !NIVEL[v];
+  const cy = Math.floor(m.p[1] + .3), seco = v => !SOLIDO[v] && !NIVEL[v] && !LAVA[v];
   for (let r = 1; r <= 12; r++) for (let a = 0; a < 16; a++) {
     const X = Math.floor(m.p[0] + Math.cos(a * Math.PI / 8) * r), Z = Math.floor(m.p[2] + Math.sin(a * Math.PI / 8) * r);
     for (let y = cy + 2; y >= cy; y--) if (SOLIDO[J.m.get(X, y - 1, Z)] && seco(J.m.get(X, y, Z)) && seco(J.m.get(X, y + 1, Z))) return [X + .5, Z + .5];
@@ -585,7 +607,7 @@ function soltos(dt) {
     if (!J.m.chunk(Math.floor(o.p[0]) >> 4, Math.floor(o.p[2]) >> 4)) return true; // chunk ausente é sólido e empurraria o item para o topo
     o.id += dt; const d = alvo.map((v, i) => v - o.p[i]), n = Math.hypot(...d);
     if (o.id > .5 && n < 2.7 && J.estado !== 'morto') { const cabe = guardar(j.inv.map(s => s && { ...s }), { ...o.s }) < o.s.n; if (cabe) { if (n < .75) { const r = guardar(j.inv, o.s); if (r !== o.s.n) Som.tom(500, 900, .07, .16); o.s.n = r; if (!r) return false; } else { for (let i = 0; i < 3; i++) o.p[i] += d[i] / n * dt * 8; return true; } } }
-    const na = J.m.get(...o.p.map(Math.floor)); if (na === B.magma) return false; o.v[1] = NIVEL[na] ? Math.min(1.2, o.v[1] + 9 * dt) : Math.max(-30, o.v[1] - 20 * dt); const f = 1 - Math.min(1, dt * (o.chao ? 9 : .8)); o.v[0] *= f; o.v[2] *= f; for (const a of [0, 2]) if (eixo(o, a, o.v[a] * dt)) o.v[a] = 0; o.chao = false; if (eixo(o, 1, o.v[1] * dt)) { o.chao = o.v[1] < 0; o.v[1] = 0; } return o.id < 300 && o.p[1] > -10;
+    const na = J.m.get(...o.p.map(Math.floor)); if (LAVA[na]) return false; o.v[1] = NIVEL[na] ? Math.min(1.2, o.v[1] + 9 * dt) : Math.max(-30, o.v[1] - 20 * dt); const f = 1 - Math.min(1, dt * (o.chao ? 9 : .8)); o.v[0] *= f; o.v[2] *= f; for (const a of [0, 2]) if (eixo(o, a, o.v[a] * dt)) o.v[a] = 0; o.chao = false; if (eixo(o, 1, o.v[1] * dt)) { o.chao = o.v[1] < 0; o.v[1] = 0; } return o.id < 300 && o.p[1] > -10;
   });
   J.proj = J.proj.filter(p => {
     p.vida -= dt; const n = Math.hypot(...p.v), d = p.v.map(v => v / n), passo = n * dt, h = mirar(p.p, d, passo); let fim = !!h;
@@ -668,9 +690,14 @@ function elastico(base, luz) {
   monta(mC, bolsa.x, bolsa.y, bolsa.z, 0, 0, 0, .09, .07, .05); mC.premultiply(base); R.peca(mC, COR_MAT.couro, luz, { mao: true, redondo: .5 });
   if (contar(J.j.inv, 'lasca') && s < .3) { monta(mC, bolsa.x, bolsa.y, bolsa.z - .05, 0, 0, .5, .08, .13, .08); mC.premultiply(base); R.peca(mC, COR_ITEM.lasca, luz, { mao: true, redondo: .2, brilho: .1 + f * .25 }); }
 }
+// Línguas de fogo em volta do corpo, subindo e sumindo.
+function labaredas([x, y, z], l, h, t) {
+  for (let i = 0; i < 7; i++) { const a = i * 2.4 + t * .7, k = (t * 1.6 + i * .37) % 1, s = (1 - k) * .2 + .04; monta(mA, x + Math.cos(a) * (l + .08), y + k * (h + .3), z + Math.sin(a) * (l + .08), 0, a, Math.sin(t * 9 + i) * .25, s, s * 2.2, s); R.peca(mA, k < .45 ? [3.2, 1.5, .25] : [2.6, .6, .08], [15, 15, 15], { brilho: 1.4, redondo: .8 }); }
+}
 function desenharPecas(dt) {
   R.zerar(); const t = U.uTempo.value, j = J.j;
   for (const m of J.mobs) {
+    if (m.fogo > 0) labaredas(m.p, m.l, m.h, t + m.fase);
     const luz = luzEm([m.p[0], m.p[1] + m.h * .6, m.p[2]]), g = m.dor > 0, e = escalaDe(m); monta(mA, m.p[0], m.p[1] + (m.d.voa ? Math.sin(t * 2 + m.fase) * .06 : 0), m.p[2], m.bote ? m.bote * .3 : 0, m.yaw, 0, e, e, e); const q = Math.min(1, m.anda / 2.2);
     for (const [x, y, z, sx, sy, sz, c, red, br, an, fa] of m.d.pecas) {
       let X = x, Y = y, Z = z, rx = 0, ry = 0, rz = 0;
@@ -1162,7 +1189,7 @@ addEventListener('resize', () => R.tamanho());
 //@@MERCADO@@
 
 /* ====================== LAÇO PRINCIPAL ====================== */
-let relAgua = 0, relForno = 0, relPovo = 0, relSalva = 0, relHud = 0, relVer = 0;
+let relAgua = 0, relLava = 0, relForno = 0, relPovo = 0, relSalva = 0, relHud = 0, relVer = 0;
 function simular(dt) {
   const j = J.j; if (!J.pronto) return; if (J.chegada) chegar(); J.t += dt / DIA; if (J.t >= 1) { J.t -= 1; J.dia++; }
   const n = Math.max(1, Math.ceil(dt * 60)); for (let i = 0; i < n && J.estado !== 'morto'; i++) jogador(dt / n); mobs(dt); quedas(dt); soltos(dt); particulas(dt);
@@ -1174,6 +1201,7 @@ function simular(dt) {
   if ((relVer += dt) > .3) { relVer = 0; if (J.estado !== 'morto') { observar(); mapear(); } }
   fogos(dt); viver(dt);
   if ((relAgua += dt) > .22) { relAgua = 0; if (J.fluxo.size) agua(); }
+  if ((relLava += dt) > .6) { relLava = 0; if (J.fluxoLava.size) lava(); }
   if ((relForno += dt) > .25) { for (const [k, c] of J.cont) if (c.t === 'forno') { const on = Nucleo.tickFornalha(c, relForno), [x, y, z] = k.split(',').map(Number); if (J.m.chunk(x >> 4, z >> 4)) { const id = J.m.get(x, y, z); if (blocos[id].k.startsWith('fornalha') && (id === B.fornalha_on) !== on) por(x, y, z, on ? B.fornalha_on : B.fornalha); if (on && Math.random() < .5) part(x + sorte(.3, .7), y + 1.05, z + sorte(.3, .7), [.3, .28, .32], { v: [0, 1, 0], g: 0, vida: 1.2, tam: .14 }); } } if (J.tela) atualizarTela();
     for (const [k, t] of J.cresce) { const r = t - relForno; if (r > 0) { J.cresce.set(k, r); continue; } const [x, y, z] = k.split(',').map(Number); if (!J.m.chunk(x >> 4, z >> 4)) continue; const id = J.m.get(x, y, z); J.cresce.delete(k); if (id === B.arbusto_vazio) por(x, y, z, B.arbusto); else if (blocos[id].cultura) avancar(x, y, z); else if (id === B.muda_fruta) brotarArvore(x, y, z); else if (id === B.folha_mar) por(x, y, z, B.folha_fruta); } relForno = 0; }
   if ((relPovo += dt) > 1.4) { relPovo = 0; povoar(); } if ((relSalva += dt) > 25) { relSalva = 0; salvar(); }
@@ -1182,7 +1210,7 @@ const suav = { ceu: 1 };
 function camera(dt) {
   const c = R.cam, j = J.j; c.rotation.order = 'YXZ';
   if (!j) { const [x, y, z] = J.centro, a = U.uTempo.value * .035 + 2.2; let q = y + 11; const X = x + Math.cos(a) * 26, Z = z + Math.sin(a) * 26; q = Math.max(q, J.g.coluna(Math.round(X), Math.round(Z)).h + 9); J.alt = J.alt === undefined ? q : J.alt + (q - J.alt) * dt; c.position.set(X, J.alt, Z); c.rotation.set(-.12, -a - .9, 0); U.uAgua.value = 0; suav.ceu = 1; J.livre = true; }
-  else { const o = olho(), b = j.ritmo || 0; suav.y = suav.y === undefined || Math.abs(suav.y - o[1]) > 1.5 ? o[1] : suav.y + (o[1] - suav.y) * Math.min(1, dt * 24); c.position.set(o[0], suav.y + Math.abs(Math.sin(j.anda * 1.5)) * .045 * b, o[2]); c.rotation.set(j.pit, j.yaw, Math.sin(j.anda * 1.5) * .0035 * b + R.dano * .02); U.uAgua.value = J.subm ? 1 : 0; const l = J.m.luz(...o.map(Math.floor), 0) / 15; suav.ceu += (l * l - suav.ceu) * Math.min(1, dt * 2.2); J.livre = l > .25; const f = OP.fov * (j.corre && b > .6 ? 1.07 : 1) * (J.subm ? .94 : 1) * (1 - forcaTiro() * .08); if (Math.abs(f - c.fov) > .05) { c.fov += (f - c.fov) * Math.min(1, dt * 8); c.updateProjectionMatrix(); } }
+  else { const o = olho(), b = j.ritmo || 0; suav.y = suav.y === undefined || Math.abs(suav.y - o[1]) > 1.5 ? o[1] : suav.y + (o[1] - suav.y) * Math.min(1, dt * 24); c.position.set(o[0], suav.y + Math.abs(Math.sin(j.anda * 1.5)) * .045 * b, o[2]); c.rotation.set(j.pit, j.yaw, Math.sin(j.anda * 1.5) * .0035 * b + R.dano * .02); U.uAgua.value = J.subm ? 1 : 0; const l = J.m.luz(...o.map(Math.floor), 0) / 15; suav.ceu += (l * l - suav.ceu) * Math.min(1, dt * 2.2); J.livre = l > .25; J.caverna = !J.livre && J.g.coluna(Math.floor(o[0]), Math.floor(o[2])).h - o[1] > 2; R.lon.visible = !J.caverna && !J.subm; const f = OP.fov * (j.corre && b > .6 ? 1.07 : 1) * (J.subm ? .94 : 1) * (1 - forcaTiro() * .08); if (Math.abs(f - c.fov) > .05) { c.fov += (f - c.fov) * Math.min(1, dt * 8); c.updateProjectionMatrix(); } }
   const lanterna = j && J.estado !== 'morto' && naEsquerda() ? 1 : 0; U.uMao.value += (lanterna - U.uMao.value) * Math.min(1, dt * 8);
   U.uCeuCam.value = suav.ceu; R.expAlvo = (1.05 + R.noite * .85) * suav.ceu + 1.9 * (1 - suav.ceu); R.expAlvo *= 1 - .3 * (j && J.clima ? J.clima.i : 0) * suav.ceu; c.updateMatrixWorld();
 }
