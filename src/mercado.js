@@ -34,12 +34,6 @@ const CONVERSAS = [
     'Que o Guardião não começou como inimigo. Os antigos diziam que ele remendava o Véu. Alguma coisa mudou.',
     'Nas noites em que o Guardião aparece, as rachaduras param de crescer. Pense bem antes de derrubar ele.'],
 ];
-function conversa(p, m) {
-  const i = J.tela.falou, ouviu = p.ouviu || [], quem = p.tipo === 'fazendeiro' ? 2 : 3, trocas = p.trocas || 0;
-  const fala = i === undefined ? `<p><b>${m.n}</b> ${m.fala} Quer saber de alguma coisa?</p>` : `<p class="eu"><b>Você</b> ${CONVERSAS[i][1]}</p><p><b>${m.n}</b> ${CONVERSAS[i][quem]}</p>`;
-  const falta = CONVERSAS.find(c => c[0] > trocas);
-  return `<div class="conversa" aria-live="polite">${fala}<div class="perguntas">${CONVERSAS.map((c, n) => c[0] > trocas ? '' : `<button data-pergunta="${n}" class="${n === i ? 'on' : ouviu.includes(n) ? 'ouvida' : ''}">${c[1]}</button>`).join('')}</div>${falta ? `<small>${falta[0] >= AMIGO ? 'Vire Amigo mercador' : 'Faça uma troca'} para ganhar a confiança dele e perguntar mais.</small>` : ''}</div>`;
-}
 function perguntar(k, n) {
   const p = postoDe(k); if (!CONVERSAS[n] || CONVERSAS[n][0] > (p.trocas || 0)) return;
   J.tela.falou = n; (p.ouviu || (p.ouviu = [])).includes(n) || p.ouviu.push(n); J.mudou = true; Som.tom(p.tipo === 'minerador' ? 170 : 260, p.tipo === 'minerador' ? 130 : 330, .16, .12, 'triangle'); telaTroca(k);
@@ -81,7 +75,7 @@ const TRAJE = {
   minerador: [...CORPO(COLETE, CALCA), [0, 1.3, .2, .34, .2, .05, BARBA], [0, 1.72, 0, .5, .2, .48, CAPACETE], [0, 1.64, .24, .54, .05, .1, CAPACETE]],
 };
 function desenharMercadores(t) {
-  if (J.tela?.t === 'troca' && !atendem()) fecharPosto();
+  if (J.tela?.t === 'troca') { if (!atendem()) fecharPosto(); else encarar(); }
   if (!atendem()) return;
   for (const e of postos()) {
     if (Math.hypot(e.x - J.j.p[0], e.z - J.j.p[2]) > 70 || !J.m.chunk(e.x >> 4, e.z >> 4)) continue;
@@ -95,13 +89,48 @@ const nomesMercadores = () => postos().filter(e => Math.hypot(e.x - J.j.p[0], e.
 function usadas() { const j = J.j; if (j.trocas?.dia !== J.dia) j.trocas = { dia: J.dia, n: {} }; return j.trocas.n; }
 // Amigo mercador paga cerca de 25% a menos nas ofertas que pedem 4 unidades ou mais.
 const preco = (p, q) => (p.trocas || 0) >= AMIGO && q >= 4 ? Math.round(q * .75) : q;
+// Diálogo cinematográfico: a câmera vira para o mercador, a fala aparece embaixo e as respostas em lista.
+const POSTO = { fazendeiro: ['Posto da lavoura', 'O fazendeiro limpa a terra das mãos e ergue os olhos para você.'], minerador: ['Posto de mineração', 'O minerador apoia a picareta e mede você de cima a baixo.'] };
 function telaTroca(k) {
-  const p = postoDe(k), m = MERCADORES[p.tipo], n = usadas(), amigo = (p.trocas || 0) >= AMIGO, fig = (item, q, antes) => `<span class="troca-item"><img src="${icone(item)}" alt=""><span>${antes > q ? `<s>${antes}×</s> ` : ''}<b>${q}×</b> ${esc(itens[item].n)}</span></span>`;
-  $('#tela').innerHTML = `<div class="painel troca"><header class="topo-tela"><h2>${m.n}</h2><span><kbd>E</kbd> fecha</span>${botaoFavorito(k)}<button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>${conversa(p, m)}<h3>Trocas</h3><p class="dica">O estoque volta a cada dia.</p><p class="amizade${amigo ? ' on' : ''}">${amigo ? '<b>Amigo mercador</b> · 25% de desconto nas ofertas maiores' : `Faça ${AMIGO - (p.trocas || 0)} troca${AMIGO - (p.trocas || 0) > 1 ? 's' : ''} para virar Amigo mercador`}</p><div class="ofertas">${m.ofertas.map(([de, q, para, r, max], i) => {
-    const custo = preco(p, q), tem = contar(J.j.inv, de), resta = max - (n[k + ':' + i] || 0);
-    return `<button class="oferta" data-troca="${i}" ${tem >= custo && resta > 0 ? '' : 'disabled'}>${fig(de, custo, q)}<i>→</i>${fig(para, r)}<small>${resta > 0 ? `você tem ${tem} · restam ${resta}` : 'esgotado hoje'}</small></button>`;
-  }).join('')}</div></div>`;
+  const p = postoDe(k), m = MERCADORES[p.tipo], T = J.tela, n = usadas(), trocas = p.trocas || 0, amigo = trocas >= AMIGO, vendo = T.aba === 'trocas';
+  const i = T.falou, ouviu = p.ouviu || [], quem = p.tipo === 'fazendeiro' ? 2 : 3, falta = CONVERSAS.find(c => c[0] > trocas);
+  const fala = vendo ? `Veja o que eu tenho. O estoque volta a cada dia.` : i === undefined ? m.fala + ' O que quer saber?' : CONVERSAS[i][quem];
+  const opcao = (dado, texto, classe = '') => `<button class="opcao ${classe}" ${dado}><kbd></kbd>${texto}</button>`;
+  const fig = (item, q, antes) => `<span class="troca-item"><img src="${icone(item)}" alt=""><span>${antes > q ? `<s>${antes}×</s> ` : ''}<b>${q}×</b> ${esc(itens[item].n)}</span></span>`;
+  const ofertas = !vendo ? '' : `<div class="ofertas">${m.ofertas.map(([de, q, para, r, max], o) => {
+    const custo = preco(p, q), tem = contar(J.j.inv, de), resta = max - (n[k + ':' + o] || 0);
+    return `<button class="oferta" data-troca="${o}" ${tem >= custo && resta > 0 ? '' : 'disabled'}>${fig(de, custo, q)}<i>→</i>${fig(para, r)}<small>${resta > 0 ? `você tem ${tem} · restam ${resta}` : 'esgotado hoje'}</small></button>`;
+  }).join('')}</div>`;
+  const opcoes = vendo ? opcao('data-ver="conversa"', 'Voltar à conversa') : CONVERSAS.map((c, x) => c[0] > trocas ? '' : opcao(`data-pergunta="${x}"`, c[1], x === i ? 'on' : ouviu.includes(x) ? 'ouvida' : '')).join('') + opcao('data-ver="trocas"', 'Vamos negociar', 'troca-ir');
+  $('#tela').innerHTML = `<div class="dialogo${vendo ? ' negociando' : ''}" style="--npc:${m.cor}">
+    <header class="quem"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="${ICONES[m.icone] || m.icone}" fill="currentColor"/></svg><div><h2>${m.n}</h2><small>${POSTO[p.tipo][0]}</small>
+      <p class="amizade${amigo ? ' on' : ''}" aria-label="Confiança ${Math.min(trocas, AMIGO)} de ${AMIGO}">${Array.from({ length: AMIGO }, (_, x) => `<i class="${x < trocas ? 'cheio' : ''}"></i>`).join('')}<span>${amigo ? 'Amigo mercador · 25% de desconto' : 'Confiança'}</span></p></div></header>
+    <div class="cantos">${botaoFavorito(k)}<button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></div>
+    ${ofertas}
+    <section class="conversa" aria-live="polite">
+      ${vendo ? '' : i === undefined ? `<p class="narra">${POSTO[p.tipo][1]}</p>` : `<p class="eu"><b>Você</b>${CONVERSAS[i][1]}</p>`}
+      <p class="fala" aria-label="${esc(fala)}"></p>
+      <div class="perguntas">${opcoes}${opcao('data-acao="fechar"', 'Até a próxima')}</div>
+      ${!vendo && falta ? `<small class="dica">${falta[0] >= AMIGO ? 'Vire Amigo mercador' : 'Faça uma troca'} para ganhar confiança e perguntar mais.</small>` : ''}
+    </section></div>`;
+  document.body.classList.add('emDialogo');
+  $('#tela').querySelectorAll('.opcao kbd').forEach((e, x) => { e.textContent = x + 1; });
+  digitar(fala);
 }
+// A fala é escrita aos poucos; o resto já ocupa o lugar, para nada pular na tela.
+let relFala = 0;
+function digitar(texto) {
+  clearInterval(relFala); const T = J.tela; let c = T.dito === texto ? texto.length : 0; T.dito = texto;
+  const pinta = () => { const e = $('#tela .fala'); if (!e) return clearInterval(relFala); e.innerHTML = `<span>${esc(texto.slice(0, c))}</span><span class="resto">${esc(texto.slice(c))}</span>`; if (c >= texto.length) clearInterval(relFala); else c += 2; };
+  T.terminar = () => { c = texto.length; pinta(); }; pinta(); if (c < texto.length) relFala = setInterval(pinta, 22);
+}
+// A câmera se volta para o mercador; na negociação ele fica à esquerda, abrindo espaço para a lista.
+function encarar() {
+  const p = postoDe(J.tela.k), o = olho(), dx = p.p[0] + .5 - o[0], dz = p.p[2] + .5 - o[2], dy = p.p[1] + 2.05 - o[1], j = J.j;
+  const giro = Math.atan2(-dx, -dz) - (J.tela.aba === 'trocas' ? .42 : 0) - j.yaw;
+  j.yaw += Math.atan2(Math.sin(giro), Math.cos(giro)) * .09; j.pit += (Math.atan2(dy, Math.hypot(dx, dz)) - .2 - j.pit) * .09;
+}
+addEventListener('keydown', e => { if (J.tela?.t !== 'troca') return; const n = /^(Digit|Numpad)([1-9])$/.exec(e.code); if (n) $('#tela').querySelectorAll('.opcao')[n[2] - 1]?.click(); });
 function trocar(k, i) {
   const p = postoDe(k), [de, q, para, r, max] = MERCADORES[p.tipo].ofertas[i], n = usadas(), custo = preco(p, q); if (contar(J.j.inv, de) < custo || (n[k + ':' + i] || 0) >= max) return;
   tirar(J.j.inv, de, custo); const sobra = guardar(J.j.inv, novo(para, r)); if (sobra) soltar(novo(para, sobra), [J.j.p[0], J.j.p[1] + 1, J.j.p[2]]);
@@ -111,6 +140,8 @@ function trocar(k, i) {
 }
 $('#tela').addEventListener('click', e => {
   const f = e.target.closest('[data-favorito]'); if (f) { favoritar(f.dataset.favorito); return J.tela.t === 'troca' ? telaTroca(J.tela.k) : telaMapa(); }
+  if (e.target.closest('.conversa .fala')) return J.tela.terminar?.();
+  const v = e.target.closest('[data-ver]'); if (v && J.tela?.t === 'troca') { J.tela.aba = v.dataset.ver; Som.tom(380, 520, .08, .1, 'triangle'); return telaTroca(J.tela.k); }
   const q = e.target.closest('[data-pergunta]'); if (q && J.tela?.t === 'troca') return perguntar(J.tela.k, +q.dataset.pergunta);
   const b = e.target.closest('[data-troca]'); if (b && J.tela?.t === 'troca') trocar(J.tela.k, +b.dataset.troca);
 });

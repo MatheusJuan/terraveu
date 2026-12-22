@@ -723,7 +723,7 @@ function desenharPecas(dt) {
   desenharQuedas(); desenharBau(); desenharFogos(t); desenharVida(t);
   for (const p of J.proj) { monta(mA, ...p.p, t * 9, t * 7, 0, .1, .1, .34); R.peca(mA, C.gelo, [15, 0, 8], { redondo: .2, brilho: 1 }); }
   for (const p of J.part) { const s = p.tam * (1 - (p.t / p.vida) ** 2); monta(mA, ...p.p, 0, p.t * 3, 0, s, s, s); R.peca(mA, p.c, p.brilho ? [8, 4, 4] : luzEm(p.p), { redondo: .5, brilho: p.brilho }); }
-  if (J.estado === 'menu' || J.estado === 'morto' || !j) return;
+  if (J.estado === 'menu' || J.estado === 'morto' || !j || J.tela?.t === 'troca') return;
   const s = mao(); const ferrMao = s && itens[s.k].ferr;
   if (J.golpe > (J.golpeAnt || 0) + .01) Som.golpe(ferrMao); J.golpeAnt = J.golpe;
   J.troca = Math.min(1, (J.troca ?? 1) + dt * 5); if (J.kMao !== (s?.k || '')) { J.kMao = s?.k || ''; J.troca = 0; }
@@ -831,6 +831,7 @@ const ROTULO = { mao2: ['Luz'], veste: ['Elmo', 'Peito', 'Botas'], forno: ['Entr
 const aceitaEm = (l, i) => l === 'mao2' ? k => k === 'lanterna' : l === 'veste' ? k => itens[k].veste === i : l === 'cont' && J.tela.t === 'forno' ? k => i === 0 ? !!Nucleo.FUSAO[k] : i === 1 ? !!Nucleo.QUEIMA[k] : false : () => true;
 const espacos = (l, a, b, c = '') => `<div class="grade ${c}">${Array.from({ length: b - a }, (_, i) => `<button class="esp" data-l="${l}" data-i="${a + i}"></button>`).join('')}</div>`;
 function abrirTela(t, k) {
+  document.body.classList.remove('emDialogo');
   J.tela = { t, k }; estado('tela'); document.exitPointerLock?.(); grupo = 'Básico'; busca = ''; soPosso = false;
   if (t === 'diario') return telaDiario(); if (t === 'mapa') return telaMapa(); if (t === 'placa') return telaPlaca(k); if (t === 'criativo') return telaConstrutor(); if (t === 'troca') return telaTroca(k);
   const vagas = t === 'bau' ? J.cont.get(k).slots.length : 0;
@@ -921,7 +922,7 @@ function atualizarTela() {
   if (J.tela.t === 'forno') { if (!J.cont.get(J.tela.k)) return fecharTela(); atualizarForno(); }
   if (J.tela.t === 'bau' && !J.cont.has(J.tela.k)) fecharTela();
 }
-function fecharTela() { if (cursor) { const r = guardar(J.j.inv, cursor); if (r) soltar({ ...cursor, n: r }, olho()); cursor = null; } J.tela = null; if (J.bau) J.bau.alvo = 0; $('#tela').innerHTML = ''; $('#dica').hidden = true; pintarEspaco($('#cursor'), null); estado('jogo'); }
+function fecharTela() { if (cursor) { const r = guardar(J.j.inv, cursor); if (r) soltar({ ...cursor, n: r }, olho()); cursor = null; } J.tela = null; document.body.classList.remove('emDialogo'); if (J.bau) J.bau.alvo = 0; $('#tela').innerHTML = ''; $('#dica').hidden = true; pintarEspaco($('#cursor'), null); estado('jogo'); }
 function colherForno(c) { if (c.xp >= 1) { ganhar(Math.floor(c.xp)); c.xp = 0; } }
 $('#tela').addEventListener('mousedown', e => {
   const b = e.target.closest('.esp'); if (!b || !b.dataset.l) return; e.preventDefault(); const l = b.dataset.l, i = +b.dataset.i, L = LISTAS[l](), s = L[i], forno = l === 'cont' && J.tela.t === 'forno';

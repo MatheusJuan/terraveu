@@ -4,6 +4,13 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.17.0 | 22/12/2026 | Cara a cara
+
+### Ajustado
+- Conversa com o mercador redesenhada: a câmera se volta para ele, a fala é escrita na parte de baixo e as respostas ficam em lista.
+- As trocas ficam atrás da opção "Vamos negociar", ao lado do mercador.
+- Os números de 1 a 9 escolhem as respostas.
+
 ## 1.16.0 | 22/12/2026 | Conversas na estrada
 
 ### Adicionado
