@@ -479,6 +479,21 @@ function desenharQuedas() {
   }
 }
 
+// Por que o bloco na mira não vai soltar nada ('' quando solta).
+function faltaPara(id) {
+  const n = blocos[id]?.nivel; if (!n || J.criativo || colhe(id)) return '';
+  if (mao()?.k === 'multi') return J.j.mod.pic < n ? `Precisa da Broca Mk ${Nucleo.MK[n]}` : 'Troque para a Broca (Tab)';
+  return `Precisa de picareta${n > 1 ? ` de ${['pedra', 'cuprel', 'ferrite'][n - 2]} ou melhor` : ''}`;
+}
+function mostrarFalta() {
+  const t = J.alvo && !J.alvoMob && !noLaser() ? faltaPara(J.alvo.id) : '', e = $('#mira');
+  if (e.dataset.falta !== t) { e.dataset.falta = t; e.classList.toggle('falta', !!t); }
+}
+// O que cada nível da broca colhe, com o que já está liberado marcado.
+const VEIOS = [['carvite e cuprel', 1], ['ferrite', 2], ['prisma e basalto', 3], ['adamante', 4]];
+const escadaBroca = n => `<span class="libera">${VEIOS.map(([nome, m]) => `<span class="${n >= m ? 'tem' : 'sem'}">${n >= m ? '✓' : '✕'} ${nome}${n >= m ? '' : ` · Mk ${Nucleo.MK[m]}`}</span>`).join('')}</span>`;
+const GANHO = { pic: 'Cada nível também quebra mais rápido', mac: 'Corta madeira mais rápido', pa: 'Cava terra e areia mais rápido', esp: 'Mais dano em combate', enx: 'Mais dano e trabalho no canteiro', las: 'Mais tiros, mais dano e menos tempo travado' };
+
 // O módulo acompanha o que está na mira: criatura pede lâmina, bloco pede a ferramenta dele.
 function escolherModulo() {
   if (mao()?.k !== 'multi' || performance.now() < J.modoAte) return;
@@ -1147,7 +1162,7 @@ const usaHtml = usa => Object.entries(usa).map(([k, q]) => `<span data-k="${k}" 
 function htmlTraje() {
   const j = J.j, f = estagio(), r = Nucleo.REPAROS[f];
   const reparo = r ? `<div class="obra"><small>Reparo ${f + 1} de ${Nucleo.REPAROS.length}</small><strong>${r.n}</strong><p>${r.libera}</p><span class="usa">${usaHtml(r.usa)}</span><button data-reparo>Consertar</button></div>` : `<div class="obra pronta"><strong>Fabricador consertado</strong><p>Tudo liberado. Quebre-o para levar à sua base.</p></div>`;
-  const mods = Object.entries(Nucleo.MODULOS).map(([m, nome]) => { const n = j.mod[m], p = Nucleo.MELHORIA[n + 1], falta = p && p.estagio > f; if (m === 'las' && f < 2) return `<div class="modulo"><strong>${nome}</strong><span class="usa"><span>Pede o reparo 2</span></span></div>`; return `<div class="modulo"><strong>${nome}<em>Mk ${Nucleo.MK[n]}</em></strong>${p ? `<span class="usa">${falta ? `<span>Pede o reparo ${p.estagio}</span>` : usaHtml(p.usa)}</span><button data-mod="${m}" ${falta ? 'data-preso' : ''}>Mk ${Nucleo.MK[n + 1]}</button>` : '<span class="usa"><span>No máximo</span></span>'}</div>`; }).join('');
+  const mods = Object.entries(Nucleo.MODULOS).map(([m, nome]) => { const n = j.mod[m], p = Nucleo.MELHORIA[n + 1], falta = p && p.estagio > f; if (m === 'las' && f < 2) return `<div class="modulo"><strong>${nome}</strong><span class="usa"><span>Pede o reparo 2</span></span></div>`; return `<div class="modulo"><strong>${nome}<em>Mk ${Nucleo.MK[n]}</em></strong>${p ? `<span class="usa">${falta ? `<span>Pede o reparo ${p.estagio}</span>` : usaHtml(p.usa)}</span><button data-mod="${m}" ${falta ? 'data-preso' : ''}>Mk ${Nucleo.MK[n + 1]}</button>` : '<span class="usa"><span>No máximo</span></span>'}${m === 'pic' ? escadaBroca(n) : ''}<span class="ganho">${GANHO[m]}</span></div>`; }).join('');
   const pecas = j.veste.map((v, i) => { if (!v) return ''; const n = v.mk || 1, p = Nucleo.BLINDAGEM[n + 1], falta = p && p.estagio > f; return `<div class="modulo"><strong>${itens[v.k].n}<em>Mk ${Nucleo.MK[n]}</em></strong>${p ? `<span class="usa">${falta ? `<span>Pede o reparo ${p.estagio}</span>` : usaHtml(p.usa)}</span><button data-armadura="${i}" ${falta ? 'data-preso' : ''}>Mk ${Nucleo.MK[n + 1]}</button>` : '<span class="usa"><span>No máximo</span></span>'}</div>`; }).join('');
   const q = Nucleo.REFINO, mk2 = (j.refino || 1) > 1, refino = `<div class="modulo"><strong>Refinaria<em>Mk ${mk2 ? 'II' : 'I'}</em></strong>${mk2 ? '<span class="usa"><span>Duas linhas, 20% mais rápida</span></span>' : f < q.estagio ? `<span class="usa"><span>Pede o reparo ${q.estagio}</span></span>` : `<span class="usa">${usaHtml(q.usa)}</span><button data-refino>Mk II</button>`}</div>`;
   return `<div class="traje">${reparo}<h4>Refinaria</h4>${refino}<h4>Multiferramenta</h4>${mods}<h4>Armadura vestida</h4>${pecas || '<p class="dica">Vista uma peça de armadura para reforçá-la.</p>'}</div>`;
@@ -1651,6 +1666,7 @@ let ult = performance.now();
 function passoQuadro(dt) {
   if (J.j && (J.estado === 'jogo' || J.estado === 'tela' || J.estado === 'morto')) simular(dt); else if (!J.j) particulas(dt);
   animarBau(dt); camera(dt); somChuva(); letreiros(); fumaca(); R.ceu(J.t, R.q.dist); chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
+  if (J.estado === 'jogo' && J.pronto) mostrarFalta();
   const a = J.estado === 'jogo' && J.pronto && !J.alvoMob && J.alvo; R.mMarca.visible = !!a; if (a) { const c = a.cx, s = [c[3] - c[0], c[4] - c[1], c[5] - c[2]]; R.mMarca.position.set((c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2); R.mMarca.scale.set(...s.map(v => v + .006)); R.mMarca.material.uniforms.uTam.value.set(...s); R.mMarca.material.uniforms.uProg.value = J.minera?.p || 0; }
   const fo = $('#forca'); fo.hidden = !J.tiro; if (J.tiro) { fo.style.setProperty('--v', forcaTiro()); fo.classList.toggle('cheio', forcaTiro() >= 1); }
   bussola(); minimapa(); R.desenhar(dt); if ((relHud += dt) > .08) { relHud = 0; hud(); }
@@ -1663,6 +1679,6 @@ try {
   if (!QUAL[OP.qual]) { const g = R.r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), n = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; OP.qual = /NVIDIA|GeForce|Radeon RX|Arc|Apple M/i.test(n) ? 'alta' : 'media'; }
   R.qualidade(OP.qual); aplicarOpcoes(); $('#barra').innerHTML = Array.from({ length: BARRA }, (_, i) => `<div class="esp" data-n="${i + 1}"></div>`).join('');
   abrirTrabalhadores(); montarHistorico(); menuInicial(); document.body.classList.add('ok');
-  if (TESTE) window.T = { J, R, U, OP, aplicarOpcoes, Nucleo, por, abertura, tema, quebrar, usar, atacar, criarMob, soltar, abrirTela, fecharTela, salvar, carregar, criarMundo, ferir, ganhar, quadro: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) passoQuadro(dt); }, simular: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) simular(dt); } };
+  if (TESTE) window.T = { faltaPara, mostrarFalta, J, R, U, OP, aplicarOpcoes, Nucleo, por, abertura, tema, quebrar, usar, atacar, criarMob, soltar, abrirTela, fecharTela, salvar, carregar, criarMundo, ferir, ganhar, quadro: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) passoQuadro(dt); }, simular: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) simular(dt); } };
   requestAnimationFrame(quadro);
 } catch (e) { console.error(e); $('#falha').hidden = false; $('#falha p').textContent = 'O jogo precisa de WebGL 2 e não conseguiu iniciar: ' + e.message; }

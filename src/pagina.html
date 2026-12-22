@@ -19,6 +19,14 @@ h2{font-size:17px;font-weight:650;margin-bottom:12px}
 [data-estado=jogo] #hud,[data-estado=tela] #hud{opacity:1}
 #mira{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border:2px solid rgba(255,255,255,.75);border-radius:50%;box-shadow:0 0 0 1px rgba(16,23,34,.35)}
 #mira:after{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff}
+#mira.falta{border-color:transparent;box-shadow:none}
+#mira.falta:after{content:"✕";inset:-7px;background:none;display:grid;place-items:center;font:700 26px/1 system-ui;color:#ff6b6b;text-shadow:0 0 3px #101722,0 1px 3px #101722}
+#mira.falta:before{content:attr(data-falta);position:absolute;top:26px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:4px 10px;border-radius:8px;background:rgba(16,23,34,.78);color:#ffd0d0;font-size:13px}
+.traje .modulo .libera,.traje .modulo .ganho{grid-column:1/-1;font-size:12px}
+.traje .modulo .libera{display:flex;flex-wrap:wrap;gap:4px}
+.traje .modulo .libera span{padding:2px 8px;border-radius:6px;background:rgba(214,230,245,.08)}
+.traje .modulo .libera .tem{color:#6fe0c0}.traje .modulo .libera .sem{color:#ff9d9d}
+.traje .modulo .ganho{opacity:.65}
 [data-estado=tela] #mira,.vistaFrente #mira{display:none}
 #nome{position:absolute;left:50%;top:calc(50% + 22px);transform:translateX(-50%);font-size:13px;text-shadow:0 1px 4px #000}
 #base{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(520px,94vw)}

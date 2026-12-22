@@ -33,6 +33,11 @@ export default async function () {
   toca('[data-aba=refinar]'); confere('refinaria na aba', J.tela?.t === 'forno' && J.cont.get(J.tela.k).fab === true && !!document.querySelector('[data-aba=traje]'), J.tela);
   { const guarda = j.inv.slice(9, 13); j.inv.fill(null, 9, 13); da('ferro', 4); da('cobre', 4); T.abrirTela('fab', J.tela.k); toca('[data-aba=traje]'); toca('[data-refino]'); toca('[data-aba=refinar]');
     confere('refinaria do fabricador vira Mk II', j.refino === 2 && J.cont.get(J.tela.k).mk2 && J.cont.get(J.tela.k).slots.length === 5 && document.querySelectorAll('.forja .anel').length === 2, [j.refino, J.cont.get(J.tela.k)]); j.refino = 1; j.inv.splice(9, 4, ...guarda); }
+  { const sel = j.sel, barra = j.inv[0], pic = j.mod.pic, fixo = j.fixo; j.inv[0] = T.Nucleo.novo('multi'); j.sel = 0; j.mod.pic = 1; j.fixo = null;
+    confere('avisa a broca que falta', T.faltaPara(B.v_ferro) === 'Precisa da Broca Mk II' && T.faltaPara(B.v_diamante) === 'Precisa da Broca Mk IV' && T.faltaPara(B.v_cobre) === '' && T.faltaPara(B.terra) === '', [T.faltaPara(B.v_ferro), T.faltaPara(B.v_cobre)]);
+    j.mod.pic = 2; j.fixo = 'mac'; confere('avisa para trocar de módulo', T.faltaPara(B.v_ferro) === 'Troque para a Broca (Tab)', T.faltaPara(B.v_ferro));
+    j.inv[0] = null; confere('de mão vazia pede picareta', T.faltaPara(B.v_ferro) === 'Precisa de picareta de pedra ou melhor', T.faltaPara(B.v_ferro));
+    j.fixo = fixo; j.mod.pic = 1; T.abrirTela('fab', J.tela.k); toca('[data-aba=traje]'); const e = [...document.querySelectorAll('.libera span')].map(x => x.textContent); confere('traje mostra o que cada broca colhe', e.length === 4 && e[1] === '✕ ferrite · Mk II', e); j.mod.pic = pic; j.inv[0] = barra; j.sel = sel; }
   toca('[data-aba=criar]'); confere('volta para fabricar', J.tela?.t === 'fab' && !!document.querySelector('.rec'), J.tela); T.fecharTela();
   j.fab = 0; j.mod = N.modulosNovos();
   // Caminho clássico, sem a multiferramenta: bancada de criação, ferramentas e processador.

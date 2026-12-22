@@ -4,6 +4,12 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.37.0 | 22/12/2026 | Aviso de upgrade
+
+### Adicionado
+- A aba Traje mostra quais minérios cada nível da broca colhe e o que cada módulo ganha ao melhorar.
+- Um X na mira avisa quando o bloco não vai soltar nada e diz o que falta.
+
 ## 1.36.0 | 22/12/2026 | Refinador Mk II
 
 ### Adicionado
