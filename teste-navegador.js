@@ -208,17 +208,19 @@ export default async function () {
     let e; for (let i = 0; i < 40 && !e; i++) e = J.g.estruturasPerto(i * 128, 0).find(q => q.tipo === 'minerador');
     Object.assign(J.j, { p: [e.x + .5, e.h + 1, e.z + 3.4], v: [0, 0, 0], yaw: 0, pit: -.12, pico: e.h + 1 }); await espera(); J.pronto = false; await espera(); passa(30);
     confere('posto marcado no mapa', J.j.postos?.some(p => p.tipo === 'minerador'), J.j.postos);
-    J.j.p = [e.x + .5, e.h + 1, e.z + 2.6]; J.j.sel = 7; J.j.inv[7] = null; passa(3); J.usou = 0; T.usar(); confere('abre a conversa', J.tela?.t === 'troca' && document.querySelectorAll('[data-pergunta]').length === 3 && !document.querySelector('[data-troca]'), J.tela);
+    J.j.p = [e.x + .5, e.h + 1, e.z + 2.6]; J.j.sel = 7; J.j.inv[7] = null; passa(3); J.usou = 0; T.usar(); confere('abre a conversa', J.tela?.t === 'troca' && document.querySelectorAll('[data-pergunta]').length === 4 && !!document.querySelector('[data-dica]') && !document.querySelector('[data-troca]'), J.tela);
     const negociar = k => { T.abrirTela('troca', k); document.querySelector('[data-ver=trocas]').click(); };
-    tecla('Digit4'); confere('número escolhe negociar', document.querySelectorAll('[data-troca]').length === 8, J.tela);
+    tecla('Digit' + ([...document.querySelectorAll('.opcao')].findIndex(b => b.dataset.ver === 'trocas') + 1)); confere('número escolhe negociar', document.querySelectorAll('[data-troca]').length === 8, J.tela);
     document.querySelector('[data-ver=conversa]').click(); confere('volta à conversa', !document.querySelector('[data-troca]') && document.querySelector('[data-pergunta]'));
     J.j.inv[0] = { k: 'carvao', n: 40 }; negociar(e.x + ',' + e.z); document.querySelector('[data-troca="0"]').click();
     const tem = k => J.j.inv.reduce((s, x) => s + (x?.k === k ? x.n : 0), 0); confere('troca entrega o item', tem('lanterna') >= 6 && tem('carvao') === 28, [tem('lanterna'), tem('carvao')]);
     document.querySelector('[data-troca="0"]').click(); document.querySelector('[data-troca="0"]').click(); confere('estoque acaba no dia', tem('carvao') === 4 && document.querySelector('[data-troca="0"]').disabled, tem('carvao'));
     const ch = e.x + ',' + e.z, posto = J.j.postos.find(p => p.p[0] + ',' + p.p[2] === ch);
-    T.abrirTela('troca', ch); confere('amigo ouve tudo', document.querySelectorAll('[data-pergunta]').length === 6, document.querySelectorAll('[data-pergunta]').length);
+    T.abrirTela('troca', ch); { const vistas = new Set(); for (let i = 0; i < 3; i++) { document.querySelectorAll('[data-pergunta]').forEach(b => vistas.add(b.textContent.replace(/^\d/, ''))); document.querySelector('[data-outros]').click(); } confere('amigo ouve dez assuntos', vistas.size === 10, [...vistas]); }
+    { const fala = () => document.querySelector('.conversa .fala').getAttribute('aria-label'); document.querySelector('[data-dica]').click(); const a = fala(); document.querySelector('[data-dica]').click(); confere('cada dica é diferente', a && a !== fala(), [a, fala()]); }
+    while (!document.querySelector('[data-pergunta="0"]')) document.querySelector('[data-outros]').click();
     document.querySelector('[data-pergunta="0"]').click(); confere('mercador responde', /Onde eu caí/.test(document.querySelector('.conversa .eu').textContent) && posto.ouviu.includes(0), document.querySelector('.conversa').textContent);
-    { const vezes = posto.trocas; posto.trocas = 0; T.abrirTela('troca', ch); confere('confiança libera perguntas', document.querySelectorAll('[data-pergunta]').length === 3); posto.trocas = vezes; }
+    { const vezes = posto.trocas; posto.trocas = 0; T.abrirTela('troca', ch); confere('confiança libera perguntas', document.querySelectorAll('[data-pergunta]').length === 4); posto.trocas = vezes; }
     T.abrirTela('troca', ch); J.t = .7; J.estado = 'tela'; T.quadro(3); confere('anoiteceu, posto fecha', !J.tela, J.tela);
     J.estado = 'jogo'; J.j.sel = 7; J.j.inv[7] = null; J.j.yaw = 0; J.j.pit = -.12; J.usou = 0; T.usar(); confere('não atende à noite', !J.tela, J.tela); J.t = .2;
     T.abrirTela('troca', ch);
@@ -226,7 +228,9 @@ export default async function () {
     J.j.inv[1] = { k: 'cobre', n: 5 }; negociar(ch); document.querySelector('[data-troca="1"]').click(); confere('desconto de amigo', tem('cobre') === 0 && tem('ferro') >= 3, [tem('cobre'), tem('ferro')]);
     document.querySelector('[data-favorito]').click(); T.fecharTela(); J.estado = 'jogo'; J.j.fogueiras.length = 0; T.quadro(12); confere('favorito na bússola', J.j.postoFav === ch && document.querySelector('#rumoFogos').children.length === 1, J.j.postoFav);
     T.abrirTela('mapa'); confere('favorito no mapa maior', document.querySelector('.marcas .favorito.on'), J.j.postos.length); T.fecharTela();
-    T.fecharTela(); J.estado = 'jogo'; J.j.passo = 0; T.quadro(2); confere('guia aparece', !document.querySelector('#passo').hidden && /Guia \d+ de 10/.test(document.querySelector('#passo').textContent), document.querySelector('#passo').textContent);
+    T.fecharTela(); J.estado = 'jogo'; J.j.passo = 0; T.quadro(2); confere('guia aparece', !document.querySelector('#passo').hidden && /Guia \d+ de 17/.test(document.querySelector('#passo').textContent) && !!document.querySelector('#passo .como')?.textContent, document.querySelector('#passo').textContent);
+    T.abrirTela('diario'); confere('diário tem o manual', document.querySelectorAll('.manual details').length === 11 && /Reparo 1/.test(document.querySelector('.manual').textContent) && !/undefined/.test(document.querySelector('.manual').textContent), document.querySelector('.manual')?.textContent.slice(0, 200)); T.fecharTela(); J.estado = 'jogo';
+    { const pa = J.j.passo, textos = []; for (let p = 0; p < 17; p++) { J.j.passo = p; J.dia = 1; T.quadro(8); textos.push(document.querySelector('#passo').textContent); } confere('todos os passos têm texto', textos.every(x => x && !/undefined|NaN/.test(x)), textos.filter(x => /undefined|NaN/.test(x))); J.j.passo = pa; }
     T.OP.guia = 0; T.quadro(12); confere('guia desliga', document.querySelector('#passo').hidden); T.OP.guia = 1;
     const bk = '10,15,10'; J.cont.set(bk, { t: 'bau', slots: Array(24).fill(null) }); T.salvar(); T.carregar(J.id); J.semTrava = true; await espera(); confere('baú de mina aberto é preservado', [...J.ed.values()].some(m => [...m.values()].includes(B.bau)) && J.j.postos.length); }
   // Lava, caverna, vida aquática e relevo distante.

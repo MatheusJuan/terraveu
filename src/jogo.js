@@ -501,7 +501,7 @@ function usar() {
   if (a && !j.agacha) {
     const k = a.x + ',' + a.y + ',' + a.z, b = blocos[a.id].k;
     if (b === 'fabricador') { Som.bancada(); faiscas(a.x, a.y, a.z, 8); return abrirTela('fab', k); }
-    if (blocos[a.id].gerador) { geradorEm(k); Som.forja(); return abrirTela('ger', k); }
+    if (blocos[a.id].gerador) { j.usouGerador = true; geradorEm(k); Som.forja(); return abrirTela('ger', k); }
     if (b === 'bancada') { Som.bancada(); estilhaco(a.x, a.y + .6, a.z, B.tabua, 7); return abrirTela('bancada'); }
     if (b === 'fogueira') { if (!J.cont.has(k)) J.cont.set(k, { t: 'forno', fogueira: true, slots: [null, null, null], fogo: 0, total: 0, prog: 0, xp: 0 }); marcaDe([a.x, a.y, a.z]); Som.forja(); faiscas(a.x, a.y, a.z, 12); return abrirTela('forno', k); }
     if (b.startsWith('fornalha')) { if (!J.cont.has(k)) J.cont.set(k, { t: 'forno', slots: [null, null, null], fogo: 0, total: 0, prog: 0, xp: 0 }); Som.forja(); faiscas(a.x, a.y, a.z, 8); return abrirTela('forno', k); }
@@ -550,7 +550,7 @@ const noLaser = () => mao()?.k === 'multi' && J.j.fixo === 'las';
 function atirarLaser() {
   if (!J.rato[0] || !noLaser() || J.estado !== 'jogo') return; const j = J.j, z = J.lz, i = j.mod.las - 1; if (z.travado > 0 || z.espera > 0) return;
   if (!J.criativo && j.bat < CUSTO_TIRO) { z.espera = .7; Som.tom(160, 90, .15, .25, 'square'); return recado('Sem energia: carregue num gerador'); }
-  z.espera = .28; z.pausa = .6; J.golpe = .5;
+  j.usouLaser = true; z.espera = .28; z.pausa = .6; J.golpe = .5;
   const o = olho(), f = frente(), h = mirar(o, f, 30); let dist = h?.t ?? 30, alvo = null;
   for (const m of J.mobs) { const c = raioCaixa(o, f, [m.p[0] - m.l, m.p[1], m.p[2] - m.l, m.p[0] + m.l, m.p[1] + m.h, m.p[2] + m.l]); if (c && c.t < dist) { dist = c.t; alvo = m; } }
   const ate = o.map((v, n) => v + f[n] * dist), dir = [Math.cos(j.yaw), 0, -Math.sin(j.yaw)], de = o.map((v, n) => v + f[n] * .95 + dir[n] * .42 - (n === 1 ? .27 : 0));
@@ -1254,20 +1254,49 @@ addEventListener('mousemove', e => {
   if (J.estado === 'jogo' && (document.pointerLockElement || (J.semTrava && e.buttons & 4))) { const k = .0022 * OP.sens; J.j.yaw -= e.movementX * k; J.j.pit = trava(J.j.pit - e.movementY * k, -1.55, 1.55); }
 });
 const ICO_FICHA = { Vida: ['♥', '#ff6f6a'], Fome: ['⚡', '#ffb648'], 'Proteção': ['⛊', '#8fd0ff'], Dano: ['⚔', '#ff9a7a'], Vencidas: ['☠', '#b9c8d8'], Talentos: ['★', '#ffd27a'] };
+// Os custos vêm das próprias receitas, para o guia e o manual nunca ficarem desatualizados.
+const custo = usa => Object.entries(usa).map(([k, n]) => `${n}× ${itens[k].n.toLowerCase()}`).join(' + '), receitaDe = k => custo(receitas.find(r => r.k === k).usa);
+const temPicareta = n => J.j.mod.pic >= n - 1 || J.j.inv.some(s => s && itens[s.k].ferr === 'pic' && itens[s.k].nivel >= n);
+// Cada passo: [objetivo, quando está feito, como fazer].
 const PASSOS = [
-  ['Quebre um tronco com a multiferramenta: segure o botão esquerdo', j => ['tronco_mar', 'tronco_rubro', 'tronco_gelo', 'tabua'].some(k => contar(j.inv, k)) || j.feitos],
-  ['Abra a mochila (E) e faça tábuas', j => contar(j.inv, 'tabua') >= 4 || j.fab > 0],
-  ['Na cápsula, use o fabricador e faça o primeiro reparo (8 tábuas, 6 pedras)', j => j.fab > 0],
-  ['Junte pedra e carvite e faça uma lanterna', j => contar(j.inv, 'lanterna')],
-  ['Consiga comida: bagas, colheita ou carne', j => j.inv.some(s => s && itens[s.k].come)],
-  ['Faça um catre (felpa e tábuas), ponha no chão e use para marcar sua casa', j => j.cama],
-  ['Sobreviva à primeira noite (dormir no catre passa o tempo)', () => J.dia > 1],
-  ['Refine cuprel ou ferrite num processador ou no fabricador', j => contar(j.inv, 'cobre') || contar(j.inv, 'ferro')],
-  ['Procure um poço com corda: ele leva às galerias e aos baús', j => j.p[1] < 26 && J.g.minasPerto(j.p[0], j.p[2]).some(m => Math.abs(m.y - j.p[1]) < 3 && m.seg.some(s => Math.hypot(s.x - j.p[0], s.z - j.p[2]) < 14))],
-  ['Encontre prisma nas profundezas', j => contar(j.inv, 'prisma')]];
+  ['Quebre um tronco com a multiferramenta', j => ['tronco_mar', 'tronco_rubro', 'tronco_gelo', 'tabua'].some(k => contar(j.inv, k)) || j.feitos,
+    () => 'Mire no tronco e segure o botão esquerdo. O manual completo fica no Diário (J).'],
+  ['Abra a mochila (E) e faça tábuas', j => contar(j.inv, 'tabua') >= 4 || j.fab > 0, () => 'Um tronco vira 4 tábuas, na aba Criar.'],
+  ['Faça o primeiro reparo no fabricador da cápsula', j => j.fab > 0, () => `Clique nele com o botão direito, aba Traje. Precisa de ${custo(Nucleo.REPAROS[0].usa)} (quebre rocha para ter pedra).`],
+  ['Escolha um módulo na roda: segure Tab', j => j.usouRoda, () => 'Mova o mouse até o módulo e solte. “Automático” escolhe sozinho pelo alvo.'],
+  ['Faça uma lanterna', j => contar(j.inv, 'lanterna') || j.mao2[0], () => `${receitaDe('lanterna')}. Carvite sai dos veios escuros. Com F ela vai para a mão esquerda.`],
+  ['Consiga comida', j => j.inv.some(s => s && itens[s.k].come), () => 'Bagas (botão direito no arbusto), carne ou colheita. Coma segurando o botão direito.'],
+  ['Faça um catre e marque sua casa', j => j.cama, () => `${receitaDe('catre')}, no fabricador. Felpa vem dos Bolins. Ponha no chão: você renasce ali.`],
+  ['Sobreviva à primeira noite', () => J.dia > 1, () => 'As sombras evitam a luz. Cerque-se de lanternas ou durma no catre.'],
+  ['Religue a refinaria do fabricador', j => j.fab >= 2, () => `Segundo reparo: ${custo(Nucleo.REPAROS[1].usa)}. Libera refino, laser e módulos Mk II.`],
+  ['Refine uma barra de cuprel', j => contar(j.inv, 'cobre') || j.mod.pic >= 2, () => 'Minere o veio alaranjado e use a aba Refinar, com carvite ou madeira de combustível.'],
+  ['Melhore a Broca para Mk II', () => temPicareta(3), () => `Aba Traje: ${custo(Nucleo.MELHORIA[2].usa)}. Com ela você minera ferrite.`],
+  ['Monte um gerador e abasteça o traje', j => j.usouGerador, () => `Carvite: ${receitaDe('ger_carvite')}. Solar: ${receitaDe('ger_solar')}. Clique nele e fique por perto.`],
+  ['Experimente o laser', j => j.usouLaser, () => 'Escolha na roda (Tab) e segure o botão esquerdo. Se superaquecer, aperte R na faixa verde.'],
+  ['Recalibre o núcleo do fabricador', j => j.fab >= 3, () => `Terceiro reparo: ${custo(Nucleo.REPAROS[2].usa)}. A ferrite fica abaixo do nível 38.`],
+  ['Procure um poço com corda', j => j.p[1] < 26 && J.g.minasPerto(j.p[0], j.p[2]).some(m => Math.abs(m.y - j.p[1]) < 3 && m.seg.some(s => Math.hypot(s.x - j.p[0], s.z - j.p[2]) < 14)), () => 'Ele desce às galerias e aos baús. Leve lanternas, comida e bateria.'],
+  ['Encontre prisma nas profundezas', j => contar(j.inv, 'prisma') || j.mod.pic >= 4, () => `Fica abaixo do nível 15 e pede Broca Mk III (${custo(Nucleo.MELHORIA[3].usa)}).`],
+  ['Extraia adamante', j => contar(j.inv, 'diamante') || j.mod.pic >= 5, () => `Fica entre os níveis 2 e 12 e pede Broca Mk IV (${custo(Nucleo.MELHORIA[4].usa)}). Veja o Y no canto da tela.`]];
+function telaManual() {
+  const reparos = Nucleo.REPAROS.map((r, i) => `<li><b>Reparo ${i + 1}, ${r.n.toLowerCase()}:</b> ${custo(r.usa)}. Libera: ${r.libera.toLowerCase()}.</li>`).join('');
+  const temas = [
+    ['Primeiros passos', ['Segure o botão esquerdo para quebrar e use o direito para colocar, abrir e comer.', 'E abre a mochila, J o diário, M o mapa. As teclas 1 a 9 escolhem o item.', `Tronco vira tábua, tábua vira graveto. Bancada de criação: ${receitaDe('bancada')}.`]],
+    ['Multiferramenta', ['Segure Tab, aponte o módulo e solte: Broca (pedra e minério), Serra (madeira), Coletor (terra e areia), Lâmina de luz (combate), Arador (canteiros) e Laser.', `Melhorias no fabricador, por módulo: Mk II ${custo(Nucleo.MELHORIA[2].usa)}; Mk III ${custo(Nucleo.MELHORIA[3].usa)}; Mk IV ${custo(Nucleo.MELHORIA[4].usa)}; Mk V ${custo(Nucleo.MELHORIA[5].usa)}.`, 'Os talentos não mudam a multiferramenta: ela só evolui pelos módulos.']],
+    ['Fabricador da cápsula', [null, 'Depois de consertado, pode ser quebrado e levado para a sua base.']],
+    ['Sem a multiferramenta', [`Na bancada de criação dá para fazer picareta, machado, pá, lâmina e enxada de madeira, pedra, cuprel, ferrite e prisma.`, `O processador (${receitaDe('fornalha')}) funde as barras: coloque o minério, o combustível e espere.`]],
+    ['Minérios', ['Carvite e cuprel: Broca Mk I ou picareta de madeira.', 'Ferrite: Broca Mk II ou picareta de cuprel. Prisma: Mk III ou picareta de ferrite, abaixo do nível 15.', 'Adamante: Mk IV ou picareta de prisma, entre os níveis 2 e 12.']],
+    ['Energia do traje', ['A bateria move o laser e o jetpack (dois toques no Espaço). Sozinha, só volta até 30%.', `Geradores carregam quem está a até 4 blocos: solar (${receitaDe('ger_solar')}), de carvite (${receitaDe('ger_carvite')}) e do Véu (${receitaDe('ger_veu')}).`, `Célula reserva (${receitaDe('celula')}): carregue no gerador e clique com o botão direito longe da base.`]],
+    ['Combate e proteção', ['O laser acerta de longe e superaquece: aperte R na faixa verde para ventilar.', 'Cascudos pedem a Broca; a lâmina mal os arranha.', 'Armaduras vestidas podem ser reforçadas no fabricador, com essência de sombra e adamante.', `Estilingue (${receitaDe('estilingue')}) usa lascas como munição.`]],
+    ['Noite, casa e viagem', [`O catre (${receitaDe('catre')}) marca onde você renasce e deixa dormir à noite.`, `Fogueira (${receitaDe('fogueira')}) ilumina, cozinha e faz carvite. Chuva apaga se não houver teto.`, 'Perto de uma fogueira, o mapa permite viajar até outra, por pontos de talento.']],
+    ['Comida e plantio', ['Are relva ou terra com o Arador (ou enxada) e plante. Sementes caem do capim.', `Canteiro molhado rende melhor: o regador (${receitaDe('regador')}) enche na água.`, `Adubo (${receitaDe('adubo')}) vai antes de a planta brotar. Colher planta madura replanta.`]],
+    ['Pesca e animais', [`Vara (${receitaDe('vara')}): botão direito na água e siga o minijogo.`, 'Bolins dão felpa, Galhudos dão couro. Cada bicho visto aparece neste diário.']],
+    ['Mercadores', ['Fazendeiro e minerador atendem de dia, em postos espalhados. Vistos uma vez, ficam no mapa.', 'Três trocas viram amizade: 25% de desconto nas ofertas maiores e novos assuntos.']]];
+  return `<h3>Manual do sobrevivente <small>clique num tema</small></h3><div class="manual">${temas.map(([t, l]) => `<details><summary>${t}</summary><ul>${l.map(x => x === null ? reparos : `<li>${x}</li>`).join('')}</ul></details>`).join('')}</div>`;
+}
 const CLIMA_ICO = { neve: '<path d="M12 2v20M3.500 7l17 10M3.500 17l17-10M9 3l3 3 3-3M9 21l3-3 3 3"/>', chuva: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', folha: '<path d="M5 19C5 9 11 5 20 4c0 10-5 15-12 15zM5 20c3-5 6-8 10-10"/>', gruta: '<path d="M3 20L10 7l3 5 3-4 5 12z"/>' };
 // Um medidor cheio e parado some da tela; volta quando cai, sobe ou acaba de mudar.
 function recolher(e, v, cheio) { const agora = performance.now(); if (e.dataset.v !== undefined && e.dataset.v !== String(v)) e.dataset.ate = agora + 2500; e.dataset.v = v; e.classList.toggle('oculto', cheio && agora > (+e.dataset.ate || 0)); }
+const teclas = t => t.replace(/\((Tab|[A-Z])\)/g, '<kbd>$1</kbd>');
 function hud() {
   const j = J.j; if (!j) return; const barra = (id, v, m) => { const e = $(id); e.style.setProperty('--v', trava(v / m)); e.querySelector('b').textContent = `${Math.max(0, Math.ceil(v))} / ${m}`; };
   barra('#vida', j.vida, vidaMax()); barra('#fome', j.fome, 20); $('#vida').classList.toggle('mal', j.vida <= 6); $('#fome').classList.toggle('mal', j.fome <= 5); $('#ar').hidden = j.ar >= arMax() - .1; $('#ar').style.setProperty('--v', trava(j.ar / arMax()));
@@ -1279,7 +1308,7 @@ function hud() {
   const c = J.g.coluna(Math.floor(j.p[0]), Math.floor(j.p[2])), lugar = J.livre ? NOME_BIOMA[c.bio] : 'Subterrâneo', txt = `Dia ${J.dia} · ${lugar}`; if ($('#lugar').textContent !== txt) $('#lugar').textContent = txt; $('#relogio').style.setProperty('--t', J.t); $('#relogio').classList.toggle('noite', R.noite > .5);
   const tipo = !J.livre ? 'gruta' : (J.clima?.i || 0) > .2 ? (c.bio === 3 || c.bio === 4 ? 'neve' : 'chuva') : c.bio === 3 || c.bio === 4 ? 'neve' : c.bio === 2 || c.bio === 5 ? 'sol' : 'folha', cl = $('#clima'); if (cl.dataset.t !== tipo) { cl.dataset.t = tipo; cl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${CLIMA_ICO[tipo]}</svg>`; }
   const co = $('#coords'); co.hidden = !OP.mini; co.style.setProperty('--t', TAMANHOS[OP.miniTam] + 'px'); co.querySelectorAll('b').forEach((e, i) => e.textContent = `${'XYZ'[i]}: ${Math.floor(j.p[i])}`); co.querySelector('i').textContent = lugar; co.querySelector('i').style.fontStyle = 'normal';
-  while (j.passo !== 99 && PASSOS[j.passo || 0]?.[1](j)) { j.passo = (j.passo || 0) + 1; if (j.passo >= PASSOS.length) j.passo = 99; else Som.tom(660, 990, .2, .15, 'triangle'); } const np = j.passo === 99 ? 0 : (j.passo || 0) + 1, gp = $('#passo'); gp.hidden = !OP.guia || !np; if (gp.dataset.p !== String(np)) { gp.dataset.p = np; gp.innerHTML = np ? `<header>Guia ${np} de ${PASSOS.length}<small>${np}/${PASSOS.length}</small></header><div class="trilha"><i style="width:${np / PASSOS.length * 100}%"></i></div><p><span>${PASSOS[np - 1][0].replace(/\(([A-Z])\)/, '<kbd>$1</kbd>')}</span></p>` : ''; }
+  while (j.passo !== 99 && PASSOS[j.passo || 0]?.[1](j)) { j.passo = (j.passo || 0) + 1; if (j.passo >= PASSOS.length) j.passo = 99; else Som.tom(660, 990, .2, .15, 'triangle'); } const np = j.passo === 99 ? 0 : (j.passo || 0) + 1, gp = $('#passo'); gp.hidden = !OP.guia || !np; if (gp.dataset.p !== String(np)) { gp.dataset.p = np; gp.innerHTML = np ? `<header>Guia ${np} de ${PASSOS.length}<small>${np}/${PASSOS.length}</small></header><div class="trilha"><i style="width:${np / PASSOS.length * 100}%"></i></div><p><span>${teclas(PASSOS[np - 1][0])}</span></p><small class="como">${teclas(PASSOS[np - 1][2]())}</small>` : ''; }
   const nm = J.alvoMob ? `${J.alvoMob.d.n} · ${Math.ceil(J.alvoMob.vida)}` : textoAlvo(); if ($('#nome').textContent !== nm) $('#nome').textContent = nm;
   $('#info').hidden = !J.info; if (J.info) $('#info').textContent = `${R.fps | 0} qps · ${R.w}×${R.h} · ${R.r.info.render.calls} desenhos · ${(R.r.info.render.triangles / 1e3) | 0} mil triângulos\nx ${j.p[0].toFixed(1)}  y ${j.p[1].toFixed(1)}  z ${j.p[2].toFixed(1)} · ${J.m.c.size} chunks · ${J.mobs.length} criaturas\nsemente ${J.seed}`;
 }
@@ -1452,7 +1481,7 @@ function telaDiario() {
     return `<article class="bicho" data-bicho="${k}"><img src="${retrato(k)}" alt=""><div><strong>${m.n}</strong><small>Visto no dia ${d.dia} · ${d.lugar}</small><small>Vida ${m.vida}${m.dano ? ` · dano ${m.dano}` : ''} · vencidos ${d.vencidos}</small></div><p>${texto} <span style="color:var(--fraco)">${onde}.</span></p><div class="usa">${m.cai.map(([i]) => `<span><img src="${icone(i)}" alt="">${itens[i].n}</span>`).join('')}</div></article>`;
   };
   const grupo = (titulo, mau) => `<h3>${titulo}</h3>${Object.keys(MOB).filter(k => !!MOB[k].mau === mau).map(cartao).join('')}`;
-  $('#tela').innerHTML = `<div class="painel diario"><header class="topo-tela"><h2>Diário</h2><span>${vistos} de ${Object.keys(MOB).length} encontrados · <kbd>J</kbd> fecha</span><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>${telaMissoes()}${telaPlantio()}${grupo('Animais', false)}${grupo('Criaturas do véu', true)}</div>`;
+  $('#tela').innerHTML = `<div class="painel diario"><header class="topo-tela"><h2>Diário</h2><span>${vistos} de ${Object.keys(MOB).length} encontrados · <kbd>J</kbd> fecha</span><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>${telaManual()}${telaMissoes()}${telaPlantio()}${grupo('Animais', false)}${grupo('Criaturas do véu', true)}</div>`;
 }
 
 /* ---------- menus ---------- */
@@ -1550,7 +1579,7 @@ function moverRoda(dx, dy) {
 function fecharRoda(escolhe) {
   if (!J.roda) return; const m = RODA[J.roda.i]; J.roda = null; $('#roda').hidden = true; if (!escolhe) return;
   if (preso(m)) return recado('O laser é liberado no segundo reparo do fabricador');
-  J.j.fixo = m; J.j.sel = J.j.inv.findIndex(s => s?.k === 'multi'); if (m) J.modo = m; J.modoAte = 0; J.mudou = true; recado(`Multiferramenta: ${nomeModo(m)}`);
+  J.j.usouRoda = true; J.j.fixo = m; J.j.sel = J.j.inv.findIndex(s => s?.k === 'multi'); if (m) J.modo = m; J.modoAte = 0; J.mudou = true; recado(`Multiferramenta: ${nomeModo(m)}`);
 }
 
 /* ---------- controles ---------- */

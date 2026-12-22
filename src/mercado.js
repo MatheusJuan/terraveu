@@ -13,6 +13,49 @@ const MERCADORES = {
 };
 // À noite é perigoso demais: eles se recolhem ao anoitecer e voltam quando o sol nasce.
 const atendem = () => J.t < .48;
+// Assuntos que só um dos dois conta: [trocas necessárias, pergunta, resposta].
+const PROPRIAS = {
+  fazendeiro: [
+    [0, 'Como vai a lavoura?', 'Depende da água. Canteiro molhado dá gosto de ver. Seco, a planta fica ali, pensando na vida.'],
+    [0, 'O que você sabe dos bichos?', 'Bolim é manso e dá felpa. Galhudo é arisco e tem couro. Pipoco pula e, às vezes, deixa semente para trás.'],
+    [1, 'Como é o tempo por aqui?', 'Quando chove, a terra agradece e a fogueira reclama. Ponha um teto nela se quiser brasa de manhã.'],
+    [3, 'Você conhece o minerador?', 'Bom sujeito. Cheira a fumaça e acha que sol faz mal. Trocamos pão por carvite desde que me lembro.']],
+  minerador: [
+    [0, 'O que tem lá embaixo?', 'Galerias antigas, corda pendurada, baú esquecido e coisa que não gosta de visita. Desça com luz.'],
+    [0, 'De quem são as ruínas?', 'Da primeira leva da frota. Fizeram casa de tijolo, depois o Véu rachou e sobrou o que você vê.'],
+    [1, 'Esse meu traje aguenta?', 'Aguenta mais do que parece. Trate a broca bem e reforce a armadura: a sombra deixa essência, e ela serve para isso.'],
+    [3, 'Você conhece o fazendeiro?', 'Gente boa. Fala com planta, mas faz o melhor pão deste lado da lua. Não conte que eu disse.']],
+};
+// Informações úteis, uma por vez.
+const DICAS = {
+  fazendeiro: ['Semente cai do capim. Are a relva com o arador ou a enxada e plante.', 'O regador enche quando você o usa na água. Canteiro molhado rende melhor.', 'Adubo é semente com carne crua. Vai no canteiro antes de a planta brotar.',
+    'Colha a planta madura e o canteiro já fica replantado.', 'Três trigálios fazem um pão, sem precisar de bancada.', 'Carne e peixe assados enchem muito mais. Uma fogueira resolve.', 'Essência de sombra com três bagas vira elixir de vigor.', 'Quer macieira? A muda eu troco por felpa.'],
+  minerador: ['Carvite e cuprel saem com a broca Mk I. Ferrite pede a Mk II, prisma a Mk III e adamante a Mk IV.', 'Prisma só abaixo do nível 15. Olhe o Y no canto da tela.', 'Adamante fica quase no fundo do mundo, entre os níveis 2 e 12.',
+    'Cascudo tem casca grossa: a broca resolve, a lâmina mal arranha.', 'Se o laser travar, aperte R quando o risco passar no verde.', 'Painel solar dorme à noite. Para descer fundo, leve uma célula reserva.', 'Marque a entrada da mina com uma fogueira: o mapa deixa viajar entre elas.', 'Lanterna na mão esquerda, com F, ilumina e deixa a outra mão livre.'],
+};
+const SAUDACOES = {
+  fazendeiro: ['Colheita boa vale coisa boa.', 'Olha quem brotou por aqui.', 'Chegou na hora: acabei de separar as sementes.', 'Terra úmida, barriga cheia. Do que precisa?', 'Ainda inteiro? Então o Véu gosta de você.'],
+  minerador: ['Do fundo da terra eu entendo.', 'Pisa leve, que o chão aqui é oco.', 'Se veio atrás de minério, veio no lugar certo.', 'Mais um dia sem desabar. Fala.', 'Esse traje brilha demais para uma mina.'],
+};
+const assuntos = tipo => [...CONVERSAS.map(c => [c[0], c[1], c[tipo === 'fazendeiro' ? 2 : 3]]), ...PROPRIAS[tipo]];
+const sementeDe = k => [...k].reduce((s, c) => s + c.charCodeAt(0), 0);
+function saudacao(p, k) {
+  const f = p.tipo === 'fazendeiro';
+  if (J.clima?.i > .5) return f ? 'Chuva boa! Entre antes que molhe as ideias.' : 'Chuva lá em cima, goteira lá embaixo.';
+  if (J.t > .4) return f ? 'O sol está baixando. Seja rápido, que já vou recolher.' : 'Quase noite. Negócio rápido e cada um para o seu canto.';
+  if ((p.trocas || 0) >= AMIGO && J.dia % 2) return f ? 'Meu freguês preferido! Guardei um preço bom.' : 'Para você o preço é de amigo, você sabe.';
+  return SAUDACOES[p.tipo][(sementeDe(k) + J.dia) % SAUDACOES[p.tipo].length];
+}
+// Até quatro perguntas por vez, as que você ainda não ouviu primeiro.
+function paginaDe(p) {
+  const ouviu = p.ouviu || [], todas = assuntos(p.tipo).map((a, x) => [a, x]).filter(([a]) => a[0] <= (p.trocas || 0)).map(([, x]) => x);
+  // Intercala os assuntos comuns com os que só este mercador conta.
+  const vez = x => x < CONVERSAS.length ? x * 2 : (x - CONVERSAS.length) * 2 + 1; todas.sort((a, b) => vez(a) - vez(b));
+  return [...todas.filter(x => !ouviu.includes(x)), ...todas.filter(x => ouviu.includes(x))];
+}
+function dica(k) {
+  const p = postoDe(k), l = DICAS[p.tipo]; J.tela.dica = l[(sementeDe(k) + (p.dicas = (p.dicas || 0) + 1)) % l.length]; J.tela.falou = 'dica'; J.mudou = true; Som.tom(p.tipo === 'minerador' ? 170 : 260, p.tipo === 'minerador' ? 130 : 330, .16, .12, 'triangle'); telaTroca(k);
+}
 // Conversas sobre o mundo. Cada item: [trocas necessárias, pergunta, resposta do fazendeiro, resposta do minerador].
 const CONVERSAS = [
   [0, 'Onde eu caí?',
@@ -35,7 +78,7 @@ const CONVERSAS = [
     'Nas noites em que o Guardião aparece, as rachaduras param de crescer. Pense bem antes de derrubar ele.'],
 ];
 function perguntar(k, n) {
-  const p = postoDe(k); if (!CONVERSAS[n] || CONVERSAS[n][0] > (p.trocas || 0)) return;
+  const p = postoDe(k), a = assuntos(p.tipo)[n]; if (!a || a[0] > (p.trocas || 0)) return;
   J.tela.falou = n; (p.ouviu || (p.ouviu = [])).includes(n) || p.ouviu.push(n); J.mudou = true; Som.tom(p.tipo === 'minerador' ? 170 : 260, p.tipo === 'minerador' ? 130 : 330, .16, .12, 'triangle'); telaTroca(k);
 }
 // Anoiteceu com a conversa aberta: o posto fecha.
@@ -97,25 +140,27 @@ const preco = (p, q) => (p.trocas || 0) >= AMIGO && q >= 4 ? Math.round(q * .75)
 const POSTO = { fazendeiro: ['Posto da lavoura', 'O fazendeiro limpa a terra das mãos e ergue os olhos para você.'], minerador: ['Posto de mineração', 'O minerador apoia a picareta e mede você de cima a baixo.'] };
 function telaTroca(k) {
   const p = postoDe(k), m = MERCADORES[p.tipo], T = J.tela, n = usadas(), trocas = p.trocas || 0, amigo = trocas >= AMIGO, vendo = T.aba === 'trocas';
-  const i = T.falou, ouviu = p.ouviu || [], quem = p.tipo === 'fazendeiro' ? 2 : 3, falta = CONVERSAS.find(c => c[0] > trocas);
-  const fala = vendo ? `Veja o que eu tenho. O estoque volta a cada dia.` : i === undefined ? m.fala + ' O que quer saber?' : CONVERSAS[i][quem];
+  const i = T.falou, ouviu = p.ouviu || [], lista = assuntos(p.tipo), falta = lista.map(a => a[0]).filter(n => n > trocas).sort((a, b) => a - b)[0];
+  if (!T.lista || T.confianca !== trocas) { T.lista = paginaDe(p); T.pagina = 0; T.confianca = trocas; }
+  T.ola ??= saudacao(p, k); const paginas = Math.ceil(T.lista.length / 4), daVez = T.lista.slice(T.pagina * 4, T.pagina * 4 + 4);
+  const fala = vendo ? `Veja o que eu tenho. O estoque volta a cada dia.` : i === undefined ? T.ola + ' O que quer saber?' : i === 'dica' ? T.dica : lista[i][2];
   const opcao = (dado, texto, classe = '') => `<button class="opcao ${classe}" ${dado}><kbd></kbd>${texto}</button>`;
   const fig = (item, q, antes) => `<span class="troca-item"><img src="${icone(item)}" alt=""><span>${antes > q ? `<s>${antes}×</s> ` : ''}<b>${q}×</b> ${esc(itens[item].n)}</span></span>`;
   const ofertas = !vendo ? '' : `<div class="ofertas">${m.ofertas.map(([de, q, para, r, max], o) => {
     const custo = preco(p, q), tem = contar(J.j.inv, de), resta = max - (n[k + ':' + o] || 0);
     return `<button class="oferta" data-troca="${o}" ${tem >= custo && resta > 0 ? '' : 'disabled'}>${fig(de, custo, q)}<i>→</i>${fig(para, r)}<small>${resta > 0 ? `você tem ${tem} · restam ${resta}` : 'esgotado hoje'}</small></button>`;
   }).join('')}</div>`;
-  const opcoes = vendo ? opcao('data-ver="conversa"', 'Voltar à conversa') : CONVERSAS.map((c, x) => c[0] > trocas ? '' : opcao(`data-pergunta="${x}"`, c[1], x === i ? 'on' : ouviu.includes(x) ? 'ouvida' : '')).join('') + opcao('data-ver="trocas"', 'Vamos negociar', 'troca-ir');
+  const opcoes = vendo ? opcao('data-ver="conversa"', 'Voltar à conversa') : daVez.map(x => opcao(`data-pergunta="${x}"`, lista[x][1], x === i ? 'on' : ouviu.includes(x) ? 'ouvida' : '')).join('') + (paginas > 1 ? opcao('data-outros', 'Outros assuntos') : '') + opcao('data-dica', 'Tem alguma dica?', i === 'dica' ? 'on' : '') + opcao('data-ver="trocas"', 'Vamos negociar', 'troca-ir');
   $('#tela').innerHTML = `<div class="dialogo${vendo ? ' negociando' : ''}" style="--npc:${m.cor}">
     <header class="quem"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="${ICONES[m.icone] || m.icone}" fill="currentColor"/></svg><div><h2>${m.n}</h2><small>${POSTO[p.tipo][0]}</small>
       <p class="amizade${amigo ? ' on' : ''}" aria-label="Confiança ${Math.min(trocas, AMIGO)} de ${AMIGO}">${Array.from({ length: AMIGO }, (_, x) => `<i class="${x < trocas ? 'cheio' : ''}"></i>`).join('')}<span>${amigo ? 'Amigo mercador · 25% de desconto' : 'Confiança'}</span></p></div></header>
     <div class="cantos">${botaoFavorito(k)}<button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></div>
     ${ofertas}
     <section class="conversa" aria-live="polite">
-      ${vendo ? '' : i === undefined ? `<p class="narra">${POSTO[p.tipo][1]}</p>` : `<p class="eu"><b>Você</b>${CONVERSAS[i][1]}</p>`}
+      ${vendo ? '' : i === undefined ? `<p class="narra">${POSTO[p.tipo][1]}</p>` : `<p class="eu"><b>Você</b>${i === 'dica' ? 'Tem alguma dica?' : lista[i][1]}</p>`}
       <p class="fala" aria-label="${esc(fala)}"></p>
       <div class="perguntas">${opcoes}${opcao('data-acao="fechar"', 'Até a próxima')}</div>
-      ${!vendo && falta ? `<small class="dica">${falta[0] >= AMIGO ? 'Vire Amigo mercador' : 'Faça uma troca'} para ganhar confiança e perguntar mais.</small>` : ''}
+      ${!vendo && falta !== undefined ? `<small class="dica">${falta >= AMIGO ? 'Vire Amigo mercador' : 'Faça uma troca'} para ganhar confiança e perguntar mais.</small>` : ''}
     </section></div>`;
   document.body.classList.add('emDialogo');
   $('#tela').querySelectorAll('.opcao kbd').forEach((e, x) => { e.textContent = x + 1; });
@@ -146,6 +191,8 @@ $('#tela').addEventListener('click', e => {
   const f = e.target.closest('[data-favorito]'); if (f) { favoritar(f.dataset.favorito); return J.tela.t === 'troca' ? telaTroca(J.tela.k) : telaMapa(); }
   if (e.target.closest('.conversa .fala')) return J.tela.terminar?.();
   const v = e.target.closest('[data-ver]'); if (v && J.tela?.t === 'troca') { J.tela.aba = v.dataset.ver; Som.tom(380, 520, .08, .1, 'triangle'); return telaTroca(J.tela.k); }
+  if (J.tela?.t === 'troca' && e.target.closest('[data-dica]')) return dica(J.tela.k);
+  if (J.tela?.t === 'troca' && e.target.closest('[data-outros]')) { J.tela.pagina = (J.tela.pagina + 1) % Math.ceil(J.tela.lista.length / 4); Som.tom(380, 520, .08, .1, 'triangle'); return telaTroca(J.tela.k); }
   const q = e.target.closest('[data-pergunta]'); if (q && J.tela?.t === 'troca') return perguntar(J.tela.k, +q.dataset.pergunta);
   const b = e.target.closest('[data-troca]'); if (b && J.tela?.t === 'troca') trocar(J.tela.k, +b.dataset.troca);
 });

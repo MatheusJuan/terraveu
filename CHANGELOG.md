@@ -4,6 +4,15 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.35.0 | 22/12/2026 | Guia completo e conversas novas
+
+### Adicionado
+- Manual do sobrevivente no Diário (J), com o passo a passo de cada sistema.
+- Mercadores com assuntos próprios, dicas úteis e saudações que mudam com o dia, a chuva e a amizade.
+
+### Ajustado
+- O guia da tela passou a ter 17 passos, cada um explicando o que precisa e como fazer.
+
 ## 1.34.0 | 22/12/2026 | Tela dos geradores
 
 ### Adicionado
