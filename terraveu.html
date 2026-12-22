@@ -265,6 +265,11 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.22.2 | 22/12/2026 | Em alpha
+
+### Ajustado
+- As versões agora aparecem como Alpha, porque o jogo ainda está em desenvolvimento.
+
 ## 1.22.1 | 22/12/2026 | Consertos
 
 ### Corrigido
@@ -3174,8 +3179,8 @@ for (const linha of ($('#mudancas')?.textContent || '').split('\n')) {
   if (v) VERSOES.push({ n: v[1], data: v[2].trim(), titulo: v[3].trim(), secoes: [] }); else if (s) VERSOES.at(-1)?.secoes.push({ nome: s[1].trim(), itens: [] }); else if (i) VERSOES.at(-1)?.secoes.at(-1)?.itens.push(i[1]);
 }
 function montarHistorico() {
-  $('#versao small').textContent = VERSOES.length ? 'Versão ' + VERSOES[0].n : '';
-  $('#historico').innerHTML = VERSOES.map((v, n) => `<details ${n ? '' : 'open'}><summary><b>${esc(v.n)}</b>${esc(v.titulo)}<small>${esc(v.data)}</small></summary>${v.secoes.map(s => `<h3 class="${semAcento(s.nome)}">${esc(s.nome)}</h3><ul>${s.itens.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</details>`).join('');
+  $('#versao small').textContent = VERSOES.length ? 'Versão Alpha ' + VERSOES[0].n : '';
+  $('#historico').innerHTML = VERSOES.map((v, n) => `<details ${n ? '' : 'open'}><summary><b>Alpha ${esc(v.n)}</b>${esc(v.titulo)}<small>${esc(v.data)}</small></summary>${v.secoes.map(s => `<h3 class="${semAcento(s.nome)}">${esc(s.nome)}</h3><ul>${s.itens.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</details>`).join('');
   if (GITHUB) { const a = $('#github'); a.href = GITHUB; a.hidden = false; }
 }
 function mostrar(id) { document.querySelectorAll('#menu > section').forEach(s => s.hidden = s.id !== id); aviso(''); if (id === 'mundos') listarMundos(); if (id === 'opcoes') opcoes(); $('#' + id + ' button, #' + id + ' input')?.focus({ preventScroll: true }); }
