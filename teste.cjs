@@ -85,7 +85,7 @@ ok('todo item é alcançável a partir das mãos vazias', () => {
     if (tem.has('fabricador') && N.REPAROS[fab] && paga(N.REPAROS[fab].usa)) fab++;
     for (const m in mod) { const p = N.MELHORIA[mod[m] + 1]; if (p && p.estagio <= fab && paga(p.usa)) mod[m]++; }
   }
-  assert.equal(fab, 3); assert.deepEqual(Object.values(mod), [5, 5, 5, 5, 5]);
+  assert.equal(fab, 3); assert.deepEqual(Object.values(mod), [5, 5, 5, 5, 5, 5]);
   tem.add('multi');
   const falta = Object.keys(itens).filter(k => !tem.has(k)); assert.deepEqual(falta, []);
   for (const r of receitas) for (const k of [r.k, ...Object.keys(r.usa)]) assert.ok(itens[k], k);

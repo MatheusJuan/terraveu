@@ -17,6 +17,7 @@ Funciona sem internet, no Chrome ou no Edge. Os mundos ficam salvos no próprio 
 - **Mundo:** biomas, cavernas, minas, chuva, neve, ciclo de dia e noite, pássaros e peixes.
 - **Multiferramenta do traje:** broca, serra, coletor, lâmina de luz e arador num aparelho só, com módulos de Mk I a Mk V.
 - **Fabricador da cápsula:** conserte-o para liberar fabricação, refinaria e melhorias; depois leve-o para a base.
+- **Laser e energia:** o laser superaquece se usado sem pausa, e a bateria do traje (que também move o jetpack) se recarrega em geradores solar, de carvite e do Véu, ou com células reserva.
 - **Caminho clássico:** bancada de criação, processador e ferramentas de minério, para quem não quiser usar a multiferramenta.
 - **Criar e construir:** fogueira, baús, portas, camas, vidro, escadas, cercas, placas e lanternas.
 - **Fazenda:** canteiros, regador, adubo, várias culturas, qualidade da colheita e macieira.
@@ -40,6 +41,7 @@ O histórico completo está no [CHANGELOG.md](CHANGELOG.md) e também dentro do 
 | Botão esquerdo | Minerar e atacar |
 | Botão direito | Usar, colocar, comer, alimentar, pescar, embarcar |
 | `Tab` (segurar) | Escolher o módulo da multiferramenta |
+| `R` | Ventilar o laser superaquecido (na faixa verde) |
 | `1` a `9` ou roda | Escolher o item |
 | `E` | Mochila, criação e talentos (no Construtor, o catálogo) |
 | `M` | Mapa e viagem rápida |

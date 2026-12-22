@@ -13,7 +13,7 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
   'barro','musgo_topo','musgo_lado','espinho','espinho_ponta',
   'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2',
-  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante'];
+  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu'];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -154,6 +154,10 @@ bloco('casco_luz', 'Painel da frota', 'casco_luz', { dureza: 2, ferr: 'pic', luz
 // O fabricador da cápsula: console com pés, mesa de luz e antena.
 bloco('fabricador', 'Fabricador da cápsula', ['casco_luz', 'casco', 'casco'], { tipo: 4, dureza: 1.4, opac: 0, luz: [10, 0], caixas: [[1, 0, 1, 15, 9, 15, T.casco], [3, 9, 3, 13, 11, 13, T.casco], [0, 11, 0, 16, 13, 16, T.casco_luz], [2, 13, 2, 4, 16, 4, T.casco]] });
 bloco('v_diamante', 'Veio de adamante', 'v_diamante', { dureza: 5, ferr: 'pic', nivel: 4, drop: 'diamante', xp: 14, luz: [0, 4] });
+// Geradores do traje: carregam a bateria de quem estiver por perto.
+bloco('ger_solar', 'Gerador solar', ['solar_topo', 'casco', 'casco'], { tipo: 4, dureza: 1.4, ferr: 'pic', opac: 0, gerador: 'solar', caixas: [[2, 0, 2, 14, 5, 14, T.casco], [6, 5, 6, 10, 9, 10, T.casco], [0, 9, 0, 16, 11, 16, T.solar_topo]] });
+bloco('ger_carvite', 'Gerador de carvite', ['casco', 'ger_carvite', 'casco'], { dureza: 2.2, ferr: 'pic', gerador: 'carvite' });
+bloco('ger_veu', 'Gerador do Véu', ['casco', 'ger_veu', 'casco'], { dureza: 2.6, ferr: 'pic', gerador: 'veu', luz: [9, 0] });
 
 const N = blocos.length, tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
 const TIPOS = tab(b => b.tipo), OP = tab(b => +!!b.op), OPAC = tab(b => b.opac), SOLIDO = tab(b => +!!b.solido);
@@ -174,6 +178,10 @@ for (const b of blocos) {
 }
 item('porta', 'Porta', { bloco: B.porta_x });
 item('fogueira', 'Fogueira', { bloco: B.fogueira, info: 'Ilumina, cozinha e faz carvite. Marca o lugar na bússola e no mapa.' });
+item('ger_solar', 'Gerador solar', { bloco: B.ger_solar, info: 'Carrega o traje por perto, de dia e a céu aberto' });
+item('ger_carvite', 'Gerador de carvite', { bloco: B.ger_carvite, info: 'Queima carvite para carregar o traje por perto' });
+item('ger_veu', 'Gerador do Véu', { bloco: B.ger_veu, info: 'Usa essência de sombra: carga muito rápida' });
+item('celula', 'Célula reserva', { max: 1, info: 'Carrega num gerador; use para recarregar o traje' });
 item('placa_vidro', 'Placa de vidro', { bloco: B.placa_x, info: 'Deixa a luz passar' });
 item('bau_grande', 'Baú grande', { bloco: B.bau_gp0, info: '48 espaços, ocupa 2 blocos' });
 item('letreiro', 'Placa', { bloco: B.letreiro_x, info: 'Escreva um nome para baús e lugares' });
@@ -223,6 +231,7 @@ receita('elixir', 1, { essencia: 1, bagas: 3 }, 'bancada', 'Comida');
 receita('pao', 1, { espiga: 3 }, 'mao', 'Comida'); receita('ensopado', 1, { cogumelo: 2, bagas: 1 }, 'bancada', 'Comida');
 receita('fornalha', 1, { pedra: 8 }, 'bancada', 'Casa'); receita('bau', 1, { tabua: 8 }, 'bancada', 'Casa');
 receita('catre', 1, { felpa: 3, tabua: 3 }, 'bancada', 'Casa'); receita('porta', 2, { tabua: 4 }, 'bancada', 'Casa');
+receita('ger_solar', 1, { cobre: 4, placa_vidro: 2, pedra: 4 }, 'bancada', 'Casa'); receita('ger_carvite', 1, { ferro: 4, cobre: 2, pedra: 6 }, 'bancada', 'Casa'); receita('ger_veu', 1, { prisma: 2, diamante: 1, ferro: 4 }, 'bancada', 'Casa'); receita('celula', 1, { cobre: 3, ferro: 2 }, 'bancada', 'Ferramentas');
 receita('placa_vidro', 8, { vidro: 3 }, 'bancada', 'Casa'); receita('bau_grande', 1, { bau: 2 }, 'bancada', 'Casa');
 receita('tijolo', 4, { rocha: 4 }, 'bancada', 'Casa'); receita('viga', 4, { tabua: 3, graveto: 2 }, 'bancada', 'Casa');
 receita('lume', 1, { lasca: 4, essencia: 1 }, 'bancada', 'Casa');
@@ -281,10 +290,12 @@ function tirarExato(inv, k, n) {
   return n;
 }
 // Estágio do fabricador que libera cada receita.
-for (const r of receitas) if (r.em === 'bancada') r.estagio = r.k === 'lume' || /_prisma$/.test(r.k) ? 3 : r.grupo === 'Proteção' ? 2 : 1;
+for (const r of receitas) if (r.em === 'bancada') r.estagio = r.k === 'lume' || r.k === 'ger_veu' || /_prisma$/.test(r.k) ? 3 : r.grupo === 'Proteção' || r.k === 'ger_carvite' || r.k === 'celula' ? 2 : 1;
 
 /* ---------- multiferramenta e fabricador ---------- */
-const MODULOS = { pic: 'Broca', mac: 'Serra', pa: 'Coletor', esp: 'Lâmina de luz', enx: 'Arador' };
+const MODULOS = { pic: 'Broca', mac: 'Serra', pa: 'Coletor', esp: 'Lâmina de luz', enx: 'Arador', las: 'Laser' };
+// Laser por Mk: tiros até superaquecer, dano e segundos travado.
+const ARMA = { tiros: [8, 10, 12, 14, 16], dano: [3, 4, 5, 6.5, 8], trava: [3.5, 3.1, 2.7, 2.3, 2] };
 const MK = [, 'I', 'II', 'III', 'IV', 'V'];
 // Custo e estágio para chegar a cada Mk: o minério fica mais raro a cada passo.
 const MELHORIA = { 2: { usa: { cobre: 4 }, estagio: 2 }, 3: { usa: { ferro: 6 }, estagio: 2 }, 4: { usa: { prisma: 4 }, estagio: 3 }, 5: { usa: { diamante: 4 }, estagio: 3 } };
@@ -293,11 +304,12 @@ const BLINDAGEM = { 2: { usa: { essencia: 2 }, estagio: 2 }, 3: { usa: { essenci
 const defesaDe = s => s ? +(itens[s.k].def * (1 + .25 * ((s.mk || 1) - 1))).toFixed(2) : 0;
 const REPAROS = [
   { n: 'Restaurar a energia', usa: { tabua: 8, pedra: 6 }, libera: 'Fabricar casa, ferramentas, comida e fazenda' },
-  { n: 'Religar a refinaria', usa: { pedra: 12, carvao: 6 }, libera: 'Refinar minérios, proteções, módulos Mk II e III e armadura Mk II' },
+  { n: 'Religar a refinaria', usa: { pedra: 12, carvao: 6 }, libera: 'Refinar minérios, proteções, laser, módulos Mk II e III e armadura Mk II' },
   { n: 'Recalibrar o núcleo', usa: { cobre: 4, ferro: 4 }, libera: 'Prisma, lume do véu, módulos Mk IV e V e armadura Mk III e IV' }];
 const modulosNovos = () => Object.fromEntries(Object.keys(MODULOS).map(m => [m, 1]));
 // Os números da multiferramenta no modo pedido, iguais aos das antigas ferramentas do mesmo nível.
 function ferramenta(mod, modo) {
+  if (modo === 'las') return { ferr: 'las', nivel: 0, vel: 1, dano: ARMA.dano[(mod?.las || 1) - 1] };
   const mat = Object.keys(MATERIAIS)[(mod?.[modo] || 1) - 1], d = MATERIAIS[mat];
   return { ferr: modo, mat, nivel: d.nivel, vel: d.vel, dano: FERR[modo][1] + d.dano };
 }
@@ -893,7 +905,7 @@ function malhar(P, mato = true) {
 }
 const buffers = m => [m.sol, m.pla, m.agu, m.vid].filter(Boolean).flatMap(g => [g.p.buffer, g.d.buffer, g.l.buffer]);
 
-return { CAMA, H, MAR, TEX, T, TIPO, blocos, B, TIPOS, OP, OPAC, SOLIDO, FOLHA, AGUA, NIVEL, LAVA, horizonte, colisao, itens, receitas, MODULOS, MK, MELHORIA, BLINDAGEM, defesaDe, REPAROS, modulosNovos, ferramenta, converter, aceitaForno, FUSAO, QUEIMA, T_FUSAO, MATERIAIS, PILHA,
+return { CAMA, H, MAR, TEX, T, TIPO, blocos, B, TIPOS, OP, OPAC, SOLIDO, FOLHA, AGUA, NIVEL, LAVA, horizonte, colisao, itens, receitas, MODULOS, ARMA, MK, MELHORIA, BLINDAGEM, defesaDe, REPAROS, modulosNovos, ferramenta, converter, aceitaForno, FUSAO, QUEIMA, T_FUSAO, MATERIAIS, PILHA,
   novo, contar, guardar, tirar, podeFazer, clicar, tickFornalha, sorteio, mistura, acaso, sementeDe, ruido, gerador, saque, BIOMA, NOME_BIOMA, Mundo, chave, DIR, FACES, malhar, buffers };
 })();
 if (typeof module !== 'undefined') module.exports = Nucleo;

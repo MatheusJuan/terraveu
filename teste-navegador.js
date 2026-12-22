@@ -59,7 +59,7 @@ export default async function () {
   T.por(px + 2, y, pz, B.magma); T.por(px + 2, y + 1, pz, N.AGUA); passa(240); confere('água vira magma em basalto', J.m.get(px + 2, y, pz) === B.basalto, J.m.get(px + 2, y, pz)); for (let a = -4; a <= 4; a++) for (let b = -5; b <= 4; b++) for (let k = 0; k < 4; k++) if (!(a === 0 && b === -2)) T.por(px + a, y + k, pz + b, 0);
 
   { zera(); T.por(px + 2, y - 1, pz, B.magma); const a = [j.abates, j.nivel, j.xp].join(), q = T.criarMob('bolim', [px + 2.5, y - .9, pz + .5]); for (let i = 0; i < 12; i++) { q.p = [px + 2.5, y - .9, pz + .5]; passa(10); } confere('magma mata sem dar abate nem experiência', !J.mobs.includes(q) && a === [j.abates, j.nivel, j.xp].join(), [a, j.abates, j.xp, q.vida]); }
-  J.solto.length = 0; T.soltar(N.novo('ferro', 5), [px + 2000.5, 20.5, pz + .5], [0, 0, 0]); passa(240); const chao = () => JSON.stringify(J.solto.map(s => [s.s, s.p])), noChao = chao(); confere('item longe espera no lugar', J.solto.length === 1 && J.solto[0].p[1] === 20.5, noChao);
+  J.solto.length = 0; T.soltar(N.novo('ferro', 5), [px + 2000.5, 20.5, pz + .5], [0, 0, 0]); passa(240); const seg = s => T.simular(Math.ceil(s * 30), 1 / 30), chao = () => JSON.stringify(J.solto.map(s => [s.s, s.p])), noChao = chao(); confere('item longe espera no lugar', J.solto.length === 1 && J.solto[0].p[1] === 20.5, noChao);
   zera(); j.vida = 20; const id = J.id, foto = inv(); confere('salvar', T.salvar()); T.J.id = null; T.carregar(id); await espera(); j = J.j; confere('carregar mundo igual', inv() === foto && J.m.get(px, y, pz - 2) === B.bau && JSON.stringify(J.cont.get(dentro(px, y, pz - 2))) === guardado && chao() === noChao, [noChao, chao(), foto, inv(), J.m.get(px, y, pz - 2)]);
   j.inv0 = 0; T.ferir(99, 'testou'); confere('morrer solta os itens', J.estado === 'morto' && J.j.inv.every(s => !s || s.k === 'multi') && J.solto.length > 3); document.querySelector('#renascer').click(); J.semTrava = true; await espera(); confere('renascer', J.estado === 'jogo' && J.j.vida >= 20);
   // Baú de mina quebrado sem abrir ainda solta o saque.
@@ -287,16 +287,38 @@ export default async function () {
   // Jetpack: liga com dois toques no Espaço, gasta, sobe, acaba e recarrega no chão.
   { if (J.tela) T.fecharTela(); T.criarMundo('jato', '5', 1); J.semTrava = true; await espera(); const k = J.j, X = Math.floor(k.p[0]), Z = Math.floor(k.p[2]), Y = 80;
     for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) for (let y = -1; y <= 40; y++) T.por(X + x, Y + y, Z + z, y < 0 ? B.pedra : 0, false);
-    Object.assign(k, { p: [X + .5, Y, Z + .5], v: [0, 0, 0], pico: Y, comb: undefined }); J.estado = 'jogo'; J.tecla = {}; T.quadro(10);
+    Object.assign(k, { p: [X + .5, Y, Z + .5], v: [0, 0, 0], pico: Y, bat: 100 }); J.estado = 'jogo'; J.tecla = {}; T.quadro(10);
     const toque = () => { dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })); }, solta = () => dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' }));
     const hud = () => document.querySelector('#jato b').textContent;
-    T.quadro(10); confere('medidor do jetpack cheio', /alto: 3,0 s/.test(hud()), hud());
-    toque(); solta(); T.quadro(4); toque(); confere('dois toques ligam o jetpack', k.jato === true, [k.jato, k.comb]);
-    T.quadro(60); confere('jetpack sobe e gasta energia', k.p[1] > Y + 3 && k.comb < 2.2, [k.p[1] - Y, k.comb]);
-    T.quadro(80); confere('aviso de energia baixa', /baixo/.test(hud()), hud());
-    T.quadro(100); solta(); confere('sem energia o jetpack desliga', !k.jato && k.comb < .2, [k.jato, k.comb]);
-    Object.assign(k, { p: [X + .5, Y, Z + .5], v: [0, 0, 0], pico: Y }); T.quadro(400); confere('recarrega no chão', k.comb === 3, k.comb);
-    k.tal.jato = 5; T.quadro(400); confere('talento aumenta o tempo', k.comb === 10.5 && /10,5 s/.test(hud()), [k.comb, hud()]); }
+    T.quadro(10); confere('medidor da bateria cheio', /alta: 100%/.test(hud()), hud());
+    toque(); solta(); T.quadro(4); toque(); confere('dois toques ligam o jetpack', k.jato === true, [k.jato, k.bat]);
+    T.quadro(60); confere('jetpack sobe e gasta bateria', k.p[1] > Y + 3 && k.bat < 95, [k.p[1] - Y, k.bat]);
+    k.bat = 20;
+    T.quadro(80); confere('aviso de energia baixa', /baixa/.test(hud()), hud());
+    T.quadro(100); solta(); confere('sem energia o jetpack desliga', !k.jato && k.bat < 5, [k.jato, k.bat]);
+    const chao = () => { Object.assign(k, { p: [X + .5, Y, Z + .5], v: [0, 0, 0], pico: Y }); }, tecla = (code, tipo = 'keydown') => dispatchEvent(new KeyboardEvent(tipo, { code }));
+    chao(); k.bat = 0; seg(40); confere('sozinha a bateria só volta à reserva', Math.abs(k.bat - 30) < .01, k.bat);
+    // Gerador solar: só de dia e a céu aberto.
+    chao(); J.t = .2; T.por(X + 2, Y, Z, B.ger_solar); seg(6); confere('gerador solar carrega de dia', k.bat > 45, k.bat);
+    k.bat = 30; J.t = .7; seg(3); confere('solar não carrega à noite', k.bat <= 30.01, k.bat);
+    k.bat = 30; J.t = .2; T.por(X + 2, Y + 3, Z, B.pedra); seg(3); confere('solar coberto não carrega', k.bat <= 30.01, k.bat); T.por(X + 2, Y + 3, Z, 0); T.por(X + 2, Y, Z, 0);
+    // Carvite: precisa de combustível; a célula carrega depois do traje.
+    chao(); J.t = .7; T.por(X + 2, Y, Z, B.ger_carvite); k.bat = 30; seg(2); confere('gerador sem carvite não carrega', k.bat <= 30.01, k.bat);
+    J.cont.set([X + 2, Y, Z].join(), { t: 'ger', slots: [], fogo: 60 }); k.inv[5] = N.novo('celula'); seg(14); confere('carvite carrega o traje e depois a célula', k.bat === 100 && k.inv[5].c > 20, [k.bat, k.inv[5].c]);
+    T.por(X + 2, Y, Z, 0); confere('gerador quebrado perde o registro', !J.cont.has([X + 2, Y, Z].join()));
+    k.bat = 40; k.inv[5].c = 50; k.sel = 5; J.alvo = null; k.pit = .9; J.usou = 0; dispatchEvent(new MouseEvent('mouseup', { button: 2 })); document.querySelector('#jogo').dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true })); dispatchEvent(new MouseEvent('mouseup', { button: 2 })); confere('célula recarrega o traje', k.bat > 85 && k.inv[5].c < 6, [k.bat, k.inv[5].c]);
+    // Laser: precisa do segundo reparo, gasta bateria, superaquece e ventila.
+    const roda = () => { tecla('Tab'); dispatchEvent(new MouseEvent('mousemove', { movementX: -70, movementY: -56, bubbles: true })); tecla('Tab', 'keyup'); };
+    k.sel = 0; k.fixo = null; k.fab = 1; roda(); confere('laser preso antes do reparo 2', k.fixo === null, k.fixo);
+    k.fab = 2; roda(); confere('roda escolhe o laser', k.fixo === 'las', k.fixo);
+    const atira = liga => liga ? document.querySelector('#jogo').dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true })) : dispatchEvent(new MouseEvent('mouseup', { button: 0 }));
+    k.bat = 100; k.pit = 0; J.lz.espera = 0; atira(true); seg(.1); atira(false); confere('tiro gasta bateria e aquece', k.bat === 96 && J.lz.calor > .1 && J.raios.length + 1 > 0, [k.bat, J.lz.calor]);
+    atira(true); seg(2.4); confere('uso contínuo superaquece', J.lz.travado > 0, [J.lz.calor, J.lz.travado]); const gasto = k.bat; seg(.5); confere('superaquecido não atira', k.bat === gasto, [k.bat, gasto]); atira(false);
+    T.quadro(8); confere('aviso de superaquecimento na mira', !document.querySelector('#calor').hidden && document.querySelector('#calor').classList.contains('travado'));
+    J.lz.travado = J.lz.tot * .5; tecla('KeyR'); tecla('KeyR', 'keyup'); confere('R na faixa verde ventila', J.lz.travado === 0 && J.lz.calor === 0, J.lz);
+    Object.assign(J.lz, { calor: 1, travado: 3.5, tot: 3.5, tentou: false }); tecla('KeyR'); tecla('KeyR', 'keyup'); confere('R fora da faixa atrasa', J.lz.travado === 4.5, J.lz.travado); J.lz.travado = .1; seg(.3); confere('esfria sozinho no fim', !J.lz.travado && !J.lz.calor, J.lz);
+    k.bat = 2; J.lz.espera = 0; atira(true); seg(.1); atira(false); confere('sem bateria não atira', k.bat >= 2 && J.lz.calor === 0, [k.bat, J.lz.calor]);
+    k.bat = 100; k.fixo = null; }
   // Menu: cartões no lugar das listas, dado de semente e opções em botões.
   { const q = s => document.querySelector(s);
     confere('menu sem listas suspensas', !document.querySelector('#menu select'));

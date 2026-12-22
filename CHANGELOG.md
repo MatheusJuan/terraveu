@@ -4,6 +4,18 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.33.0 | 22/12/2026 | Laser, bateria e geradores
+
+### Adicionado
+- Laser na multiferramenta, liberado no segundo reparo do fabricador. Segure o botão para atirar.
+- Uso sem pausa superaquece o laser: aperte R na faixa verde para ventilar na hora.
+- Bateria do traje, usada pelo laser e pelo jetpack.
+- Geradores solar, de carvite e do Véu, que carregam quem estiver por perto.
+- Célula reserva para recarregar o traje longe da base.
+
+### Ajustado
+- O jetpack gasta a bateria; sozinha ela só se recupera até 30%.
+
 ## 1.32.0 | 22/12/2026 | Nomes próprios e caminho clássico
 
 ### Adicionado
