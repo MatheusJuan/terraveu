@@ -221,6 +221,17 @@ export default async function () {
     Object.assign(k, { p: [mar[0] + .5, N.MAR + 3, mar[1] + .5], v: [0, 0, 0], pico: N.MAR + 3 }); J.criativo = true; J.voa = true; J.pronto = false; await espera(); for (let i = 0; i < 400; i++) { T.quadro(1); if (i % 20 === 0) await new Promise(f => setTimeout(f, 40)); }
     const especies = new Set(J.peixes.map(f => f.e.nome)); confere('várias espécies de peixe', J.peixes.length >= 8 && especies.size >= 3, [J.peixes.length, ...especies]);
     J.criativo = false; J.voa = false; }
+  // A queda: abertura e cápsula em mundo novo.
+  { T.criarMundo('queda', '5', 1, 0, true); confere('abertura da história', J.estado === 'historia' && !document.querySelector('#abertura').hidden, J.estado);
+    document.querySelector('#acordar').click(); J.semTrava = true; confere('acordar começa o jogo', J.estado === 'jogo' && document.querySelector('#abertura').hidden, J.estado);
+    await espera(); for (let i = 0; i < 300 && J.j.capPend; i++) { T.quadro(1); await new Promise(f => setTimeout(f, 12)); }
+    const c = J.j.capsula; confere('cápsula caída', c && J.m.get(c[0], c[1] + 4, c[2]) === B.casco_luz, c);
+    const bau = c && [...J.cont].find(([, v]) => v.slots?.some(s => s?.k === 'lanterna')); confere('baú de suprimentos', bau && J.m.get(...bau[0].split(',').map(Number)) === B.bau, bau);
+    confere('jogador não fica preso', c && Math.hypot(c[0] + .5 - J.j.p[0], c[2] + .5 - J.j.p[2]) > 3, [c, J.j.p]);
+    T.salvar(); T.carregar(J.id); J.semTrava = true; await espera(); confere('cápsula é salva', J.j.capsula && !J.j.capPend && J.m.get(c[0], c[1] + 4, c[2]) === B.casco_luz); }
+  // Tema: o arquivo carrega.
+  { if (T.tema.readyState < 1) await new Promise(f => { T.tema.onloadedmetadata = f; T.tema.onerror = f; T.tema.load(); setTimeout(f, 4000); });
+    confere('música tema carrega', T.tema.duration > 30 && !T.tema.error, [T.tema.duration, T.tema.error?.code]); }
   // Atualizações: versão na tela inicial e histórico completo.
   { const botao = document.querySelector('#versao'), primeira = document.querySelector('#historico details b').textContent; confere('versão atual na home', /^\d+\.\d+\.\d+$/.test(primeira) && botao.textContent.includes('Versão ' + primeira), botao.textContent);
     botao.click(); confere('créditos com os dois links', [...document.querySelectorAll('.creditos a')].map(a => a.href).join() === 'https://github.com/Hualter,https://github.com/MatheusJuan'); confere('histórico abre com todas as versões', !document.querySelector('#atualizacoes').hidden && document.querySelectorAll('#historico details').length >= 8 && document.querySelector('#historico details[open] li')); document.querySelector('#atualizacoes [data-ir=inicio]').click(); confere('voltar para a home', !document.querySelector('#inicio').hidden); }

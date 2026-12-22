@@ -13,7 +13,7 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
   'barro','musgo_topo','musgo_lado','espinho','espinho_ponta',
   'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2',
-  'lodo','alga','capim_mar','coral'];
+  'lodo','alga','capim_mar','coral','casco','casco_luz'];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -147,6 +147,10 @@ for (const [k, c, m] of [['tronco_mar_musgo', 'casca_mar_musgo', 'miolo_mar'], [
 for (let i = 7; i >= 1; i--) bloco('magma' + (8 - i), 'Magma', 'magma', { tipo: 3, opac: 0, solido: false, luz: [14, 0], drop: null, lava: i });
 bloco('lodo', 'Lodo', 'lodo', { dureza: .7, ferr: 'pa' });
 for (const [k, n] of [['alga', 'Alga'], ['capim_mar', 'Capim do mar'], ['coral', 'Coral']]) bloco(k, n, k, { ...CRUZ, opac: 2, drop: null, troca: true, submersa: true });
+
+// Destroços da frota: o casco da cápsula e o painel que ainda tem energia.
+bloco('casco', 'Casco da frota', 'casco', { dureza: 3, ferr: 'pic', nivel: 1 });
+bloco('casco_luz', 'Painel da frota', 'casco_luz', { dureza: 2, ferr: 'pic', luz: [12, 0] });
 
 const N = blocos.length, tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
 const TIPOS = tab(b => b.tipo), OP = tab(b => +!!b.op), OPAC = tab(b => b.opac), SOLIDO = tab(b => +!!b.solido);

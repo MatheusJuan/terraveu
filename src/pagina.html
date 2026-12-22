@@ -186,6 +186,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 20px;margin-bottom:22px}d
 #queima i:nth-child(12){left:93vw;animation-delay:-0.35s;height:40vh}
 @keyframes labareda{from{transform:scale(.85,.75) skewX(-7deg);opacity:.7}to{transform:scale(1.1,1.18) skewX(7deg);opacity:1}}
 @keyframes ardor{to{box-shadow:inset 0 0 20vmin 5vmin rgba(255,60,0,.65)}}
+#abertura{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 40%,rgba(24,16,54,.86),rgba(8,5,20,.97));overflow:auto}
+#abertura[hidden]{display:none}#abertura>div{max-width:520px;display:grid;gap:14px;animation:surge 1.1s ease-out}#abertura small{color:#8fdcff;letter-spacing:.14em;text-transform:uppercase}#abertura h2{margin:0;font-size:40px}#abertura p{margin:0;font-size:17px;line-height:1.6}#abertura button{justify-self:start;margin-top:6px}
 </style>
 </head>
 <body data-estado="menu">
@@ -221,6 +223,14 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 20px;margin-bottom:22px}d
 <div id="morte"><h2>O véu venceu</h2><p></p><button id="renascer" class="op forte">Voltar ao ponto de retorno</button></div>
 <div id="sono"></div>
 <div id="carga" hidden><p></p><div><i></i></div></div>
+<div id="abertura" hidden role="dialog" aria-labelledby="abTitulo"><div>
+  <small>Registro de emergência · cápsula 07</small>
+  <h2 id="abTitulo">Terravéu</h2>
+  <p>Terravéu é uma lua envolta em luz. Há gerações, a frota caiu aqui, e o <b>Véu</b> protegeu os sobreviventes do vazio.</p>
+  <p>Agora o Véu está rachado. A cada noite, coisas de fora atravessam.</p>
+  <p>Você acorda em uma cápsula que ainda solta fumaça. Não lembra de onde veio, mas sabe de uma coisa: chegou por uma das rachaduras.</p>
+  <button id="acordar" class="op forte">Acordar</button>
+</div></div>
 <div id="falha" hidden><h2>Não foi possível abrir</h2><p></p></div>
 <div id="dica" hidden></div><div id="cursor" class="esp"></div>
 <script type="text/markdown" id="mudancas">

@@ -4,6 +4,16 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.15.0 | 22/12/2026 | A queda
+
+### Adicionado
+- A história do Terravéu: ao criar um mundo, uma abertura conta como você chegou.
+- Cápsula caída perto de onde você acorda, com um baú de suprimentos, fumaça nos três primeiros dias e marcação no mapa maior.
+- Blocos da frota: casco e painel luminoso.
+- Um planeta gigante com anéis no céu, de dia e de noite.
+- Música tema "Menu of Silence" no menu e na abertura. O volume segue o controle de Música.
+- Estrelas cadentes à noite.
+
 ## 1.14.0 | 22/12/2026 | Lava, eco e fundo do mar
 
 ### Adicionado

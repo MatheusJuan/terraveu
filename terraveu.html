@@ -186,6 +186,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 20px;margin-bottom:22px}d
 #queima i:nth-child(12){left:93vw;animation-delay:-0.35s;height:40vh}
 @keyframes labareda{from{transform:scale(.85,.75) skewX(-7deg);opacity:.7}to{transform:scale(1.1,1.18) skewX(7deg);opacity:1}}
 @keyframes ardor{to{box-shadow:inset 0 0 20vmin 5vmin rgba(255,60,0,.65)}}
+#abertura{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 40%,rgba(24,16,54,.86),rgba(8,5,20,.97));overflow:auto}
+#abertura[hidden]{display:none}#abertura>div{max-width:520px;display:grid;gap:14px;animation:surge 1.1s ease-out}#abertura small{color:#8fdcff;letter-spacing:.14em;text-transform:uppercase}#abertura h2{margin:0;font-size:40px}#abertura p{margin:0;font-size:17px;line-height:1.6}#abertura button{justify-self:start;margin-top:6px}
 </style>
 </head>
 <body data-estado="menu">
@@ -221,6 +223,14 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 20px;margin-bottom:22px}d
 <div id="morte"><h2>O véu venceu</h2><p></p><button id="renascer" class="op forte">Voltar ao ponto de retorno</button></div>
 <div id="sono"></div>
 <div id="carga" hidden><p></p><div><i></i></div></div>
+<div id="abertura" hidden role="dialog" aria-labelledby="abTitulo"><div>
+  <small>Registro de emergência · cápsula 07</small>
+  <h2 id="abTitulo">Terravéu</h2>
+  <p>Terravéu é uma lua envolta em luz. Há gerações, a frota caiu aqui, e o <b>Véu</b> protegeu os sobreviventes do vazio.</p>
+  <p>Agora o Véu está rachado. A cada noite, coisas de fora atravessam.</p>
+  <p>Você acorda em uma cápsula que ainda solta fumaça. Não lembra de onde veio, mas sabe de uma coisa: chegou por uma das rachaduras.</p>
+  <button id="acordar" class="op forte">Acordar</button>
+</div></div>
 <div id="falha" hidden><h2>Não foi possível abrir</h2><p></p></div>
 <div id="dica" hidden></div><div id="cursor" class="esp"></div>
 <script type="text/markdown" id="mudancas">
@@ -229,6 +239,16 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 20px;margin-bottom:22px}d
 Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acrescente uma versão no topo e monte o jogo de novo (`node montar.cjs`).
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
+
+## 1.15.0 | 22/12/2026 | A queda
+
+### Adicionado
+- A história do Terravéu: ao criar um mundo, uma abertura conta como você chegou.
+- Cápsula caída perto de onde você acorda, com um baú de suprimentos, fumaça nos três primeiros dias e marcação no mapa maior.
+- Blocos da frota: casco e painel luminoso.
+- Um planeta gigante com anéis no céu, de dia e de noite.
+- Música tema "Menu of Silence" no menu e na abertura. O volume segue o controle de Música.
+- Estrelas cadentes à noite.
 
 ## 1.14.0 | 22/12/2026 | Lava, eco e fundo do mar
 
@@ -440,7 +460,7 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
   'barro','musgo_topo','musgo_lado','espinho','espinho_ponta',
   'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2',
-  'lodo','alga','capim_mar','coral'];
+  'lodo','alga','capim_mar','coral','casco','casco_luz'];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -574,6 +594,10 @@ for (const [k, c, m] of [['tronco_mar_musgo', 'casca_mar_musgo', 'miolo_mar'], [
 for (let i = 7; i >= 1; i--) bloco('magma' + (8 - i), 'Magma', 'magma', { tipo: 3, opac: 0, solido: false, luz: [14, 0], drop: null, lava: i });
 bloco('lodo', 'Lodo', 'lodo', { dureza: .7, ferr: 'pa' });
 for (const [k, n] of [['alga', 'Alga'], ['capim_mar', 'Capim do mar'], ['coral', 'Coral']]) bloco(k, n, k, { ...CRUZ, opac: 2, drop: null, troca: true, submersa: true });
+
+// Destroços da frota: o casco da cápsula e o painel que ainda tem energia.
+bloco('casco', 'Casco da frota', 'casco', { dureza: 3, ferr: 'pic', nivel: 1 });
+bloco('casco_luz', 'Painel da frota', 'casco_luz', { dureza: 2, ferr: 'pic', luz: [12, 0] });
 
 const N = blocos.length, tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
 const TIPOS = tab(b => b.tipo), OP = tab(b => +!!b.op), OPAC = tab(b => b.opac), SOLIDO = tab(b => +!!b.solido);
@@ -1327,6 +1351,8 @@ P.ouro_topo = relvaDe('#9c6129', '#c78e3b', '#e8c06a', 61); P.ouro_lado = ladoDe
 P.neve = (u, v) => { const n = vfbm(u, v, 4, 71); return { c: mescla(hex('#c9dcf2'), hex('#f6faff'), n), h: n, e: .35 }; }; P.neve_lado = ladoDe(P.neve, 7);
 P.terra = terra; P.rocha = rocha;
 P.lodo = (u, v) => { const n = vfbm(u, v, 4, 381), m = vfbm(u, v, 14, 383); return { c: mescla(mescla(hex('#1f3638'), hex('#3d5a4f'), trava((n * .7 + m * .3) * 1.8 - .4)), hex('#5c7560'), suave(.62, .85, m) * .5), h: n * .2 + m * .15, e: .2 }; };
+P.casco = (u, v) => { const n = vfbm(u, v, 8, 391), junta = Math.min(u % .5, .5 - u % .5, v % .5, .5 - v % .5), r = Math.hypot(Math.min(u % .5, .5 - u % .5) - .07, Math.min(v % .5, .5 - v % .5) - .07); return { c: mescla(mescla(hex('#aab3c2'), hex('#dfe5ee'), n), hex('#4b5163'), Math.max(1 - suave(.008, .03, junta), 1 - suave(.018, .032, r))), h: suave(0, .04, junta) * .6 + n * .1, e: .55 }; };
+P.casco_luz = (u, v) => { const d = Math.max(Math.abs(u - .5), Math.abs(v - .5)), tela = d < .32, f = Math.sin(v * 6.283 * 6) > .2; return { c: tela ? (f ? hex('#9ff4ff') : hex('#2aa9c9')) : d < .4 ? hex('#2b3042') : hex('#aab3c2'), h: tela ? .2 : .6, e: .4, l: tela ? .9 : 0 }; };
 P.barro = (u, v) => { const n = vfbm(u, v, 3, 351), m = vfbm(u, v, 9, 353), k = voro(u + n * .1, v, 3, 355), r = suave(0, .045, k.borda); return { c: mescla(mescla(hex('#8f452f'), hex('#c4714a'), trava((n * .6 + m * .4) * 1.8 - .4)), hex('#6a3022'), (1 - r) * .55), h: r * .35 + n * .3 + m * .2, e: .14 }; };
 // Musgo por cima de outra pintura. Cada variação muda o desenho, a cobertura e desloca o fundo.
 const cobrir = (base, k, teto) => (u, v) => {
@@ -1617,11 +1643,40 @@ void main(){ vec4 p=uIPV*vec4(vUv*2.-1.,1.,1.); vec3 d=normalize(p.xyz/p.w-uCam)
 in vec2 vUv; out vec4 cor; uniform sampler2D uNuv; uniform vec2 uNPx;
 float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 vec3 lua(vec3 d,vec3 m,float r,vec3 k,vec3 fundo){ float c=dot(d,m),a=smoothstep(cos(r),cos(r*.965),c); vec3 u=normalize(cross(m,vec3(0,0,1))),v=cross(u,m); vec2 q=vec2(dot(d,u),dot(d,v))/r; float n=texture(uRuido,q*.11+.3).r; vec3 s=k*(.55+.75*n)*(.55+.45*sqrt(max(1.-dot(q,q),0.))); return mix(fundo+k*.05*pow(max(c,0.),90.)*uNoite,s,a*uNoite); }
+// O gigante anelado que a lua Terravéu orbita: visível de dia, pálido, e de noite, aceso.
+vec3 planeta(vec3 d,vec3 c){
+  vec3 m=normalize(vec3(-.55,.42,-.72)); float cd=dot(d,m); if(cd<.8) return c;
+  vec3 u=normalize(cross(m,vec3(0,1,0))),w=cross(u,m); const float R=.17;
+  vec2 q=vec2(dot(d,u),dot(d,w))/(R*cd), k=vec2(q.x*.95+q.y*.31,-q.x*.31+q.y*.95);
+  float forca=mix(.55,1.,uNoite)*smoothstep(-.02,.2,d.y), raio=length(vec2(k.x,k.y*3.4)), r=length(q);
+  float faixa=smoothstep(1.34,1.42,raio)*smoothstep(2.3,2.16,raio)*(.55+.45*texture(uRuido,vec2(raio*.83,.37)).r)*(1.-.75*smoothstep(.05,.0,abs(raio-1.86)-.03));
+  if(r<1.){
+    float z=sqrt(1.-r*r); vec3 n=u*q.x+w*q.y-m*z; float luz=smoothstep(-.25,.55,dot(n,uSol));
+    float b=texture(uRuido,vec2(q.x*.04+uTempo*.0004,k.y*.42+texture(uRuido,q*.15).g*.09)).r;
+    vec3 s=mix(vec3(.20,.14,.38),vec3(.93,.60,.42),smoothstep(.34,.66,b))*(.16+1.05*luz)*mix(1.,.62,uNoite)+vec3(.25,.45,.9)*pow(1.-z,3.)*(.3+luz);
+    c=mix(c,mix(c*.45+s*.75,s,uNoite),smoothstep(1.,.985,r)*forca);
+  }
+  if(faixa>.001&&(r>=1.||k.y<0.)) c=mix(c,vec3(.86,.74,.62)*mix(.95,.75,uNoite),faixa*forca*.8);
+  return c;
+}
+// Estrelas cadentes: uma por vez em cada uma das duas faixas de tempo.
+vec3 meteoros(vec3 d){
+  vec3 c=vec3(0.);
+  for(int i=0;i<2;i++){
+    float t=uTempo/(5.+float(i)*3.)+float(i)*.37, n=floor(t), f=fract(t)*4.; if(f>1.) continue;
+    vec3 a=normalize(vec3(h13(vec3(n,1.,float(i)))-.5,.35+.4*h13(vec3(n,2.,float(i))),h13(vec3(n,3.,float(i)))-.5));
+    vec3 v=normalize(cross(a,vec3(h13(vec3(n,4.,float(i)))-.5,1.,.3))); v*=v.y>0.?-1.:1.;
+    vec3 p=d-a; float s=clamp(dot(p,v),max(f*.5-.12,0.),f*.5), l=length(p-v*s);
+    c+=vec3(1.,.85,.65)*smoothstep(.0026,.0,l)*(1.-(f*.5-s)/.12)*(1.-f)*3.;
+  }
+  return c*uNoite*smoothstep(.02,.2,d.y);
+}
 void main(){ vec4 p=uIPV*vec4(vUv*2.-1.,1.,1.); vec3 d=normalize(p.xyz/p.w-uCam);
   if(uAgua>.5){ cor=vec4(nevoa(vec3(0.),uCam+d*90.,1.),1.); return; }
   vec3 c=ceuBase(d);
   if(uNoite>.01&&d.y>0.){ vec3 g=d*170.,i=floor(g); float h=h13(i); if(h>.9965){ vec3 f=fract(g)-.5; c+=mix(vec3(.6,.8,1.),vec3(1.,.8,.7),fract(h*913.))*smoothstep(.36,.0,length(f))*(.6+.4*sin(uTempo*2.+h*900.))*uNoite*1.6*smoothstep(0.,.2,d.y); } }
   c=lua(d,normalize(-uSol+vec3(.12,0.,.1)),.075,vec3(.95,.86,1.1),c); c=lua(d,normalize(vec3(-uSol.x,-uSol.y*.8,-uSol.z)+vec3(-.42,.1,.5)),.032,vec3(.35,.95,.9),c);
+  c=planeta(d,c); if(uNoite>.01) c+=meteoros(d);
   c+=uSolCor*smoothstep(.99935,.9997,dot(d,uSol))*9.;
   vec4 n=vec4(0.); for(int x=0;x<2;x++) for(int y=0;y<2;y++) n+=texture(uNuv,vUv+(vec2(x,y)*2.-1.)*uNPx)*.25; c=c*(1.-n.a)+n.rgb; cor=vec4(c*mix(.02,1.,uCeuCam),1.);
 }`,
@@ -1879,6 +1934,7 @@ const Som = {
   martelo() { this.tom(880, 640, .09, .16, 'triangle'); this.tom(200, 90, .1, .32, 'triangle', .02); this.chiado(2600, .06, .22, 3); this.tom(820, 700, .07, .09, 'triangle', .14); },
   // Música: acordes longos numa escala própria, sorteados a cada vez.
   musica(dt) {
+    if (!tema.paused && J.estado === 'menu') return; // o tema toca sozinho no menu
     if (!this.c) return; const y = J.j ? J.j.p[1] : 60, fundo = J.j && !J.livre;
     // Só ecoa onde há rocha em volta: sem céu e abaixo do terreno (um telhado de casa não conta).
     this.eco.gain.value += ((J.j && J.caverna ? .85 : 0) - this.eco.gain.value) * Math.min(1, dt * 2); this.vg.gain.value += ((fundo ? .05 : trava((y - 30) / 60, .04, .16)) - this.vg.gain.value) * dt; this.vf.frequency.value = fundo ? 130 : 330 + 160 * Math.sin(U.uTempo.value * .23);
@@ -1887,6 +1943,17 @@ const Som = {
     for (let i = 0; i < n; i++) { const f = base * 2 ** (pega(esc) / 12) * (Math.random() < .3 ? 2 : 1), c = this.c, o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * sorte(.3, .9); o.type = i ? 'sine' : 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + 1.4); g.gain.linearRampToValueAtTime(0, t + 5.5); o.connect(g); g.connect(this.mus); o.start(t); o.stop(t + 5.6); }
   },
 };
+
+// Tema do jogo: toca no menu e na abertura e some quando a partida começa. Fica num arquivo ao lado do HTML.
+const tema = new Audio('musica/tema.mp3'); tema.loop = true; tema.volume = 0;
+let temaLiberado = true; // o navegador pode recusar antes do primeiro clique ou tecla
+function tocarTema(dt) {
+  const quer = (J.estado === 'menu' || J.estado === 'historia') && OP.musica > 0;
+  tema.volume = trava(tema.volume + (quer ? 1 : -1) * dt * .5, 0, OP.musica);
+  if (quer && tema.paused && temaLiberado) { temaLiberado = false; tema.play().catch(() => {}); }
+  else if (!quer && !tema.paused && tema.volume === 0) tema.pause();
+}
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { temaLiberado = true; if (tema.paused && J.estado === 'menu' && OP.musica > 0) tema.play().catch(() => {}); }, true);
 
 /* ====================== MUNDO: CHUNKS, EDIÇÕES E SALVAMENTO ====================== */
 let R; const trabalhadores = [], fila = { ger: new Set(), mal: 0, chegou: [] };
@@ -1924,6 +1991,7 @@ function chunks(px, pz) {
     } else { fila.mal--; const c = m.c.get(chave(d.cx, d.cz)); if (c) { c.pend = false; if (!c.pular) instalar(c, d.m, d.topo); c.pular = false; } }
   }
   U.uCorte.value.set(cx, cz, D + .5);
+  if (J.j?.capPend && J.pronto) cairCapsula();
   // Relevo distante: refeito quando o jogador se afasta do centro ou muda a qualidade.
   if (J.pronto && !J.horPede && (!J.hor || J.hor.D !== D || Math.hypot(px - J.hor.px, pz - J.hor.pz) > 16)) { J.hor = { px, pz, D }; J.horPede = true; mandar({ t: 'hor', px, pz, raio: R.q.longe, furo: D * 16 - 40 }); }
   for (const [x, z, d] of J.lista) {
@@ -1985,9 +2053,9 @@ function carregar(id) {
   if (s.j.cama === undefined) { const ini = J.g.nascer(), n = J.j.nasce; if (Math.hypot(n[0] - ini[0], n[2] - ini[2]) > 2) J.j.cama = [Math.floor(n[0]), Math.floor(n[1] - 1), Math.floor(n[2])]; }
   entrarJogo(w.nome, J.j.vida <= 0);
 }
-function criarMundo(nome, semente, dif, criativo = 0) {
+function criarMundo(nome, semente, dif, criativo = 0, historia = false) {
   const seed = semente.trim() ? Nucleo.sementeDe(semente.trim()) : Math.random() * 2 ** 31 | 0, id = Date.now().toString(36), l = ler('mundos', []); abrirMundo(seed); l.unshift({ id, nome, seed, dif, criativo, dia: 1, nivel: 0, em: Date.now() }); gravar('mundos', l);
-  Object.assign(J, { id, dif, t: .045, dia: 1 }); J.j = novoJogador(J.g.nascer()); J.criativo = !!criativo; if (criativo) kitConstrutor(); entrarJogo(nome); salvar();
+  Object.assign(J, { id, dif, t: .045, dia: 1 }); J.j = novoJogador(J.g.nascer()); J.criativo = !!criativo; if (criativo) kitConstrutor(); if (historia) J.j.capPend = true; entrarJogo(nome); salvar(); if (historia) abertura();
 }
 
 /* ====================== FÍSICA E MIRA ====================== */
@@ -2891,6 +2959,7 @@ function desenharMapa() {
     if (nome) { c.font = '600 14px Bahnschrift, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(12,8,28,.9)'; c.strokeText(nome, a, b + 30); c.fillStyle = '#fff'; c.fillText(nome, a, b + 30); }
   };
   if (J.j.cama) marca(J.j.cama[0] + .5, J.j.cama[2] + .5, '#7ff0cf', 1, 'Cama');
+  if (J.j.capsula) marca(J.j.capsula[0] + .5, J.j.capsula[2] + .5, '#8fdcff', 'M12 2c4 3 5 8 4 13l3 4v3l-5-3h-4l-5 3v-3l3-4C7 10 8 5 12 2zm0 6a2 2 0 100 4 2 2 0 000-4z', 'Cápsula');
   for (const f of J.j.fogueiras) marca(f.p[0] + .5, f.p[2] + .5, CORES[f.cor], f.icone, f.nome);
   for (const p of J.j.postos || []) marca(p.p[0] + .5, p.p[2] + .5, MERCADORES[p.tipo].cor, MERCADORES[p.tipo].icone, (chavePosto(p) === J.j.postoFav ? '★ ' : '') + MERCADORES[p.tipo].n);
   c.save(); c.translate(X(J.j.p[0]), Z(J.j.p[2])); c.rotate(-J.j.yaw); c.fillStyle = '#fff'; c.strokeStyle = '#120e24'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -13); c.lineTo(9, 10); c.lineTo(0, 5); c.lineTo(-9, 10); c.closePath(); c.stroke(); c.fill(); c.restore();
@@ -2982,11 +3051,48 @@ $('#menu').addEventListener('click', e => {
   if (d.ir) mostrar(d.ir); else if (d.abrir) carregar(d.abrir); else if (d.apagar) { if (b.classList.contains('certeza')) { gravar('mundos', ler('mundos', []).filter(w => w.id !== d.apagar)); localStorage.removeItem(PREF + 'm:' + d.apagar); listarMundos(); } else { b.classList.add('certeza'); b.textContent = 'Apagar de vez?'; } }
   else if (d.faz === 'voltar') mostrar(J.id ? 'pausa' : 'inicio'); else if (d.faz === 'seguir') { estado('jogo'); travar(); } else if (d.faz === 'diario' || d.faz === 'mapa') { abrirTela(d.faz); } else if (d.faz === 'sair') { salvar(); J.id = null; J.j = null; menuInicial(); } else if (d.faz === 'cheia') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
 });
-$('#novo form').addEventListener('submit', e => { e.preventDefault(); Som.iniciar(); const f = new FormData(e.target); criarMundo(f.get('nome').trim() || 'Mundo novo', f.get('semente'), +f.get('dif'), +f.get('modo')); });
+$('#novo form').addEventListener('submit', e => { e.preventDefault(); Som.iniciar(); const f = new FormData(e.target); criarMundo(f.get('nome').trim() || 'Mundo novo', f.get('semente'), +f.get('dif'), +f.get('modo'), !TESTE); });
+$('#acordar').addEventListener('click', () => { $('#abertura').hidden = true; estado('jogo'); travar(); });
 $('#renascer').onclick = () => renascer();
 function pausar() { if (J.estado !== 'jogo') return; estado('pausa'); mostrar('pausa'); salvar(); }
 function menuInicial() { document.body.classList.remove('criativo'); abrirMundo(ler('mundos', [])[0]?.seed ?? 2024); J.t = .455; estado('menu'); mostrar('inicio'); $('#carga').hidden = true; J.centro = J.g.nascer(); }
 function entrarJogo(nome, morto = false) { document.body.classList.toggle('criativo', J.criativo); cursor = null; J.pronto = false; $('#carga').hidden = false; $('#carga p').textContent = nome; if (morto) { estado('morto'); $('#morte p').textContent = 'Você tinha sido vencido. Seus itens ficaram no local, e o nível caiu pela metade.'; } else { estado('jogo'); travar(); } }
+function abertura() { $('#abertura').hidden = false; estado('historia'); }
+// A cápsula em que o jogador caiu, alguns passos à frente de onde ele acorda.
+function cairCapsula() {
+  const j = J.j, [px, , pz] = j.nasce, x = Math.floor(px - Math.sin(j.yaw) * 8), z = Math.floor(pz - Math.cos(j.yaw) * 8);
+  for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) if (!J.m.chunk(x + a >> 4, z + b >> 4)) return;
+  delete j.capPend;
+  const chao = (X, Z) => { let y = Nucleo.H - 2; while (y > 2 && !(SOLIDO[J.m.get(X, y, Z)] && !blocos[J.m.get(X, y, Z)].folha && !/tronco/.test(blocos[J.m.get(X, y, Z)].k))) y--; return y; };
+  const y = Math.max(chao(x, z), Nucleo.MAR), grava = (a, h, b, k) => por(x + a, y + h, z + b, k ? B[k] : 0, false);
+  // Cratera: clareira queimada ao redor, com pedaços do casco espalhados.
+  for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) {
+    const d = Math.hypot(a, b); if (d > 4.3) continue;
+    for (let h = 1; h <= 7; h++) grava(a, h, b, 0);
+    const s = acaso(J.seed + 61, x + a, z + b); grava(a, 0, b, d < 2 ? 'casco' : s < .45 ? 'basalto' : s < .75 ? 'cascalho' : 'barro'); grava(a, -1, b, 'rocha');
+    if (d > 2.6 && s > .9) grava(a, 1, b, 'casco');
+  }
+  // Frente aberta para quem acorda.
+  const f = Math.abs(Math.sin(j.yaw)) > Math.abs(Math.cos(j.yaw)) ? [Math.sign(Math.sin(j.yaw)), 0] : [0, Math.sign(Math.cos(j.yaw))];
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+    if (!a && !b) { grava(0, 4, 0, 'casco'); grava(0, 5, 0, 'casco_luz'); continue; }
+    const porta = a === f[0] && b === f[1], janela = a === -f[0] && b === -f[1];
+    for (let h = 1; h <= 3; h++) if (!porta || h === 3) grava(a, h, b, janela && h === 2 ? 'vidro' : !porta && h === 3 && a && b ? 'casco_luz' : 'casco');
+    if (!(a && b)) grava(a, 4, b, 'casco');
+  }
+  const bx = x - f[0], by = y + 1, bz = z - f[1];
+  por(x, y + 1, z, 0, false); grava(-f[0], 1, -f[1], 'bau');
+  const slots = Array(24).fill(null); [['lanterna', 2], ['carne_assada', 4], ['tabua', 8]].forEach(([k, n], i) => { slots[i] = novo(k, n); });
+  J.cont.set(bx + ',' + by + ',' + bz, { t: 'bau', slots });
+  j.capsula = [x, y + 1, z];
+  for (const c of J.m.c.values()) if (Math.hypot(c.cx - (x >> 4), c.cz - (z >> 4)) < 2) c.sujo = true;
+  salvar();
+}
+// Nos primeiros dias a cápsula ainda solta fumaça, para ser achada de longe.
+function fumaca() {
+  const c = J.j?.capsula; if (!c || J.dia > 3 || Math.random() > .2 || Math.hypot(c[0] - J.j.p[0], c[2] - J.j.p[2]) > 70) return;
+  const t = .25 + Math.random() * .2; part(c[0] + sorte(.2, .9), c[1] + 4.6, c[2] + sorte(.2, .9), [t, t, t * 1.1], { v: [sorte(-.2, .5), sorte(1, 1.8), sorte(-.2, .2)], g: 0, vida: 2.6, tam: sorte(.18, .38) });
+}
 function travar() { const c = $('#jogo'); try { const p = c.requestPointerLock?.(); p?.catch?.(() => { J.semTrava = true; }); } catch { J.semTrava = true; } }
 
 /* ---------- controles ---------- */
@@ -3753,7 +3859,7 @@ function camera(dt) {
 let ult = performance.now();
 function passoQuadro(dt) {
   if (J.j && (J.estado === 'jogo' || J.estado === 'tela' || J.estado === 'morto')) simular(dt); else if (!J.j) particulas(dt);
-  animarBau(dt); camera(dt); somChuva(); letreiros(); R.ceu(J.t, R.q.dist); chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); Som.musica(dt);
+  animarBau(dt); camera(dt); somChuva(); letreiros(); fumaca(); R.ceu(J.t, R.q.dist); chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
   const a = J.estado === 'jogo' && J.pronto && !J.alvoMob && J.alvo; R.mMarca.visible = !!a; if (a) { const c = a.cx, s = [c[3] - c[0], c[4] - c[1], c[5] - c[2]]; R.mMarca.position.set((c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2); R.mMarca.scale.set(...s.map(v => v + .006)); R.mMarca.material.uniforms.uTam.value.set(...s); R.mMarca.material.uniforms.uProg.value = J.minera?.p || 0; }
   const fo = $('#forca'); fo.hidden = !J.tiro; if (J.tiro) { fo.style.setProperty('--v', forcaTiro()); fo.classList.toggle('cheio', forcaTiro() >= 1); }
   bussola(); minimapa(); R.desenhar(dt); if ((relHud += dt) > .08) { relHud = 0; hud(); }
@@ -3766,7 +3872,7 @@ try {
   if (!QUAL[OP.qual]) { const g = R.r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), n = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; OP.qual = /NVIDIA|GeForce|Radeon RX|Arc|Apple M/i.test(n) ? 'alta' : 'media'; }
   R.qualidade(OP.qual); aplicarOpcoes(); $('#barra').innerHTML = Array.from({ length: BARRA }, (_, i) => `<div class="esp" data-n="${i + 1}"></div>`).join('');
   abrirTrabalhadores(); montarHistorico(); menuInicial(); document.body.classList.add('ok');
-  if (TESTE) window.T = { J, R, U, OP, aplicarOpcoes, Nucleo, por, quebrar, usar, atacar, criarMob, soltar, abrirTela, fecharTela, salvar, carregar, criarMundo, ferir, ganhar, quadro: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) passoQuadro(dt); }, simular: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) simular(dt); } };
+  if (TESTE) window.T = { J, R, U, OP, aplicarOpcoes, Nucleo, por, abertura, tema, quebrar, usar, atacar, criarMob, soltar, abrirTela, fecharTela, salvar, carregar, criarMundo, ferir, ganhar, quadro: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) passoQuadro(dt); }, simular: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) simular(dt); } };
   requestAnimationFrame(quadro);
 } catch (e) { console.error(e); $('#falha').hidden = false; $('#falha p').textContent = 'O jogo precisa de WebGL 2 e não conseguiu iniciar: ' + e.message; }
 

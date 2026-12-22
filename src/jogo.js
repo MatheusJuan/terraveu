@@ -54,6 +54,7 @@ const Som = {
   martelo() { this.tom(880, 640, .09, .16, 'triangle'); this.tom(200, 90, .1, .32, 'triangle', .02); this.chiado(2600, .06, .22, 3); this.tom(820, 700, .07, .09, 'triangle', .14); },
   // Música: acordes longos numa escala própria, sorteados a cada vez.
   musica(dt) {
+    if (!tema.paused && J.estado === 'menu') return; // o tema toca sozinho no menu
     if (!this.c) return; const y = J.j ? J.j.p[1] : 60, fundo = J.j && !J.livre;
     // Só ecoa onde há rocha em volta: sem céu e abaixo do terreno (um telhado de casa não conta).
     this.eco.gain.value += ((J.j && J.caverna ? .85 : 0) - this.eco.gain.value) * Math.min(1, dt * 2); this.vg.gain.value += ((fundo ? .05 : trava((y - 30) / 60, .04, .16)) - this.vg.gain.value) * dt; this.vf.frequency.value = fundo ? 130 : 330 + 160 * Math.sin(U.uTempo.value * .23);
@@ -62,6 +63,17 @@ const Som = {
     for (let i = 0; i < n; i++) { const f = base * 2 ** (pega(esc) / 12) * (Math.random() < .3 ? 2 : 1), c = this.c, o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * sorte(.3, .9); o.type = i ? 'sine' : 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + 1.4); g.gain.linearRampToValueAtTime(0, t + 5.5); o.connect(g); g.connect(this.mus); o.start(t); o.stop(t + 5.6); }
   },
 };
+
+// Tema do jogo: toca no menu e na abertura e some quando a partida começa. Fica num arquivo ao lado do HTML.
+const tema = new Audio('musica/tema.mp3'); tema.loop = true; tema.volume = 0;
+let temaLiberado = true; // o navegador pode recusar antes do primeiro clique ou tecla
+function tocarTema(dt) {
+  const quer = (J.estado === 'menu' || J.estado === 'historia') && OP.musica > 0;
+  tema.volume = trava(tema.volume + (quer ? 1 : -1) * dt * .5, 0, OP.musica);
+  if (quer && tema.paused && temaLiberado) { temaLiberado = false; tema.play().catch(() => {}); }
+  else if (!quer && !tema.paused && tema.volume === 0) tema.pause();
+}
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { temaLiberado = true; if (tema.paused && J.estado === 'menu' && OP.musica > 0) tema.play().catch(() => {}); }, true);
 
 /* ====================== MUNDO: CHUNKS, EDIÇÕES E SALVAMENTO ====================== */
 let R; const trabalhadores = [], fila = { ger: new Set(), mal: 0, chegou: [] };
@@ -99,6 +111,7 @@ function chunks(px, pz) {
     } else { fila.mal--; const c = m.c.get(chave(d.cx, d.cz)); if (c) { c.pend = false; if (!c.pular) instalar(c, d.m, d.topo); c.pular = false; } }
   }
   U.uCorte.value.set(cx, cz, D + .5);
+  if (J.j?.capPend && J.pronto) cairCapsula();
   // Relevo distante: refeito quando o jogador se afasta do centro ou muda a qualidade.
   if (J.pronto && !J.horPede && (!J.hor || J.hor.D !== D || Math.hypot(px - J.hor.px, pz - J.hor.pz) > 16)) { J.hor = { px, pz, D }; J.horPede = true; mandar({ t: 'hor', px, pz, raio: R.q.longe, furo: D * 16 - 40 }); }
   for (const [x, z, d] of J.lista) {
@@ -160,9 +173,9 @@ function carregar(id) {
   if (s.j.cama === undefined) { const ini = J.g.nascer(), n = J.j.nasce; if (Math.hypot(n[0] - ini[0], n[2] - ini[2]) > 2) J.j.cama = [Math.floor(n[0]), Math.floor(n[1] - 1), Math.floor(n[2])]; }
   entrarJogo(w.nome, J.j.vida <= 0);
 }
-function criarMundo(nome, semente, dif, criativo = 0) {
+function criarMundo(nome, semente, dif, criativo = 0, historia = false) {
   const seed = semente.trim() ? Nucleo.sementeDe(semente.trim()) : Math.random() * 2 ** 31 | 0, id = Date.now().toString(36), l = ler('mundos', []); abrirMundo(seed); l.unshift({ id, nome, seed, dif, criativo, dia: 1, nivel: 0, em: Date.now() }); gravar('mundos', l);
-  Object.assign(J, { id, dif, t: .045, dia: 1 }); J.j = novoJogador(J.g.nascer()); J.criativo = !!criativo; if (criativo) kitConstrutor(); entrarJogo(nome); salvar();
+  Object.assign(J, { id, dif, t: .045, dia: 1 }); J.j = novoJogador(J.g.nascer()); J.criativo = !!criativo; if (criativo) kitConstrutor(); if (historia) J.j.capPend = true; entrarJogo(nome); salvar(); if (historia) abertura();
 }
 
 /* ====================== FÍSICA E MIRA ====================== */
@@ -1066,6 +1079,7 @@ function desenharMapa() {
     if (nome) { c.font = '600 14px Bahnschrift, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(12,8,28,.9)'; c.strokeText(nome, a, b + 30); c.fillStyle = '#fff'; c.fillText(nome, a, b + 30); }
   };
   if (J.j.cama) marca(J.j.cama[0] + .5, J.j.cama[2] + .5, '#7ff0cf', 1, 'Cama');
+  if (J.j.capsula) marca(J.j.capsula[0] + .5, J.j.capsula[2] + .5, '#8fdcff', 'M12 2c4 3 5 8 4 13l3 4v3l-5-3h-4l-5 3v-3l3-4C7 10 8 5 12 2zm0 6a2 2 0 100 4 2 2 0 000-4z', 'Cápsula');
   for (const f of J.j.fogueiras) marca(f.p[0] + .5, f.p[2] + .5, CORES[f.cor], f.icone, f.nome);
   for (const p of J.j.postos || []) marca(p.p[0] + .5, p.p[2] + .5, MERCADORES[p.tipo].cor, MERCADORES[p.tipo].icone, (chavePosto(p) === J.j.postoFav ? '★ ' : '') + MERCADORES[p.tipo].n);
   c.save(); c.translate(X(J.j.p[0]), Z(J.j.p[2])); c.rotate(-J.j.yaw); c.fillStyle = '#fff'; c.strokeStyle = '#120e24'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -13); c.lineTo(9, 10); c.lineTo(0, 5); c.lineTo(-9, 10); c.closePath(); c.stroke(); c.fill(); c.restore();
@@ -1157,11 +1171,48 @@ $('#menu').addEventListener('click', e => {
   if (d.ir) mostrar(d.ir); else if (d.abrir) carregar(d.abrir); else if (d.apagar) { if (b.classList.contains('certeza')) { gravar('mundos', ler('mundos', []).filter(w => w.id !== d.apagar)); localStorage.removeItem(PREF + 'm:' + d.apagar); listarMundos(); } else { b.classList.add('certeza'); b.textContent = 'Apagar de vez?'; } }
   else if (d.faz === 'voltar') mostrar(J.id ? 'pausa' : 'inicio'); else if (d.faz === 'seguir') { estado('jogo'); travar(); } else if (d.faz === 'diario' || d.faz === 'mapa') { abrirTela(d.faz); } else if (d.faz === 'sair') { salvar(); J.id = null; J.j = null; menuInicial(); } else if (d.faz === 'cheia') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
 });
-$('#novo form').addEventListener('submit', e => { e.preventDefault(); Som.iniciar(); const f = new FormData(e.target); criarMundo(f.get('nome').trim() || 'Mundo novo', f.get('semente'), +f.get('dif'), +f.get('modo')); });
+$('#novo form').addEventListener('submit', e => { e.preventDefault(); Som.iniciar(); const f = new FormData(e.target); criarMundo(f.get('nome').trim() || 'Mundo novo', f.get('semente'), +f.get('dif'), +f.get('modo'), !TESTE); });
+$('#acordar').addEventListener('click', () => { $('#abertura').hidden = true; estado('jogo'); travar(); });
 $('#renascer').onclick = () => renascer();
 function pausar() { if (J.estado !== 'jogo') return; estado('pausa'); mostrar('pausa'); salvar(); }
 function menuInicial() { document.body.classList.remove('criativo'); abrirMundo(ler('mundos', [])[0]?.seed ?? 2024); J.t = .455; estado('menu'); mostrar('inicio'); $('#carga').hidden = true; J.centro = J.g.nascer(); }
 function entrarJogo(nome, morto = false) { document.body.classList.toggle('criativo', J.criativo); cursor = null; J.pronto = false; $('#carga').hidden = false; $('#carga p').textContent = nome; if (morto) { estado('morto'); $('#morte p').textContent = 'Você tinha sido vencido. Seus itens ficaram no local, e o nível caiu pela metade.'; } else { estado('jogo'); travar(); } }
+function abertura() { $('#abertura').hidden = false; estado('historia'); }
+// A cápsula em que o jogador caiu, alguns passos à frente de onde ele acorda.
+function cairCapsula() {
+  const j = J.j, [px, , pz] = j.nasce, x = Math.floor(px - Math.sin(j.yaw) * 8), z = Math.floor(pz - Math.cos(j.yaw) * 8);
+  for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) if (!J.m.chunk(x + a >> 4, z + b >> 4)) return;
+  delete j.capPend;
+  const chao = (X, Z) => { let y = Nucleo.H - 2; while (y > 2 && !(SOLIDO[J.m.get(X, y, Z)] && !blocos[J.m.get(X, y, Z)].folha && !/tronco/.test(blocos[J.m.get(X, y, Z)].k))) y--; return y; };
+  const y = Math.max(chao(x, z), Nucleo.MAR), grava = (a, h, b, k) => por(x + a, y + h, z + b, k ? B[k] : 0, false);
+  // Cratera: clareira queimada ao redor, com pedaços do casco espalhados.
+  for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) {
+    const d = Math.hypot(a, b); if (d > 4.3) continue;
+    for (let h = 1; h <= 7; h++) grava(a, h, b, 0);
+    const s = acaso(J.seed + 61, x + a, z + b); grava(a, 0, b, d < 2 ? 'casco' : s < .45 ? 'basalto' : s < .75 ? 'cascalho' : 'barro'); grava(a, -1, b, 'rocha');
+    if (d > 2.6 && s > .9) grava(a, 1, b, 'casco');
+  }
+  // Frente aberta para quem acorda.
+  const f = Math.abs(Math.sin(j.yaw)) > Math.abs(Math.cos(j.yaw)) ? [Math.sign(Math.sin(j.yaw)), 0] : [0, Math.sign(Math.cos(j.yaw))];
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+    if (!a && !b) { grava(0, 4, 0, 'casco'); grava(0, 5, 0, 'casco_luz'); continue; }
+    const porta = a === f[0] && b === f[1], janela = a === -f[0] && b === -f[1];
+    for (let h = 1; h <= 3; h++) if (!porta || h === 3) grava(a, h, b, janela && h === 2 ? 'vidro' : !porta && h === 3 && a && b ? 'casco_luz' : 'casco');
+    if (!(a && b)) grava(a, 4, b, 'casco');
+  }
+  const bx = x - f[0], by = y + 1, bz = z - f[1];
+  por(x, y + 1, z, 0, false); grava(-f[0], 1, -f[1], 'bau');
+  const slots = Array(24).fill(null); [['lanterna', 2], ['carne_assada', 4], ['tabua', 8]].forEach(([k, n], i) => { slots[i] = novo(k, n); });
+  J.cont.set(bx + ',' + by + ',' + bz, { t: 'bau', slots });
+  j.capsula = [x, y + 1, z];
+  for (const c of J.m.c.values()) if (Math.hypot(c.cx - (x >> 4), c.cz - (z >> 4)) < 2) c.sujo = true;
+  salvar();
+}
+// Nos primeiros dias a cápsula ainda solta fumaça, para ser achada de longe.
+function fumaca() {
+  const c = J.j?.capsula; if (!c || J.dia > 3 || Math.random() > .2 || Math.hypot(c[0] - J.j.p[0], c[2] - J.j.p[2]) > 70) return;
+  const t = .25 + Math.random() * .2; part(c[0] + sorte(.2, .9), c[1] + 4.6, c[2] + sorte(.2, .9), [t, t, t * 1.1], { v: [sorte(-.2, .5), sorte(1, 1.8), sorte(-.2, .2)], g: 0, vida: 2.6, tam: sorte(.18, .38) });
+}
 function travar() { const c = $('#jogo'); try { const p = c.requestPointerLock?.(); p?.catch?.(() => { J.semTrava = true; }); } catch { J.semTrava = true; } }
 
 /* ---------- controles ---------- */
@@ -1217,7 +1268,7 @@ function camera(dt) {
 let ult = performance.now();
 function passoQuadro(dt) {
   if (J.j && (J.estado === 'jogo' || J.estado === 'tela' || J.estado === 'morto')) simular(dt); else if (!J.j) particulas(dt);
-  animarBau(dt); camera(dt); somChuva(); letreiros(); R.ceu(J.t, R.q.dist); chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); Som.musica(dt);
+  animarBau(dt); camera(dt); somChuva(); letreiros(); fumaca(); R.ceu(J.t, R.q.dist); chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
   const a = J.estado === 'jogo' && J.pronto && !J.alvoMob && J.alvo; R.mMarca.visible = !!a; if (a) { const c = a.cx, s = [c[3] - c[0], c[4] - c[1], c[5] - c[2]]; R.mMarca.position.set((c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2); R.mMarca.scale.set(...s.map(v => v + .006)); R.mMarca.material.uniforms.uTam.value.set(...s); R.mMarca.material.uniforms.uProg.value = J.minera?.p || 0; }
   const fo = $('#forca'); fo.hidden = !J.tiro; if (J.tiro) { fo.style.setProperty('--v', forcaTiro()); fo.classList.toggle('cheio', forcaTiro() >= 1); }
   bussola(); minimapa(); R.desenhar(dt); if ((relHud += dt) > .08) { relHud = 0; hud(); }
@@ -1230,6 +1281,6 @@ try {
   if (!QUAL[OP.qual]) { const g = R.r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), n = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; OP.qual = /NVIDIA|GeForce|Radeon RX|Arc|Apple M/i.test(n) ? 'alta' : 'media'; }
   R.qualidade(OP.qual); aplicarOpcoes(); $('#barra').innerHTML = Array.from({ length: BARRA }, (_, i) => `<div class="esp" data-n="${i + 1}"></div>`).join('');
   abrirTrabalhadores(); montarHistorico(); menuInicial(); document.body.classList.add('ok');
-  if (TESTE) window.T = { J, R, U, OP, aplicarOpcoes, Nucleo, por, quebrar, usar, atacar, criarMob, soltar, abrirTela, fecharTela, salvar, carregar, criarMundo, ferir, ganhar, quadro: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) passoQuadro(dt); }, simular: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) simular(dt); } };
+  if (TESTE) window.T = { J, R, U, OP, aplicarOpcoes, Nucleo, por, abertura, tema, quebrar, usar, atacar, criarMob, soltar, abrirTela, fecharTela, salvar, carregar, criarMundo, ferir, ganhar, quadro: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) passoQuadro(dt); }, simular: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) simular(dt); } };
   requestAnimationFrame(quadro);
 } catch (e) { console.error(e); $('#falha').hidden = false; $('#falha p').textContent = 'O jogo precisa de WebGL 2 e não conseguiu iniciar: ' + e.message; }
