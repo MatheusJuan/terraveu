@@ -29,7 +29,7 @@
       const { u, v, d } = noObs(o, X, Z), rampa = u > 16 && u < 35 && Math.abs(v) <= 3; if (d > 21 && !rampa && !(u > 14 && u < 36 && Math.abs(v) < 7)) continue; const { h } = coluna(X, Z); semArvore(por, X, h, Z);
       if (d <= MURO) {
         for (let q = Math.min(h, y - 5); q < y; q++) por(X, q, Z, B.pedra, vazio); for (let q = y + 1; q < Math.min(H - 1, Math.max(h + 9, y + 22)); q++) por(X, q, Z, 0, nada);
-        // Piso: três anéis e oito raios de basalto, com lume nos cruzamentos. A claridade fecha a arena para os hostis comuns.
+        // Piso: três anéis e oito raios de basalto, com lume nos cruzamentos. A luz é só visual: à noite, metade da arena ainda é escura o bastante para nascer hostil comum.
         const g = Math.atan2(v, u) / (Math.PI / 4), raio = Math.abs(g - Math.round(g)) * d * .785 < .5, anel = [1.6, 5, 10, 15].some(r => Math.abs(d - r) < .5), s = S(X, Z, 2);
         por(X, y, Z, d < 1 || anel && raio && d > 3 && d < 12 && Math.round(g) % 2 === 0 ? B.lume : anel || raio && d > 1.6 ? B.basalto : s < .8 ? B.tijolo : s < .9 ? B.pedra : s < .96 ? B.rocha_musgo : B.cascalho, nada); topo = Math.max(topo, y);
       } else if (d < 20 && h > y) for (let q = y + 1; q <= h + 2; q++) por(X, q, Z, 0, nada); // valeta: o morro não encosta no muro
