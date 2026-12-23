@@ -1,5 +1,5 @@
 // Poses da ficha, usadas pelos retratos e pelos testes. t: segundos de animação antes da foto, para as transições assentarem.
-const AR = { alvo: [0, 0, .5], dist: 27 }, CHAO = { alvo: [0, 3.6, 1], dist: 21 };
+const AR = { alvo: [0, 3.4, .5], dist: 27 }, CHAO = { alvo: [0, 3.6, 1], dist: 21 };
 export const POSES = {
   pousada: { ...CHAO, q: {} }, abre: { ...CHAO, dist: 29, alvo: [0, 4.6, 0], q: { abre: 1, crista: 1, boca: .6 } }, cansada: { ...CHAO, calor: .95, q: { cansa: 1 } },
   voo: { ...AR, q: { voa: 1, bate: 1 }, t: 1.28 }, curva: { ...AR, q: { voa: 1, rola: .55, bate: .25 }, t: 1.6 }, mergulho: { ...AR, dist: 24, q: { voa: 1, mergulha: 1, arfa: -.75 }, t: 1.4 },
