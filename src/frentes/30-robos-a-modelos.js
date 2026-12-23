@@ -82,9 +82,9 @@ const RO_LENHADOR = () => {
       ...[.07, .25].flatMap(z => haste([[-.17, .15, z, .03, .035], [-.2, .25, z, .03, .035], [-.185, .31, z, .026, .03]], cE, CAIXA, [0, 0, 1])), ...[.07, .25].flatMap(z => haste([[.17, .15, z, .03, .035], [.2, .25, z, .03, .035], [.185, .31, z, .026, .03]], cE, CAIXA, [0, 0, 1])), ...cubo(0, .19, .16, .34, .03, .24, M.graf, { r: .01 })],
     cabeca: [...loft('z', [[0, 0, .12, .24, .24], [0, .01, .08, .36, .34], [0, .01, -.04, .42, .4], [0, .01, -.09, .4, .38]], RO_12, (i, k) => k >= 7 && k <= 10 ? M.sombra : M.casca), ...RO_visor(.01, -.1, .165, c, cE),
       // Orelhas redondas e os dois dentes de roedor, em aço.
-      ...dois([...RO_pino([.13, .17, .02], [.165, .235, .025], .05, M.graf), ...RO_pino([.15, .2, -.03], [.153, .206, -.018], .03, c, .004)]), ...dois(cubo(.034, -.215, -.1, .056, .085, .03, M.acoC, { r: .01, fundo: .9 })), ...cubo(0, -.175, -.085, .19, .035, .06, M.graf, { r: .012 })],
+      ...dois([...RO_pino([.13, .17, .02], [.165, .235, .025], .05, M.graf), ...RO_pino([.15, .2, -.03], [.153, .206, -.018], .03, c, .004)]), ...dois(cubo(.034, -.205, -.1, .058, .085, .034, M.sombra, { r: .01, fundo: .9 })), ...cubo(0, -.175, -.085, .19, .035, .06, M.graf, { r: .012 })],
     braco1: [...RO_pino([-.05, 0, 0], [.05, 0, 0], .055, M.graf), ...cubo(0, .12, 0, .07, .23, .085, c, { r: .02, topo: .85 }), ...RO_pino([0, .04, .055], [0, .2, .04], .015, M.acoC, .004, RO_8)],
-    braco2: [...RO_pino([-.048, 0, 0], [.048, 0, 0], .046, M.graf), ...cubo(0, .12, 0, .055, .22, .07, M.casca, { r: .018, topo: .9 })],
+    braco2: [...RO_pino([-.048, 0, 0], [.048, 0, 0], .046, M.graf), ...cubo(0, .15, 0, .055, .28, .07, M.casca, { r: .018, topo: .9 })],
     // Disco com dentes: a peça mais clara do robô, para o olho ir para ela.
     serra: [...tubo([-.009, .009].map(x => Array.from({ length: 28 }, (_, i) => { const a = i / 28 * VOLTA, q = i % 2 ? .138 : .172; return [x, Math.cos(a) * q, Math.sin(a) * q]; })), (i, k) => i < 0 || i > 0 ? M.acoC : M.aco), ...RO_pino([-.022, 0, 0], [.022, 0, 0], .06, c, .008), ...RO_pino([-.03, 0, 0], [.03, 0, 0], .022, M.graf, .006, RO_8)],
     capa: [...haste(Array.from({ length: 7 }, (_, i) => { const a = -1.5 + i * .5; return [0, -Math.cos(a) * .185, Math.sin(a) * .185, .05, .022]; }), M.graf, CAIXA, [1, 0, 0])],
@@ -98,14 +98,14 @@ function RO_poseLenhador(e, r, t, por, M) {
   const dt = trava(t - (e.t0 ?? t), 0, .1), s = e.s, anda = suave(.08, .8, e.v), a = r.tarefa?.f ? r.tarefa.a : '', no = r._ ? RO_naDoca(r) : false, dorme = seguir(e, 'dorme', no && /carregando|desligado|sem_energia/.test(r.est) || r.est === 'sem_bateria' ? 1 : 0, 4, dt); e.t0 = t;
   const corta = seguir(e, 'corta', a === 'cortar' ? 1 : 0, 6, dt), planta = seguir(e, 'planta', a === 'mudar' ? 1 : 0, 8, dt), ph = e.fase, onda = Math.sin(VOLTA * ph * 2), treme = corta > .8 ? Math.sin(t * 52) * .006 : 0, contente = r.est === 'trabalhando' || !r.est ? 1 : 0; e.giro = (e.giro || 0) + dt * (corta > .3 ? 30 : 0);
   const baixo = dorme * .115;
-  por('corpo', null, treme, .395 - baixo - planta * .05 + Math.abs(onda) * .012 * anda + Math.sin(t * 1.9 + s) * .004, corta * .02, planta * -.16 + corta * .03, 0, Math.sin(VOLTA * ph) * .035 * anda);
+  por('corpo', null, treme, .395 - baixo - planta * .05 + Math.abs(onda) * .012 * anda + Math.sin(t * 1.9 + s) * .004, corta * .15, planta * -.16 + corta * .03, 0, Math.sin(VOLTA * ph) * .035 * anda);
   por('cabeca', 'corpo', 0, .06 - dorme * .05, -.31, -planta * .25 - dorme * .12 + corta * -.08, (1 - corta) * (1 - anda) * (1 - dorme) * Math.sin(t * .7 + s) * .3, (1 - corta) * Math.sin(t * .9 + s * 2) * .06); por('visor', 'cabeca', 0, .01, -.143, 0, 0, 0, .165);
   // Parado, o braço fica dobrado e o disco em pé sobre os ombros. No corte ele passa por cima da cabeça e deita o disco no tronco.
-  const vai = corta * (1 + Math.sin(t * 2.2) * .06); por('braco1', 'corpo', 0, .19, -.12, mistura(.35, -.62, vai), 0, 0); por('braco2', 'braco1', 0, .235, 0, mistura(-1.5, -1.12, vai), 0, 0);
-  por('punho', 'braco2', 0, .235, 0, corta * (.62 + 1.12) * (vai / (corta || 1)), 0, corta * Math.PI / 2); por('serra', 'punho', 0, 0, 0, e.giro, 0, 0); por('capa', 'punho', 0, 0, 0, mistura(-.4, -1.9, corta), 0, 0);
+  const vai = corta * (1 + Math.sin(t * 2.2) * .06); por('braco1', 'corpo', 0, .19, -.12, mistura(.35, -.85, vai), 0, 0); por('braco2', 'braco1', 0, .235, 0, mistura(-1.5, -.8, vai), 0, 0);
+  por('punho', 'braco2', 0, .295, 0, vai * 1.65, 0, corta * Math.PI / 2); por('serra', 'punho', 0, 0, 0, e.giro, 0, 0); por('capa', 'punho', 0, 0, 0, mistura(-.4, -1.9, corta), 0, 0);
   por('cauda', 'corpo', 0, -.02, .32, .12 - dorme * .3 + contente * (1 - anda) * Math.max(0, Math.sin(t * 2.6 + s)) * .35 + anda * onda * .08, anda * Math.sin(VOLTA * ph) * .22 + (1 - anda) * Math.sin(t * 1.1 + s) * .1, 0);
   const apoio = .56; for (const [l, tras, f] of [[1, 0, 0], [-1, 0, .5], [1, 1, .5], [-1, 1, 0]]) {
-    const q = passo(ph + f, apoio, e.passada * apoio), n = (tras ? 't' : 'f') + (l > 0 ? 'D' : 'E'), H = vA.set(l * .2, -.075, tras ? .19 : -.17).applyMatrix4(M.corpo), hx = H.x, hy = H.y, hz = H.z, y = q.y * .075 * anda, z = (tras ? .205 : -.185) + q.z * anda, [a1, a2] = dobrar(hy, hz, y + .055, z, .165, .15, tras ? 1 : -1);
+    const q = passo(ph + f, apoio, e.passada * apoio), n = (tras ? 't' : 'f') + (l > 0 ? 'D' : 'E'), H = vA.set(l * .2, -.075, tras ? .19 : -.17).applyMatrix4(M.corpo), hx = H.x, hy = H.y, hz = H.z, y = q.y * .075 * anda, z = (tras ? .205 : -.185) + q.z * anda + corta * .13, [a1, a2] = dobrar(hy, hz, y + .055, z, .165, .15, tras ? 1 : -1);
     por('c' + n, null, hx, hy, hz, a1, 0, 0); por('b' + n, 'c' + n, l * .008, -.165, 0, a2 - a1, 0, 0); por('p' + n, null, hx + l * .008, y, z, q.chao ? 0 : -anda * Math.sin(q.k * Math.PI) * .3, 0, 0);
   }
   for (const [i, x, y] of [[0, 0, .262], [1, 0, .262], [2, 0, .358]]) por('lenha' + i, 'corpo', x, y, i === 2 ? .16 : i ? .222 : .1, 0, 0, 0);
@@ -141,11 +141,11 @@ function RO_poseSentinela(e, r, t, por, M) {
 }
 
 /* ---------- registro ---------- */
-// max baixo: há no máximo uma dúzia de robôs à vista. juntas e pose como nas criaturas; o nome robo_* não entra em MOB, então nada vira bicho.
+// max baixo: poucos robôs à vista de cada vez. juntas e pose como nas criaturas; o nome robo_* não entra em MOB, então nada vira bicho.
 Object.assign(ESCULPIDOS, {
-  robo_semeador: { max: 14, malhas: () => { const c = RO_SEMEADOR(); c.folhaE = espelha(c.folhaD); return c; }, pose: RO_poseSemeador, ritmo: () => 1, juntas: { corpo: 'corpo', dutoD: 'dutoD', dutoE: 'dutoE', heliceD: 'helice', heliceE: 'helice', pernaD: 'pernaD', pernaE: 'pernaE', broto: 'broto', folhaD: 'folhaD', folhaE: 'folhaE', bico: 'bico' } },
-  robo_lenhador: { max: 14, malhas: RO_LENHADOR, pose: RO_poseLenhador, ritmo: v => 1.3 + v * .9, juntas: { corpo: 'corpo', cabeca: 'cabeca', braco1: 'braco1', braco2: 'braco2', serra: 'serra', capa: 'capa', cauda: 'cauda', cfD: 'coxaD', cfE: 'coxaE', ctD: 'coxaD', ctE: 'coxaE', bfD: 'canela', bfE: 'canela', btD: 'canela', btE: 'canela', pfD: 'pata', pfE: 'pata', ptD: 'pata', ptE: 'pata', lenha0: 'lenha', lenha1: 'lenha', lenha2: 'lenha' } },
-  robo_sentinela: { max: 14, malhas: RO_SENTINELA, pose: RO_poseSentinela, ritmo: v => 1.4 + v * .55, juntas: { miolo: 'miolo', canhao: 'canhao', antena: 'antena', ...Object.fromEntries([0, 1, 2, 3, 4].map(i => ['petala' + i, 'petala'])), ...Object.fromEntries([0, 1, 2].flatMap(i => [['f' + i, 'femur'], ['t' + i, 'tibia']])) } },
+  robo_semeador: { max: 18, malhas: () => { const c = RO_SEMEADOR(); c.folhaE = espelha(c.folhaD); return c; }, pose: RO_poseSemeador, ritmo: () => 1, juntas: { corpo: 'corpo', dutoD: 'dutoD', dutoE: 'dutoE', heliceD: 'helice', heliceE: 'helice', pernaD: 'pernaD', pernaE: 'pernaE', broto: 'broto', folhaD: 'folhaD', folhaE: 'folhaE', bico: 'bico' } },
+  robo_lenhador: { max: 18, malhas: RO_LENHADOR, pose: RO_poseLenhador, ritmo: v => 1.3 + v * .9, juntas: { corpo: 'corpo', cabeca: 'cabeca', braco1: 'braco1', braco2: 'braco2', serra: 'serra', capa: 'capa', cauda: 'cauda', cfD: 'coxaD', cfE: 'coxaE', ctD: 'coxaD', ctE: 'coxaE', bfD: 'canela', bfE: 'canela', btD: 'canela', btE: 'canela', pfD: 'pata', pfE: 'pata', ptD: 'pata', ptE: 'pata', lenha0: 'lenha', lenha1: 'lenha', lenha2: 'lenha' } },
+  robo_sentinela: { max: 18, malhas: RO_SENTINELA, pose: RO_poseSentinela, ritmo: v => 1.4 + v * .55, juntas: { miolo: 'miolo', canhao: 'canhao', antena: 'antena', ...Object.fromEntries([0, 1, 2, 3, 4].map(i => ['petala' + i, 'petala'])), ...Object.fromEntries([0, 1, 2].flatMap(i => [['f' + i, 'femur'], ['t' + i, 'tibia']])) } },
 });
 // Luzinhas na cor do estado, vistas de qualquer lado: [junta, x, y, z, tamanho].
 const RO_LUZES = { semeador: [['corpo', 0, .015, .365, .07], ['bico', 0, -.095, 0, .05]], lenhador: [['corpo', .11, .12, .3, .05], ['corpo', -.11, .12, .3, .05]], sentinela: [['antena', 0, .145, .034, .05], ['miolo', 0, 0, .22, .06]] };

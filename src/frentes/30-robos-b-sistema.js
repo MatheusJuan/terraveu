@@ -98,8 +98,9 @@ const RO_dist = (x, y, z, a) => Math.hypot(x - a[0], y - a[1], z - a[2]);
 function RO_ir(r, f, dt) {
   const v = r._, A = RO_ACOES[f.a], alvo = f.p || r.e, k = f.a + alvo;
   if (v.rk !== k || !v.rota) {
-    const alc = A.alc || 1.5, cima = A.cima && RO_TIPOS[r.t].voa ? 1 : 0; v.rk = k; v.i = 0;
-    v.rota = RO_rota(r, alvo, A.casa ? (x, y, z) => x === alvo[0] && y === alvo[1] && z === alvo[2] : (x, y, z) => RO_dist(x, y, z, alvo) <= alc && y >= alvo[1] - (cima ? -1 : 1) && (x !== r.e[0] || z !== r.e[2] || y !== r.e[1] || RO_naDoca(r)));
+    const alc = A.alc || 1.5, cima = A.cima && RO_TIPOS[r.t].voa, longeDaCasa = (x, y, z) => x !== r.e[0] || z !== r.e[2] || y !== r.e[1] || RO_naDoca(r); v.rk = k; v.i = 0;
+    // Quem voa trabalha bem em cima do alvo; se houver um teto ali, serve o lado.
+    v.rota = A.casa ? RO_rota(r, alvo, (x, y, z) => x === alvo[0] && y === alvo[1] && z === alvo[2]) : cima && !SOLIDO[J.m.get(alvo[0], alvo[1] + 1, alvo[2])] && RO_rota(r, alvo, (x, y, z) => x === alvo[0] && z === alvo[2] && y === alvo[1] + 1) || RO_rota(r, alvo, (x, y, z) => RO_dist(x, y, z, alvo) <= alc && y >= alvo[1] - (cima ? 0 : 1) && longeDaCasa(x, y, z));
     if (!v.rota) return 'bloqueado';
   }
   return RO_andar(r, dt) ? 'chegou' : 'indo';

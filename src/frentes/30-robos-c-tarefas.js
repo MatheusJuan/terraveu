@@ -29,6 +29,9 @@ RO_TIPOS.semeador = {
       const b = blocos[id]; if (b.cultura) { RO_foge(r, [x, y, z]) ? foge = true : (b.cultura.e === 3 ? prontas : verdes).push([x, y, z]); return true; }
       if (b.arada && !J.m.get(x, y + 1, z)) { RO_foge(r, [x, y + 1, z]) ? foge = true : vazias.push([x, y + 1, z]); return true; } return SOLIDO[id];
     });
+    // Numa horta grande sempre há algo maduro: a cada oito tarefas a rega passa na frente.
+    const v_ = r._, rega = () => { v_.semRega = 0; const s = RO_perto(r, verdes.filter(([x, y, z]) => !molhado(x, y - 1, z))); if (!s) return null; if (r.agua > 0) return { a: 'regar', p: s }; const f = RO_agua(r); return f && !RO_foge(r, f) ? { a: 'encher', p: f } : null; };
+    if ((v_.semRega = (v_.semRega || 0) + 1) > 8) { const q = rega(); if (q) return q; }
     const p = RO_perto(r, prontas); if (p) return RO_vagas(r) < 2 && !RO_cabe(r.slots, RO_colheita(...p, blocos[J.m.get(...p)].cultura.c)) ? RO_descarregar(r) || 'bau_cheio' : { a: 'colher', p };
     const v = RO_perto(r, vazias); let falta = false;
     if (v) {
@@ -36,8 +39,7 @@ RO_TIPOS.semeador = {
       if (tem) return { a: 'plantar', p: v, k: tem };
       const b = RO_bau(r), k = b && (quer ? contar(b, quer) && quer : Object.keys(S).find(k => contar(b, k))); if (k && RO_vagas(r)) return { a: 'abastecer', p: deChave(r.bau), k, n: 16 }; falta = true;
     }
-    const s = RO_perto(r, verdes.filter(([x, y, z]) => !molhado(x, y - 1, z))); if (s) { if (r.agua > 0) return { a: 'regar', p: s }; const f = RO_agua(r); if (f && !RO_foge(r, f)) return { a: 'encher', p: f }; }
-    return RO_descarregar(r) || (falta ? 'sem_semente' : foge ? 'bloqueado' : 'esperando');
+    return rega() || RO_descarregar(r) || (falta ? 'sem_semente' : foge ? 'bloqueado' : 'esperando');
   },
   ficha: r => [['Tanque', r.agua / RO_TANQUE, `${r.agua} de ${RO_TANQUE} regas${r.agua || RO_agua(r) ? '' : ' · sem água por perto'}`]],
   opcoes: r => [['cultura', 'Plantar', [['', 'O que tiver'], ...Object.entries(CULTURAS).map(([c, d]) => [c, d.n])]]],
@@ -54,7 +56,7 @@ Object.assign(RO_ACOES, {
   } },
   regar: { cima: true, dur: 1.3, gasto: .5, durante(r, { p: [x, , z] }, dt) { if (Math.random() < dt * 40) part(x + sorte(-.6, 1.6), r.p[1] + .1, z + sorte(-.6, 1.6), [.6, .8, 1], { v: [0, -1.5, 0], g: 8, vida: .45, tam: .05, brilho: .2 }); },
     fim(r, { p: [x, y, z] }) { if (r.agua <= 0) return; r.agua--; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const id = J.m.get(x + a, y - 1, z + b); if (!ehArada(id)) continue; J.solo.set(chaveDe(x + a, y - 1, z + b), 120); const n = terraDe(true, blocos[id].adubo); if (n !== id) por(x + a, y - 1, z + b, n, false); } RO_som(r.p, v => Som.chiado(2500, .3, .2 * v)); } },
-  encher: { cima: true, dur: 1.6, gasto: .3, fim(r, { p }) { if (NIVEL[J.m.get(...p)]) { r.agua = RO_TANQUE; RO_som(r.p, v => Som.chiado(700, .4, .25 * v)); } } },
+  encher: { cima: true, dur: 1.6, gasto: .3, fim(r, { p }) { if (NIVEL[J.m.get(...p)]) { r.agua = RO_TANQUE; r._.semRega = 99; RO_som(r.p, v => Som.chiado(700, .4, .25 * v)); } } },
 });
 
 /* ---------- Lenhador ---------- */
@@ -95,7 +97,7 @@ Object.assign(RO_ACOES, {
       if (!RO_cabe(r.slots, l)) return; const base = Math.min(...a.troncos.map(t => t[1])), chaves = new Set(), pecas = [];
       for (const [X, Y, Z] of [...a.troncos, ...a.folhas]) { pecas.push([X - x, Y - base, Z - z, J.m.get(X, Y, Z)]); por(X, Y, Z, 0, false); for (const [u, w] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) chaves.add(chave(X + u >> 4, Z + w >> 4)); }
       if (RO_dist(...r.p, J.j.p) < 48) { remalhar(chaves); const dx = x + .5 - r.p[0], dz = z + .5 - r.p[2]; J.quedas.push({ o: [x + .5, base, z + .5], dir: Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dz) || 1], pecas, t: 0, madeira: 0, tronco: madeiraDe(a.id), folhas: 0 }); RO_som(r.p, v => Som.tom(90, 45, 1.1, .3 * v, 'sawtooth')); } // só a cena da queda: a madeira já está com o robô
-      RO_por(r, l); if (r.falta.length < 40) r.falta.push([x, base, z]);
+      RO_por(r, l); if (r.falta.length < 40) r.falta.push([x, base, z]); r._.pensa = 1.7; // espera a árvore cair antes de mexer no toco
     } },
   mudar: { alc: 1.6, dur: 1.2, gasto: .6, fim(r, { p: [x, y, z] }) {
     if (!RO_podePlantar(x, y, z) || !RO_tem(r, 'muda_fruta')) return; tirar(r.slots, 'muda_fruta', 1); por(x, y, z, B.muda_fruta, false); J.cresce.set(chaveDe(x, y, z), 240); RO.mudas.add(chaveDe(x, y, z)); r.falta = r.falta.filter(q => String(q) !== String([x, y, z])); RO_som(r.p, v => Som.chiado(800, .12, .35 * v));
@@ -131,7 +133,7 @@ RO_TIPOS.sentinela = {
   opcoes: () => [['modo', 'Tarefa', [['seguir', 'Acompanhar'], ['guardar', 'Guardar a estação']]]],
 };
 // Hostil mais perto de quem ela protege. Chefe só quando não há outro: ela ajuda, não segura a luta.
-function RO_hostil(r, c) { if (!J.dif || J.criativo && !J.provaRobos) return null; let m = null, d = RO_VISTA; for (const o of J.mobs) { if (!o.d.mau) continue; const q = RO_dist(...o.p, c) + (o.d.chefe ? 6 : 0); if (q < d) { d = q; m = o; } } return m; }
+function RO_hostil(r, c) { if (J.criativo) return null; let m = null, d = RO_VISTA; for (const o of J.mobs) { if (!o.d.mau) continue; const q = RO_dist(...o.p, c) + (o.d.chefe ? 6 : 0); if (q < d) { d = q; m = o; } } return m; }
 const RO_linha = (r, m) => { const o = [r.p[0], r.p[1] + .6, r.p[2]], q = [m.p[0] - o[0], m.p[1] + m.h * .5 - o[1], m.p[2] - o[2]], n = Math.hypot(...q) || 1; return !mirar(o, q.map(v => v / n), n - .3); };
 // Tiro que acerta: metade do XP se for o golpe final, e quase nada contra chefe.
 function RO_acertar(r, m) {
