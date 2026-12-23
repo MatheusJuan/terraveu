@@ -4,19 +4,19 @@ const GU_FASES = [1, .68, .36], GU_RAIO = 15, GU_RITMO = [1.12, 1, .92];
 // magias: [tipo, segundo em que nasce]. abre: quanto tempo ele fica sem os anéis depois do último golpe. É a hora de bater.
 const GU_GOLPES = {
   selo: { magias: [['selo', 0]], abre: 2.6 },
-  selos: { magias: [['selo', 0], ['selo', 1.5], ['selo', 3]], abre: 3 }, // três seguidos, cada um onde o alvo estiver
+  selos: { magias: [['selo', 0], ['selo', 2.4], ['selo', 4.8]], abre: 3 }, // três seguidos, cada um onde o alvo estiver; o próximo só nasce quando o anterior já detonou
   feixe: { magias: [['feixe', 0]], abre: 2.8 },
   chuva: { magias: [['chuva', 0]], abre: 2.8 },
   portais: { magias: [['portal', 0], ['portal', .5]], abre: 2.4 },
   campo: { magias: [['campo', 0]], abre: 3.4 },
   // Fase final. O segundo golpe só trava depois que o primeiro já bateu, ou então deixa livre o caminho da fuga.
   'selo+feixe': { magias: [['selo', 0], ['feixe', .8]], abre: 3.8 },
-  'chuva+selo': { magias: [['chuva', 0], ['selo', 3.1]], abre: 3.8 },
+  'chuva+selo': { magias: [['chuva', 0], ['selo', 3.7]], abre: 3.8 },
   'portais+feixe': { magias: [['portal', 0], ['portal', .4], ['feixe', 1.4]], abre: 3.8 },
   'campo+portal': { magias: [['campo', 0], ['portal', .6]], abre: 4 },
 };
-// Pares que se anulam, e por isso não existem na luta: a marca ou o selo cairia na abertura do campo, e o feixe travaria em quem só pode sair por ela.
-const GU_PROIBIDOS = ['campo+selo', 'campo+chuva', 'campo+feixe'];
+// Pares que se anulam, e por isso não existem na luta: a marca ou o selo pode cair bem na abertura do campo. campo+feixe fica de fora só por cautela: a prova não achou quem ficasse preso.
+const GU_PROIBIDOS = ['campo+selo', 'campo+chuva'];
 const GU_ORDEM = [['selo', 'feixe', 'selos', 'feixe'], ['chuva', 'feixe', 'campo', 'portais', 'selos'], ['selo+feixe', 'campo+portal', 'chuva+selo', 'portais+feixe']];
 const GU_faseDe = v => GU_FASES.reduce((f, q, i) => v <= q ? i : f, 0);
 const GU_preso = (p, c, r) => { const x = p[0] - c[0], z = p[2] - c[2], d = Math.hypot(x, z); return d <= r ? [p[0], c[1], p[2]] : [c[0] + x / d * r, c[1], c[2] + z / d * r]; };
