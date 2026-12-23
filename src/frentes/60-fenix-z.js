@@ -18,7 +18,7 @@ ferir = (de => (d, motivo, ...r) => FX.pluma > 0 && (motivo === 'queimou' || mot
 CH_LUTA.fenix = { fases: FX_FASES, pensa: FX_pensa, monta: FX_monta, acorda: FX_acorda, toca: FX_toca, desenha: FX_desenha };
 MOB.fenix.ia = () => true; MOB.fenix.aoFerir = (m, d) => { m.ch?.ferir(d, 0); return 0; };
 // Textura na densidade do mundo, preparada no menu para não engasgar na primeira aparição: uma malha por vez, como nos outros chefes.
-const FX_afina = setInterval(() => { const l = ['fenix', 'fx_solto'].filter(k => !ESCULPIDOS[k].fino); if (!l.length) clearInterval(FX_afina); else if (ESCULPIDOS[l[0]].partes) for (const p of Object.values(CH_modelo(l[0]).partes)) malhaDe(p, LISA); /* a brasa e o clarão de dano usam a malha de cor única */ }, 60);
+const FX_afina = setInterval(() => { const l = ['fenix', 'fx_solto'].filter(k => !ESCULPIDOS[k].fino); if (!l.length) clearInterval(FX_afina); else if (ESCULPIDOS[l[0]].partes) for (const [k, p] of Object.entries(CH_modelo(l[0]).partes)) if (/^b/.test(k)) malhaDe(p, LISA); /* a brasa usa a malha de cor única */ }, 60);
 novaFrente({
   nome: 'fenix',
   tick(dt) { if (!J.j) return; FX_vigia(dt); FX_golpes(dt); FX_cenaTick(dt); FX_plumaTick(dt); },
