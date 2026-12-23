@@ -1,0 +1,4 @@
+// Monta o laboratório: o jogo de verdade com laboratorio.js no fim do módulo. Uso: node laboratorio/robos/montar.cjs [saída]
+const fs = require('fs'), path = require('path'), { montar, SAIDA } = require('./conferir.cjs'); const saida = path.resolve(process.argv[2] || path.join(SAIDA, 'laboratorio.html'));
+const h = montar(saida), i = h.indexOf('</script', h.indexOf('<script type="module" id="fonte">')); let l = h.slice(0, i) + fs.readFileSync(path.join(__dirname, 'laboratorio.js'), 'utf8') + h.slice(i);
+const marca = "const TESTE = new URLSearchParams(location.search).has('teste');"; if (l.split(marca).length !== 2) throw new Error('marca do teste sumiu'); fs.writeFileSync(saida, l.replace(marca, 'const TESTE = true;').replace('<title>Terravéu</title>', '<title>Terravéu: laboratório dos robôs</title>')); console.log('laboratório pronto:', saida);
