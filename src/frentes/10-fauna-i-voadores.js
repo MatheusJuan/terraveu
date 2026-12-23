@@ -38,7 +38,7 @@ function FA_iaMariposa(m, dt, c) {
   FA_voar(m, dt, q.map((v, i) => v + tremor[i]), c, { ganho: 3.5 }); if (Math.random() < dt * 3) part(m.p[0] + sorte(-.2, .2), m.p[1] + .2, m.p[2] + sorte(-.2, .2), [.5, 1.7, 1.5], { v: [0, -.25, 0], g: 0, vida: 1.1, tam: .035, brilho: 1.2 });
   if (!m.foco && !(m.medo > 0) && Math.random() < dt * .08 && SOLIDO[J.m.get(c.cx, c.cy - 1, c.cz)]) m.pousada = sorte(3, 7); return true;
 }
-FA_criar('mariposa', { n: 'Mariposa luminosa', gruta: true, teto: 5, bando: [1, 2], voa: true, vida: 3, l: .22, h: .4, vel: 2, xp: 1, voz: [2100, 2600], cai: [['felpa', 0, 1]], ia: FA_iaMariposa, nasce: l => l.caverna ? l.y < 32 && FA_naGruta(l.x, l.y, l.z) ? 3 : .5 : 0, pecas: FA_cores('#3fd0c9', '#c59bff', '#f3ecff') }, 'Dança em volta de qualquer luz. No escuro do fundo, segui-la costuma levar a um cristal ou a uma lanterna.', 'Cavernas, perto do que brilha');
+FA_criar('mariposa', { n: 'Mariposa luminosa', gruta: true, teto: 5, bando: [1, 2], voa: true, vida: 3, l: .22, h: .4, vel: 2, xp: 1, voz: [2100, 2600], cai: [['felpa', 0, 1]], ia: FA_iaMariposa, nasce: l => l.bio >= 6 ? 0 : FA_naGruta(l.x, l.y, l.z) ? 3 : l.caverna ? .5 : 0, pecas: FA_cores('#3fd0c9', '#c59bff', '#f3ecff') }, 'Dança em volta de qualquer luz. No escuro do fundo, segui-la costuma levar a um cristal ou a uma lanterna.', 'Cavernas, perto do que brilha');
 
 /* ---------- Coruja das neves: gira a cabeça, voa sem som ---------- */
 const FA_NEVE = materia('#dbe2f0', 'catre_lencol', { varia: .05, topo: .06 }), FA_NEVE_S = materia('#a3adcb', 'catre_lencol', { varia: .08 }), FA_NEVE_E = materia('#4d5677', 'casca_gelo', { varia: .1 }), FA_OURO = materia('#ffc42e', null, { luz: .22, varia: 0, topo: 0 });
@@ -66,8 +66,8 @@ function FA_poseCoruja(e, m, t, por) {
   por('cauda', 'corpo', 0, -.16, .13, .25 + voa * 1.1 + trava(-vy * .08, -.3, .3) * voa, 0, 0, 1 + voa * .25); return voa > .4 ? { afD: 1, afE: 1 } : { aaD: 1, aaE: 1, amD: 1, amE: 1 };
 }
 ESCULPIDOS.coruja = { malhas: FA_CORUJA, pose: FA_poseCoruja, ritmo: () => 1, juntas: { corpo: 'corpo', cabeca: 'cabeca', olhos: 'olhos', afD: 'asaF', afE: 'asaF', aaD: 'asaA', aaE: 'asaA', amD: 'asaM', amE: 'asaM', cauda: 'cauda', peD: 'perna', peE: 'perna' } };
-// Um pouso em volta: o topo de uma árvore gélida ou uma pedra, seco e livre.
-function FA_pouso(m, longe = 16) { let melhor = null; for (let i = 0; i < 9; i++) { const a = sorte(6.28), d = sorte(6, longe), x = Math.floor(m.p[0] + Math.cos(a) * d), z = Math.floor(m.p[2] + Math.sin(a) * d); if (!J.m.chunk(x >> 4, z >> 4)) continue; let y = Math.min(93, Math.floor(m.p[1]) + 14); while (y > 3 && !SOLIDO[J.m.get(x, y - 1, z)] && !NIVEL[J.m.get(x, y - 1, z)]) y--; if (NIVEL[J.m.get(x, y - 1, z)] || !livreEm([x + .5, y + .02, z + .5], .3, .8)) continue; const w = y + sorte(4); if (!melhor || w > melhor.w) melhor = { w, p: [x + .5, y + .02, z + .5] }; } return melhor?.p; }
+// Um pouso em volta: pedra, pico de gelo ou neve, seco e livre. A árvore do Véu não serve: o caule acaba dentro da copa e a coruja sumiria nela.
+function FA_pouso(m, longe = 16) { let melhor = null; for (let i = 0; i < 9; i++) { const a = sorte(6.28), d = sorte(6, longe), x = Math.floor(m.p[0] + Math.cos(a) * d), z = Math.floor(m.p[2] + Math.sin(a) * d); if (!J.m.chunk(x >> 4, z >> 4)) continue; let y = Math.min(Nucleo.H - 3, Math.floor(m.p[1]) + 14); while (y > 3 && !SOLIDO[J.m.get(x, y - 1, z)] && !NIVEL[J.m.get(x, y - 1, z)]) y--; if (NIVEL[J.m.get(x, y - 1, z)] || blocos[J.m.get(x, y - 1, z)].tronco || !livreEm([x + .5, y + .02, z + .5], .3, .8)) continue; const w = y + sorte(4); if (!melhor || w > melhor.w) melhor = { w, p: [x + .5, y + .02, z + .5] }; } return melhor?.p; }
 function FA_iaCoruja(m, dt, c) {
   const noite = R.noite > .4, j = J.j; m.alerta = noite ? 1 : 0; m.sono = !noite && !m.voando && c.dist > 9; m.prazo = (m.prazo ?? sorte(3, 10)) - dt * (noite ? 1 : .22);
   if (m.voando) {

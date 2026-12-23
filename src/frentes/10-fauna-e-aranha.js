@@ -1,12 +1,9 @@
-/* ---------- a caverna de cristal vista do jogo ---------- */
-const FA_nucleo = Frentes.find(f => f.nome === FA_NOME); let FA_grutaC = null;
-// A caverna em volta deste ponto, ou nada. Usa as mesmas contas da geração, inclusive o terreno protegido de mundos antigos.
-function FA_grutas(x, z, raio) {
-  if (FA_grutaC?.g !== J.g) { const guarda = new Set(J.protege); FA_grutaC = { g: J.g, seed: J.seed, coluna: J.g.coluna, cavado: J.g.cavado, minasPerto: J.g.minasPerto, sorteio: Nucleo.sorteio, mistura: Nucleo.mistura, MAR: Nucleo.MAR, BIOMA: Nucleo.BIOMA, livre: (a, b, r) => { for (let i = a - r >> 4; i <= a + r >> 4; i++) for (let k = b - r >> 4; k <= b + r >> 4; k++) if (guarda.has(chave(i, k))) return false; return true; } }; }
-  return FA_nucleo.perto(FA_grutaC, x, z, raio);
-}
-const FA_naGruta = (x, y, z) => y > 7 && y < 32 && FA_grutas(x, z, 24).some(g => FA_nucleo.dentro(g, x, y, z));
-for (const k of ['fa_cristal', 'fa_cristal_lilas', 'fa_ponta', 'fa_ponta_teto']) itens[k] = { k, n: blocos[B[k]].n, max: 60, bloco: B[k], so: true }; // só no catálogo do Construtor
+/* ---------- o salão de cristal visto do jogo ---------- */
+// Dentro de uma caverna grande do tipo cristal: longe da borda recortada, entre o piso e o teto. Vila e lago também têm cristais, e não contam. Mundo antigo não tem caverna grande.
+const FA_salao = (s, x, y, z) => { const d = Math.hypot((x - s.x) / s.ax, (z - s.z) / s.az); return d < .86 && y > s.y - 2 && y < s.y + s.alto * Math.sqrt(1 - d * d * .93) + 2; };
+const FA_naGruta = (x, y, z) => !!J.g.cavernasPerto?.(x, z).some(s => s.tipo === 'cristal' && FA_salao(s, x, y, z));
+// Lanterna, tocha ou fogueira por perto afasta a aranha. A luz dos cristais, que são da casa dela, não.
+const FA_luzDeGente = (x, y, z) => { for (let a = -6; a <= 6; a++) for (let c = -6; c <= 6; c++) for (let q = -2; q <= 4; q++) { const b = blocos[J.m.get(x + a, y + q, z + c)]; if (b.luz?.[0] > 5 && !b.arvore && !b.lava) return true; } return false; };
 
 /* ---------- Aranha de cristal: um geodo com pernas ---------- */
 const FA_VID = materia('#8fe4f7', 'fa_vitrea', { luz: .1, varia: .35, topo: .1 }), FA_VID_L = materia('#b9a4ff', 'fa_vitrea', { luz: .1, varia: .3, topo: .1 }), FA_NUCLEO = materia('#4de3ff', null, { luz: .85, varia: .35, topo: 0 }), FA_CR = materia('#57c4e8', 'gelo', { luz: .16, varia: .45, topo: .1 }), FA_CR_E = materia('#3a5fb0', 'gelo', { luz: .08, varia: .4, topo: .1 }), FA_CR_L = materia('#a88cff', 'gelo', { luz: .22, varia: .4, topo: .1 }), FA_CR_P = materia('#c2ecfa', 'gelo', { luz: .1, varia: .25, topo: .06 }), FA_ESCURO = materia('#272447', 'basalto', { varia: .16 });
@@ -64,7 +61,7 @@ function FA_iaAranha(m, dt, c) {
   if (bate && vel && m.cansa <= 0 && !c.nada && !m.golpe) for (const a of [0, 2]) { const s = Math.sign(a ? -Math.cos(m.yaw) : -Math.sin(m.yaw)); if (!FA_toca(m, a, s)) continue; const passo1 = !SOLIDO[J.m.get(...[0, 1, 2].map(i => Math.floor(i === 1 ? m.p[1] + 1.2 : m.p[i] + (i === a ? s * (m.l + .3) : 0))))]; if (passo1) { if (m.chao) m.v[1] = 8.3; break; } m.parede = [a, s]; m.tempoP = 0; m.alvoY = m.p[1] + sorte(2, 7); m.ladoP = sorte(-.8, .8); m.rumoP = 0; break; }
   return true;
 }
-FA_criar('aranha', { n: 'Aranha de cristal', um: 'uma Aranha de cristal', mau: true, aguentaSol: true, teto: 4, vida: 22, l: .55, h: .9, vel: 3, dano: 4, xp: 12, voz: [1500, 2300], cai: [['lasca', 2, 5], ['essencia', 0, 1]], ia: FA_iaAranha, nasce: l => l.caverna && FA_naGruta(l.x, l.y, l.z) ? 3 : 0, pecas: FA_cores('#57c4e8', '#a88cff', '#dffaff', '#3a5fb0'),
+FA_criar('aranha', { n: 'Aranha de cristal', um: 'uma Aranha de cristal', mau: true, aguentaSol: true, teto: 4, vida: 22, l: .55, h: .9, vel: 3, dano: 4, xp: 12, voz: [1500, 2300], cai: [['lasca', 2, 5], ['essencia', 0, 1]], ia: FA_iaAranha, claro: true, nasce: l => FA_naGruta(l.x, l.y, l.z) && !FA_luzDeGente(l.x, l.y, l.z) ? 3 : 0, pecas: FA_cores('#57c4e8', '#a88cff', '#dffaff', '#3a5fb0'),
   golpes: { estocada: { arma: .5, volta: .5, alcance: 2, dano: 3, empurra: 5, pausa: .6, cone: .4, som: [1900, 2600, .14, .12, 'triangle'] }, salto: { arma: .75, volta: .75, corre: .5, alcance: 1.25, dano: 4, empurra: 7, pausa: 1.1, som: [900, 3000, .6, .12, 'triangle'], solta: (m, dx, dz, dh) => { const n = dh || 1, v = trava((dh - .3) * 2.9, 4, 13); m.v = [dx / n * v, 6.2, dz / n * v]; m.chao = false; } } } },
   'Parada, parece mais um cristal. Sobe pelas paredes e salta quando o miolo pulsa mais forte.', 'Só nas cavernas de cristal');
 BICHOS.lascado = ['Cristal que flutua e atira lascas de longe.', 'Só no fundo das cavernas'];
