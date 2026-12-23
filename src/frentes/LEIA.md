@@ -1,0 +1,46 @@
+# Frentes
+
+Conteúdo feito em separado, sem mexer nas mesmas linhas do jogo. Todo arquivo desta pasta entra sozinho na montagem, em ordem de nome.
+
+| Arquivo | Onde entra | Para quê |
+|---|---|---|
+| `NN-nome.nucleo.js` | antes do `nucleo.js`; roda na página, no Worker e no Node | blocos, itens, receitas e terreno |
+| `NN-nome.texturas.js` | no trecho TEXTURAS do `render.js`, o que os Workers executam | pinturas `P.nome = (u, v) => ...` |
+| `NN-nome.js` | no `jogo.js`, depois dos modelos e antes de `vida.js` | modelos, comportamento, telas e testes de `window.T` |
+
+`NN` fixa a ordem, e com ela o número dos blocos novos: 10 fauna, 20 chefes, 30 robôs.
+
+## No núcleo
+
+```js
+frente({
+  nome: 'fauna', texturas: ['toca'],
+  blocos({ bloco, blocos, B, T, girar, CRUZ }) {}, // sempre no fim da lista: o número é dado salvo
+  itens({ item, itens, receita, receitas, blocos, B }) {},
+  gerar({ b, cx, cz, x0, z0, seed, por, livre, coluna, cavado, acaso, sorteio, mistura, ruido, B, H, MAR, BIOMA }) { return topo; }, // maior y escrito, ou nada
+});
+```
+
+`livre(x, z, raio)` diz se a área pode mudar. Mundos de antes das frentes guardam o que já foi construído, e ali o terreno não muda. Uma estrutura que cruza chunks decide **uma vez, pelo centro dela**, com o raio inteiro.
+
+## No jogo
+
+```js
+novaFrente({
+  nome: 'fauna',
+  tick(dt) {}, desenhar(t) {},
+  usar(alvo, item) { return true; },     // botão direito; true: já resolvi
+  tela(tipo, k) { return true; },        // abrirTela(tipo, k) de um tipo seu
+  aoMudar(x, y, z, era, id) {},          // todo bloco trocado
+  guardar() { return dados; }, abrir(dados) {}, // dados: o que você guardou, ou undefined em mundo sem ele
+});
+```
+
+Criatura nova: `MOB.nome = {...}`, `BICHOS.nome = [texto, onde]` e `ESCULPIDOS.nome = {...}`. Em `MOB` há quatro campos opcionais:
+
+- `ia(m, dt, { dx, dy, dz, dh, dist, cx, cy, cz, nada })`: devolve `true` se cuidou de tudo neste quadro.
+- `aoFerir(m, dano, kx, kz)`: devolve o dano que vale. Zero anula.
+- `aoMorrer(m)`: antes de soltar os itens.
+- `aguentaSol: true`: hostil que não queima de dia.
+
+Nomes no topo de qualquer arquivo são globais entre si: use um prefixo da frente.

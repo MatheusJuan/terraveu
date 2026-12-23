@@ -30,9 +30,13 @@ ok('objetos com frente: números antigos intactos, direção e item original', (
   }
 });
 
+ok('mundo antigo: as frentes não mudam o terreno de onde já se construiu', () => {
+  const visto = [], f = { gerar: c => { visto.push([c.cx, c.livre(c.x0 + 8, c.z0 + 8, 0), c.livre(c.x0 + 8, c.z0 + 8, 16)]); return 0; } }, F = require('./src/frentes.js'); F.push(f);
+  try { const g = N.gerador(5, [N.chave(2, 0)]); for (let cx = 0; cx < 5; cx++) g.gerar(cx, 0); assert.deepEqual(visto, [[0, true, true], [1, true, false], [2, false, false], [3, true, false], [4, true, true]]); } finally { F.splice(F.indexOf(f), 1); }
+});
 ok('toda textura tem pintura dentro do trecho que roda em Worker', () => {
-  const ler = c => require('node:fs').readFileSync(__dirname + '/src/' + c, 'utf8'), r = ler('render.js').replace('//@@OBJETOS_TEXTURAS@@', () => ler('objetos-texturas.js')).replace('//@@PLANTAS_TEXTURAS@@', () => ler('plantas-texturas.js')), corte = n => r.indexOf('/* ====================== ' + n);
-  const { P, D } = new Function(ler('objetos.js') + ler('plantas.js') + ler('nucleo.js').replace("typeof module !== 'undefined'", 'false').replace(/if \(typeof module.*$/m, '') + r.slice(corte('TEXTURAS'), corte('SHADERS')) + ';return { P, D };')();
+  const fs = require('node:fs'), ler = c => fs.readFileSync(__dirname + '/src/' + c, 'utf8'), frentes = fim => fs.readdirSync(__dirname + '/src/frentes').sort().filter(f => f.endsWith(fim)).map(f => ler('frentes/' + f)).join('\n'), r = ler('render.js').replace('//@@OBJETOS_TEXTURAS@@', () => ler('objetos-texturas.js')).replace('//@@PLANTAS_TEXTURAS@@', () => ler('plantas-texturas.js')).replace('//@@FRENTES_TEXTURAS@@', () => frentes('.texturas.js')), corte = n => r.indexOf('/* ====================== ' + n);
+  const { P, D } = new Function(ler('objetos.js') + ler('plantas.js') + ler('frentes.js').replace('//@@FRENTES_NUCLEO@@', () => frentes('.nucleo.js')) + ler('nucleo.js').replace("typeof module !== 'undefined'", 'false').replace(/if \(typeof module.*$/m, '') + r.slice(corte('TEXTURAS'), corte('SHADERS')) + ';return { P, D };')();
   assert.deepEqual(N.TEX.filter(k => !P[k] && !D[k]), []);
   for (const k of [...require('./src/objetos.js').TEX, 'bancada_topo', 'bancada_lado', 'forno_lado', 'forno_aceso', 'abobora_lado', 'abobora_topo', 'abobora_cara']) for (const u of [.05, .5, .77]) { const o = P[k](u, .4); assert.ok([...o.c, o.h, o.e, o.l || 0].every(Number.isFinite), k); }
 });

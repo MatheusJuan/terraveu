@@ -410,11 +410,11 @@ function usarVida() {
 
 /* ---------- a cada quadro ---------- */
 function viver(dt) {
-  if (J.estado === 'jogo') lembrarPostos(); clima(dt); plantio(dt); peixes(dt); linha(dt); criacao(dt); chefe(dt);
+  if (J.estado === 'jogo') lembrarPostos(); clima(dt); plantio(dt); peixes(dt); linha(dt); criacao(dt); chefe(dt); for (const f of FRENTES) f.tick?.(dt);
   if ((J.relMissao = (J.relMissao || 0) - dt) <= 0) { J.relMissao = .5; if (J.estado !== 'morto' && !J.criativo) { missoes(); missoesPlantio(); } }
 }
 function desenharVida(t) {
-  desenharAves(t); desenharChuva(t); if (!J.j) return; desenharPeixes(); desenharBarcos(t); desenharMercadores(t); if (J.estado !== 'menu' && J.estado !== 'morto') desenharLinha(t);
+  desenharAves(t); desenharChuva(t); if (!J.j) return; desenharPeixes(); desenharBarcos(t); desenharMercadores(t); if (J.estado !== 'menu' && J.estado !== 'morto') desenharLinha(t); for (const f of FRENTES) f.desenhar?.(t);
 }
 
 /* ====================== MODO CONSTRUTOR ====================== */
