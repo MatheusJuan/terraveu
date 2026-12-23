@@ -4,6 +4,12 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.39.0 | 22/12/2026 | Itens na mão
+
+### Ajustado
+- Agora o braço do traje segura o que estiver na mão, acompanhando o golpe.
+- Materiais, comidas, sementes e armaduras ganharam formato próprio em vez da mesma bolinha colorida.
+
 ## 1.38.0 | 22/12/2026 | Ultra mais leve
 
 ### Ajustado
