@@ -410,6 +410,12 @@ export default async function () {
     confere('mundo tem caverna grande', !!s && s.alto >= 18, s?.alto); confere('mundo mais alto', T.Nucleo.H === 144, T.Nucleo.H);
     T.por(3, 120, 3, B.cristalao_c); passa(3); confere('bloco acima do teto antigo', J.m.get(3, 120, 3) === B.cristalao_c); T.quebrar(3, 120, 3); confere('cristal gigante quebra', !J.m.get(3, 120, 3)); }
 
+  // Tempestade: nas dunas o céu fecha em areia e volta a abrir.
+  { T.criarMundo('clima', '5', 1, 1); J.semTrava = true; await espera(); const g = J.g.coluna, U = T.U, roda = async () => { for (let i = 0; i < 90; i++) { T.quadro(1); await new Promise(f => setTimeout(f, 50)); } };
+    J.g.coluna = (x, z) => ({ ...g(x, z), bio: 2 }); J.voa = true; Object.assign(J.j, { p: [.5, 140, .5], v: [0, 0, 0] }); J.t = .22; J.clima = { chove: true, i: 1, n: 3, t: 1e6 }; await roda();
+    confere('tempestade de areia fecha o céu', U.uFecha.value > .6 && U.uCorT.value.x > U.uCorT.value.z, [U.uFecha.value, U.uCorT.value.x, U.uCorT.value.z]);
+    J.clima = { chove: false, i: 0, n: 1, t: 1e6 }; await roda(); confere('o tempo abre de novo', U.uFecha.value === 0, U.uFecha.value); J.g.coluna = g; }
+
   // Atualizações: versão na tela inicial e histórico completo.
   { const botao = document.querySelector('#versao'), primeira = document.querySelector('#historico details b').textContent; confere('versão atual na home', /^Alpha \d+\.\d+\.\d+$/.test(primeira) && botao.textContent.includes('Versão ' + primeira), botao.textContent);
     botao.click(); confere('créditos com os dois links', [...document.querySelectorAll('.creditos a')].map(a => a.href).join() === 'https://github.com/Hualter,https://github.com/MatheusJuan'); confere('histórico abre com todas as versões', !document.querySelector('#atualizacoes').hidden && document.querySelectorAll('#historico details').length >= 8 && document.querySelector('#historico details[open] li')); document.querySelector('#atualizacoes [data-ir=inicio]').click(); confere('voltar para a home', !document.querySelector('#inicio').hidden); }

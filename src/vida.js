@@ -2,7 +2,9 @@
 // Construção, viagem, clima, bichos do céu e da água, pesca, barco, criação, chefe e missões.
 // O montar cola este arquivo dentro do jogo.js, no lugar de //@@VIDA@@.
 const ehFogo = id => id === B.fogueira || id === B.fogueira_apagada;
-const novoClima = () => ({ chove: false, i: 0, t: sorte(300, 700) });
+const novoClima = () => ({ chove: false, i: 0, n: 1, t: sorte(300, 700) });
+// Três forças: passageira, tempestade e céu fechado.
+const sorteiaNivel = () => { const q = Math.random(); return q < .55 ? 1 : q < .84 ? 2 : 3; };
 const dirFrente = () => { const f = frente(); return Math.abs(f[0]) > Math.abs(f[2]) ? (f[0] > 0 ? 0 : 1) : f[2] > 0 ? 2 : 3; };
 const stats = () => J.j.stats || (J.j.stats = {});
 const conta = k => { stats()[k] = (stats()[k] || 0) + 1; };
@@ -73,11 +75,11 @@ function letreiros() {
 /* ---------- clima ---------- */
 // 3 é a Geada e 4 os Picos (neva); 2 são as Dunas (não chove).
 const biomaEm = (x, z) => J.g.coluna(Math.floor(x), Math.floor(z)).bio;
-const tempoEm = (x, z) => { const b = biomaEm(x, z); return b === 2 || b >= 6 ? null : b === 3 || b === 4 ? 'neve' : 'chuva'; };
+const tempoEm = (x, z) => { const b = biomaEm(x, z); return b === 2 ? 'areia' : b >= 6 ? null : b === 3 || b === 4 ? 'neve' : 'chuva'; };
 const exposto = (x, y, z) => { for (let Y = y + 1; Y < Nucleo.H; Y++) if (SOLIDO[J.m.get(x, Y, z)]) return false; return true; };
 function clima(dt) {
-  const c = J.clima; if ((c.t -= dt) <= 0) { c.chove = !c.chove; c.t = c.chove ? sorte(90, 200) : sorte(300, 700); }
-  c.i = trava(c.i + (c.chove ? dt : -dt) / 8);
+  const c = J.clima; if ((c.t -= dt) <= 0) { c.chove = !c.chove; if (c.chove) c.n = sorteiaNivel(); c.t = c.chove ? sorte(90, 200) : sorte(300, 700); }
+  c.i = trava(c.i + (c.chove ? dt : -dt) / (8 + (c.n || 1) * 5));
   if (c.i < .6 || (J.relFogo = (J.relFogo || 0) - dt) > 0) return; J.relFogo = 2;
   for (const f of J.j.fogueiras) {
     const [x, y, z] = f.p; if (J.m.get(x, y, z) !== B.fogueira || tempoEm(x, z) !== 'chuva' || !exposto(x, y, z)) continue;
@@ -96,12 +98,15 @@ const mod = (v, m) => (v % m + m) % m;
 function desenharChuva(t) {
   const c = J.clima; if (!c || c.i < .02) return; const cam = R.cam.position, tipo = tempoEm(cam.x, cam.z); if (!tipo) return;
   if (t - tetoT > .7 || t < tetoT) { tetos.clear(); tetoT = t; }
-  const neve = tipo === 'neve', n = Math.round((neve ? 260 : 420) * c.i), de = Math.floor(cam.y), dia = 3 + R.dia * 12;
+  const nv = (c.n || 1) - 1, neve = tipo === 'neve', areia = tipo === 'areia', de = Math.floor(cam.y), dia = 3 + R.dia * 12;
+  const n = Math.round([areia ? [110, 520, 1300] : neve ? [260, 700, 1500] : [380, 700, 1200]][0][nv] * c.i);
+  const queda = areia ? [.3, .5, .8][nv] : neve ? [1.6, 2.6, 3.6][nv] : [17, 20, 25][nv], sopro = areia ? [6, 12, 21][nv] : neve ? [0, 5, 13][nv] : [.3, 4, 10][nv];
   for (let i = 0; i < n; i++) {
-    const h = i * 7919 % 1000 / 1000, x = cam.x + mod(i * 5.37 - cam.x, 22) - 11 + (neve ? Math.sin(t + i) * .3 : 0), z = cam.z + mod(i * 9.91 + h * 3 - cam.z, 22) - 11, y = cam.y + 9 - mod(t * (neve ? 1.6 : 17) + h * 16 - cam.y, 16);
+    const h = i * 7919 % 1000 / 1000, x = cam.x + mod(i * 5.37 + t * sopro * (.8 + h * .4) - cam.x, 22) - 11 + (neve ? Math.sin(t + i) * .3 : 0), z = cam.z + mod(i * 9.91 + h * 3 + t * sopro * .25 - cam.z, 22) - 11, y = cam.y + 9 - mod(t * queda + h * 16 - cam.y, 16) + (areia ? Math.sin(t * 3 + i) * .4 : 0);
     if (y <= teto(Math.floor(x), Math.floor(z), de) + 1) continue;
-    monta(mA, x, y, z, 0, 0, neve ? 0 : .08, neve ? .06 : .022, neve ? .06 : .5, neve ? .06 : .022);
-    R.peca(mA, neve ? [1, 1, 1] : [.45, .62, .9], [dia, 0, 0], { redondo: neve ? .9 : .2, brilho: neve ? .25 : .12 });
+    const incl = neve || areia ? 0 : [.08, .28, .52][nv];
+    monta(mA, x, y, z, 0, 0, incl, areia ? .12 + nv * .1 : neve ? .06 : .022, areia ? .025 : neve ? .06 : .5, areia ? .025 : neve ? .06 : .022);
+    R.peca(mA, areia ? [.86, .62, .3] : neve ? [1, 1, 1] : [.45, .62, .9], [dia, 0, 0], { redondo: neve ? .9 : .2, brilho: neve ? .25 : .12 });
   }
 }
 let somAgua = null;
@@ -444,7 +449,7 @@ function vagasCatalogo() {
 }
 function telaConstrutor() {
   catBusca = '';
-  $('#tela').innerHTML = `<div class="painel construtor"><header class="topo-tela"><h2>Construtor</h2><span><kbd>E</kbd> fecha</span><button class="mini" data-hora=".2">Dia</button><button class="mini" data-hora=".7">Noite</button><button class="mini" data-chuva>Chuva</button><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
+  $('#tela').innerHTML = `<div class="painel construtor"><header class="topo-tela"><h2>Construtor</h2><span><kbd>E</kbd> fecha</span><button class="mini" data-hora=".2">Dia</button><button class="mini" data-hora=".7">Noite</button><button class="mini" data-chuva>Clima</button><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
     <div class="busca"><input id="buscaCat" type="search" placeholder="Buscar em tudo" autocomplete="off" aria-label="Buscar item"></div><nav class="abas">${CATEGORIAS.map(c => `<button data-cat="${c}" class="${c === catAtual ? 'on' : ''}">${c}</button>`).join('')}</nav><div id="catalogo"></div><h3>Barra rápida <button class="mini" data-limpar>Esvaziar o espaço</button></h3><div id="vagas"></div></div>`;
   $('#buscaCat').oninput = e => { catBusca = e.target.value; pecasCatalogo(); }; pecasCatalogo(); vagasCatalogo();
 }
@@ -455,5 +460,5 @@ $('#tela').addEventListener('click', e => {
   else if (d.cat) { catAtual = d.cat; catBusca = $('#buscaCat').value = ''; document.querySelectorAll('[data-cat]').forEach(q => q.classList.toggle('on', q === b)); pecasCatalogo(); }
   else if (d.limpar !== undefined) { J.j.inv[J.j.sel] = null; vagasCatalogo(); }
   else if (d.hora) { J.t = +d.hora; Som.tom(400, 800, .2, .15); }
-  else if (d.chuva !== undefined) { J.clima.chove = !J.clima.chove; J.clima.t = 600; recado(J.clima.chove ? 'Vai chover' : 'O tempo vai abrir'); }
+  else if (d.chuva !== undefined) { const c = J.clima; if (!c.chove) { c.chove = true; c.n = 1; } else if ((c.n || 1) < 3) c.n = (c.n || 1) + 1; else c.chove = false; c.t = 600; recado(c.chove ? ['Tempo fechando', 'Vem tempestade', 'O céu vai sumir'][c.n - 1] : 'O tempo vai abrir'); }
 });

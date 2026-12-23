@@ -217,12 +217,12 @@ const QUAL = {
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const U = {
   uTempo: { value: 0 }, uSol: { value: v3(0, 1, 0) }, uLuz: { value: v3(0, 1, 0) }, uLuzCor: { value: v3() }, uSolCor: { value: v3() }, uAmb: { value: v3() }, uZen: { value: v3() }, uHor: { value: v3() }, uPor: { value: v3() },
-  uNev: { value: .008 }, uBruma: { value: 0 }, uCam: { value: v3() }, uSM: { value: new THREE.Matrix4() }, uSombra: { value: null }, uTex: { value: null }, uNrm: { value: null }, uAlt: { value: null }, uRelevo: { value: 1 }, uRuido: { value: null },
+  uNev: { value: .008 }, uBruma: { value: 0 }, uFecha: { value: 0 }, uCob: { value: 0 }, uCorT: { value: v3() }, uCam: { value: v3() }, uSM: { value: new THREE.Matrix4() }, uSombra: { value: null }, uTex: { value: null }, uNrm: { value: null }, uAlt: { value: null }, uRelevo: { value: 1 }, uRuido: { value: null },
   uMao: { value: 0 }, uMaoP: { value: v3() }, uCorte: { value: new THREE.Vector3(0, 0, -1) }, uAgua: { value: 0 }, uNoite: { value: 0 }, uCeuCam: { value: 1 }, uCena: { value: null }, uProf: { value: null }, uRes: { value: new THREE.Vector2() }, uPV: { value: new THREE.Matrix4() }, uIPV: { value: new THREE.Matrix4() }, uSombraTx: { value: 1 / 2048 },
 };
 const COMUM = /* glsl */`
 precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray;
-uniform float uTempo,uNev,uBruma,uAgua,uNoite,uCeuCam,uSombraTx,uMao; uniform vec3 uSol,uLuz,uLuzCor,uSolCor,uAmb,uZen,uHor,uPor,uCam,uMaoP; uniform mat4 uSM,uPV,uIPV; uniform vec2 uRes;
+uniform float uTempo,uNev,uBruma,uFecha,uCob,uAgua,uNoite,uCeuCam,uSombraTx,uMao; uniform vec3 uCorT; uniform vec3 uSol,uLuz,uLuzCor,uSolCor,uAmb,uZen,uHor,uPor,uCam,uMaoP; uniform mat4 uSM,uPV,uIPV; uniform vec2 uRes;
 uniform sampler2D uRuido;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 ceuBase(vec3 d){
@@ -230,7 +230,7 @@ vec3 ceuBase(vec3 d){
   vec3 c=mix(uHor,uZen,1.-exp(-y*3.4));
   c+=uPor*(pow(s,3.)*.8+.2)*exp(-y*5.5);
   c+=uSolCor*(pow(s,260.)*.22+pow(s,24.)*.05);
-  return c;
+  return mix(c,uCorT,uFecha);
 }
 vec3 nevoa(vec3 c,vec3 w,float ceu){
   vec3 v=w-uCam; float d=length(v); vec3 dir=v/d; float luz=max(ceu,uCeuCam);
@@ -271,7 +271,7 @@ in vec4 aD; in vec4 aL; out vec3 vW; out vec3 vUv; out vec4 vL; flat out int vN;
 const vec3 NO[7]=vec3[7](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,1,0));
 void terreno(){ int nf=int(aD.y+.5); vN=nf&7; vB=nf>>3; vUv=vec3(aD.zw/16.,aD.x); vL=aL; vW=(modelMatrix*vec4(position,1.)).xyz; if(vB==1) vW+=vento(vW,.055); if(vB==6) vW+=vento(vW,.045); if(vB==2) vW+=vento(vW,.13); }`;
 const FS_CEU = /* glsl */`
-float dens(vec3 p){ vec2 q=p.xz*.0011+uTempo*vec2(.0009,.0004); float b=textureLod(uRuido,q,0.).r*.68+textureLod(uRuido,q*3.3+.3,0.).g*.32, h=(p.y-150.)/46.; return clamp((b-.53-.035*uNoite-pow(abs(h-.32),1.6)*.32)*6.,0.,1.); }
+float dens(vec3 p){ vec2 q=p.xz*.0011+uTempo*vec2(.0009,.0004); float b=textureLod(uRuido,q,0.).r*.68+textureLod(uRuido,q*3.3+.3,0.).g*.32, h=(p.y-150.)/46.; return clamp((b-.53+uCob*.3-.035*uNoite-pow(abs(h-.32),1.6)*.32)*6.,0.,1.); }
 vec4 nuvens(vec3 d,int n,float j){
   if(d.y<.025) return vec4(0.); float a=(150.-uCam.y)/d.y,b=(196.-uCam.y)/d.y,pa=(min(b,a+420.)-a)/float(n),T=1.; vec3 c=vec3(0.);
   float s=max(dot(d,uLuz),0.), fase=.75+1.6*pow(s,6.);
@@ -383,7 +383,9 @@ void main(){ vec4 p=uIPV*vec4(vUv*2.-1.,1.,1.); vec3 d=normalize(p.xyz/p.w-uCam)
   c=lua(d,normalize(-uSol+vec3(.12,0.,.1)),.075,vec3(.95,.86,1.1),c); c=lua(d,normalize(vec3(-uSol.x,-uSol.y*.8,-uSol.z)+vec3(-.42,.1,.5)),.032,vec3(.35,.95,.9),c);
   c=planeta(d,c); if(uNoite>.01) c+=meteoros(d);
   c+=uSolCor*smoothstep(.99935,.9997,dot(d,uSol))*9.;
-  vec4 n=vec4(0.); for(int x=0;x<2;x++) for(int y=0;y<2;y++) n+=texture(uNuv,vUv+(vec2(x,y)*2.-1.)*uNPx)*.25; c=c*(1.-n.a)+n.rgb; cor=vec4(c*mix(.02,1.,uCeuCam),1.);
+  vec4 n=vec4(0.); for(int x=0;x<2;x++) for(int y=0;y<2;y++) n+=texture(uNuv,vUv+(vec2(x,y)*2.-1.)*uNPx)*.25; c=c*(1.-n.a)+n.rgb;
+  if(uFecha>0.){ float m=texture(uRuido,d.xz/(abs(d.y)+.45)*.22+uTempo*vec2(.011,.004)).r; c=mix(c,uCorT*(.62+.8*m),uFecha); }
+  cor=vec4(c*mix(.02,1.,uCeuCam),1.);
 }`,
   agua: /* glsl */`
 in vec3 vW; in vec3 vUv; in vec4 vL; flat in int vN; flat in int vB; out vec4 cor; uniform sampler2D uCena,uProf; uniform sampler2DArray uTex; ${LUZES} ${FS_CEU}

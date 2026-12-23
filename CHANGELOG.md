@@ -4,6 +4,19 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.53.0 | 23/12/2026 | Tempestades e geada
+
+### Novo
+- O tempo agora tem três forças: passageiro, tempestade e céu fechado.
+- Tempestade de areia nas dunas, com rajadas e um paredão que esconde o céu.
+- Nevasca na Geada e nos picos, com geada tomando as bordas da tela.
+- Temporal com chuva inclinada, raios e trovão.
+- Vento que muda de força junto com a tempestade.
+
+### Ajustado
+- As noites da Geada deixam um fio de gelo na tela, mesmo sem nevasca.
+- No modo Construtor, o botão "Chuva" virou "Clima" e passa pelas três forças.
+
 ## 1.52.0 | 23/12/2026 | Montanhas, cavernas grandes e minas
 
 ### Novo

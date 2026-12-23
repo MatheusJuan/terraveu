@@ -443,6 +443,19 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.53.0 | 23/12/2026 | Tempestades e geada
+
+### Novo
+- O tempo agora tem três forças: passageiro, tempestade e céu fechado.
+- Tempestade de areia nas dunas, com rajadas e um paredão que esconde o céu.
+- Nevasca na Geada e nos picos, com geada tomando as bordas da tela.
+- Temporal com chuva inclinada, raios e trovão.
+- Vento que muda de força junto com a tempestade.
+
+### Ajustado
+- As noites da Geada deixam um fio de gelo na tela, mesmo sem nevasca.
+- No modo Construtor, o botão "Chuva" virou "Clima" e passa pelas três forças.
+
 ## 1.52.0 | 23/12/2026 | Montanhas, cavernas grandes e minas
 
 ### Novo
@@ -2952,12 +2965,12 @@ const QUAL = {
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const U = {
   uTempo: { value: 0 }, uSol: { value: v3(0, 1, 0) }, uLuz: { value: v3(0, 1, 0) }, uLuzCor: { value: v3() }, uSolCor: { value: v3() }, uAmb: { value: v3() }, uZen: { value: v3() }, uHor: { value: v3() }, uPor: { value: v3() },
-  uNev: { value: .008 }, uBruma: { value: 0 }, uCam: { value: v3() }, uSM: { value: new THREE.Matrix4() }, uSombra: { value: null }, uTex: { value: null }, uNrm: { value: null }, uAlt: { value: null }, uRelevo: { value: 1 }, uRuido: { value: null },
+  uNev: { value: .008 }, uBruma: { value: 0 }, uFecha: { value: 0 }, uCob: { value: 0 }, uCorT: { value: v3() }, uCam: { value: v3() }, uSM: { value: new THREE.Matrix4() }, uSombra: { value: null }, uTex: { value: null }, uNrm: { value: null }, uAlt: { value: null }, uRelevo: { value: 1 }, uRuido: { value: null },
   uMao: { value: 0 }, uMaoP: { value: v3() }, uCorte: { value: new THREE.Vector3(0, 0, -1) }, uAgua: { value: 0 }, uNoite: { value: 0 }, uCeuCam: { value: 1 }, uCena: { value: null }, uProf: { value: null }, uRes: { value: new THREE.Vector2() }, uPV: { value: new THREE.Matrix4() }, uIPV: { value: new THREE.Matrix4() }, uSombraTx: { value: 1 / 2048 },
 };
 const COMUM = /* glsl */`
 precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray;
-uniform float uTempo,uNev,uBruma,uAgua,uNoite,uCeuCam,uSombraTx,uMao; uniform vec3 uSol,uLuz,uLuzCor,uSolCor,uAmb,uZen,uHor,uPor,uCam,uMaoP; uniform mat4 uSM,uPV,uIPV; uniform vec2 uRes;
+uniform float uTempo,uNev,uBruma,uFecha,uCob,uAgua,uNoite,uCeuCam,uSombraTx,uMao; uniform vec3 uCorT; uniform vec3 uSol,uLuz,uLuzCor,uSolCor,uAmb,uZen,uHor,uPor,uCam,uMaoP; uniform mat4 uSM,uPV,uIPV; uniform vec2 uRes;
 uniform sampler2D uRuido;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 ceuBase(vec3 d){
@@ -2965,7 +2978,7 @@ vec3 ceuBase(vec3 d){
   vec3 c=mix(uHor,uZen,1.-exp(-y*3.4));
   c+=uPor*(pow(s,3.)*.8+.2)*exp(-y*5.5);
   c+=uSolCor*(pow(s,260.)*.22+pow(s,24.)*.05);
-  return c;
+  return mix(c,uCorT,uFecha);
 }
 vec3 nevoa(vec3 c,vec3 w,float ceu){
   vec3 v=w-uCam; float d=length(v); vec3 dir=v/d; float luz=max(ceu,uCeuCam);
@@ -3006,7 +3019,7 @@ in vec4 aD; in vec4 aL; out vec3 vW; out vec3 vUv; out vec4 vL; flat out int vN;
 const vec3 NO[7]=vec3[7](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,1,0));
 void terreno(){ int nf=int(aD.y+.5); vN=nf&7; vB=nf>>3; vUv=vec3(aD.zw/16.,aD.x); vL=aL; vW=(modelMatrix*vec4(position,1.)).xyz; if(vB==1) vW+=vento(vW,.055); if(vB==6) vW+=vento(vW,.045); if(vB==2) vW+=vento(vW,.13); }`;
 const FS_CEU = /* glsl */`
-float dens(vec3 p){ vec2 q=p.xz*.0011+uTempo*vec2(.0009,.0004); float b=textureLod(uRuido,q,0.).r*.68+textureLod(uRuido,q*3.3+.3,0.).g*.32, h=(p.y-150.)/46.; return clamp((b-.53-.035*uNoite-pow(abs(h-.32),1.6)*.32)*6.,0.,1.); }
+float dens(vec3 p){ vec2 q=p.xz*.0011+uTempo*vec2(.0009,.0004); float b=textureLod(uRuido,q,0.).r*.68+textureLod(uRuido,q*3.3+.3,0.).g*.32, h=(p.y-150.)/46.; return clamp((b-.53+uCob*.3-.035*uNoite-pow(abs(h-.32),1.6)*.32)*6.,0.,1.); }
 vec4 nuvens(vec3 d,int n,float j){
   if(d.y<.025) return vec4(0.); float a=(150.-uCam.y)/d.y,b=(196.-uCam.y)/d.y,pa=(min(b,a+420.)-a)/float(n),T=1.; vec3 c=vec3(0.);
   float s=max(dot(d,uLuz),0.), fase=.75+1.6*pow(s,6.);
@@ -3118,7 +3131,9 @@ void main(){ vec4 p=uIPV*vec4(vUv*2.-1.,1.,1.); vec3 d=normalize(p.xyz/p.w-uCam)
   c=lua(d,normalize(-uSol+vec3(.12,0.,.1)),.075,vec3(.95,.86,1.1),c); c=lua(d,normalize(vec3(-uSol.x,-uSol.y*.8,-uSol.z)+vec3(-.42,.1,.5)),.032,vec3(.35,.95,.9),c);
   c=planeta(d,c); if(uNoite>.01) c+=meteoros(d);
   c+=uSolCor*smoothstep(.99935,.9997,dot(d,uSol))*9.;
-  vec4 n=vec4(0.); for(int x=0;x<2;x++) for(int y=0;y<2;y++) n+=texture(uNuv,vUv+(vec2(x,y)*2.-1.)*uNPx)*.25; c=c*(1.-n.a)+n.rgb; cor=vec4(c*mix(.02,1.,uCeuCam),1.);
+  vec4 n=vec4(0.); for(int x=0;x<2;x++) for(int y=0;y<2;y++) n+=texture(uNuv,vUv+(vec2(x,y)*2.-1.)*uNPx)*.25; c=c*(1.-n.a)+n.rgb;
+  if(uFecha>0.){ float m=texture(uRuido,d.xz/(abs(d.y)+.45)*.22+uTempo*vec2(.011,.004)).r; c=mix(c,uCorT*(.62+.8*m),uFecha); }
+  cor=vec4(c*mix(.02,1.,uCeuCam),1.);
 }`,
   agua: /* glsl */`
 in vec3 vW; in vec3 vUv; in vec4 vL; flat in int vN; flat in int vB; out vec4 cor; uniform sampler2D uCena,uProf; uniform sampler2DArray uTex; ${LUZES} ${FS_CEU}
@@ -5862,7 +5877,7 @@ function telaManual() {
     ['Mercadores', ['Fazendeiro e minerador atendem de dia, em postos espalhados. Vistos uma vez, ficam no mapa.', 'Três trocas viram amizade: 25% de desconto nas ofertas maiores e novos assuntos.']]];
   return `<h3>Manual do sobrevivente <small>clique num tema</small></h3><div class="manual">${temas.map(([t, l]) => `<details><summary>${t}</summary><ul>${l.map(x => x === null ? reparos : `<li>${x}</li>`).join('')}</ul></details>`).join('')}</div>`;
 }
-const CLIMA_ICO = { neve: '<path d="M12 2v20M3.500 7l17 10M3.500 17l17-10M9 3l3 3 3-3M9 21l3-3 3 3"/>', chuva: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', folha: '<path d="M5 19C5 9 11 5 20 4c0 10-5 15-12 15zM5 20c3-5 6-8 10-10"/>', gruta: '<path d="M3 20L10 7l3 5 3-4 5 12z"/>' };
+const CLIMA_ICO = { areia: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7M5 20h2M10 20h2M15 20h2"/>', neve: '<path d="M12 2v20M3.500 7l17 10M3.500 17l17-10M9 3l3 3 3-3M9 21l3-3 3 3"/>', chuva: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', folha: '<path d="M5 19C5 9 11 5 20 4c0 10-5 15-12 15zM5 20c3-5 6-8 10-10"/>', gruta: '<path d="M3 20L10 7l3 5 3-4 5 12z"/>' };
 // Um medidor cheio e parado some da tela; volta quando cai, sobe ou acaba de mudar.
 function recolher(e, v, cheio) { const agora = performance.now(); if (e.dataset.v !== undefined && e.dataset.v !== String(v)) e.dataset.ate = agora + 2500; e.dataset.v = v; e.classList.toggle('oculto', cheio && agora > (+e.dataset.ate || 0)); }
 const teclas = t => t.replace(/\((Tab|[A-Z])\)/g, '<kbd>$1</kbd>');
@@ -5875,7 +5890,7 @@ function hud() {
   $('#xp').style.setProperty('--v', j.xp / xpPara(j.nivel)); $('#xp b').textContent = j.nivel; document.querySelectorAll('#barra .esp').forEach((e, i) => { pintarEspaco(e, j.inv[i]); e.classList.toggle('on', i === j.sel); });
   pintarEspaco($('#mao2'), j.mao2[0]); $('#mao2').hidden = !j.mao2[0];
   const c = J.g.coluna(Math.floor(j.p[0]), Math.floor(j.p[2])), lugar = J.livre ? NOME_BIOMA[c.bio] : 'Subterrâneo', txt = `Dia ${J.dia} · ${lugar}`; if ($('#lugar').textContent !== txt) $('#lugar').textContent = txt; $('#relogio').style.setProperty('--t', J.t); $('#relogio').classList.toggle('noite', R.noite > .5);
-  const tipo = !J.livre ? 'gruta' : (J.clima?.i || 0) > .2 ? (c.bio === 3 || c.bio === 4 ? 'neve' : 'chuva') : c.bio === 3 || c.bio === 4 ? 'neve' : c.bio === 2 || c.bio === 5 ? 'sol' : 'folha', cl = $('#clima'); if (cl.dataset.t !== tipo) { cl.dataset.t = tipo; cl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${CLIMA_ICO[tipo]}</svg>`; }
+  const tipo = !J.livre ? 'gruta' : (J.clima?.i || 0) > .2 ? (c.bio === 3 || c.bio === 4 ? 'neve' : c.bio === 2 ? 'areia' : 'chuva') : c.bio === 3 || c.bio === 4 ? 'neve' : c.bio === 2 || c.bio === 5 ? 'sol' : 'folha', cl = $('#clima'); if (cl.dataset.t !== tipo) { cl.dataset.t = tipo; cl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${CLIMA_ICO[tipo]}</svg>`; }
   const co = $('#coords'); co.hidden = !OP.mini; co.style.setProperty('--t', TAMANHOS[OP.miniTam] + 'px'); co.querySelectorAll('b').forEach((e, i) => e.textContent = `${'XYZ'[i]}: ${Math.floor(j.p[i])}`); co.querySelector('i').textContent = lugar; co.querySelector('i').style.fontStyle = 'normal';
   while (j.passo !== 99 && PASSOS[j.passo || 0]?.[1](j)) { j.passo = (j.passo || 0) + 1; if (j.passo >= PASSOS.length) j.passo = 99; else Som.tom(660, 990, .2, .15, 'triangle'); } const np = j.passo === 99 ? 0 : (j.passo || 0) + 1, gp = $('#passo'); gp.hidden = !OP.guia || !np; if (gp.dataset.p !== String(np)) { gp.dataset.p = np; gp.innerHTML = np ? `<header>Guia ${np} de ${PASSOS.length}<small>${np}/${PASSOS.length}</small></header><div class="trilha"><i style="width:${np / PASSOS.length * 100}%"></i></div><p><span>${teclas(PASSOS[np - 1][0])}</span></p><small class="como">${teclas(PASSOS[np - 1][2]())}</small>` : ''; }
   const nm = J.alvoMob ? `${J.alvoMob.d.n} · ${Math.ceil(J.alvoMob.vida)}` : textoAlvo(); if ($('#nome').textContent !== nm) $('#nome').textContent = nm;
@@ -6194,7 +6209,9 @@ addEventListener('resize', () => R.tamanho());
 // Construção, viagem, clima, bichos do céu e da água, pesca, barco, criação, chefe e missões.
 // O montar cola este arquivo dentro do jogo.js, no lugar de //@@VIDA@@.
 const ehFogo = id => id === B.fogueira || id === B.fogueira_apagada;
-const novoClima = () => ({ chove: false, i: 0, t: sorte(300, 700) });
+const novoClima = () => ({ chove: false, i: 0, n: 1, t: sorte(300, 700) });
+// Três forças: passageira, tempestade e céu fechado.
+const sorteiaNivel = () => { const q = Math.random(); return q < .55 ? 1 : q < .84 ? 2 : 3; };
 const dirFrente = () => { const f = frente(); return Math.abs(f[0]) > Math.abs(f[2]) ? (f[0] > 0 ? 0 : 1) : f[2] > 0 ? 2 : 3; };
 const stats = () => J.j.stats || (J.j.stats = {});
 const conta = k => { stats()[k] = (stats()[k] || 0) + 1; };
@@ -6265,11 +6282,11 @@ function letreiros() {
 /* ---------- clima ---------- */
 // 3 é a Geada e 4 os Picos (neva); 2 são as Dunas (não chove).
 const biomaEm = (x, z) => J.g.coluna(Math.floor(x), Math.floor(z)).bio;
-const tempoEm = (x, z) => { const b = biomaEm(x, z); return b === 2 || b >= 6 ? null : b === 3 || b === 4 ? 'neve' : 'chuva'; };
+const tempoEm = (x, z) => { const b = biomaEm(x, z); return b === 2 ? 'areia' : b >= 6 ? null : b === 3 || b === 4 ? 'neve' : 'chuva'; };
 const exposto = (x, y, z) => { for (let Y = y + 1; Y < Nucleo.H; Y++) if (SOLIDO[J.m.get(x, Y, z)]) return false; return true; };
 function clima(dt) {
-  const c = J.clima; if ((c.t -= dt) <= 0) { c.chove = !c.chove; c.t = c.chove ? sorte(90, 200) : sorte(300, 700); }
-  c.i = trava(c.i + (c.chove ? dt : -dt) / 8);
+  const c = J.clima; if ((c.t -= dt) <= 0) { c.chove = !c.chove; if (c.chove) c.n = sorteiaNivel(); c.t = c.chove ? sorte(90, 200) : sorte(300, 700); }
+  c.i = trava(c.i + (c.chove ? dt : -dt) / (8 + (c.n || 1) * 5));
   if (c.i < .6 || (J.relFogo = (J.relFogo || 0) - dt) > 0) return; J.relFogo = 2;
   for (const f of J.j.fogueiras) {
     const [x, y, z] = f.p; if (J.m.get(x, y, z) !== B.fogueira || tempoEm(x, z) !== 'chuva' || !exposto(x, y, z)) continue;
@@ -6288,12 +6305,15 @@ const mod = (v, m) => (v % m + m) % m;
 function desenharChuva(t) {
   const c = J.clima; if (!c || c.i < .02) return; const cam = R.cam.position, tipo = tempoEm(cam.x, cam.z); if (!tipo) return;
   if (t - tetoT > .7 || t < tetoT) { tetos.clear(); tetoT = t; }
-  const neve = tipo === 'neve', n = Math.round((neve ? 260 : 420) * c.i), de = Math.floor(cam.y), dia = 3 + R.dia * 12;
+  const nv = (c.n || 1) - 1, neve = tipo === 'neve', areia = tipo === 'areia', de = Math.floor(cam.y), dia = 3 + R.dia * 12;
+  const n = Math.round([areia ? [110, 520, 1300] : neve ? [260, 700, 1500] : [380, 700, 1200]][0][nv] * c.i);
+  const queda = areia ? [.3, .5, .8][nv] : neve ? [1.6, 2.6, 3.6][nv] : [17, 20, 25][nv], sopro = areia ? [6, 12, 21][nv] : neve ? [0, 5, 13][nv] : [.3, 4, 10][nv];
   for (let i = 0; i < n; i++) {
-    const h = i * 7919 % 1000 / 1000, x = cam.x + mod(i * 5.37 - cam.x, 22) - 11 + (neve ? Math.sin(t + i) * .3 : 0), z = cam.z + mod(i * 9.91 + h * 3 - cam.z, 22) - 11, y = cam.y + 9 - mod(t * (neve ? 1.6 : 17) + h * 16 - cam.y, 16);
+    const h = i * 7919 % 1000 / 1000, x = cam.x + mod(i * 5.37 + t * sopro * (.8 + h * .4) - cam.x, 22) - 11 + (neve ? Math.sin(t + i) * .3 : 0), z = cam.z + mod(i * 9.91 + h * 3 + t * sopro * .25 - cam.z, 22) - 11, y = cam.y + 9 - mod(t * queda + h * 16 - cam.y, 16) + (areia ? Math.sin(t * 3 + i) * .4 : 0);
     if (y <= teto(Math.floor(x), Math.floor(z), de) + 1) continue;
-    monta(mA, x, y, z, 0, 0, neve ? 0 : .08, neve ? .06 : .022, neve ? .06 : .5, neve ? .06 : .022);
-    R.peca(mA, neve ? [1, 1, 1] : [.45, .62, .9], [dia, 0, 0], { redondo: neve ? .9 : .2, brilho: neve ? .25 : .12 });
+    const incl = neve || areia ? 0 : [.08, .28, .52][nv];
+    monta(mA, x, y, z, 0, 0, incl, areia ? .12 + nv * .1 : neve ? .06 : .022, areia ? .025 : neve ? .06 : .5, areia ? .025 : neve ? .06 : .022);
+    R.peca(mA, areia ? [.86, .62, .3] : neve ? [1, 1, 1] : [.45, .62, .9], [dia, 0, 0], { redondo: neve ? .9 : .2, brilho: neve ? .25 : .12 });
   }
 }
 let somAgua = null;
@@ -6636,7 +6656,7 @@ function vagasCatalogo() {
 }
 function telaConstrutor() {
   catBusca = '';
-  $('#tela').innerHTML = `<div class="painel construtor"><header class="topo-tela"><h2>Construtor</h2><span><kbd>E</kbd> fecha</span><button class="mini" data-hora=".2">Dia</button><button class="mini" data-hora=".7">Noite</button><button class="mini" data-chuva>Chuva</button><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
+  $('#tela').innerHTML = `<div class="painel construtor"><header class="topo-tela"><h2>Construtor</h2><span><kbd>E</kbd> fecha</span><button class="mini" data-hora=".2">Dia</button><button class="mini" data-hora=".7">Noite</button><button class="mini" data-chuva>Clima</button><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
     <div class="busca"><input id="buscaCat" type="search" placeholder="Buscar em tudo" autocomplete="off" aria-label="Buscar item"></div><nav class="abas">${CATEGORIAS.map(c => `<button data-cat="${c}" class="${c === catAtual ? 'on' : ''}">${c}</button>`).join('')}</nav><div id="catalogo"></div><h3>Barra rápida <button class="mini" data-limpar>Esvaziar o espaço</button></h3><div id="vagas"></div></div>`;
   $('#buscaCat').oninput = e => { catBusca = e.target.value; pecasCatalogo(); }; pecasCatalogo(); vagasCatalogo();
 }
@@ -6647,7 +6667,7 @@ $('#tela').addEventListener('click', e => {
   else if (d.cat) { catAtual = d.cat; catBusca = $('#buscaCat').value = ''; document.querySelectorAll('[data-cat]').forEach(q => q.classList.toggle('on', q === b)); pecasCatalogo(); }
   else if (d.limpar !== undefined) { J.j.inv[J.j.sel] = null; vagasCatalogo(); }
   else if (d.hora) { J.t = +d.hora; Som.tom(400, 800, .2, .15); }
-  else if (d.chuva !== undefined) { J.clima.chove = !J.clima.chove; J.clima.t = 600; recado(J.clima.chove ? 'Vai chover' : 'O tempo vai abrir'); }
+  else if (d.chuva !== undefined) { const c = J.clima; if (!c.chove) { c.chove = true; c.n = 1; } else if ((c.n || 1) < 3) c.n = (c.n || 1) + 1; else c.chove = false; c.t = 600; recado(c.chove ? ['Tempo fechando', 'Vem tempestade', 'O céu vai sumir'][c.n - 1] : 'O tempo vai abrir'); }
 });
 
 /* ====================== FAZENDA ====================== */
@@ -7186,7 +7206,7 @@ function camera(dt) {
 let ult = performance.now();
 function passoQuadro(dt) {
   if (J.j && (J.estado === 'jogo' || J.estado === 'tela' || J.estado === 'morto')) simular(dt); else if (!J.j) particulas(dt);
-  animarBau(dt); camera(dt); somChuva(); letreiros(); fumaca(); R.ceu(J.t, R.q.dist); arBiomas(); arAmbiente(); if (J.j) chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
+  animarBau(dt); camera(dt); somChuva(); letreiros(); fumaca(); R.ceu(J.t, R.q.dist); arBiomas(); arTempo(); arAmbiente(); if (J.j) chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
   if (J.estado === 'jogo' && J.pronto) mostrarFalta();
   const a = J.estado === 'jogo' && J.pronto && !J.alvoMob && J.alvo; R.mMarca.visible = !!a; if (a) { const c = a.cx, s = [c[3] - c[0], c[4] - c[1], c[5] - c[2]]; R.mMarca.position.set((c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2); R.mMarca.scale.set(...s.map(v => v + .006)); R.mMarca.material.uniforms.uTam.value.set(...s); R.mMarca.material.uniforms.uProg.value = J.minera?.p || 0; }
   const fo = $('#forca'); fo.hidden = !J.tiro; if (J.tiro) { fo.style.setProperty('--v', forcaTiro()); fo.classList.toggle('cheio', forcaTiro() >= 1); }
@@ -7315,6 +7335,79 @@ function criarAmbiente() {
       tam[i * 2] = g.t0;
     }
     for (const n of ['position', 'cor', 'tam']) geo.attributes[n].needsUpdate = true;
+  };
+}
+
+/* ---------- tempestades: o céu fecha, o ar enche, a tela gela ---------- */
+var tempoPronto;
+function arTempo() { (tempoPronto ||= criarTempo())(); }
+function criarTempo() {
+  const COR = { areia: v3(.80, .47, .19), neve: v3(.62, .69, .80), chuva: v3(.15, .18, .25) };
+  const NEVOA = { areia: [.0075, .017, .036], neve: [.0065, .016, .033], chuva: [.0056, .0095, .016] };
+  const peso = { areia: 0, neve: 0, chuva: 0 }, alvo = { areia: 0, neve: 0, chuva: 0 };
+  // Lufadas: nuvens macias de areia ou neve varrendo o chão.
+  const N_ = 150, pos = new Float32Array(N_ * 3), cor = new Float32Array(N_ * 4), tam = new Float32Array(N_), puffs = [];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('cor', new THREE.BufferAttribute(cor, 4)); geo.setAttribute('tam', new THREE.BufferAttribute(tam, 1));
+  const pontos = new THREE.Points(geo, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, uniforms: { uRuido: U.uRuido, uTela: { value: 800 } },
+    vertexShader: 'in vec4 cor; in float tam; uniform float uTela; out vec4 vC; out float vS; void main(){ vec4 v=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*v; float d=max(1.,-v.z); gl_PointSize=min(520.,tam*uTela*projectionMatrix[1][1]*.5/d); vC=cor; vC.a*=smoothstep(2.,9.,d); vS=fract(float(gl_VertexID)*.137); }',
+    fragmentShader: 'precision highp float; uniform sampler2D uRuido; in vec4 vC; in float vS; out vec4 saida; void main(){ vec2 p=gl_PointCoord-.5; float n=texture(uRuido,p*.6+vec2(vS,vS*1.7)).r; float a=smoothstep(.5,.06,length(p)+(n-.5)*.5)*vC.a; if(a<.01) discard; saida=vec4(vC.rgb,a); }' }));
+  pontos.frustumCulled = false; pontos.renderOrder = 6;
+  // Geada nas bordas da tela: cristais desenhados uma vez.
+  const tela = document.createElement('canvas'); tela.width = 960; tela.height = 540;
+  tela.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0';
+  { const c = tela.getContext('2d'), L = 960, A = 540;
+    const g = c.createRadialGradient(L / 2, A / 2, A * .42, L / 2, A / 2, L * .62); g.addColorStop(0, 'rgba(220,238,255,0)'); g.addColorStop(1, 'rgba(224,240,255,.85)'); c.fillStyle = g; c.fillRect(0, 0, L, A);
+    let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+    const ramo = (x, y, a, n, l) => { if (n < 1 || l < 3) return; const X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l; c.strokeStyle = `rgba(240,250,255,${.14 + n * .09})`; c.lineWidth = n * .45; c.beginPath(); c.moveTo(x, y); c.lineTo(X, Y); c.stroke(); ramo(X, Y, a + (r() - .5) * .4, n - 1, l * .78); ramo(X, Y, a + 1.05, n - 2, l * .6); ramo(X, Y, a - 1.05, n - 2, l * .6); };
+    for (let i = 0; i < 150; i++) { const lado = i % 4, t = r(); const [x, y, a] = lado === 0 ? [t * L, 0, 1.57] : lado === 1 ? [L, t * A, 3.14] : lado === 2 ? [t * L, A, -1.57] : [0, t * A, 0]; ramo(x, y, a + (r() - .5) * 1.4, 5, 12 + r() * 30); }
+  }
+  $('#jogo').after(tela);
+  let antes = performance.now(), conta = 0, nivel = 1, raio = 6, clarao = 0, vento = null, gelo = 0;
+  return () => {
+    const agora = performance.now(), dt = Math.min(.1, (agora - antes) / 1000); antes = agora;
+    U.uFecha.value = 0; U.uCob.value = 0;
+    if (!J.g || !J.clima) return; if (!pontos.parent) R.ext.add(pontos);
+    const p = R.cam.position, ceu = U.uCeuCam.value, c = J.clima;
+    if (conta++ % 20 === 0) { alvo.areia = alvo.neve = alvo.chuva = 0; for (const [a, b] of [[0, 0], [28, 0], [-28, 0], [0, 28], [0, -28]]) { const t = tempoEm(p.x + a, p.z + b); if (t) alvo[t] += .2; } }
+    for (const k in peso) peso[k] += (alvo[k] - peso[k]) * Math.min(1, dt * .9);
+    nivel += ((c.n || 1) - nivel) * Math.min(1, dt * .6);
+    const n0 = Math.min(1, Math.floor(nivel - 1)), fr = trava(nivel - 1 - n0, 0, 1), entre = v => v[n0] + (v[n0 + 1] - v[n0]) * fr;
+    const i = c.i * ceu, tipo = Object.keys(peso).reduce((a, k) => peso[k] > peso[a] ? k : a, 'chuva'), total = peso.areia + peso.neve + peso.chuva;
+    const dia = Math.max(.09, R.dia), corT = U.uCorT.value.set(0, 0, 0);
+    if (total > .01) { for (const k in peso) corT.addScaledVector(COR[k], peso[k] / total); corT.multiplyScalar(dia); }
+    const forca = i * total, fecha = forca * entre([.1, .55, .97]);
+    U.uFecha.value = fecha; U.uCob.value = forca * entre([.3, .75, 1]);
+    if (forca > .01) {
+      const dens = Object.keys(peso).reduce((s, k) => s + entre(NEVOA[k]) * peso[k] / total, 0);
+      U.uNev.value += (Math.max(U.uNev.value, dens) - U.uNev.value) * forca; U.uBruma.value += (Math.max(U.uBruma.value, entre([.3, .6, .85])) - U.uBruma.value) * forca;
+      U.uLuzCor.value.multiplyScalar(1 - fecha * .82); U.uSolCor.value.multiplyScalar(1 - fecha); U.uAmb.value.lerp(corT.clone().multiplyScalar(.6), fecha * .7);
+    }
+    // Raios e trovão no temporal fechado.
+    if (tipo === 'chuva' && nivel > 2.5 && c.i > .6 && J.estado !== 'pausa') { if ((raio -= dt) <= 0) { raio = 5 + Math.random() * 12; clarao = .35; const f = ceu; setTimeout(() => { Som.chiado(110, 2.6, .55 * f, .7, 'lowpass'); Som.chiado(420, .5, .2 * f, .8, 'lowpass'); }, 250 + Math.random() * 900); } }
+    if (clarao > 0) { clarao -= dt; const l = Math.max(0, clarao) * (Math.sin(clarao * 60) > 0 ? 5 : 1.5) * ceu; U.uAmb.value.addScalar(l * .35); U.uCorT.value.addScalar(l * .3); }
+    // Lufadas.
+    pontos.material.uniforms.uTela.value = R.r.domElement.height;
+    const sopro = OP.particulas && tipo !== 'chuva' ? i * total * Math.max(0, nivel - 1) / 2 : 0, v = tipo === 'areia' ? 17 : 12;
+    pontos.visible = sopro > .02;
+    for (let k = 0; k < N_; k++) {
+      let g = puffs[k]; if (g && ((g.t += dt) > g.vida)) g = puffs[k] = null;
+      if (!g && sopro > .02 && Math.random() < dt * 2 * sopro) { const x = p.x + Math.random() * 70 - 45, z = p.z + Math.random() * 70 - 35, col = J.g.coluna(Math.floor(x), Math.floor(z)); g = puffs[k] = { x, y: Math.max(col.h, Nucleo.MAR) + 1 + Math.random() * 5, z, t: 0, vida: 2.5 + Math.random() * 2.5, s: 4 + Math.random() * 6 }; }
+      if (!g) { cor[k * 4 + 3] = 0; tam[k] = 0; continue; }
+      g.x += v * dt; g.z += v * .25 * dt; const q = g.t / g.vida;
+      pos[k * 3] = g.x; pos[k * 3 + 1] = g.y; pos[k * 3 + 2] = g.z; const claro = tipo === 'areia' ? [.95 * dia, .66 * dia, .33 * dia] : [.9 * dia, .94 * dia, dia];
+      cor.set(claro, k * 4); cor[k * 4 + 3] = (tipo === 'areia' ? .34 : .28) * sopro * Math.min(1, q * 4, (1 - q) * 3); tam[k] = g.s * (.7 + q * .6);
+    }
+    for (const a of ['position', 'cor', 'tam']) geo.attributes[a].needsUpdate = true;
+    // Geada na tela: nevasca a céu aberto, e um fio dela nas noites da Geada.
+    const quer = peso.neve * Math.max(i * entre([.12, .5, .95]), ceu * R.noite * .22);
+    gelo += (quer - gelo) * Math.min(1, dt * .5); tela.style.opacity = J.j && (J.estado === 'jogo' || J.estado === 'tela') ? gelo.toFixed(3) : 0;
+    // Vento.
+    const s = Som.c; if (s && Som.ruido) {
+      if (!vento) { const f = s.createBufferSource(), filtro = s.createBiquadFilter(), g = s.createGain(); f.buffer = Som.ruido; f.loop = true; filtro.type = 'bandpass'; filtro.Q.value = 1.4; g.gain.value = 0; f.connect(filtro); filtro.connect(g); g.connect(Som.fx || s.destination); f.start(); vento = { g, filtro }; }
+      const liga = J.j && (J.estado === 'jogo' || J.estado === 'tela'), forte = liga ? c.i * total * entre([.06, .18, .4]) * (tipo === 'chuva' ? .5 : 1) * (.25 + .75 * ceu) : 0;
+      vento.g.gain.setTargetAtTime(forte, s.currentTime, .5); vento.filtro.frequency.setTargetAtTime(380 + 240 * Math.sin(agora / 1700) + 140 * Math.sin(agora / 530), s.currentTime, .3);
+    }
   };
 }
 
