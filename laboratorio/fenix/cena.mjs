@@ -2,7 +2,10 @@
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { AJUDA } from '../chefes/cena.mjs';
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 // O mesmo navegador dos chefes, com as portas desta frente (9651 a 9659).
-export const { abrir, dorme } = await import('data:text/javascript;charset=utf-8,' + encodeURIComponent(fs.readFileSync(path.join(AQUI, '../chefes/navegador.mjs'), 'utf8').replaceAll('9611', '9651').replaceAll('9619', '9659').replaceAll('terraveu-chefes-', 'terraveu-fenix-')));
+const { abrir: abre, dorme } = await import('data:text/javascript;charset=utf-8,' + encodeURIComponent(fs.readFileSync(path.join(AQUI, '../chefes/navegador.mjs'), 'utf8').replaceAll('9611', '9651').replaceAll('9619', '9659').replaceAll('terraveu-chefes-', 'terraveu-fenix-')));
+// A máquina é dividida com outras sessões: só abre com 2,5 GB livres, e quem grava para se cair de 1,2 GB.
+export const livre = () => os.freemem() / 2 ** 30; export { dorme };
+export async function abrir(...a) { for (let i = 0; livre() < 2.5; i++) { if (i > 60) throw new Error('sem 2,5 GB livres depois de dez minutos'); if (!i) console.log(`       esperando memória: ${livre().toFixed(1)} GB livres`); await dorme(10000); } return abre(...a); }
 let montado; export const montar = () => { if (montado) return montado; const d = fs.mkdtempSync(path.join(os.tmpdir(), 'terraveu-fenix-jogo-')); execFileSync(process.execPath, [path.join(AQUI, 'montar.cjs'), 'teste', d], { windowsHide: true }); process.on('exit', () => fs.rmSync(d, { recursive: true, force: true })); return montado = path.join(d, 'jogo-teste.html'); };
 const FENIX = `(()=>{ const {J}=T, F=T.FX_FR; Object.assign(Q,{
   cratera(i=0){ return Q.l ||= F.craterasPerto(T.FX_contexto(),0,0,6).filter(c=>c.tem)[i]; }, L(){ const l=Q.cratera(); return T.FX_lugar([l.x+.5,l.y,l.z+.5]); },
