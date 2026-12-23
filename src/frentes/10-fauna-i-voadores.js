@@ -19,9 +19,13 @@ const FA_MARIPOSA = () => {
   };
 };
 function FA_poseMariposa(e, m, t, por) {
-  const s = e.s, pousa = m.d ? seguir(e, 'pousa', m.pousada ? 1 : 0, 5, FA_passou(e, t)) : 1 /* retrato: asas erguidas */, v = Math.hypot(...(m.v || [0, 0, 0])), f = t * (9 + Math.min(4, v * 1.5)) + s * 3, bate = mistura(Math.sin(f) * .95 + .25, 1.12 + Math.sin(t * 1.3 + s) * .18, pousa);
-  por('corpo', null, 0, .2 - Math.sin(f) * .035 * (1 - pousa) - pousa * .12, 0, .16 - pousa * .16 + trava((m.v?.[1] || 0) * .12, -.4, .4), 0, Math.sin(t * 2.3 + s) * .1 * (1 - pousa));
-  for (const [l, n] of [[1, 'D'], [-1, 'E']]) { por('an' + n, 'corpo', l * .025, .04, -.11, Math.sin(t * 3 + s + l) * .1, 0, 0, [l, 1, 1]); por('ac' + n, 'corpo', l * .045, .045, -.02, 0, 0, l * bate, [l, 1, 1]); por('ab' + n, 'corpo', l * .045, .035, .05, 0, 0, l * (mistura(Math.sin(f - .6) * .8 + .2, 1.0 + Math.sin(t * 1.3 + s) * .15, pousa)), [l, 1, 1]); }
+  const s = e.s, dt = FA_passou(e, t), pousa = m.d ? seguir(e, 'pousa', m.pousada ? 1 : 0, 4, dt) : 1 /* retrato: asas erguidas */, v = seguir(e, 'ritmoV', Math.hypot(...(m.v || [0, 0, 0])), 3, dt), sobe = seguir(e, 'sobe', trava((m.v?.[1] || 0) * .12, -.4, .4), 5, dt);
+  // A batida é somada quadro a quadro. Multiplicar o relógio do jogo pela velocidade fazia a asa saltar a cada mudança dela.
+  const f = (e.batida = (e.batida || 0) + dt * (7 + Math.min(2.5, v))) + s * 3, bate = mistura(Math.sin(f) * .85 + .25, 1.12 + Math.sin(t * 1.3 + s) * .18, pousa);
+  // A asa de trás acompanha a da frente sempre por baixo, com folga: atrasa na subida e nunca a atravessa.
+  const tras = bate - mistura(.2 + Math.cos(f) * .1, .12 + Math.sin(t * 1.3 + s) * .03, pousa);
+  por('corpo', null, 0, .2 - Math.sin(f) * .035 * (1 - pousa) - pousa * .12, 0, .16 - pousa * .16 + sobe, 0, Math.sin(t * 2.3 + s) * .1 * (1 - pousa));
+  for (const [l, n] of [[1, 'D'], [-1, 'E']]) { por('an' + n, 'corpo', l * .025, .04, -.11, Math.sin(t * 3 + s + l) * .1, 0, 0, [l, 1, 1]); por('ac' + n, 'corpo', l * .045, .045, -.02, 0, 0, l * bate, [l, 1, 1]); por('ab' + n, 'corpo', l * .045, .035, .05, 0, 0, l * tras, [l, 1, 1]); }
 }
 ESCULPIDOS.mariposa = { malhas: FA_MARIPOSA, pose: FA_poseMariposa, ritmo: () => 1, juntas: { corpo: 'corpo', ...FA_juntas([], ''), anD: 'antena', anE: 'antena', acD: 'asaC', acE: 'asaC', abD: 'asaB', abE: 'asaB' } };
 // A luz mais atraente por perto: a lanterna de alguém, ou o lado para onde fica mais claro.

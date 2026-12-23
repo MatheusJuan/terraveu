@@ -7,7 +7,7 @@ const CH_faseUrso = m => CH_FASES_U.reduce((f, v, i) => m.vida <= m.d.vida * v ?
 /* ---------- onde ficam as tocas ---------- */
 // As mesmas contas da geração, com a mesma lista de lugares protegidos do mundo: jogo e terreno nunca discordam.
 let CH_ctx = null;
-const CH_contexto = () => CH_ctx?.coluna === J.g.coluna ? CH_ctx : CH_ctx = { ...J.g, seed: J.seed, sorteio: Nucleo.sorteio, mistura: Nucleo.mistura, MAR: Nucleo.MAR, BIOMA: Nucleo.BIOMA, livre: (guarda => (x, z, raio) => { for (let a = x - raio >> 4; a <= x + raio >> 4; a++) for (let b = z - raio >> 4; b <= z + raio >> 4; b++) if (guarda.has(chave(a, b))) return false; return true; })(new Set(J.protege)) };
+const CH_contexto = () => CH_ctx?.coluna === J.g.coluna ? CH_ctx : CH_ctx = { ...J.g, seed: J.seed, sorteio: Nucleo.sorteio, mistura: Nucleo.mistura, MAR: Nucleo.MAR, BIOMA: Nucleo.BIOMA, livre: (guarda => (x, z, raio) => { for (let a = x - raio >> 4; a <= x + raio >> 4; a++) for (let b = z - raio >> 4; b <= z + raio >> 4; b++) if (guarda.has(chave(a, b))) return false; return true; })(new Set(J.protege.chefes)) };
 const CH_ninho = t => [t.x + .5 + t.dx * CH_FR.NINHO.u, t.y, t.z + .5 + t.dz * CH_FR.NINHO.u];
 const CH_noSalao = (t, x, z) => { const q = CH_FR.naToca(t, x - .5, z - .5); return { ...q, dentro: q.e < 1.05 || q.u > 0 && q.u < t.d - 1 && Math.abs(q.v) < CH_FR.TUNEL + 1 }; };
 // Todas as tocas em volta, a mais perto primeiro, com os pontos que o painel de revisão usa.
