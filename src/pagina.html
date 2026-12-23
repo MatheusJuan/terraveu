@@ -10,6 +10,21 @@
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
 html,body{height:100%;overflow:hidden;background:var(--noite);color:var(--texto);font:500 15px/1.45 Bahnschrift,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;user-select:none}
 #jogo{position:fixed;inset:0;width:100%;height:100%;display:block}
+/* Tela de carregamento: mesma cor de fundo da janela do jogo. Só transform e opacity se mexem, para seguir fluida com a página ocupada. */
+#carregando{position:fixed;inset:0;z-index:15;display:grid;place-content:center;justify-items:center}
+#carregando .fundo{position:absolute;inset:0;background:var(--noite);opacity:.999}/* quase opaco: o navegador já compõe o menu por trás e não engasga na hora de abrir */
+#carregando img{position:relative;width:min(560px,74vw,96vh);height:auto;transform-origin:0 0;will-change:transform}
+/* A barra repete o véu da logo: faixa âmbar com o fio menta por baixo, e o planeta anelado na ponta. */
+#carregando .barra{--v:0;position:relative;width:min(400px,62vw);height:10px;margin:clamp(26px,6vh,52px) 0 18px}
+#carregando .trilho{position:absolute;inset:0;overflow:hidden;background:rgba(205,222,240,.13);clip-path:polygon(5px 0,100% 0,100% 5px,calc(100% - 5px) 100%,0 100%,0 5px)}
+#carregando .trilho i{position:absolute;inset:0;background:linear-gradient(#ffd08a,var(--ambar) 62%,var(--noite) 62% 72%,#4fd6a0 72%);transform-origin:0 0;transform:scaleX(var(--v));transition:transform .22s ease-out}
+#carregando .ponta{position:absolute;inset:0;transform:translateX(calc(var(--v)*100%));transition:transform .22s ease-out}
+#carregando .ponta svg{position:absolute;left:-19px;top:50%;width:38px;height:38px;margin-top:-19px}
+#carregando p{position:relative;font-size:14px;letter-spacing:.04em;color:var(--fraco)}
+#carregando.fora{pointer-events:none}#carregando.fora .fundo{opacity:0;transition:opacity .6s ease-in-out}#carregando.fora .barra,#carregando.fora p{opacity:0;transition:opacity .2s}
+@media (prefers-reduced-motion:reduce){#carregando .trilho i,#carregando .ponta{transition:none}#carregando.fora .fundo{transition-duration:.25s}}
+/* Volta de um mundo ao menu: a última imagem dele, parada, até o cenário estar desenhado. */
+#veu{position:fixed;inset:0;width:100%;height:100%}#veu.fora{opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}
 :focus-visible{outline:2px solid var(--ambar);outline-offset:2px}
 h1{line-height:0}#logo{width:min(560px,100%,78vh);height:auto}#abLogo{width:min(340px,100%);height:auto;display:block;margin:0 auto}
@@ -353,6 +368,10 @@ fieldset{border:0;padding:0;min-width:0}legend{padding:0}
 </head>
 <body data-estado="menu">
 <canvas id="jogo"></canvas>
+<canvas id="veu" hidden></canvas>
+<div id="carregando"><div class="fundo"></div><img src="@@LOGO@@" alt="Terravéu" width="960" height="427" decoding="sync">
+  <div class="barra" role="progressbar" aria-label="Carregando" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="trilho"><i></i></div><div class="ponta"><svg viewBox="0 0 38 38" aria-hidden="true"><g transform="rotate(-10 19 19)" stroke="#1a2330" stroke-width="1.6"><path d="M3 21a16 4.600 0 0 1 32-4" fill="none" stroke="#ffe0ad" stroke-width="2.600"/><circle cx="19" cy="19" r="9.500" fill="#ffb648"/><path d="M12 13.500h5v3h4v-4h4M12 25h6v-3" fill="none" stroke="#1a2330" stroke-width="2.400"/><path d="M3 21c1 3.600 9 5 17 4s15-4.500 15-8" fill="none" stroke="#1a2330" stroke-width="5"/><path d="M3 21c1 3.600 9 5 17 4s15-4.500 15-8" fill="none" stroke="#ffe0ad" stroke-width="2.600"/></g></svg></div></div>
+  <p>Pintando as texturas</p></div>
 <div id="roda" hidden></div>
 <div id="hud">
   <div id="queima" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -372,11 +391,11 @@ fieldset{border:0;padding:0;min-width:0}legend{padding:0}
   </div>
 </div>
 <div id="tela"></div>
-<div id="menu">
-  <section id="inicio"><h1><img id="logo" src="@@LOGO@@" alt="Terravéu" width="960" height="427"></h1><p>De dia, a terra é sua. Quando o véu acende no céu, o que dormia embaixo dela sobe.</p>
+<div id="menu" inert>
+  <section id="inicio"><h1><img id="logo" alt="Terravéu" width="960" height="427"></h1><p>De dia, a terra é sua. Quando o véu acende no céu, o que dormia embaixo dela sobe.</p>
     <button class="op forte" data-ir="mundos">Jogar</button><button class="op" data-ir="opcoes">Opções</button><button class="op" data-ir="controles">Controles</button>
     <button id="versao" data-ir="atualizacoes">Atualizações<small></small></button></section>
-  <section id="atualizacoes" hidden><h2>Atualizações</h2><div id="historico" tabindex="0"></div><a id="github" class="op" target="_blank" rel="noopener" hidden>Ver no GitHub</a><button class="op" data-ir="inicio">Voltar</button><footer class="creditos"><span>Criado por <a href="https://github.com/Hualter" target="_blank" rel="noopener noreferrer">Hualter</a></span><span>Atualizações por <a href="https://github.com/MatheusJuan" target="_blank" rel="noopener noreferrer">MatheusJuan</a></span></footer></section>
+  <script>logo.src = document.querySelector('#carregando img').src;</script><section id="atualizacoes" hidden><h2>Atualizações</h2><div id="historico" tabindex="0"></div><a id="github" class="op" target="_blank" rel="noopener" hidden>Ver no GitHub</a><button class="op" data-ir="inicio">Voltar</button><footer class="creditos"><span>Criado por <a href="https://github.com/Hualter" target="_blank" rel="noopener noreferrer">Hualter</a></span><span>Atualizações por <a href="https://github.com/MatheusJuan" target="_blank" rel="noopener noreferrer">MatheusJuan</a></span></footer></section>
   <section id="mundos" hidden><h2>Seus mundos</h2><ul id="lista"></ul><button class="op forte" data-ir="novo">Criar mundo</button><button class="op" data-ir="inicio">Voltar</button></section>
   <section id="novo" hidden><h2><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Criar mundo</h2><form>
     <label class="campo"><span class="rotulo">Nome do mundo</span><span class="entrada"><input name="nome" maxlength="30" value="Mundo novo" autocomplete="off"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></span></label>
@@ -410,8 +429,11 @@ fieldset{border:0;padding:0;min-width:0}legend{padding:0}
 <script id="nucleo">
 @@NUCLEO@@
 </script>
-<script type="module">
+<script type="text/plain" id="cenas">@@CENAS@@</script>
+<script type="module" id="fonte">
 import * as THREE from 'three';
+// Criar o WebGL trava a página por um instante: antes disso, a tela de carregamento precisa ter sido pintada. O limite cobre a janela escondida, que não desenha.
+await Promise.race([new Promise(f => setTimeout(f, 400)), document.querySelector('#carregando img').decode().catch(() => {}).then(() => new Promise(f => requestAnimationFrame(() => setTimeout(f))))]);
 @@RENDER@@
 @@JOGO@@
 </script>

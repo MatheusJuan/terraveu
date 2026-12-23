@@ -63,8 +63,12 @@ No modo Construtor, aperte `Espaço` duas vezes para voar. O botão do meio copi
 | `src/vida.js` | Clima, bichos, pesca, barco, criação, viagem, chefe, missões e modo Construtor |
 | `src/fazenda.js` | Plantio, qualidade, culturas e missões de plantação |
 | `src/mercado.js` | Fazendeiro, Minerador e a tela de troca |
+| `src/cenarios.js` | Menu inicial: abre, move a câmera e solta o cenário pronto |
+| `src/carga.js` | Tela de carregamento: pinta as texturas em Workers, compila os shaders e abre o menu quando tudo responde |
 | `src/pagina.html` | HTML e CSS |
 | `montar.cjs` / `montar.py` | Juntam tudo em `terraveu.html` |
+| `cenarios.cjs` | Escolhe os três lugares do menu e pré-calcula a malha deles em `cenarios/` |
+| `cenarios/` | Malha pronta de cada cenário, embutida no `terraveu.html` ao montar |
 | `img/` | Logo e ícone, embutidos no `terraveu.html` ao montar |
 | `musica/tema.mp3` | Música tema; precisa ficar nesta pasta, ao lado do `terraveu.html` |
 
@@ -78,10 +82,12 @@ node montar.cjs
 
 - Núcleo: `node teste.cjs`
 - Navegador: sirva a pasta por HTTP, abra `terraveu.html?teste` e rode no console `await import('/teste-navegador.js').then(m => m.default())`. O `?teste` usa um salvamento separado.
+- Menu: `node teste-menu.mjs` (Edge, sem janela) confere carregamento, falhas, salvamento, idas e voltas, qualidade e quadros escuros; `node teste-menu.mjs recorte` compara cada cenário com a região inteira. `terraveu.html?teste&cena=0` abre um cenário escolhido.
 
 ### Cuidados
 
 - A ordem dos blocos em `nucleo.js` define o número salvo no mundo: bloco novo entra sempre no fim da lista.
+- Trocar um lugar, a câmera ou a hora de um cenário do menu pede `node cenarios.cjs` e `node montar.cjs`. O mesmo vale se mudar o formato da malha em `Nucleo.malhar`. Mudar só a geração não estraga o menu: ele continua mostrando o lugar guardado.
 - Mudar a geração altera as partes ainda não visitadas dos mundos já criados.
 - A cada mudança, acrescente a versão no topo do `CHANGELOG.md` e monte o jogo de novo.
 

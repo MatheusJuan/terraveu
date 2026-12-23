@@ -45,6 +45,13 @@ ok('fundo de lagos e mares tem algas, coral e lodo', () => {
   assert.equal(achou.size, 4); assert.equal(secos, 0);
   const h = N.horizonte(g, 0, 0, 304, 90); assert.ok(h.sol.n > 4000 && h.sol.n % 4 === 0);
 });
+ok('cenários do menu usam texturas que existem', () => {
+  const fs = require('node:fs'), P = __dirname + '/cenarios/', l = fs.readdirSync(P).filter(f => f.endsWith('.bin')); assert.equal(l.length, 3);
+  for (const f of l) {
+    const u = require('node:zlib').inflateSync(fs.readFileSync(P + f)), tam = u.readUInt32LE(0), c = JSON.parse(u.subarray(4, 4 + tam)), n = c.longe + c.chunks.reduce((s, k) => s + k[3] + k[4] + k[5], 0);
+    for (const k of c.tex) assert.ok(k in N.T, f + ': ' + k); assert.equal(u.length, 4 + tam + c.formas * 42 + n * 25);
+  }
+});
 ok('malha sem erro e com faces', () => { const { m } = mundo(5, 1), g = N.malhar(m.recorte(m.chunk(0, 0))); assert.ok(g.sol.n > 500 && g.sol.n % 4 === 0); });
 
 ok('água escorre e seca', () => {

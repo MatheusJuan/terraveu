@@ -155,44 +155,44 @@ D.corda = c => { for (let y = -8; y < 72; y += 8) { c.fillStyle = y / 8 % 2 ? '#
 D.cristal = c => { for (const [x, w, h, d, a, b] of [[20, 7, 34, -9, '#3b9fd6', '#a9ecff'], [45, 7, 38, 9, '#7a5be0', '#d6c4ff'], [32, 9, 56, 1, '#39c9d9', '#e8ffff']]) { c.fillStyle = a; c.beginPath(); c.moveTo(x - w, 64); c.lineTo(x - w + d, 64 - h * .75); c.lineTo(x + d, 64 - h); c.lineTo(x + w + d, 64 - h * .75); c.lineTo(x + w, 64); c.fill(); c.fillStyle = b; c.beginPath(); c.moveTo(x - w, 64); c.lineTo(x - w + d, 64 - h * .75); c.lineTo(x + d, 64 - h); c.lineTo(x + d * .6, 64 - h * .6); c.lineTo(x, 64); c.fill(); } };
 const BRILHA = { cogumelo: .9, cristal: 1, flor_lilas: .5 };
 
-const telas = [], corMedia = [];
-function pintarTexturas() {
-  const n = Nucleo.TEX.length, cor = new Uint8Array(n * TS * TS * 4), nrm = new Uint8Array(n * TS * TS * 4), alt = new Float32Array(TS * TS), fundo = new Uint8Array(n * TS * TS);
-  Nucleo.TEX.forEach((nome, k) => {
-    const cv = document.createElement('canvas'); cv.width = cv.height = TS; const c = cv.getContext('2d', { willReadFrequently: true }), base = k * TS * TS * 4;
-    let img, m = [0, 0, 0], q = 0; const esp = new Float32Array(TS * TS), luz = new Float32Array(TS * TS);
-    if (D[nome]) {
-      c.scale(TS / DESENHO, TS / DESENHO); D[nome](c); img = c.getImageData(0, 0, TS, TS);
-      for (let i = 0; i < TS * TS; i++) { const a = img.data[i * 4 + 3]; if (a > 127) { for (let e = 0; e < 3; e++) m[e] += img.data[i * 4 + e]; q++; } alt[i] = (img.data[i * 4] + img.data[i * 4 + 1] + img.data[i * 4 + 2]) / 765; luz[i] = BRILHA[nome] || 0; esp[i] = nome === 'cristal' ? .9 : .08; }
-      // Cor média atrás do transparente, para o mipmap não puxar preto na borda.
-      for (let i = 0; i < TS * TS; i++) if (img.data[i * 4 + 3] < 8) for (let e = 0; e < 3; e++) img.data[i * 4 + e] = m[e] / q;
-    } else {
-      img = c.createImageData(TS, TS);
-      for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
-        const i = y * TS + x, o = P[nome]((x + .5) / TS, 1 - (y + .5) / TS);
-        // Grão fino: é o que dá nitidez de perto e some sozinho ao longe (mipmap).
-        const grao = nome === 'vidro' ? 0 : Nucleo.acaso(977 + k, x, y) - .5; alt[i] = o.h + grao * .05; esp[i] = o.e; luz[i] = o.l || 0;
-        for (let e = 0; e < 3; e++) { const v = trava(o.c[e] * (1 + grao * .11)) * 255; img.data[i * 4 + e] = v; m[e] += v; } img.data[i * 4 + 3] = (o.a ?? 1) * 255; q++;
-      }
-      c.putImageData(img, 0, 0);
-    }
-    telas[k] = cv; corMedia[k] = m.map(v => (v / q / 255) ** 2);
-    // Profundidade para o relevo: 0 na superfície. Textura quase plana afunda pouco.
-    let lo = 9, hi = -9; if (!D[nome]) for (const h of alt) { lo = Math.min(lo, h); hi = Math.max(hi, h); }
-    const faixa = Math.max(hi - lo, .7);
+const telas = [], corMedia = []; // preenchidas por carga.js
+// Uma textura de cada vez, sem depender da página: as pintadas em código (P) rodam em Workers, e as desenhadas (D) recebem um canvas. Quem chama é carga.js.
+function pintarUma(k, c) {
+  const nome = Nucleo.TEX[k], cor = new Uint8Array(TS * TS * 4), nrm = new Uint8Array(TS * TS * 4), alt = new Float32Array(TS * TS), fundo = new Uint8Array(TS * TS);
+  let img, m = [0, 0, 0], q = 0; const esp = new Float32Array(TS * TS), luz = new Float32Array(TS * TS);
+  if (D[nome]) {
+    c.scale(TS / DESENHO, TS / DESENHO); D[nome](c); img = c.getImageData(0, 0, TS, TS);
+    for (let i = 0; i < TS * TS; i++) { const a = img.data[i * 4 + 3]; if (a > 127) { for (let e = 0; e < 3; e++) m[e] += img.data[i * 4 + e]; q++; } alt[i] = (img.data[i * 4] + img.data[i * 4 + 1] + img.data[i * 4 + 2]) / 765; luz[i] = BRILHA[nome] || 0; esp[i] = nome === 'cristal' ? .9 : .08; }
+    // Cor média atrás do transparente, para o mipmap não puxar preto na borda.
+    for (let i = 0; i < TS * TS; i++) if (img.data[i * 4 + 3] < 8) for (let e = 0; e < 3; e++) img.data[i * 4 + e] = m[e] / q;
+  } else {
+    img = { data: new Uint8ClampedArray(TS * TS * 4) };
     for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
-      const i = y * TS + x, j = base + ((TS - 1 - y) * TS + x) * 4, w = v => (v + TS) % TS, dx = alt[y * TS + w(x + 1)] - alt[y * TS + w(x - 1)], dy = alt[w(y - 1) * TS + x] - alt[w(y + 1) * TS + x];
-      for (let e = 0; e < 4; e++) cor[j + e] = img.data[i * 4 + e];
-      fundo[j / 4] = D[nome] ? 0 : trava((hi - alt[i]) / faixa) * 255;
-      nrm[j] = trava(.5 - dx * .75 * TS / DESENHO) * 255; nrm[j + 1] = trava(.5 - dy * .75 * TS / DESENHO) * 255; nrm[j + 2] = trava(esp[i]) * 255; nrm[j + 3] = trava(luz[i] / 2) * 255;
+      const i = y * TS + x, o = P[nome]((x + .5) / TS, 1 - (y + .5) / TS);
+      // Grão fino: é o que dá nitidez de perto e some sozinho ao longe (mipmap).
+      const grao = nome === 'vidro' ? 0 : Nucleo.acaso(977 + k, x, y) - .5; alt[i] = o.h + grao * .05; esp[i] = o.e; luz[i] = o.l || 0;
+      for (let e = 0; e < 3; e++) { const v = trava(o.c[e] * (1 + grao * .11)) * 255; img.data[i * 4 + e] = v; m[e] += v; } img.data[i * 4 + 3] = (o.a ?? 1) * 255; q++;
     }
-  });
-  return [cor, nrm, fundo].map(d => { const t = new THREE.DataArrayTexture(d, TS, TS, n); t.format = d === fundo ? THREE.RedFormat : THREE.RGBAFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; });
+  }
+  // Profundidade para o relevo: 0 na superfície. Textura quase plana afunda pouco.
+  let lo = 9, hi = -9; if (!D[nome]) for (const h of alt) { lo = Math.min(lo, h); hi = Math.max(hi, h); }
+  const faixa = Math.max(hi - lo, .7);
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    const i = y * TS + x, j = ((TS - 1 - y) * TS + x) * 4, w = v => (v + TS) % TS, dx = alt[y * TS + w(x + 1)] - alt[y * TS + w(x - 1)], dy = alt[w(y - 1) * TS + x] - alt[w(y + 1) * TS + x];
+    for (let e = 0; e < 4; e++) cor[j + e] = img.data[i * 4 + e];
+    fundo[j / 4] = D[nome] ? 0 : trava((hi - alt[i]) / faixa) * 255;
+    nrm[j] = trava(.5 - dx * .75 * TS / DESENHO) * 255; nrm[j + 1] = trava(.5 - dy * .75 * TS / DESENHO) * 255; nrm[j + 2] = trava(esp[i]) * 255; nrm[j + 3] = trava(luz[i] / 2) * 255;
+  }
+  return { k, pontos: img.data, cor, nrm, fundo, media: m.map(v => (v / q / 255) ** 2) };
 }
-function texturaRuido() {
+function pontosRuido() {
   const n = 256, d = new Uint8Array(n * n * 4), r = Nucleo.sorteio(5);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4, u = x / n, v = y / n; d[i] = vfbm(u, v, 4, 401, 5) * 255; d[i + 1] = vfbm(u, v, 9, 411, 4) * 255; d[i + 2] = trava(voro(u, v, 12, 421).borda * 1.4) * 255; d[i + 3] = r() * 255; }
-  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  return d;
+}
+function montarTexturas(cor, nrm, fundo, ruido) {
+  [U.uTex.value, U.uNrm.value, U.uAlt.value] = [cor, nrm, fundo].map(d => { const t = new THREE.DataArrayTexture(d, TS, TS, Nucleo.TEX.length); t.format = d === fundo ? THREE.RedFormat : THREE.RGBAFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; });
+  const t = U.uRuido.value = new THREE.DataTexture(ruido, 256, 256); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
 }
 
 /* ====================== SHADERS ====================== */
@@ -467,7 +467,6 @@ class Render {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
     r.autoClear = false; r.setPixelRatio(1); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = false;
-    [U.uTex.value, U.uNrm.value, U.uAlt.value] = pintarTexturas(); U.uRuido.value = texturaRuido();
     this.cam = new THREE.PerspectiveCamera(74, 1, .07, 700); this.camS = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 420);
     this.sol = new THREE.Scene(); this.pla = new THREE.Scene(); this.agu = new THREE.Scene(); this.pec = new THREE.Scene(); this.ext = new THREE.Scene();
     this.lon = new THREE.Scene(); this.vid = new THREE.Scene(); for (const s of [this.sol, this.pla, this.agu, this.vid, this.pec, this.ext]) s.matrixWorldAutoUpdate = true;

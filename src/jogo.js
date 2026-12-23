@@ -95,6 +95,7 @@ function abrirTrabalhadores() {
 }
 let vezT = 0; const mandar = (d, tr = []) => trabalhadores[vezT++ % trabalhadores.length].postMessage({ ...d, e: J.epoca }, tr);
 function abrirMundo(seed) {
+  fecharCena();
   if (J.m) for (const c of J.m.c.values()) largarMalha(c);
   Object.assign(J, { m: new Nucleo.Mundo(), seed, g: Nucleo.gerador(seed), epoca: (J.epoca || 0) + 1, mobs: [], solto: [], proj: [], part: [], quedas: [], raios: [], lz: novaArma(), tiro: null, bau: null, mapa: new Map(), cont: new Map(), ed: new Map(), cresce: new Map(), plantas: new Map(), solo: new Map(), fluxo: new Set(), fluxoLava: new Set(), peixes: [], barcos: [], rebanho: [], clima: novoClima(), pesca: null, chegada: null, chefeDia: 0, aveC: null, criativo: false, voa: false, pronto: false, lista: null, alvo: null, minera: null, livre: true });
   fila.ger.clear(); fila.mal = 0; fila.chegou.length = 0; J.hor = null; J.horPede = false; R.horizonte(null); for (const w of trabalhadores) w.postMessage({ t: 'ini', seed });
@@ -1658,7 +1659,7 @@ $('#novo form').addEventListener('submit', e => { e.preventDefault(); Som.inicia
 $('#acordar').addEventListener('click', () => { $('#abertura').hidden = true; estado('jogo'); travar(); });
 $('#renascer').onclick = () => renascer();
 function pausar() { if (J.estado !== 'jogo') return; estado('pausa'); mostrar('pausa'); salvar(); }
-function menuInicial() { document.body.classList.remove('criativo'); abrirMundo(ler('mundos', [])[0]?.seed ?? 2024); J.t = .455; estado('menu'); mostrar('inicio'); $('#carga').hidden = true; J.centro = J.g.nascer(); }
+function menuInicial() { const veu = segurarQuadro(); document.body.classList.remove('criativo'); abrirMundo(2024); J.t = .455; estado('menu'); mostrar('inicio'); $('#carga').hidden = true; $('#veu').hidden = !veu; $('#veu').classList.remove('fora'); abrirCena(); }
 // Com a abertura na frente, o cursor fica solto: quem prende é o botão dela.
 function entrarJogo(nome, morto = false, comAbertura = false) { document.body.classList.toggle('criativo', J.criativo); cursor = null; J.pronto = false; $('#carga').hidden = false; $('#carga p').textContent = nome; if (morto) { estado('morto'); $('#morte p').textContent = 'Você tinha sido vencido. Seus itens ficaram no local, e o nível caiu pela metade.'; } else { estado('jogo'); if (!comAbertura) travar(); } }
 function abertura() { document.exitPointerLock?.(); $('#abertura').hidden = false; estado('historia'); $('#acordar').focus({ preventScroll: true }); }
@@ -1748,6 +1749,8 @@ addEventListener('resize', () => R.tamanho());
 //@@VIDA@@
 //@@FAZENDA@@
 //@@MERCADO@@
+//@@CENARIOS@@
+//@@CARGA@@
 
 /* ====================== LAÇO PRINCIPAL ====================== */
 let relAgua = 0, relLava = 0, relForno = 0, relPovo = 0, relSalva = 0, relHud = 0, relVer = 0;
@@ -1770,7 +1773,7 @@ function simular(dt) {
 const suav = { ceu: 1 };
 function camera(dt) {
   const c = R.cam, j = J.j; c.rotation.order = 'YXZ';
-  if (!j) { const [x, y, z] = J.centro, a = U.uTempo.value * .035 + 2.2; let q = y + 11; const X = x + Math.cos(a) * 26, Z = z + Math.sin(a) * 26; q = Math.max(q, J.g.coluna(Math.round(X), Math.round(Z)).h + 9); J.alt = J.alt === undefined ? q : J.alt + (q - J.alt) * dt; c.position.set(X, J.alt, Z); c.rotation.set(-.12, -a - .9, 0); U.uAgua.value = 0; suav.ceu = 1; J.livre = true; }
+  if (!j) cameraCena(c, dt);
   else { const o = olho(), b = j.ritmo || 0; suav.y = suav.y === undefined || Math.abs(suav.y - o[1]) > 1.5 ? o[1] : suav.y + (o[1] - suav.y) * Math.min(1, dt * 24); c.position.set(o[0], suav.y + Math.abs(Math.sin(j.anda * 1.5)) * .045 * b, o[2]); c.rotation.set(j.pit, j.yaw, Math.sin(j.anda * 1.5) * .0035 * b + R.dano * .02); const vista = vistaAtual(); if (vista) cameraTerceira(c, vista); U.uMaoP.value.copy(c.position); if (vista) { U.uMaoP.value.set(o[0], o[1] - .4, o[2]); U.uAgua.value = NIVEL[J.m.get(Math.floor(c.position.x), Math.floor(c.position.y), Math.floor(c.position.z))] ? 1 : 0; } document.body.classList.toggle('vistaFrente', vista === 2); U.uAgua.value = J.subm ? 1 : 0; const l = J.m.luz(...o.map(Math.floor), 0) / 15; suav.ceu += (l * l - suav.ceu) * Math.min(1, dt * 2.2); J.livre = l > .25; J.caverna = !J.livre && J.g.coluna(Math.floor(o[0]), Math.floor(o[2])).h - o[1] > 2; R.lon.visible = !J.caverna && !J.subm; const f = OP.fov * (j.corre && b > .6 ? 1.07 : 1) * (J.subm ? .94 : 1) * (1 - forcaTiro() * .08); if (Math.abs(f - c.fov) > .05) { c.fov += (f - c.fov) * Math.min(1, dt * 8); c.updateProjectionMatrix(); } }
   const lanterna = j && J.estado !== 'morto' && naEsquerda() ? 1 : 0; const ligado = !!J.j?.jato && (J.estado === 'jogo' || J.estado === 'tela'), fogo = ligado ? .9 + Math.sin(U.uTempo.value * 37) * .1 : 0;
   U.uMao.value += (Math.max(lanterna, fogo) - U.uMao.value) * Math.min(1, dt * (ligado ? 20 : 8)); Som.jato(ligado ? .5 : 0); $('#jatofx').classList.toggle('on', ligado);
@@ -1779,7 +1782,7 @@ function camera(dt) {
 let ult = performance.now();
 function passoQuadro(dt) {
   if (J.j && (J.estado === 'jogo' || J.estado === 'tela' || J.estado === 'morto')) simular(dt); else if (!J.j) particulas(dt);
-  animarBau(dt); camera(dt); somChuva(); letreiros(); fumaca(); R.ceu(J.t, R.q.dist); chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
+  animarBau(dt); camera(dt); somChuva(); letreiros(); fumaca(); R.ceu(J.t, R.q.dist); if (J.j) chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
   if (J.estado === 'jogo' && J.pronto) mostrarFalta();
   const a = J.estado === 'jogo' && J.pronto && !J.alvoMob && J.alvo; R.mMarca.visible = !!a; if (a) { const c = a.cx, s = [c[3] - c[0], c[4] - c[1], c[5] - c[2]]; R.mMarca.position.set((c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2); R.mMarca.scale.set(...s.map(v => v + .006)); R.mMarca.material.uniforms.uTam.value.set(...s); R.mMarca.material.uniforms.uProg.value = J.minera?.p || 0; }
   const fo = $('#forca'); fo.hidden = !J.tiro; if (J.tiro) { fo.style.setProperty('--v', forcaTiro()); fo.classList.toggle('cheio', forcaTiro() >= 1); }
@@ -1788,11 +1791,12 @@ function passoQuadro(dt) {
 function quadro(agora) { requestAnimationFrame(quadro); const ms = agora - ult; ult = agora; R.fps = 1000 / R.ms; R.ajustar(ms); passoQuadro(Math.min(.1, ms / 1000)); }
 
 try {
+  const texturas = pintarTexturas(); // os Workers já vão pintando enquanto o WebGL liga
   R = new Render($('#jogo'));
   // Primeira vez: escolhe a qualidade pelo tipo de placa de vídeo.
   if (!QUAL[OP.qual]) { const g = R.r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), n = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; OP.qual = /NVIDIA|GeForce|Radeon RX|Arc|Apple M/i.test(n) ? 'alta' : 'media'; }
   R.qualidade(OP.qual); aplicarOpcoes(); $('#barra').innerHTML = Array.from({ length: BARRA }, (_, i) => `<div class="esp" data-n="${i + 1}"></div>`).join('');
-  abrirTrabalhadores(); montarHistorico(); menuInicial(); document.body.classList.add('ok');
-  if (TESTE) window.T = { abrigo, hostisPerto, perigo, dormir, faltaPara, mostrarFalta, J, R, U, OP, aplicarOpcoes, Nucleo, por, abertura, tema, quebrar, usar, atacar, criarMob, soltar, abrirTela, fecharTela, salvar, carregar, criarMundo, ferir, ganhar, quadro: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) passoQuadro(dt); }, simular: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) simular(dt); } };
-  requestAnimationFrame(quadro);
-} catch (e) { console.error(e); $('#falha').hidden = false; $('#falha p').textContent = 'O jogo precisa de WebGL 2 e não conseguiu iniciar: ' + e.message; }
+  abrirTrabalhadores(); montarHistorico();
+  if (TESTE) window.T = { CENA, abrirCena, menuInicial, abrigo, hostisPerto, perigo, dormir, faltaPara, mostrarFalta, J, R, U, OP, aplicarOpcoes, Nucleo, por, abertura, tema, quebrar, usar, atacar, criarMob, soltar, abrirTela, fecharTela, salvar, carregar, criarMundo, ferir, ganhar, quadro: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) passoQuadro(dt); }, simular: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) simular(dt); } };
+  await carregarMenu(texturas);
+} catch (e) { console.error(e); $('#carregando')?.remove(); $('#falha').hidden = false; $('#falha p').textContent = 'O jogo precisa de WebGL 2 e não conseguiu iniciar: ' + e.message; }
