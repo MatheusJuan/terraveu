@@ -44,7 +44,7 @@ Fases: `nasce`, o aviso (`acende`, `alinha`, `puxa` ou `sombra`), `trava`, `golp
 
 ## Desenhar outra coisa com o mesmo traço
 
-Dentro do `desenhar(t)` da sua frente, chame `MG_anel`, `MG_fio`, `MG_grao` e `MG_luz(id, [x, y, z], raio, cor, força)`. Tudo é escrito de novo a cada quadro, então parar de chamar basta para sumir. A frente precisa ter número maior que 45.
+Dentro do `desenhar(t)` da sua frente, chame `MG_anel`, `MG_fio`, `MG_grao` e `MG_luz(id, [x, y, z], raio, cor, força, fundo)`. Com `fundo` verdadeiro, a luz é de um lugar e usa uma vaga própria, a quinta: só uma por vez, e sem disputar com os feitiços. Nos anéis com sinais, `apagado` (0 a .9) diz quanto o sinal que ainda não acendeu aparece à noite. Tudo é escrito de novo a cada quadro, então parar de chamar basta para sumir. A frente precisa ter número maior que 45.
 
 Anel e fio são o aviso. Grão é enfeite: só desenhe com `OP.particulas` ligado. Nada gira nem treme com `CALMO.matches`.
 

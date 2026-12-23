@@ -28,7 +28,7 @@ void main(){
       float w=(parte<.5?-.5:parte<1.5?.5:lado*.5)*ponta; alfa*=smoothstep(0.,.3,ponta); vec3 L=noAnel(a,w*mF.x)+solto; T=gira(mB,noAnel(a+da,w*mF.x)-noAnel(a-da,w*mF.x)); P=mA.xyz+gira(mB,L);
       // Anel no chão: cada trecho liga duas alturas, e a tangente leva o degrau em conta para a linha não fazer ponta.
       if(mG.z>=0.){ int y=int(mG.z+.5); float ha=texelFetch(uMgAlt,ivec2(int(i+.5),y),0).r,hb=texelFetch(uMgAlt,ivec2(int(i+1.5),y),0).r; P.y+=mix(ha,hb,e); T.y+=(hb-ha)*da*seg/PI; } P.y-=cai; esp=mF.y*mix(.35,1.,ponta);
-      if(parte>1.5){ float n=max(mG.x,1.); vQ=vec4((a-mE.z)/(2.*PI)*n,lado,0.,0.); vF=vec4(parte,mG.x,mG.y,2.*PI*mA.w/(n*max(mF.x,.01))); }
+      if(parte>1.5){ float n=max(floor(mG.x),1.); vQ=vec4((a-mE.z)/(2.*PI)*n,lado,0.,0.); vF=vec4(parte,mG.x,mG.y,2.*PI*mA.w/(n*max(mF.x,.01))); }
     } else {
       float k=mix(mF.x,mF.y,(position.x+e)/24.), d=1./24.; vec3 X=mB.xyz-mA.xyz, u=normalize(abs(X.y)>.9*length(X)?cross(X,vec3(1.,0.,0.)):cross(X,vec3(0.,1.,0.))), v=normalize(cross(X,u));
       P=noFio(k,u,v); T=noFio(min(k+d,1.),u,v)-noFio(max(k-d,0.),u,v); esp=mix(mA.w,mB.w,k); if(mF.z>1.5) esp*=smoothstep(0.,.3,k); if(mF.z>2.5) esp=mA.w*pow(max(sin(k*PI),0.),.8)*(1.+.12*sin(k*23.+mF.w*2.)); vQ=vec4(k,lado,0.,0.); vF=vec4(parte,mF.z,mF.w,0.);
@@ -55,9 +55,9 @@ void main(){
   else if(parte<2.5){ // faixa: vazio escuro, e um sinal por casa
     a=min(vC.w*(1.+.6*uMgSol),.94)*smoothstep(1.,.86,x); c=vC.rgb*(pow(x,5.)*.42+.035);
     if(vF.y>.5){
-      float n=vF.y, casa=floor(vQ.x), k=mod(casa,n), aceso=clamp(vF.z-k,0.,1.); vec2 q=vec2((vQ.x-casa-.5)*vF.w*2.,vQ.y)*1.42; // 1.42: folga entre o sinal e as linhas
+      float n=floor(vF.y), ve=fract(vF.y)*(1.-uMgSol), casa=floor(vQ.x), k=mod(casa,n), aceso=clamp(vF.z-k,0.,1.); vec2 q=vec2((vQ.x-casa-.5)*vF.w*2.,vQ.y)*1.42; // 1.42: folga entre o sinal e as linhas
       if(max(abs(q.x),abs(q.y))<1.24){ float id=mod(k*5.+3.,12.); vec2 o=vec2(mod(id,4.),floor(id*.25)), uvs=(o+(q/1.3)*.5+.5)/vec2(4.,3.); float w=larg*1.42, d=(.5-textureLod(uMgSinais,uvs,clamp(log2(w*24.6),0.,4.)).r)*.8;
-        float m=smoothstep(w*.75,-w*.75,d-.012), n=smoothstep(w*.75,-w*.75,d+.05), h=smoothstep(.34,0.,d)*.26; c+=mix(vC.rgb*.42,vD.rgb*1.2,aceso)*(m+h*aceso)+(vD.rgb*.5+.2)*n*aceso; a=max(a,m*mix(.4,.85,aceso)); }
+        float m=smoothstep(w*.75,-w*.75,d-.012), n=smoothstep(w*.75,-w*.75,d+.05), h=smoothstep(.34,0.,d)*.26; c+=mix(vC.rgb*.42+vD.rgb*.42*ve,vD.rgb*1.2,aceso)*(m+h*aceso)+(vD.rgb*.5+.2)*n*aceso; a=max(a,m*mix(.4+.25*ve,.85,aceso)); }
       // Entre um sinal e outro, um losango; junto da linha de dentro, um pespontado que anda com o anel.
       vec2 e=vec2((abs(fract(vQ.x)-.5)-.5)*vF.w*2.,vQ.y); float w2=larg*1.4, p=smoothstep(w2,-w2,abs(e.x)*1.1+abs(e.y)-.2), t=smoothstep(w2,-w2,abs(vQ.y+.74)-.035)*smoothstep(.3,.36,abs(fract(vQ.x*4.)-.5)); c+=vC.rgb*(p*1.3+t*.8); a=max(a,max(p,t)*.7);
     }
@@ -101,8 +101,8 @@ void main(){
   });
 }
 const MG_BRILHO = 2.6; let MG_acesas = [];
-// Passa as luzes pedidas para as quatro vagas de render.js.
+// Passa as luzes pedidas para as cinco vagas de render.js: quatro de feitiço e uma de fundo.
 function MG_acende(dt) {
-  const c = R.cam.position; MG_acesas = MG_vagas(MG_acesas, MG_T.luzes, [c.x, c.y, c.z], dt); U.uMgN.value = MG_acesas.length;
-  MG_acesas.forEach((l, i) => { const f = l.forca * l.k * MG_BRILHO; U.uMgP.value[i].set(...l.p, 1 / (l.raio * l.raio)); U.uMgC.value[i].set(l.cor[0] * f, l.cor[1] * f, l.cor[2] * f, 0); });
+  const c = R.cam.position, fundo = MG_T.luzes.find(l => l.fundo); MG_acesas = MG_vagas(MG_acesas, MG_T.luzes, [c.x, c.y, c.z], dt); const L = fundo ? [...MG_acesas, { ...fundo, k: 1 }] : MG_acesas; U.uMgN.value = L.length;
+  L.forEach((l, i) => { const f = l.forca * l.k * MG_BRILHO; U.uMgP.value[i].set(...l.p, 1 / (l.raio * l.raio)); U.uMgC.value[i].set(l.cor[0] * f, l.cor[1] * f, l.cor[2] * f, 0); });
 }

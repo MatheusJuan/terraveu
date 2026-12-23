@@ -63,12 +63,13 @@ function MG_olha(x, y, z) { if (y < -.9999) return [1, 0, 0, 0]; const n = Math.
 // Dois eixos no plano de quem olha para d, na mesma volta que o shader dá em MG_olha.
 function MG_plano(d) { const q = MG_olha(...d), g = (x, y, z) => { const a = q[1] * z - q[2] * y + q[3] * x, b = q[2] * x - q[0] * z + q[3] * y, c = q[0] * y - q[1] * x + q[3] * z; return [x + 2 * (q[1] * c - q[2] * b), y + 2 * (q[2] * a - q[0] * c), z + 2 * (q[0] * b - q[1] * a)]; }; return [g(1, 0, 0), g(0, 0, 1)]; }
 // Anel de raio r em p: duas linhas e, com n sinais, a faixa entre elas. prog desenha a partir de um ponto, para os dois lados.
+// apagado, de 0 a .9: quanto o sinal que ainda não acendeu aparece fora do sol. Vai na fração de n, que é inteiro.
 // arco: [centro, metade] em radianos. incl: 0 é faixa deitada, π/2 é faixa em pé. chao(x, z, y): altura do chão ali; com ela o anel acompanha os degraus, alto acima deles.
-function MG_anel(p, r, { q = MG_DEITADO, larg = .4, esp = .045, incl = 0, seg = 40, cor, sinal = cor, escuro = 0, alfa = 1, giro = 0, quebra = 0, arco, prog = 1, n = 0, acesos = 99, chao, alto = .07, s = 1 } = {}) {
+function MG_anel(p, r, { q = MG_DEITADO, larg = .4, esp = .045, incl = 0, seg = 40, cor, sinal = cor, escuro = 0, alfa = 1, giro = 0, quebra = 0, arco, prog = 1, n = 0, acesos = 99, apagado = 0, chao, alto = .07, s = 1 } = {}) {
   const i = MG_T.n.anel; if (i >= MG_TETO.anel || alfa < .004 || prog <= 0 || r <= .01) return; MG_T.n.anel++;
   let lin = -1; const c = arco ? arco[0] : s * 2.4, meio = (arco ? arco[1] : Math.PI) * prog;
   if (chao && MG_T.nAlt < MG_LINHAS) { lin = MG_T.nAlt++; for (let k = 0; k < MG_COL; k++) { const a = c + trava(k / seg * 2 - 1, -1, 1) * Math.PI, x = Math.cos(a), z = Math.sin(a); MG_T.alt[lin * MG_COL + k] = Math.max(...[r - larg / 2, r + larg / 2].map(v => chao(p[0] + x * v, p[2] + z * v, p[1]))) + alto - p[1]; } }
-  MG_T.anel.set([p[0], p[1], p[2], r, q[0], q[1], q[2], q[3], cor[0], cor[1], cor[2], escuro, sinal[0], sinal[1], sinal[2], alfa, c, meio, giro, quebra, larg, esp, incl, seg, n, acesos, lin, s], i * MG_N);
+  MG_T.anel.set([p[0], p[1], p[2], r, q[0], q[1], q[2], q[3], cor[0], cor[1], cor[2], escuro, sinal[0], sinal[1], sinal[2], alfa, c, meio, giro, quebra, larg, esp, incl, seg, n && n + apagado, acesos, lin, s], i * MG_N);
 }
 // Fio de a até b, dobrado por c. torto: rachadura. forma: 0 linha, 1 feixe, 2 fita escura de beira acesa. lado: direção da largura; sem ele, a fita olha para a câmera.
 function MG_fio(a, b, { c, esp = .03, espB = esp, cor, nucleo = cor, escuro = 0, alfa = 1, de = 0, ate = 1, torto = 0, forma = 0, fase = 0, s = 1, lado } = {}) {
@@ -83,10 +84,11 @@ function MG_grao(p, tam, { q = MG_DEITADO, estica = 1, cor, aresta = cor, escuro
 
 /* ---------- luzes ---------- */
 // Quem conjura pede quantas quiser; o jogo acende as quatro que mais pesam perto de quem olha. A vaga é de um id, então a luz entra e sai aos poucos em vez de pular.
-const MG_LUZES = 4, MG_luz = (id, p, raio, cor, forca) => { if (forca > .003) MG_T.luzes.push({ id, p, raio, cor, forca }); };
+// fundo: luz de um lugar, não de um feitiço. Tem vaga própria, a quinta, e não disputa com os avisos.
+const MG_LUZES = 4, MG_luz = (id, p, raio, cor, forca, fundo = false) => { if (forca > .003) MG_T.luzes.push({ id, p, raio, cor, forca, fundo }); };
 function MG_vagas(vagas, pedidos, olho, dt) {
   const peso = l => { const d = Math.hypot(l.p[0] - olho[0], l.p[1] - olho[1], l.p[2] - olho[2]); return l.forca * l.raio / (3 + Math.max(0, d - l.raio * .5)) * (vagas.some(v => v.id === l.id) ? 1.25 : 1); };
-  const quer = pedidos.map(l => [peso(l), l]).sort((a, b) => b[0] - a[0]).slice(0, MG_LUZES).map(q => q[1]), passo = 1 - Math.exp(-dt * 16);
+  const quer = pedidos.filter(l => !l.fundo).map(l => [peso(l), l]).sort((a, b) => b[0] - a[0]).slice(0, MG_LUZES).map(q => q[1]), passo = 1 - Math.exp(-dt * 16);
   const fica = vagas.filter(v => { const l = quer.find(q => q.id === v.id); if (l) Object.assign(v, l); v.k += ((l ? 1 : 0) - v.k) * passo; return l || v.k > .02; });
   for (const l of quer) if (fica.length < MG_LUZES && !fica.some(v => v.id === l.id)) fica.push({ ...l, k: passo });
   return fica;
