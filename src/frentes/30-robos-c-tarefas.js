@@ -168,8 +168,8 @@ function RO_seguir(r, p, longe, dt, luta) {
 }
 // Lugar ao lado do dono, pelo rumo em que ele anda: atrás ela ficaria escondida. Olhar em volta parado não a faz correr.
 function RO_aoLado(r, j) {
-  const v = r._, n = Math.hypot(j.v?.[0] || 0, j.v?.[2] || 0); if (n > 1) v.rumo = [j.v[0] / n, j.v[2] / n]; if (!v.rumo) return [j.p, 2.4];
-  for (const s of [v.lado || 1, -(v.lado || 1)]) { const q = [j.p[0] - v.rumo[1] * s * 1.7 + v.rumo[0] * .4, j.p[1], j.p[2] + v.rumo[0] * s * 1.7 + v.rumo[1] * .4], c = q.map((k, i) => Math.floor(k + (i === 1 ? .1 : 0))); if (RO_livre(r, ...c) && RO_pisa(...c)) { v.lado = s; return [q, 0]; } } return [j.p, 2.4];
+  const v = r._, n = Math.hypot(j.v?.[0] || 0, j.v?.[2] || 0); if (n > 1) v.rumo = [j.v[0] / n, j.v[2] / n]; if (!v.rumo) return [j.p, 2.4]; const vai = n > 1 ? 2 : .4; // com o dono andando, mira adiante para não ficar para trás
+  for (const s of [v.lado || 1, -(v.lado || 1)]) { const q = [j.p[0] - v.rumo[1] * s * 1.7 + v.rumo[0] * vai, j.p[1], j.p[2] + v.rumo[0] * s * 1.7 + v.rumo[1] * vai], c = q.map((k, i) => Math.floor(k + (i === 1 ? .1 : 0))); if (RO_livre(r, ...c) && RO_pisa(...c)) { v.lado = s; return [q, 0]; } } return [j.p, 2.4];
 }
 // Chão livre perto de um ponto, para pousar o pulo.
 function RO_pouso(p) { const [X, Y, Z] = p.map(Math.floor); for (let R_ = 2; R_ <= 4; R_++) for (let a = 0; a < 8; a++) for (const dy of [0, 1, -1, 2, -2]) { const x = X + Math.round(Math.cos(a * .785) * R_), z = Z + Math.round(Math.sin(a * .785) * R_), y = Y + dy, id = J.m.get(x, y, z); if (!SOLIDO[id] && !NIVEL[id] && !LAVA[id] && !SOLIDO[J.m.get(x, y + 1, z)] && RO_pisa(x, y, z)) return [x + .5, y - 1 + RO_topo(x, y - 1, z), z + .5]; } return null; }
