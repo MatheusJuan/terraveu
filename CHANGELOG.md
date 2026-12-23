@@ -4,6 +4,14 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.46.0 | 23/12/2026 | Cristal, bagas e vigas
+
+### Ajustado
+- O cristal do Véu virou um feixe de prismas em 3D.
+- As bagas dos arbustos ganharam volume.
+- As vigas ganharam montantes, cintas de ferro e rebites em relevo, sem as bolas laranja.
+- O fundo dos veios agora é igual à rocha em volta, e as peças de minério aparecem mesmo com o detalhe desligado.
+
 ## 1.45.0 | 23/12/2026 | Plantações e veios em 3D
 
 ### Ajustado

@@ -919,8 +919,8 @@ function malhar(P, mato = true) {
           const c = e + g & 3, [cu, cv] = CANTO[c];
           saida.v(x + F.o[0] + F.u[0] * cu + F.v[0] * cv, y + F.o[1] + F.u[1] * cu + F.v[1] * cv, z + F.o[2] + F.u[2] * cu + F.v[2] * cv, tex, nf, cu * 16, cv * 16, s4[c], q4[c], f4[c], 90 + a4[c] * 55);
         }
-        // Veio: pepitas e cristais saindo da face exposta. A face encostada na rocha fica fora da malha.
-        if (def.relevo && mato) { const lista = def.relevo[d], feitio = lista[acaso(53 + y * 6 + d, X0 + x, Z0 + z) * lista.length | 0]; for (const c of feitio) caixinha(x, y, z, c, v, d ^ 1, false); }
+        // Veios e vigas: peças saindo da face exposta (sempre, porque é o que distingue o veio da rocha). A face encostada na rocha fica fora da malha.
+        if (def.relevo) { const lista = def.relevo[d], feitio = lista[acaso(53 + y * 6 + d, X0 + x, Z0 + z) * lista.length | 0]; for (const c of feitio) caixinha(x, y, z, c, v, d ^ 1, false); }
       }
       if (exposta && mato) {
         const a = acaso(y * 31 + 7, X0 + x, Z0 + z);
@@ -928,10 +928,11 @@ function malhar(P, mato = true) {
         else if ((id === B.relva || id === B.relva_ouro) && !b[i + 324] && a < .5) cruz(x, y + 1, z, id === B.relva ? T.capim : T.capim_ouro, i + 324, 1.05, .28 + a * .7, a * 9, 2);
       }
     } else if (def.malha) {
-      for (const c of def.malha[acaso(3, X0 + x, Z0 + z) * 4 | 0]) caixinha(x, y, z, c, i, 3, true); // o fundo das caixas nunca é visto: a câmera fica acima das plantas
+      for (const c of def.malha[acaso(3, X0 + x, Z0 + z) * 4 | 0]) caixinha(x, y, z, c, i, 3, !def.firme); // o fundo das caixas nunca é visto: a câmera fica acima das plantas
     } else if (tipo === 2) {
       const a = acaso(3, X0 + x, Z0 + z), corda = id === B.corda;
-      cruz(x, y, z, id === B.capim && b[i - 324] === B.relva_ouro ? T.capim_ouro : def.tex[0], i, corda ? 1 : 1.1, id === B.capim ? .7 + a * .35 : 1, corda ? .785 : .5 + a * .6, corda || id === B.cristal ? 0 : 2);
+      if (def.frutos) for (const c of def.frutos) caixinha(x, y, z, c, i, -1, true); // as frutas têm volume; a folhagem segue em placas, sem elas
+      cruz(x, y, z, id === B.capim && b[i - 324] === B.relva_ouro ? T.capim_ouro : def.frutos ? T.arbusto_vazio : def.tex[0], i, corda ? 1 : 1.1, id === B.capim ? .7 + a * .35 : 1, corda ? .785 : .5 + a * .6, corda || id === B.cristal ? 0 : 2);
     } else if (tipo === 3) {
       const s = Math.max(LS[i], LS[i + 324]) * 17, q = LQ[i] * 17, f = LF[i] * 17, NIV = def.lava ? LAVA : NIVEL, saida = def.lava ? sol : agu, cima = NIV[b[i + 324]];
       const hs = cima ? [1, 1, 1, 1] : [alturaAgua(i, -1, -1, NIV), alturaAgua(i, 1, -1, NIV), alturaAgua(i, 1, 1, NIV), alturaAgua(i, -1, 1, NIV)];

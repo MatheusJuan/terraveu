@@ -3,7 +3,7 @@
 var Plantas = (() => {
 'use strict';
 // Texturas novas: sempre no fim da lista do núcleo.
-const TEX = ['pl_folha', 'pl_folha_clara', 'pl_caule', 'pl_palha', 'pl_grao', 'pl_laranja', 'pl_tuberculo', 'pl_branco', 'mi_carvite', 'mi_cuprel', 'mi_ferrite', 'mi_prisma', 'mi_adamante'];
+const TEX = ['pl_folha', 'pl_folha_clara', 'pl_caule', 'pl_palha', 'pl_grao', 'pl_laranja', 'pl_tuberculo', 'pl_branco', 'mi_carvite', 'mi_cuprel', 'mi_ferrite', 'mi_prisma', 'mi_adamante', 'pl_cristal', 'pl_cristal_lilas', 'pl_baga', 'pl_madeira', 'pl_ferro'];
 
 /* ---------- plantações ---------- */
 // Caixa na grade de 16: [x0,y0,z0,x1,y1,z1,textura]. Frente e fundo não importam: a malha gira o canteiro ao acaso.
@@ -52,6 +52,25 @@ const algodao = e => PES3.flatMap(([x, z], i) => {
 });
 const CULTIVOS = { grao: trigo, cenoura, batata, abobora, algodao };
 
+/* ---------- cristal e bagas ---------- */
+// Feixe de prismas: cada haste afina em degraus até a ponta.
+const haste = (x, z, w, h, t) => [caixa(x, 0, z, w, h * .72, w, t), caixa(x, h * .72, z, w * .68, h * .18, w * .68, t), caixa(x, h * .9, z, w * .32, h * .1, w * .32, t)];
+const CRISTAL = [
+  ...haste(8, 8, 4.6, 15.5, 'pl_cristal'), ...haste(4.4, 7, 3.2, 10, 'pl_cristal_lilas'), ...haste(11.6, 9, 3.2, 11.5, 'pl_cristal_lilas'),
+  ...haste(9, 4.4, 2.6, 8, 'pl_cristal'), ...haste(6.6, 11.6, 2.6, 6.5, 'pl_cristal'), ...haste(12.4, 5, 1.8, 4.5, 'pl_cristal'), ...haste(3.6, 11, 1.8, 4, 'pl_cristal_lilas'),
+];
+// Bagas soltas em volta da folhagem (que continua em duas placas): três caixas cruzadas arredondam cada uma.
+const baga = ([x, y, z]) => [caixa(x, y + .4, z, 2.1, 1.2, 1.2, 'pl_baga'), caixa(x, y + .4, z, 1.2, 1.2, 2.1, 'pl_baga'), caixa(x, y, z, 1.3, 2, 1.3, 'pl_baga')];
+const BAGAS = [[4.4, 7, 5.6], [11.6, 6, 10.4], [11, 9, 4.2], [5, 8, 11.8], [5.8, 3.6, 10.4], [10.6, 3, 4.8], [8.8, 10.4, 7.6], [7.2, 5.6, 8.8], [12.2, 4.6, 12.6]].flatMap(baga);
+
+/* ---------- vigas ---------- */
+// Cintas em baixo e em cima, montantes nas bordas e um rebite em cada canto, só nos quatro lados.
+function moldura(d, T) {
+  const e = d >> 1, lado = (a0, y0, a1, y1, s, t) => naFace(e === 0 ? [y0, a0, y1 - y0, a1 - a0, s] : [a0, y0, a1 - a0, y1 - y0, s], d, T[t]);
+  return e === 1 ? [] : [lado(0, 0, 16, 2.2, .9, 'pl_ferro'), lado(0, 13.8, 16, 16, .9, 'pl_ferro'), lado(0, 2.2, 2.4, 13.8, .6, 'pl_madeira'), lado(13.6, 2.2, 16, 13.8, .6, 'pl_madeira'),
+    ...[[1, .6], [13.8, .6], [1, 14.2], [13.8, 14.2]].map(([a, y]) => lado(a, y, a + 1.2, y + 1.2, 1.5, 'cobre_liso'))];
+}
+
 /* ---------- veios ---------- */
 // Na face: [a, b, largura, altura, saliência], em 16 avos. Cada veio tem um feitio, para se reconhecer sem olhar a cor.
 const VEIOS = {
@@ -75,6 +94,10 @@ function montar({ blocos, B, T }) {
     let voltas = fazer(e).map(textura); const def = blocos[B[k + e]]; def.malha = [voltas];
     for (let q = 1; q < 4; q++) def.malha.push(voltas = voltas.map(girado));
   }
+  const cristal = blocos[B.cristal]; let volta = CRISTAL.map(textura); cristal.firme = true; cristal.malha = [volta];
+  for (let q = 1; q < 4; q++) cristal.malha.push(volta = volta.map(girado));
+  blocos[B.arbusto].frutos = BAGAS.map(textura);
+  for (const k of ['viga', 'viga_musgo']) blocos[B[k]].relevo = [0, 1, 2, 3, 4, 5].map(d => [moldura(d, T)]);
   // relevo[d]: dois feitios, cada um em quatro giros na própria face.
   for (const [k, [t, feitios]] of Object.entries(VEIOS)) blocos[B[k]].relevo = [0, 1, 2, 3, 4, 5].map(d => feitios.flatMap(f => {
     const voltas = []; let atual = f;

@@ -73,7 +73,8 @@ const miolo = (a, b, borda, s) => (u, v) => { const x = u - .5, y = v - .5, d = 
 P.miolo_mar = miolo('#c39a68', '#ecd2a0', '#8d8270', 141); P.miolo_rubro = miolo('#a8555c', '#dd9a8c', '#3d2536', 151); P.miolo_gelo = miolo('#9fb6c8', '#e2eef5', '#5c7189', 161);
 const tabuas = (a, b, s, n = 4) => (u, v) => { const l = Math.floor(v * n), f = v * n - l, o = Nucleo.acaso(s, l, 0), g = vn(u * 5 + o * 9, v * n * 7, 999, s + l), j = Math.abs(((u + o) % 1) - .5) < .012; const r = Math.min(suave(0, .1, f), suave(0, .1, 1 - f)) * (j ? .2 : 1); return { c: mescla(hex('#4a2f28'), mescla(hex(a), hex(b), g * .75 + o * .25), .25 + .75 * r), h: r * .8 + g * .15, e: .12 }; };
 P.tabua = tabuas('#b07a4c', '#dfb07a', 171);
-const veioDe = (a, b, s, luz = 0, e = .7) => (u, v) => { const R = rocha(u, v), k = voro(u, v, 4, s), g = k.id > .42 ? suave(.36, .27, k.d) : 0, br = suave(.3, .05, k.d) * .6 + .4 * vn(u * 20, v * 20, 20, s); return { c: mescla(mescla(R.c, [0, 0, 0], g ? 0 : suave(.46, .36, k.d) * (k.id > .42 ? .45 : 0)), mescla(hex(a), hex(b), br), g), h: g ? .7 + br * .6 : R.h * .6, e: g ? e : R.e, l: g * luz * br }; };
+// Fundo idêntico à rocha em volta (cor, relevo e brilho), para o veio não destoar: o mineral está nas peças em volume e em poucos respingos.
+const veioDe = (a, b, s, luz = 0, e = .7) => (u, v) => { const R = rocha(u, v), k = voro(u, v, 6, s), g = k.id > .68 ? suave(.24, .17, k.d) : 0, br = suave(.2, .03, k.d); return { c: mescla(R.c, mescla(hex(a), hex(b), br), g), h: R.h, e: g ? e : R.e, l: g * luz * br }; };
 P.v_carvao = veioDe('#14151f', '#3f4358', 181); P.v_cobre = veioDe('#b4532f', '#ffb07a', 191); P.v_ferro = veioDe('#a98f8a', '#fbeee2', 201); P.v_prisma = veioDe('#1fae9f', '#c6fff2', 211, .9, 1); P.v_diamante = veioDe('#7fd4ff', '#ffffff', 215, .9, 1);
 P.tijolo = (u, v) => { const l = Math.floor(v * 4), f = v * 4 - l, x = u * 2 + (l % 2) * .5, a = Math.floor(x) % 2, g = x - Math.floor(x), r = Math.min(suave(0, .12, f), suave(0, .12, 1 - f), suave(0, .06, g), suave(0, .06, 1 - g)); return { c: mescla(hex('#34384b'), mescla(hex('#74798f'), hex('#9a9eb2'), Nucleo.acaso(241, l, a) * .6 + vfbm(u, v, 9, 243) * .4), r), h: r, e: .22 }; };
 P.forno_topo = (u, v) => { const A = P.tijolo(u, v); return Math.hypot(u - .5, v - .5) < .2 ? { c: hex('#1c1b26'), h: 0, e: 0 } : Math.hypot(u - .5, v - .5) < .27 ? { c: hex('#c47a4c'), h: 1.2, e: .6 } : A; };
@@ -84,7 +85,13 @@ P.vidro = (u, v) => { const m = Math.min(u, v, 1 - u, 1 - v), t = Math.abs(u - v
 P.gelo = (u, v) => { const k = voro(u, v, 3, 261), r = suave(0, .05, k.borda); return { c: mescla(hex('#e6f7ff'), mescla(hex('#6fb2dc'), hex('#a5d8f0'), vfbm(u, v, 4, 263)), r), h: r, e: 1 }; };
 P.agua = () => ({ c: hex('#2f8fa3'), h: 0, e: 1 }); P.magma = () => ({ c: hex('#ff7a2a'), h: 0, e: 0, l: 1 });
 P.matriz = (u, v) => { const k = voro(u, v, 4, 271), r = suave(0, .08, k.borda); return { c: mescla(hex('#7a4bd0'), mescla(hex('#15131f'), hex('#2c2840'), k.id), r), h: r, e: .4, l: (1 - r) * .25 }; };
-P.viga = (u, v) => { const A = tabuas('#5b3d30', '#8a6148', 281, 2)(v, u), p = [[.14, .14], [.86, .14], [.14, .86], [.86, .86]].some(([a, b]) => Math.hypot(u - a, v - b) < .055); return p ? { c: hex('#d08a55'), h: 1.4, e: .8 } : A; };
+// Viga: montantes nas bordas, miolo rebaixado de tábuas em pé e cintas de ferro, que se emendam entre blocos empilhados.
+P.viga = (u, v) => {
+  const borda = Math.min(u, 1 - u), cinta = Math.min(v, 1 - v);
+  if (cinta < .14) { const n = vfbm(u, v, 9, 283), prego = Math.hypot(borda - .085, cinta - .07) < .032; return prego ? { c: hex('#d9995f'), h: 1.3, e: .8 } : { c: mescla(hex('#1f1c26'), hex('#4a4350'), n * .6 + suave(0, .05, Math.min(cinta, .14 - cinta)) * .4), h: .85 + n * .1, e: .55 }; }
+  const moldura = borda < .15, A = tabuas(moldura ? '#6a4532' : '#3f281f', moldura ? '#a27352' : '#6b4734', moldura ? 285 : 281, moldura ? 1 : 3)(v, u), sombra = moldura ? 1 : suave(.15, .24, borda) * suave(.14, .22, cinta);
+  return { c: mescla([0, 0, 0], A.c, .6 + .4 * sombra), h: moldura ? .75 + A.h * .25 : (.15 + A.h * .3) * (.5 + .5 * sombra), e: .1 };
+};
 P.catre = (u, v) => { if (v < .38 && u > -1) { const f = vfbm(u, v, 5, 291); return { c: v < .14 ? hex('#6d4a38') : mescla(hex('#b8506a'), hex('#e58296'), f), h: f, e: .05 }; } const f = Math.sin((u + v) * 25) * .5 + .5, n = v > .72; return { c: n ? mescla(hex('#efe6d2'), hex('#ffffff'), f * .4) : mescla(hex('#b8506a'), hex('#e58296'), f * .5 + vfbm(u, v, 6, 5) * .5), h: n ? 1 : f * .5, e: .05 }; };
 P.arada = (u, v) => { const f = Math.sin(v * 6.283 * 4) * .5 + .5, A = terra(u, v); return { c: mescla(mescla(A.c, [0, 0, 0], .35), A.c, f), h: f, e: .05 }; };
 P.basalto = (u, v) => { const k = voro(u, v, 3, 301); return { c: mescla(hex('#8a6cff'), mescla(hex('#17131f'), hex('#3a2f52'), k.id), suave(0, .035, k.borda)), h: k.id, e: 1 }; };
