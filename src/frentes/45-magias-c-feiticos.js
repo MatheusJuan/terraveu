@@ -26,9 +26,9 @@ const MG_DESENHO = {
   /* Selo: relógio de doze sinais no chão, dois anéis no ar que descem ao travar, coluna de anéis no golpe. */
   selo(m, c) {
     const { f, P, lume, traco, acende, preso, pisca, quebra, u, bateu, gira, corre } = MG_momento(m, c), { p, r, s } = m, chao = c.chao, linha = mescla(P.prende, P.nucleo, pisca * .8), fica = 1 - u;
-    MG_anel(MG_sobe(p, .07), r - .47, { larg: .9, esp: .06, seg: 40, cor: linha, sinal: P.fere, escuro: .62, giro: gira * .5, quebra, prog: traco, n: 12, acesos: 12 * acende, chao, s });
+    MG_anel(MG_sobe(p, .07), r - .47, { larg: .9, esp: .06, seg: 40, cor: linha, sinal: P.fere, escuro: .62, giro: gira * .5, quebra, prog: traco, n: 12, acesos: 12 * acende, apagado: .9, chao, s });
     for (let k = 0; k < 3; k++) MG_anel(MG_sobe(p, .09), r * .55, { larg: .18, esp: .035, seg: 30, cor: P.prende, escuro: .4, quebra, prog: traco, arco: [k * MG_VOLTA / 3 - gira * .8, .78], chao, alto: .09, s: s + k });
-    MG_anel(MG_sobe(p, .11), r * .29, { larg: .5, esp: .042, seg: 16, cor: linha, sinal: P.fere, escuro: .5, giro: -gira, quebra, prog: traco, n: 6, acesos: 6 * acende, chao, alto: .11, s: s + 4 });
+    MG_anel(MG_sobe(p, .11), r * .29, { larg: .5, esp: .042, seg: 16, cor: linha, sinal: P.fere, escuro: .5, giro: -gira, quebra, prog: traco, n: 6, acesos: 6 * acende, apagado: .9, chao, alto: .11, s: s + 4 });
     MG_racha(p, MG_X, MG_Z, r * .38, r * .74, 14, { cor: P.prende, esp: .032, alfa: 1 - quebra, ate: traco, fase: corre * .5, s, chao, torto: .24, volta: .7 }); MG_racha(p, MG_X, MG_Z, .1, r * .22, 5, { cor: P.fere, esp: .03, alfa: acende * (1 - quebra), fase: corre, s: s + 40, chao, torto: .16 });
     const aparece = suave(.05, .5, acende) * fica * fica * (1 - quebra), solta = bateu ? 5.5 * Math.sqrt(u) : 0;
     for (const [y, k, larg, n, gi] of [[1.05, .82, .26, 0, .7], [2.1, .5, .5, 7, -.9]]) MG_anel(MG_sobe(p, y * (1 - .45 * preso) + solta * y * .5), r * k, { q: MG_olha(...MG_une([Math.sin(gira * .9 + y) * .07, 1, Math.cos(gira * .9 + y) * .07])), larg, esp: .032, incl: n ? .35 : .9, seg: 32, cor: linha, sinal: P.fere, escuro: .35, alfa: aparece, giro: gira * gi, n, acesos: n * acende, s: s + y });
@@ -79,11 +79,11 @@ const MG_DESENHO = {
     for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) { const a = k * MG_VOLTA / 3 + i + gira * .3, q = j => [p[0] + Math.cos(a + j * .7) * m.raio * (.5 - .115 * (i + j)), Y + (i + j) * 1.15, p[2] + Math.sin(a + j * .7) * m.raio * (.5 - .115 * (i + j))]; MG_fio(q(0), q(1), { cor: P.prende, alfa: .8 * (1 - quebra), ate: traco, torto: .16, fase: corre * .6, s: s + i * 3 + k }); }
     MG_luz(m.id, MG_sobe(p, 5), 15, lume, .6 * traco * (1 - quebra)); let maior = 0;
     m.lista.forEach(([x, z, Y0], i) => {
-      const { q, b } = MG_marca(m, i); if (q <= 0) return; const y = c.chao(x, z, Y0 ?? p[1]), o = [x, y + .07, z], e = s + i * 11;
+      const { q, b } = MG_marca(m, i); if (q <= 0) return; const y = c.chao(x, z, Y0 ?? p[1]), o = [x, y + .07, z], e = s + i * 11, perto = suave(.5, .95, q), cai = suave(.7, 1, q); // sem o ciano, quem separa a marca que vai cair da que enche é o brilho e a espessura
       if (b < 0) {
-        MG_anel(o, r - .25, { larg: .46, esp: .045, seg: 16, cor: mescla(P.prende, P.nucleo, suave(.8, 1, q) * .7), sinal: P.fere, escuro: .85, n: 6, acesos: 6 * q, giro: (gira + i) * (i % 2 ? .4 : -.4), prog: suave(0, .28, q), quebra, chao: c.chao, s: e });
-        MG_anel(MG_sobe(o, .02), Math.max(.12, (r - .5) * (1 - q)), { larg: .12, esp: .05, seg: 4, escuro: .85, cor: P.fere, giro: 0, arco: [.785, Math.PI], quebra, chao: c.chao, alto: .1, s: e });
-        for (let k = 0; k < 4; k++) { const a = .785 + k * Math.PI / 2, C = Math.cos(a), S = Math.sin(a); MG_fio([x + C * (r - .48), o[1], z + S * (r - .48)], [x + C * (r - .5) * (1 - q), o[1], z + S * (r - .5) * (1 - q)], { esp: .028, cor: P.prende, alfa: 1 - quebra }); }
+        MG_anel(o, r - .25, { larg: .46, esp: .045 + .05 * perto, seg: 16, cor: mescla(mescla(P.prende, P.fere, perto), P.nucleo, cai * .8), sinal: P.fere, escuro: .85, n: 6, acesos: 6 * q, giro: (gira + i) * (i % 2 ? .4 : -.4), prog: suave(0, .28, q), quebra, chao: c.chao, s: e });
+        MG_anel(MG_sobe(o, .02), Math.max(.12, (r - .5) * (1 - q)), { larg: .12, esp: .05 + .04 * perto, seg: 4, escuro: .85, cor: mescla(P.fere, P.nucleo, cai * .8), giro: 0, arco: [.785, Math.PI], quebra, chao: c.chao, alto: .1, s: e });
+        for (let k = 0; k < 4; k++) { const a = .785 + k * Math.PI / 2, C = Math.cos(a), S = Math.sin(a); MG_fio([x + C * (r - .48), o[1], z + S * (r - .48)], [x + C * (r - .5) * (1 - q), o[1], z + S * (r - .5) * (1 - q)], { esp: .028 + .03 * perto, cor: mescla(P.prende, P.fere, perto), alfa: 1 - quebra }); }
         const k = 1 + b / .36; if (k > 0 && !m.solta) { const h = mistura(Y - .4, y + .7, k * k); MG_grao([x, h, z], .3, { estica: 3.4, cor: MG_x(P.prende, .35), aresta: P.fere, escuro: 1 }); MG_fio([x, h + .8, z], [x, h + 5.5, z], { esp: .2, espB: .01, cor: P.fere, nucleo: P.nucleo, alfa: .8, forma: 1 }); }
         return;
       }

@@ -61,6 +61,7 @@ PARTES.luzes = () => {
   let v = [], maior = 0, salto = 0, ant = new Map(); const pede = t => Array.from({ length: 9 }, (_, i) => ({ id: i, p: [Math.sin(t * .7 + i) * 12, 1, i * 3 - 12], raio: 10, cor: [1, 1, 1], forca: i % 4 === Math.floor(t) % 4 ? 2 : .4 }));
   for (let i = 0; i < 1200; i++) { v = M.MG_vagas(v, pede(i / 60), [0, 1, 0], 1 / 60); maior = Math.max(maior, v.length); for (const l of v) { salto = Math.max(salto, Math.abs(l.k - (ant.get(l.id) || 0))); } ant = new Map(v.map(l => [l.id, l.k])); }
   confere('nunca passam de quatro luzes, com nove pedidas', maior === M.MG_LUZES && new Set(v.map(l => l.id)).size === v.length, maior); confere('nenhuma acende ou apaga de um quadro para o outro', salto < .3, salto.toFixed(2)); for (let i = 0; i < 60; i++) v = M.MG_vagas(v, [], [0, 1, 0], 1 / 60); confere('sem pedido, todas apagam', v.length === 0);
+  v = M.MG_vagas([], [{ id: 'arena', p: [0, 1, 0], raio: 20, cor: [1, 1, 1], forca: 9, fundo: true }, ...pede(0)], [0, 1, 0], 1 / 60); confere('a luz de ambiente não toma a vaga de um feitiço', v.length === M.MG_LUZES && !v.some(l => l.fundo), v.map(l => l.id));
 };
 
 /* ---------- no jogo ---------- */
