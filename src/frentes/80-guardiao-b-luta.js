@@ -2,10 +2,12 @@
 // Usa o sistema de chefes de 20-chefes-*: um por vez, barra, salvar no meio e recompensa que não se perde nem se paga duas vezes. O modelo e as poses são os aprovados:
 // a luta só escreve os campos que eles já liam. golpeT: agulha que sobe e solta; espera e bote: o soco da manopla.
 const GU_FR = Frentes.find(f => f.nome === 'guardiao'), GU = { obs: null, busca: 0, toques: 0, tToque: 0, avisou: null, feixe: 0 }, GU_DIAS = 5;
-const GU_perto = (raio = 1, p = J.j.p) => GU_FR.perto(CH_contexto(), p[0], p[2], raio).sort((a, b) => Math.hypot(a.x - p[0], a.z - p[2]) - Math.hypot(b.x - p[0], b.z - p[2]));
+// As contas da geração, com a lista de lugares protegidos desta frente: jogo e terreno nunca discordam de onde fica a ruína.
+let GU_ctx = null; const GU_contexto = () => GU_ctx?.coluna === J.g.coluna ? GU_ctx : GU_ctx = { ...CH_contexto(), livre: (guarda => (x, z, raio) => { for (let a = x - raio >> 4; a <= x + raio >> 4; a++) for (let b = z - raio >> 4; b <= z + raio >> 4; b++) if (guarda.has(chave(a, b))) return false; return true; })(new Set(J.protege.guardiao)) };
+const GU_perto = (raio = 1, p = J.j.p) => GU_FR.perto(GU_contexto(), p[0], p[2], raio).sort((a, b) => Math.hypot(a.x - p[0], a.z - p[2]) - Math.hypot(b.x - p[0], b.z - p[2]));
 const GU_meio = o => [o.x + .5, o.y + 1, o.z + .5], GU_selo = o => [o.x + o.dx * 21 + .5, o.y + 3, o.z + o.dz * 21 + .5];
 // Para os robôs: nada da ruína é minerado. Encadeia com a arena dos outros chefes.
-const GU_arenaEm = (x, y, z) => GU_FR.perto(CH_contexto(), x, z).some(o => { const q = GU_FR.noObs(o, x, z); return y > o.y - 6 && y < o.y + 24 && (q.d < 19 || q.u > 0 && q.u < 34 && Math.abs(q.v) < 5); });
+const GU_arenaEm = (x, y, z) => GU_FR.perto(GU_contexto(), x, z).some(o => { const q = GU_FR.noObs(o, x, z); return y > o.y - 6 && y < o.y + 24 && (q.d < 19 || q.u > 0 && q.u < 34 && Math.abs(q.v) < 5); });
 { const antes = CH_arenaEm; CH_arenaEm = (x, y, z) => antes(x, y, z) || GU_arenaEm(x, y, z); }
 
 function GU_acorda(centro, vida) {
