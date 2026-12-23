@@ -833,15 +833,35 @@ function acharMargem(m) {
   }
   return null;
 }
+// Quem nasce onde. Cada criatura traz nasce(lugar), com o peso dela ali: 0 é nunca, e uma soma abaixo de 1 vira chance.
+// lugar, feito por lugarEm(): { x, y, z, base, bio, serra (0 a 1), ceu, tocha, fundo (blocos abaixo do chão natural), escuro, caverna, dia, noite }.
+// Outros campos de MOB: teto (quantas ao mesmo tempo), bando ([mínimo, máximo]), gruta (animal que nasce no escuro do fundo) e claro (hostil que não liga para luz de tocha: a regra dele cuida disso).
+for (const [k, nasce] of Object.entries({
+  espreita: l => l.escuro ? l.caverna ? 1 : 2 : 0, cascudo: l => l.escuro && l.ceu < 3 ? 2 : 0, lascado: l => l.escuro && l.caverna ? 1 : 0, // cristal vivo só no fundo da terra, nunca na superfície
+  bolim: l => l.dia > .3 && [B.relva, B.relva_ouro].includes(l.base) ? 2 : 0, pipoco: l => l.dia > .3 && [B.relva, B.relva_ouro].includes(l.base) ? 2 : 0, galhudo: l => l.dia > .3 && [B.relva, B.relva_ouro, B.relva_neve].includes(l.base) ? 1 : 0,
+})) MOB[k].nasce = nasce;
+// Tudo o que uma regra de nascimento pode querer saber de um ponto. Chão de fronteira (mix) vale pelo clima que domina ali.
+const CHAO_CLIMA = [B.relva, B.relva_ouro, B.areia, B.relva_neve], ehMisto = id => /^mix\d/.test(blocos[id].k);
+function lugarEm(x, y, z) {
+  const pisa = J.m.get(x, y - 1, z), { h, bio, serra = 0 } = J.g.coluna(x, z), ceu = J.m.luz(x, y, z, 0), l1 = J.m.luz(x, y, z, 1), l2 = J.m.luz(x, y, z, 2);
+  return { x, y, z, base: ehMisto(pisa) ? CHAO_CLIMA[bio] ?? pisa : pisa, bio, serra, ceu, tocha: l1, fundo: h + 1 - y, caverna: ceu < 3 && h - y > 2, escuro: l1 <= 3 && l2 <= 7 && ceu * (1 - R.noite * .85) <= 4, dia: R.dia, noite: R.noite };
+}
 function povoar() {
-  const j = J.j, maus = J.mobs.filter(m => m.d.mau).length, bons = J.mobs.filter(m => !m.d.mau && !m.manso).length, tenta = (mau) => {
+  const j = J.j, ha = {}; let maus = 0, bons = 0; for (const m of J.mobs) { ha[m.t] = (ha[m.t] || 0) + 1; if (m.d.mau) maus++; else if (!m.manso && !m.d.gruta) bons++; }
+  // No fundo da terra só se sorteia por perto na altura também: senão, de noite, os hostis da superfície ocupariam todas as vagas.
+  const embaixo = J.m.luz(...olho().map(Math.floor), 0) < 4, limite = J.dif === 2 ? 16 : 10, serve = (D, l) => D.mau && (blocos[l.base].folha || l.tocha > 3 && !D.claro) || !D.mau && !D.gruta && l.ceu <= 13 ? 0 : D.nasce(l), tenta = (mau, gruta) => {
     const a = sorte(6.28), d = sorte(mau ? 20 : 24, 46), x = Math.floor(j.p[0] + Math.cos(a) * d), z = Math.floor(j.p[2] + Math.sin(a) * d), c = J.m.chunk(x >> 4, z >> 4); if (!c) return;
-    let y = mau && Math.random() < .65 ? Math.floor(j.p[1] + sorte(-14, 14)) : c.topo; y = trava(y, 3, 92); const chao = q => SOLIDO[J.m.get(x, q, z)]; let q = 0; while (q++ < 90 && y > 2 && !(chao(y - 1) && !J.m.get(x, y, z) && !J.m.get(x, y + 1, z))) y--; if (y < 3) return;
-    const ceu = J.m.luz(x, y, z, 0), l1 = J.m.luz(x, y, z, 1), l2 = J.m.luz(x, y, z, 2), p = [x + .5, y + .02, z + .5], base = J.m.get(x, y - 1, z);
-    if (mau) { if (blocos[base].folha || l1 > 3 || l2 > 7 || ceu * (1 - R.noite * .85) > 4 || Math.hypot(...p.map((v, i) => v - j.p[i])) < 15) return; const t = ceu < 3 ? pega(['cascudo', 'lascado', 'espreita', 'cascudo']) : pega(['espreita', 'espreita', 'lascado']); if (livreEm(p, MOB[t].l, MOB[t].h)) criarMob(t, p); }
-    else if (ceu > 13 && [B.relva, B.relva_ouro, B.relva_neve].includes(base)) { const t = base === B.relva_neve ? 'galhudo' : pega(['bolim', 'bolim', 'galhudo', 'pipoco', 'pipoco']); for (let i = 0, n = 1 + sorte(3) | 0; i < n; i++) { const o = [p[0] + sorte(-2, 2), p[1] + 1, p[2] + sorte(-2, 2)]; if (livreEm(o, .45, 1) && !sobreAgua(...o)) criarMob(t, o); } }
+    let y = gruta || mau && (embaixo || Math.random() < .65) ? Math.floor(j.p[1] + sorte(-14, 14)) : c.topo; y = trava(y, 3, Nucleo.H - 4); const chao = (x, q, z) => SOLIDO[J.m.get(x, q - 1, z)] && !J.m.get(x, q, z) && !J.m.get(x, q + 1, z); while (y > 2 && !chao(x, y, z)) y--; if (y < 3) return;
+    if (mau && Math.hypot(x + .5 - j.p[0], y - j.p[1], z + .5 - j.p[2]) < 15) return; const lugar = lugarEm(x, y, z), lista = []; let soma = 0;
+    for (const k in MOB) { const D = MOB[k]; if (!D.nasce || !!D.mau !== mau || !!D.gruta !== !!gruta || (ha[k] || 0) >= (D.teto ?? 99)) continue; const w = serve(D, lugar); if (w > 0) { lista.push([k, w]); soma += w; } }
+    let s = Math.random() * Math.max(1, soma); const t = lista.find(([, w]) => (s -= w) < 0)?.[0]; if (!t) return; const D = MOB[t], [n0, n1] = D.bando || (mau || gruta ? [1, 1] : [1, 3]), vagas = Math.min((D.teto ?? 99) - (ha[t] || 0), mau ? limite - maus : 99);
+    // O resto do bando fica a até dois blocos e meio, no chão, e cada um passa pela mesma regra: ninguém cai do outro lado da divisa.
+    for (let i = 0, n = Math.min(vagas, n0 + sorte(n1 - n0 + 1) | 0); i < n; i++) {
+      const X = i ? Math.floor(x + .5 + sorte(-2.5, 2.5)) : x, Z = i ? Math.floor(z + .5 + sorte(-2.5, 2.5)) : z, Y = i ? [0, 1, -1, 2, -2].map(d => y + d).find(q => chao(X, q, Z)) : y, o = [X + .5, Y + .02, Z + .5];
+      if (Y === undefined || i && !(serve(D, lugarEm(X, Y, Z)) > 0) || !livreEm(o, Math.max(.45, D.l), Math.max(1, D.h)) || sobreAgua(...o)) continue; criarMob(t, o); ha[t] = (ha[t] || 0) + 1; if (mau) maus++;
+    }
   };
-  if (J.dif && !J.criativo && maus < (J.dif === 2 ? 16 : 10)) for (let i = 0; i < 4; i++) tenta(true); if (bons < 14 && R.dia > .3) tenta(false);
+  if (J.dif && !J.criativo) for (let i = 0; i < 4 && maus < limite; i++) tenta(true); if (bons < 14) tenta(false); if (embaixo) tenta(false, true);
 }
 
 /* ====================== ITENS NO CHÃO, TIROS E PARTÍCULAS ====================== */
