@@ -75,7 +75,7 @@ const CONVERSAS = [
     'Filhos de quem sobreviveu à queda. Uns foram para a terra, eu fui para o fundo dela.'],
   [3, 'O que vocês não contam a ninguém?',
     'Que o Guardião não começou como inimigo. Os antigos diziam que ele remendava o Véu. Alguma coisa mudou.',
-    'Nas noites em que o Guardião aparece, as rachaduras param de crescer. Pense bem antes de derrubar ele.'],
+    'Enquanto o Guardião costura o céu lá no Observatório, as rachaduras param de crescer. Pense bem antes de tocar aquele selo.'],
 ];
 function perguntar(k, n) {
   const p = postoDe(k), a = assuntos(p.tipo)[n]; if (!a || a[0] > (p.trocas || 0)) return;
