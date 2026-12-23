@@ -40,7 +40,7 @@ Depois de todo golpe ele tomba e abre as lajes por 3,5 a 4,6 s, com os flancos e
 
 **Como acorda.** Dorme no ninho. Acorda com passos a 9 blocos, com alguém abaixado a 4, ou com um tiro.
 
-**Luta.** 260 de vida. De guarda fechada, recebe 60% do dano; aberto, 1,25 vez.
+**Luta.** 320 de vida. De guarda fechada, recebe 60% do dano; aberto, 1,25 vez.
 
 | Fase | Vida | Golpes |
 |---|---|---|

@@ -19,9 +19,9 @@ Q.botUrso = (dt, { j, c, k, olha, corre }) => {
   const bate = () => { olha(m.p[0], Math.min(m.p[1] + 2.2, j.p[1] + 2.4), m.p[2]); if (Q.pausaBot <= 0) { Q.pausaBot = .42; T.atacar(); } };
   if (c.onda && Math.abs(Math.hypot(X - c.onda.x, Z - c.onda.z) - (1.5 + c.onda.t * 9.5)) < 1.7) k.Space = true;
   const g = T.CH.gelo.reduce((a, q) => { const r = Math.hypot(q.x - X, q.z - Z); return r < 1.9 && r < (a?.r ?? 9) ? { q, r } : a; }, null); if (g) return foge(X - g.q.x + .01, Z - g.q.z);
-  if (c.aberto) return d > 3.3 ? corre(m.p[0], m.p[2]) : bate();
+  if (c.aberto) return d > 4.5 ? corre(m.p[0], m.p[2]) : bate();
   if (c.estado === 'investida') { const fx = -Math.sin(m.yaw), fz = -Math.cos(m.yaw), l = -dx * -fz + -dz * fx, s = l >= 0 ? 1 : -1; if (Math.abs(l) < 4 && c.t > .75) return foge(-fz * s, fx * s); return olha(m.p[0], m.p[1] + 2, m.p[2]); }
-  if (c.estado === 'patada') return d < 6 ? foge(-dx, -dz) : olha(m.p[0], m.p[1] + 2, m.p[2]);
+  if (c.estado === 'patada') return d < 6.6 ? foge(-dx, -dz) : olha(m.p[0], m.p[1] + 2, m.p[2]);
   if (c.estado === 'salto') { const q = c.alvo, r = Math.hypot(X - q[0], Z - q[1]); if (!c.onda && r < 5) return foge(X - q[0] + .01, Z - q[1]); return olha(m.p[0], m.p[1] + 2, m.p[2]); }
-  if (c.estado === 'rugido' && d < 7) return foge(-dx, -dz); if (c.estado === 'anda' && d < 5.5) return foge(-dx, -dz); olha(m.p[0], m.p[1] + 2, m.p[2]);
+  if (c.estado === 'rugido' && d < 7) return foge(-dx, -dz); if (c.estado === 'anda' && d < 6.2) return foge(-dx, -dz); olha(m.p[0], m.p[1] + 2, m.p[2]);
 };

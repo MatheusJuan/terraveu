@@ -71,7 +71,7 @@ function CH_poseUrso(e, m, t, por, M) {
   for (const j in CH_JUNTAS_U) M[j].premultiply(CH_mU);
 }
 ESCULPIDOS.urso = { malhas: CH_URSO, pose: CH_poseUrso, ritmo: v => .75 + v * .13, max: 3, juntas: CH_JUNTAS_U };
-MOB.urso = { n: 'Urso-coruja', mau: true, chefe: true, vida: 260, l: 1.5, h: 3.9, vel: 3.2, dano: 6, xp: 100, voz: [85, 48], pecas: [[0, 0, 0, 1, 1, 1, CH_NEVE.cor]], cai: [['manto_coruja', 1, 1], ['essencia', 3, 5], ['diamante', 1, 2]] };
+MOB.urso = { n: 'Urso-coruja', mau: true, chefe: true, vida: 320, l: 1.5, h: 3.9, vel: 3.2, dano: 5, xp: 100, voz: [85, 48], pecas: [[0, 0, 0, 1, 1, 1, CH_NEVE.cor]], cai: [['manto_coruja', 1, 1], ['essencia', 3, 5], ['diamante', 1, 2]] };
 BICHOS.urso = ['Dorme num ninho no fundo do gelo e acorda com passos perto. O rugido derruba o teto: olhe as sombras no chão. Quando a investida acerta a parede ou um pilar, ele fica tonto.', 'Nos Picos, em cavernas com dentes de gelo aceso na boca'];
 
 /* ---------- recompensa: o Manto ---------- */
