@@ -1,7 +1,7 @@
 /* ====================== GUARDIÃO DO VÉU: A LUTA ====================== */
 // Usa o sistema de chefes de 20-chefes-*: um por vez, barra, salvar no meio e recompensa que não se perde nem se paga duas vezes. O modelo e as poses são os aprovados:
 // a luta só escreve os campos que eles já liam. golpeT: agulha que sobe e solta; espera e bote: o soco da manopla.
-const GU_FR = Frentes.find(f => f.nome === 'guardiao'), GU = { obs: null, busca: 0, toques: 0, tToque: 0, avisou: null, feixe: 0 }, GU_DIAS = 5;
+const GU_FR = Frentes.find(f => f.nome === 'guardiao'), GU = { obs: null, busca: 0, toques: 0, tToque: 0, avisou: null }, GU_DIAS = 5;
 // As contas da geração, com a lista de lugares protegidos desta frente: jogo e terreno nunca discordam de onde fica a ruína.
 let GU_ctx = null; const GU_contexto = () => GU_ctx?.coluna === J.g.coluna ? GU_ctx : GU_ctx = { ...CH_contexto(), livre: (guarda => (x, z, raio) => { for (let a = x - raio >> 4; a <= x + raio >> 4; a++) for (let b = z - raio >> 4; b <= z + raio >> 4; b++) if (guarda.has(chave(a, b))) return false; return true; })(new Set(J.protege.guardiao)) };
 const GU_perto = (raio = 1, p = J.j.p) => GU_FR.perto(GU_contexto(), p[0], p[2], raio).sort((a, b) => Math.hypot(a.x - p[0], a.z - p[2]) - Math.hypot(b.x - p[0], b.z - p[2]));
@@ -29,9 +29,6 @@ function GU_fere(m, d) {
 // Tira do ar o que ele conjurou e desfaz as criaturas que vieram pelos portais.
 function GU_limpa(m) { for (const q of MG.ativas) if (q.dono === m) MG_encerra(q); m.ch.coroa = null; J.mobs = J.mobs.filter(o => { if (o.invocada !== m) return true; for (let i = 0; i < 12; i++) part(o.p[0] + sorte(-.4, .4), o.p[1] + sorte(.8), o.p[2] + sorte(-.4, .4), C.roxo, { v: [sorte(-2, 2), sorte(1, 3), sorte(-2, 2)], vida: .8, tam: .12, brilho: .8 }); return false; }); }
 const GU_maos = m => [m.p[0] - Math.sin(m.yaw) * .9, m.p[1] + 2.1, m.p[2] - Math.cos(m.yaw) * .9];
-function GU_conjura(m, k) {
-  const c = m.ch, G = GU_GOLPES[k]; GU_novo(c, 'conjura', { golpe: k, lancou: 0, magias: [], s: c.s + 17 }); c.fim = 0; return G;
-}
 // Lança as magias do golpe na hora de cada uma e diz quando a última acaba.
 function GU_lanca(m) {
   const c = m.ch, L = GU_GOLPES[c.golpe].magias, j = J.j; while (c.lancou < L.length && c.t >= L[c.lancou][1]) {
@@ -46,14 +43,14 @@ function GU_pensa(m, dt) {
   const gira = (alvo, vel) => { const q = voltas(alvo - m.yaw); m.yaw += trava(q, -vel * dt, vel * dt); return Math.abs(q); }; let anda = 0; m.bote = Math.max(0, (m.bote || 0) - dt * 3.2); m.espera = -1; m.golpeT = m.golpeT > 4 && m.golpeT < 4.6 ? m.golpeT - dt : 9;
   if (fase > c.fase && c.estado !== 'morre') { c.fase = fase; c.vez = 0; GU_aneis(m, false); recado(fase > 1 ? 'O Guardião costura dois feitiços num só' : 'O Guardião abre as rachaduras do Véu'); } // os anéis voltam com um a mais
   // Quem sai do Observatório, morre ou muda para o Calmo encerra a luta, sem castigo e sem prazo.
-  const longe = Math.hypot(j.p[0] - c.meio[0], j.p[2] - c.meio[2]), fora = J.estado === 'morto' || longe > GU_RAIO + 7 || Math.abs(j.p[1] - c.meio[1]) > 14; c.fora = fora ? c.fora + dt : 0; if (c.fora > (J.estado === 'morto' ? 2 : 6) && c.estado !== 'morre' && c.estado !== 'volta') { GU_novo(c, 'volta'); GU_limpa(m); if (J.estado !== 'morto') recado('O Guardião voltou a costurar o Véu'); }
+  const longe = Math.hypot(j.p[0] - c.meio[0], j.p[2] - c.meio[2]), fora = J.estado === 'morto' || !J.dif && !J.criativo || longe > GU_RAIO + 7 || Math.abs(j.p[1] - c.meio[1]) > 14; c.fora = fora ? c.fora + dt : 0; if (c.fora > (J.estado === 'morto' ? 2 : 6) && c.estado !== 'morre' && c.estado !== 'volta') { GU_novo(c, 'volta'); GU_limpa(m); if (J.estado !== 'morto') recado('O Guardião voltou a costurar o Véu'); }
 
   if (c.estado === 'acorda') { // ergue a agulha, junta os estilhaços e fecha o primeiro anel
     gira(mira, 1.2); m.golpeT = mistura(1, .12, trava(c.t / 2.2)); if (passou(.1)) { [80, 60, 45].forEach((f, i) => Som.tom(f, f * .6, 1.4, .5, 'sawtooth', i * .35)); CH_treme(.6); } if (c.t > 2.4) { m.golpeT = 4.48; GU_aneis(m, true); CH_treme(1); GU_novo(c, 'anda'); }
   } else if (c.estado === 'anda') { // alterna perto e longe, para nenhum canto servir de abrigo
     GU_aneis(m, true); gira(mira, 2.6); const quer = c.vez % 2 ? 3 : 8.5, espera = [1.7, 1.4, 1.2][c.fase]; anda = d > quer + .6 ? 1 : d < quer - 2.5 && quer > 5 ? -.7 : 0; c.longe = d > quer + 1.5 && c.vel < .5 && c.t > .5 ? c.longe + dt : 0; if (fora) anda = 0;
     if (d < 3.7 && c.t > .5 && c.seguidas < 1 && !c.ordem) { c.seguidas++; GU_novo(c, 'soco'); } else if (c.longe > 1.2 || quer < 5 && d > 7 && c.t > espera) GU_novo(c, 'passo', { de: [...m.p], para: null, longe: 0 });
-    else if (!fora && (c.ordem || c.t > espera)) { const l = GU_ORDEM[c.fase], g = c.ordem || l[c.vez % l.length]; c.ordem = null; c.vez++; c.seguidas = 0; GU_conjura(m, g); }
+    else if (!fora && (c.ordem || c.t > espera)) { const l = GU_ORDEM[c.fase], g = c.ordem || l[c.vez % l.length]; c.ordem = null; c.vez++; c.seguidas = 0; GU_novo(c, 'conjura', { golpe: g, lancou: 0, magias: [], s: c.s + 17 }); }
   } else if (c.estado === 'passo') { // some num anel e volta em outro; o de chegada aparece um segundo antes
     gira(mira, 3); if (!c.para) { const quer = c.vez % 2 ? 3.4 : 8, a0 = Math.atan2(-dz, -dx); for (let i = 0; i < 24 && !c.para; i++) { const a = a0 + (i % 2 ? 1 : -1) * i * .22, p = [j.p[0] + Math.cos(a) * quer, c.meio[1] + .05, j.p[2] + Math.sin(a) * quer]; if (Math.hypot(p[0] - c.meio[0], p[2] - c.meio[2]) < GU_RAIO - 1.5) { p[1] = MG_chao(p[0], p[2], c.meio[1]) + .05; if (CH_cabe(p, m.l, m.h)) c.para = p; } } c.para ||= [...m.p]; Som.sopro(400, 1600, 1, .3 * k); }
     if (c.t >= 1) { m.p = [...c.para]; m.v = [0, 0, 0]; visual.delete(m); Som.tom(700, 180, .3, .3 * k, 'triangle'); GU_novo(c, 'anda', { t: .6 }); }

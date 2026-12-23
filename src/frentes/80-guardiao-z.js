@@ -12,6 +12,10 @@ function GU_desenhaFeixe(o, t) {
   const forca = R.noite * .5; if (forca < .02) return; const m = GU_meio(o), pulsa = CALMO.matches ? 1 : .85 + .15 * Math.sin(t * .7);
   MG_fio(MG_sobe(m, 1.5), MG_sobe(m, 120), { esp: 1.1, espB: 2.6, cor: MG_x(MG_VEU.prende, .55), nucleo: MG_x(MG_VEU.saida, .5), alfa: forca * pulsa * .55, forma: 1 }); if (CH.m?.t !== 'guardiao') for (const [y, r, v] of [[7, 3.4, .12], [13, 2.3, -.2]]) MG_anel(MG_sobe(m, y), r, { q: MG_olha(...MG_une([Math.sin(y) * .15, 1, Math.cos(y) * .15])), larg: .3, esp: .045, seg: 28, cor: MG_VEU.prende, sinal: MG_VEU.fere, escuro: .3, alfa: forca * 1.6, giro: CALMO.matches ? 0 : t * v, n: 9, s: y });
 }
+// O passo dele: um anel se fecha onde ele está e outro se abre, um segundo antes, onde vai aparecer.
+function GU_desenhaPasso(c, t) {
+  const k = suave(0, 1, trava(c.t)), P = MG_VEU, g = CALMO.matches ? 0 : t * 2; for (const [p, q] of [[c.de, 1 - k], [c.para, k]]) { MG_anel(MG_sobe(p, .05), 1.35, { larg: .5, esp: .045, seg: 20, cor: P.prende, sinal: P.fere, escuro: .55, n: 7, acesos: 7 * k, giro: g, prog: p === c.de ? 1 : Math.min(1, k * 1.6), alfa: p === c.de ? q : 1, chao: MG_chao, s: 2 }); for (const y of [.9, 2.3]) MG_anel(MG_sobe(p, y), 1.05 * (.3 + .7 * q), { larg: .22, esp: .04, incl: 1.2, seg: 18, cor: P.prende, alfa: q, giro: -g, s: y }); MG_luz('passo' + (p === c.de), MG_sobe(p, 1.5), 6, P.prende, 1.1 * q); }
+}
 // O jogador olha para o selo de perto? Não depende do bloco na mira.
 function GU_noSelo(o) { const p = GU_selo(o), e = olho(), f = frente(), d = p.map((v, i) => v + (i === 1 ? .1 : 0) - e[i]), n = Math.hypot(...d); return n < 4.6 && (d[0] * f[0] + d[1] * f[1] + d[2] * f[2]) / n > 1 - .55 / (n * n + .6); }
 function GU_tocaSelo(o) {
@@ -28,7 +32,7 @@ novaFrente({
     // A recompensa paga ao reabrir o jogo passa por CH_paga, que não fala da missão: aqui a conta fecha.
     const s = stats(); if ((s.guardiao || 0) > (s.chefes || 0)) s.chefes = s.guardiao;
   },
-  desenhar(t) { const o = GU.obs; if (!o || !J.j) return; const d = Math.hypot(o.x - J.j.p[0], o.z - J.j.p[2]); if (d < 380) GU_desenhaFeixe(o, t); if (d < 90) GU_desenhaSelo(o, t); },
+  desenhar(t) { const c = CH.m?.t === 'guardiao' && CH.m.ch; if (c?.estado === 'passo' && c.para) GU_desenhaPasso(c, t); const o = GU.obs; if (!o || !J.j) return; const d = Math.hypot(o.x - J.j.p[0], o.z - J.j.p[2]); if (d < 380) GU_desenhaFeixe(o, t); if (d < 90) GU_desenhaSelo(o, t); },
   usar() { const o = GU.obs; if (!o || J.j.agacha || !GU_noSelo(o)) return false; GU_tocaSelo(o); return true; },
   abrir() { Object.assign(GU, { obs: null, busca: 0, toques: 0, tToque: 0, avisou: null }); },
 });
