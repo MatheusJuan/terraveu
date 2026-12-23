@@ -4,6 +4,12 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.40.0 | 22/12/2026 | Mão firme
+
+### Ajustado
+- O braço não gira mais: ele mantém o mesmo ângulo e só se desloca, inclusive no golpe.
+- A mão fecha em volta do que está segurando, também em terceira pessoa.
+
 ## 1.39.0 | 22/12/2026 | Itens na mão
 
 ### Ajustado

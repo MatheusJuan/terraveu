@@ -406,6 +406,12 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.40.0 | 22/12/2026 | Mão firme
+
+### Ajustado
+- O braço não gira mais: ele mantém o mesmo ângulo e só se desloca, inclusive no golpe.
+- A mão fecha em volta do que está segurando, também em terceira pessoa.
+
 ## 1.39.0 | 22/12/2026 | Itens na mão
 
 ### Ajustado
@@ -3198,16 +3204,32 @@ const VESTES = [
   c => [[0, -.04, 0, .42, .46, .24, c, .3], [-.27, .15, 0, .2, .18, .26, c, .6], [.27, .15, 0, .2, .18, .26, c, .6], [0, .24, 0, .2, .06, .25, TRAJE_ESCURO, .3], [0, .03, .13, .16, .16, .03, TRAJE_CINZA, .4], [0, -.25, 0, .44, .07, .26, TRAJE_ESCURO, .2]],
   c => [-.16, .16].flatMap(x => [[x, .06, -.03, .2, .34, .2, c, .3], [x, -.14, .04, .22, .15, .34, c, .4], [x, -.23, .04, .24, .05, .36, TRAJE_ESCURO, .15], [x, .24, -.03, .23, .06, .23, TRAJE_CINZA, .3]]),
 ];
-// Onde a mão pega cada coisa, no espaço do próprio item.
-const pegaDe = k => { const it = itens[k]; return it.ferr ? [0, it.ferr === 'esp' ? -.19 : -.25, 0] : k === 'vara' ? [-.11, -.3, 0] : k === 'estilingue' ? [0, -.3, 0] : k === 'tesoura' ? [0, -.3, 0] : it.bloco ? (blocos[it.bloco].tipo === 2 || k === 'porta' || k === 'placa_vidro' ? [.05, -.47, 0] : [.12, -.5, .34]) : [.06, -.27, 0]; };
-// Braço do traje indo do ombro até o que está na mão: acompanha o golpe e o balanço.
-function bracoAte(ponto, lado, luz) {
-  const ombro = v3(lado * 1.02, -.86, -.3).applyMatrix4(R.cam.matrixWorld), d = ponto.clone().sub(ombro), L = d.length(); if (L < .05) return; d.normalize(); qA.setFromUnitVectors(v3(0, 0, -1), d);
-  const q = qA.clone(), peca = (dist, l, a, f, cor, redondo, lx = 0, ly = 0) => { const p = ombro.clone().addScaledVector(d, dist).add(v3(lx, ly, 0).applyQuaternion(q)); mC.compose(p, q, vB.set(l, a, f)); R.peca(mC, cor, luz, { mao: true, redondo }); };
-  peca((L - .14) / 2, .115, .11, L - .1, TRAJE_CLARO, .4); peca(L * .55, .128, .122, .05, C.ambar, .35); peca(L - .12, .122, .116, .05, TRAJE_CINZA, .3);
-  peca(L - .045, .1, .085, .1, PELE_JOG, .45); for (const x of [-.031, 0, .031]) peca(L + .012, .029, .075, .05, PELE_JOG, .5, x); peca(L - .02, .036, .042, .075, PELE_JOG, .6, -lado * .062);
+// Onde a mão fecha em cada coisa, no espaço do próprio item.
+function pegaDe(k) {
+  const it = itens[k];
+  if (it.ferr) return [0, it.ferr === 'esp' ? -.19 : -.27, 0];
+  if (k === 'multi') return [0, -.16, .17];
+  if (k === 'vara') return [-.11, -.3, 0]; if (k === 'estilingue') return [0, -.28, 0]; if (k === 'tesoura') return [0, -.24, 0];
+  if (k === 'lanterna') return [0, -.28, .2]; if (k === 'graveto') return [.12, -.18, 0];
+  if (it.bloco) return blocos[it.bloco].tipo === 2 || k === 'porta' || k === 'placa_vidro' ? [.2, -.36, .03] : [.1, -.36, .4];
+  return [0, -.17, .06];
 }
-const segurar = (k, pose, lado, luz) => bracoAte(v3(...pegaDe(k)).applyMatrix4(pose), lado, luz);
+// Braço em primeira pessoa: o ângulo nunca muda, ele só se desloca. A mão fecha em volta do ponto recebido.
+const BRACO_DIR = [.6, -.62, .5];
+function bracoEm(ponto, lado, luz) {
+  const camera = R.cam.quaternion.clone(), eixo = v3(lado * BRACO_DIR[0], BRACO_DIR[1], BRACO_DIR[2]).normalize(), giro = camera.clone().multiply(qA.setFromUnitVectors(v3(0, 0, 1), eixo).clone());
+  const peca = (p, q, l, a, f, cor, redondo, brilho) => { mC.compose(p, q, vB.set(l, a, f)); R.peca(mC, cor, luz, { mao: true, redondo, brilho }); };
+  const mao = (x, y, z, l, a, f, redondo) => peca(v3(lado * x, y, z).applyQuaternion(camera).add(ponto), camera, l, a, f, PELE_JOG, redondo);
+  // Palma por fora e atrás, três dedos passando pela frente e o polegar por dentro.
+  mao(.04, -.008, -.004, .055, .105, .085, .45); mao(.004, -.028, -.042, .095, .075, .045, .45);
+  for (const y of [.026, -.008, -.042]) mao(-.008, y, .038, .092, .03, .042, .6);
+  mao(-.046, .03, .004, .038, .06, .052, .6);
+  const inicio = v3(lado * .03, -.038, -.004).applyQuaternion(camera).add(ponto), ao = d => v3(0, 0, d).applyQuaternion(giro).add(inicio);
+  peca(ao(.055), giro, .085, .082, .09, PELE_JOG, .45); peca(ao(.115), giro, .122, .116, .05, TRAJE_CINZA, .3); peca(ao(.52), giro, .115, .11, .76, TRAJE_CLARO, .4); peca(ao(.34), giro, .128, .122, .05, C.ambar, .35);
+  // Pulseira do traje, com um visor aceso.
+  const cima = v3(0, .064, 0).applyQuaternion(giro); peca(ao(.2).add(cima), giro, .06, .022, .08, TRAJE_ESCURO, .3); peca(ao(.2).addScaledVector(cima, 1.22), giro, .036, .008, .052, C.gelo, .25, .7);
+}
+const segurar = (k, pose, lado, luz) => bracoEm(v3(...pegaDe(k)).applyMatrix4(pose), lado, luz);
 
 function pecaItem(k, base, luz, naMao) {
   const it = itens[k], p = (x, y, z, sx, sy, sz, rz, cor, o) => { monta(mC, x, y, z, 0, 0, rz || 0, sx, sy, sz); mC.premultiply(base); R.peca(mC, cor, luz, { mao: naMao, ...o }); };
@@ -3244,7 +3266,6 @@ function multiferramenta(p, naMao) {
   p(0, 0, .08, .2, .19, .4, 0, TRAJE_CLARO, { redondo: .35 }); p(0, 0, -.04, .225, .215, .06, 0, C.ambar, { redondo: .3 });
   p(0, -.16, .17, .09, .18, .11, 0, TRAJE_ESCURO, { redondo: .3 }); p(0, .11, .12, .09, .035, .17, 0, cor, { redondo: .3, brilho: .8 });
   p(0, 0, -.17, .15, .15, .12, 0, TRAJE_CINZA, { redondo: .4 });
-  if (naMao) { p(0, -.17, .18, .14, .12, .15, 0, PELE_JOG, { redondo: .5 }); p(.04, -.23, .38, .17, .17, .34, 0, TRAJE_CLARO, { redondo: .4 }); }
   if (modo === 'pic') [[-.27, .12], [-.35, .085], [-.42, .05]].forEach(([z, s], i) => p(0, 0, z, s, s, .09, gira + i * .8, i === 2 ? cor : TRAJE_CINZA, { redondo: .15, brilho: i === 2 ? .7 : 0 }));
   else if (modo === 'mac') { for (const a of [0, .785]) p(0, 0, -.27, .27, .27, .025, gira + a, cor, { redondo: .25, brilho: .4 }); p(0, 0, -.29, .08, .08, .05, 0, TRAJE_ESCURO, { redondo: .8 }); }
   else if (modo === 'pa') { p(0, 0, -.26, .2, .2, .07, 0, TRAJE_CINZA, { redondo: .4 }); p(0, 0, -.32, .27, .27, .05, 0, cor, { redondo: .5, brilho: .35 }); p(0, 0, -.35, .15, .15, .02, gira * .3, TRAJE_ESCURO, { redondo: .5 }); }
@@ -3256,7 +3277,7 @@ function multiferramenta(p, naMao) {
 function desenharMulti(lado, bx, by, co, g, luz) {
   const t = U.uTempo.value, a = J.alvo, feixe = !!J.minera && a && J.modo !== 'esp' && J.modo !== 'las', tr = feixe ? Math.sin(t * 61) * .005 : 0, corte = J.modo === 'esp' ? g : 0;
   monta(mA, lado * .56 + bx - co * .22 + tr - corte * .18, -.27 + by - (1 - J.troca) * .4 + tr, -.66 - g * .05, .05 - corte * .7, .2 + corte * 1.1, -corte * .5, .68, .68, .68);
-  const pose = mA.clone().premultiply(R.cam.matrixWorld); pecaItem('multi', pose, luz, true);
+  const pose = mA.clone().premultiply(R.cam.matrixWorld); pecaItem('multi', pose, luz, true); segurar('multi', pose, lado, luz);
   if (!feixe) return;
   const de = v3(0, 0, -.46).applyMatrix4(pose), ate = v3(a.x + .5 + a.n[0] * .5, a.y + .5 + a.n[1] * .5, a.z + .5 + a.n[2] * .5), d = ate.sub(de), L = d.length();
   if (L < .05) return; const e = .016 + Math.abs(Math.sin(t * 47)) * .012;
@@ -3276,15 +3297,6 @@ function labaredas([x, y, z], l, h, t) {
 }
 /* ---------- o viajante: traje de astronauta, sem capacete ---------- */
 const PELE_JOG = hex('#d99a72').map(v => v * v), TRAJE_CLARO = hex('#dfe4f0').map(v => v * v), TRAJE_CINZA = hex('#8c93ab').map(v => v * v), TRAJE_ESCURO = hex('#3a3552').map(v => v * v), CABELO = hex('#4a2f22').map(v => v * v);
-// Braço em primeira pessoa (mão direita vazia): x, y, z, largura, altura, fundo, cor, redondo, brilho. Frente = -z.
-const BRACO = [
-  [0, 0, .34, .25, .24, .5, TRAJE_CLARO, .4], [0, 0, .12, .265, .255, .08, C.ambar, .35], [0, 0, 0, .215, .205, .3, TRAJE_CLARO, .4], [0, 0, -.16, .235, .225, .075, TRAJE_CINZA, .3],
-  // Pulseira do traje, com um visor aceso.
-  [0, .108, -.06, .11, .04, .13, TRAJE_ESCURO, .3], [0, .132, -.06, .065, .012, .085, C.gelo, .25, .7],
-  [0, -.002, -.265, .2, .165, .16, PELE_JOG, .4],
-  ...[-.066, 0, .066].map(x => [x, -.012, -.365, .064, .14, .1, PELE_JOG, .5]),
-  [-.118, -.03, -.27, .075, .085, .15, PELE_JOG, .6],
-];
 // 0 = primeira pessoa, 1 = de costas, 2 = de frente. A conversa e a morte são sempre em primeira.
 const vistaAtual = () => !J.j || J.estado === 'morto' || J.tela?.t === 'troca' ? 0 : J.vista || 0;
 function trocarVista() { J.vista = ((J.vista || 0) + 1) % 3; recado(['Primeira pessoa', 'Terceira pessoa', 'Vendo de frente'][J.vista]); }
@@ -3348,8 +3360,8 @@ function desenharViajante(t, item, g, dt) {
     peca(ante, 0, -.1, 0, .17, .27, .19, TRAJE_CLARO, .7); peca(ante, 0, -.22, 0, .185, .07, .2, TRAJE_CINZA, .7); peca(ante, 0, -.31, -.005, .16, .17, .17, PELE_JOG, .7);
     // O que está nas mãos acompanha o antebraço.
     const k = direito ? item?.k : naEsquerda() ? 'lanterna' : null; if (!k) continue;
-    const ferr = itens[k].ferr, e = ferr || k === 'multi' ? .7 : .36, m = junta(ante, 0, -.31, -.06, ferr ? -1.35 : -(ombro + cotovelo) * .7, ferr ? -Math.PI / 2 : .5, 0);
-    m.multiply(new mA.constructor().makeScale(e, e, e)); if (ferr) m.multiply(new mA.constructor().makeTranslation(0, .36, 0));
+    const ferr = itens[k].ferr, e = ferr || k === 'multi' ? .7 : .36, m = junta(ante, 0, -.32, -.03, ferr ? -1.35 : -(ombro + cotovelo) * .7, ferr ? -Math.PI / 2 : .5, 0);
+    m.multiply(new mA.constructor().makeScale(e, e, e)).multiply(new mA.constructor().makeTranslation(...pegaDe(k).map(v => -v)));
     pecaItem(k, m, luz);
   }
   if (j.fogo > 0) labaredas(j.p, .3, 1.75, t);
@@ -3388,7 +3400,7 @@ function desenharPecas(dt) {
     if (dir.k === 'multi') desenharMulti(lado, bx, by, co, g, luz);
     else if (it.ferr) {
       // O golpe das ferramentas tem pose própria, sem o balanço genérico da mão.
-      const pose = p => { const o = poseGolpe(it.ferr, p); monta(mA, lado * .58 + o.x + bx - co * .22, -.24 + o.y + by - (1 - J.troca) * .4, -.6 + o.z, -.42 + o.rx, it.ferr === 'esp' ? -.5 : -.85, .3 + o.rz, .66, .66, .66); return mA.clone().premultiply(R.cam.matrixWorld); };
+      const pose = p => { const o = poseGolpe(it.ferr, p); monta(mA, lado * .58 + o.x + bx - co * .22, -.2 + o.y + by - (1 - J.troca) * .4, -.6 + o.z, -.42 + o.rx, it.ferr === 'esp' ? -.5 : -.85, .3 + o.rz, .66, .66, .66); return mA.clone().premultiply(R.cam.matrixWorld); };
       const p = J.golpe > 0 ? 1 - J.golpe : 0, agora = pose(p); pecaItem(dir.k, agora, luz, true); segurar(dir.k, agora, lado, luz);
       // Rastro: liga as posições anteriores da ponta, afinando.
       if (p > .28 && p < .8) { const cor = COR_MAT[it.mat].map(v => Math.min(1, v * .8 + .25));
@@ -3396,7 +3408,7 @@ function desenharPecas(dt) {
           for (let k = 1; k <= 9 && p - k * .03 > .22; k++) { const ate = v3(...ponto).applyMatrix4(pose(p - k * .03)), d = ate.clone().sub(de), L = d.length(); if (L > .001) { const e = (.034 - n * .006) * (1 - k / 10); mC.compose(de.clone().addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L * 1.1, e, e)); R.peca(mC, cor, luz, { mao: true, redondo: .6, brilho: (1 - k / 10) * .5 }); } de = ate; } } }
     } else { const m = dir.k === 'estilingue' ? bas(mix(lado * .58, .13), mix(-.27, -.2), mix(-.62, -.66) - coice, mix(-.25, 0), mix(-.75, -.12), mix(.1, 0), .56) : bas(lado * .56, it.bloco ? -.2 : -.25, -.62, .1, .55, 0, it.bloco ? .26 : .34); pecaItem(dir.k, m, luz, true); segurar(dir.k, m, lado, luz); }
   }
-  else { mB.copy(bas(lado * .9, -.4, -.82, .08, .4, .12, .8)); for (const [x, y, z, a, b, c, cor, redondo, brilho] of BRACO) { monta(mC, x, y, z, 0, 0, 0, a, b, c); mC.premultiply(mB); R.peca(mC, cor, luz, { mao: true, redondo, brilho }); } }
+  else bracoEm(v3().setFromMatrixPosition(bas(lado * .6, -.33, -.66, 0, 0, 0, 1)), lado, luz);
 }
 
 /* ====================== ÍCONES ====================== */
