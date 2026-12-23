@@ -45,13 +45,13 @@ in vec4 vC; in vec4 vD; in vec4 vQ; flat in vec4 vF; out vec4 cor; uniform sampl
 #ifndef DIRETO
 uniform sampler2D uProf;
 #endif
-const vec3 VAZIO=vec3(.009,.005,.024); // o escuro do Véu
+const vec3 VAZIO=vec3(.013,.003,.026); // o escuro do Véu
 void main(){
 #ifndef DIRETO
   if(gl_FragCoord.z>texelFetch(uProf,ivec2(gl_FragCoord.xy),0).r) discard; // com água ou vidro, a cena está num alvo sem essa profundidade
 #endif
   float parte=vF.x,a=0.,x=abs(vQ.y),larg=fwidth(vQ.y); vec3 c=vec3(0.); // c: luz que soma; a: quanto cobre o fundo
-  if(parte<1.5||(parte<3.5&&parte>2.5&&vF.y<.5)){ float m=smoothstep(.44,.3,x),n=smoothstep(.24,.04,x),h=(1.-x)*(1.-x)*.3; vec3 b=parte<1.5?vC.rgb:mix(vC.rgb,vD.rgb,n); c=b*(m*.85+h)+(b*.2+dot(b,vec3(.2)))*n; a=max(m*mix(.85,1.,uMgSol),parte>1.5?vC.w*uMgSol*smoothstep(1.,.6,x):0.); } // cor cheia na beira, clara no meio
+  if(parte<1.5||(parte<3.5&&parte>2.5&&vF.y<.5)){ float m=smoothstep(.44,.3,x),n=smoothstep(.24,.04,x),h=(1.-x)*(1.-x)*.3; vec3 b=parte<1.5?vC.rgb:mix(vC.rgb,vD.rgb,n); c=b*(m*.85+h)+(parte<1.5?mix(b,vD.rgb,.7)*.8:b*.2+dot(b,vec3(.2)))*n; a=max(m*mix(.85,1.,uMgSol),parte>1.5?vC.w*uMgSol*smoothstep(1.,.6,x):0.); } // cor cheia na beira, clara no meio
   else if(parte<2.5){ // faixa: vazio escuro, e um sinal por casa
     a=min(vC.w*(1.+.6*uMgSol),.94)*smoothstep(1.,.86,x); c=vC.rgb*(pow(x,5.)*.42+.035);
     if(vF.y>.5){

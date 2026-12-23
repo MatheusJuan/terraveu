@@ -37,10 +37,10 @@ Fases: `nasce`, o aviso (`acende`, `alinha`, `puxa` ou `sombra`), `trava`, `golp
 ## Paleta
 
 ```js
-{ prende: [r, g, b], fere: [r, g, b], saida: [r, g, b], nucleo: [r, g, b] } // cor linear; 1 é cheio, o núcleo passa disso
+{ prende: [r, g, b], fere: [r, g, b], saida: [r, g, b], nucleo: [r, g, b], luz: [r, g, b] } // cor linear; 1 é cheio, o núcleo passa disso
 ```
 
-`prende` é o que segura, `fere` o que machuca, `saida` por onde escapar. Se faltar, vale `MG_VEU`.
+`prende` é o que segura, `fere` o que machuca, `saida` por onde escapar e `luz` a cor no ambiente (sem ela, vale `prende`). Se faltar a paleta, vale `MG_VEU`: dois roxos, sem azul. Deixe `fere` bem mais claro que `prende`: é a claridade que mostra o aviso enchendo.
 
 ## Desenhar outra coisa com o mesmo traço
 
