@@ -32,7 +32,7 @@ Formato: `## versão | data | título`, depois as seções `### Adicionado`, `##
 - Lúmia, criatura mansa e luminosa que vive apenas no sumidouro e deixa geleia.
 - Flores novas por bioma: Flor-brasa, Sol-seco, Estrela-de-gelo, Flor-fel e Flor abissal. Todas as flores agora são em 3D.
 - Tinturas de sete cores para o traje (botão direito tinge os detalhes; agachado, o tecido), Chá de flores e Tônico abissal.
-- Som ambiente por bioma, com volume próprio nas Opções.
+- Som ambiente por bioma, com volume próprio nas Opções. No pântano tóxico, um contador Geiger estala baixo.
 - Fundos do menu refeitos, com os biomas novos; eles se alternam com o menu aberto.
 - Animação de dormir com o nascer do sol em time-lapse.
 - Trilhas que acompanham o momento: calma, caverna, batalha e um tema próprio para o Guardião do Véu, com segunda fase.
@@ -43,6 +43,7 @@ Formato: `## versão | data | título`, depois as seções `### Adicionado`, `##
 - Todos os efeitos sonoros foram refeitos: blocos por material, vozes das criaturas, jetpack, laser, baús, máquinas, pesca e avisos.
 - Entrar em um mundo mostra o progresso real e só abre com o terreno em volta pronto, com transição suave.
 - Capim redesenhado, com folhas mais finas e pontas claras.
+- Sumidouro: água inteira embaixo da bica e dentro da cascata, sem peixes na queda e sem trechos de mina pendurados nas paredes.
 
 ## 1.53.0 | 23/12/2026 | Tempestades e geada
 
