@@ -64,7 +64,7 @@ try {
   }
   if (quer('tela')) {
     await F(async () => { nu(false); T.J.t = .15; T.J.mobs.length = 0; T.J.estado = 'jogo'; pvVai(PATIOS.semeador.vai); await ate(() => pvDe('semeador').est === 'trabalhando', 30); T.abrirTela('robo', pvDe('semeador').k); T.quadro(20); }); await dorme(500); await foto('tela-semeador');
-    await F(() => { T.fecharTela(); T.abrirTela('robo', pvDe('sentinela').k); T.quadro(20); }); await dorme(500); await foto('tela-sentinela'); await F(() => { T.fecharTela(); T.J.j.sel = 0; pvVai([-12.5, 9.5, .1]); T.J.j.pit = -.35; T.RO.mostra = { r: pvDe('semeador'), ate: T.RO.t + 9 }; T.quadro(12); }); await foto('area-marcada');
+    await F(async () => { T.fecharTela(); pvAcorda('sentinela'); await ate(() => false, 2); T.abrirTela('robo', pvDe('sentinela').k); T.quadro(20); }); await dorme(500); await foto('tela-sentinela'); await F(() => { T.fecharTela(); T.J.j.sel = 0; pvVai([-12.5, 9.5, .1]); T.J.j.pit = -.35; T.RO.mostra = { r: pvDe('semeador'), ate: T.RO.t + 9 }; T.quadro(12); }); await foto('area-marcada');
     await F(() => { T.abrirTela('previa'); T.quadro(8); }); await dorme(500); await foto('painel-de-revisao');
     await F(() => { T.fecharTela(); T.J.j.fab = 3; const k = [PV.X, PV.Y, PV.Z + 5]; T.por(...k, T.Nucleo.B.fabricador); for (const [q, n] of [['cobre', 30], ['ferro', 40], ['placa_vidro', 8], ['regador', 1], ['celula', 1], ['mac_cobre', 1], ['prisma', 6], ['essencia', 9]]) T.J.j.inv[T.J.j.inv.findIndex((s, i) => !s && i > 8)] = T.Nucleo.novo(q, n); T.abrirTela('fab', k.join()); [...document.querySelectorAll('[data-grupo]')].find(e => e.dataset.grupo === 'Robôs').click(); T.quadro(8); }); await dorme(500); await foto('fabricador-robos');
   }
