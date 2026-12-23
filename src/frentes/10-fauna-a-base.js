@@ -62,8 +62,10 @@ function FA_pernas(e, M, por, o) {
   const { corpo = 'corpo', x, xt = x, y, yt = y, zf, zt, pf, pt, l1, l2, pata, alto = .12, anda, foge, ar = 0, abre = 0, apoioA = .6, apoioF = .36, vira = .7, dobraT = -1, ergue } = o, ph = e.fase, apoio = mistura(apoioA, apoioF, foge);
   for (const [l, r] of quatroPatas) {
     const q = passo(ph + mistura((r ? 0 : .25) + (l > 0 ? .5 : 0), (r ? .55 : 0) + (l > 0 ? 0 : .12), foge), apoio, e.passada * apoio), n = r + '' + l, extra = ergue?.(l, r) || 0;
-    const sy = mistura(q.y * mistura(alto, alto * 1.8, foge) * anda, y * .3, ar) + Math.max(0, extra), z = mistura((r ? pt : pf) + q.z + (1 - anda) * l * (r ? -.03 : .04) + abre * (r ? 1 : -1), r ? pt + .2 : pf - .2, ar), rot = (q.chao ? 0 : -Math.sin(q.k * Math.PI) * vira * anda) - ar * .6;
+    const z = mistura((r ? pt : pf) + q.z + (1 - anda) * l * (r ? -.03 : .04) + abre * (r ? 1 : -1), r ? pt + .2 : pf - .2, ar), rot = (q.chao ? 0 : -Math.sin(q.k * Math.PI) * vira * anda) - ar * .6;
+    // A ponta da pata desce quando ela vira: o tornozelo sobe o mesmo tanto.
+    const sy = mistura(q.y * mistura(alto, alto * 1.8, foge) * anda, y * .3, ar) + Math.max(0, extra) + Math.abs(Math.sin(rot)) * (o.ponta || .07);
     const H = vA.set(l * (r ? xt : x), r ? yt : y, r ? zt : zf).applyMatrix4(M[corpo]), hx = H.x, hy = H.y, hz = H.z, [a1, a2] = dobrar(hy, hz, sy + pata, z, l1, l2, r ? dobraT : 1);
-    por('u' + n, null, hx, hy, hz, a1, 0, 0); por('c' + n, 'u' + n, 0, -l1, 0, a2 - a1, 0, 0); if (o.pes) por('p' + n, null, hx, sy, z, rot, 0, 0);
+    por('u' + n, null, hx, hy, hz, a1, 0, 0); por('c' + n, 'u' + n, 0, -l1, 0, a2 - a1, 0, 0); if (o.pes) por('p' + n, null, hx, hy - Math.cos(a1) * l1 - Math.cos(a2) * l2 - pata * Math.cos(rot), hz - Math.sin(a1) * l1 - Math.sin(a2) * l2 - pata * Math.sin(rot), rot, 0, 0); // presa ao tornozelo, mesmo com a perna esticada
   }
 }

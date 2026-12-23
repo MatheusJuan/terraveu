@@ -6,8 +6,9 @@ const BLOCO_LAB = { areia: 'areia', rocha: 'rocha', neve: 'neve', ouro: 'ouro_to
 const anda = v => () => v, golpeDe = (nome, pausa = .7) => (m, c) => { const g = m.d.golpes[nome], total = g.arma + g.volta + pausa, q = c % total; m.golpe = q < g.arma + g.volta ? nome : null; m.golpeT = q; m.acertou = q >= g.arma; m.bote = q >= g.arma ? Math.max(0, 1 - (q - g.arma) * 4) : 0; return 0; };
 const LAB_CAT = {
   fujao: { chao: 'relva', olho: .8, longe: 5, passo: 1.3, estados: [['parado', 'Parado', anda(0)], ['disfarce', 'Disfarçado', m => { m.solta = false; return 0; }], ['susto', 'Surgindo', (m, c) => { const q = c % 2.6; m.solta = q > .6; m.susto = q > .6 && q < 1.1 ? 1 : 0; m.chao = !(q > .6 && q < .85); m.v[1] = m.chao ? 0 : 3.2 - 26 * (q - .6); return 0; }], ['foge', 'Fugindo', anda(4.37)], ['pao', 'Cogumelo-pão', m => { m.tipo = 'cogu_pao'; return 2; }], ['amargo', 'Amargoso', m => { m.tipo = 'cogu_amargo'; return 2; }], ['lume', 'Cogumelo-lume', m => { m.tipo = 'cogumelo'; return 2; }]] },
+  raposa: { chao: 'areia', olho: .75, longe: 5, passo: 1.35, estados: [['parado', 'Parada', anda(0)], ['curiosa', 'Curiosa', m => { m.senta = true; m.curiosa = 1; return 0; }], ['anda', 'Andando', anda(1.3)], ['foge', 'Fugindo', anda(4.8)], ['filhote', 'Filhote', m => { m.filhote = 9; return 1; }]] },
+  escorpiao: { chao: 'areia', olho: .9, longe: 8, passo: 3, estados: [['parado', 'Parado', m => { m.raiva = 0; return 0; }], ['anda', 'Perseguindo', m => { m.raiva = 1; return 2.7; }], ['garra', 'Garras', golpeDe('garra')], ['ferrao', 'Ferroada', golpeDe('ferrao')]] },
 };
-//@@CATALOGO
 const LAB = window.LAB = { criatura: null, estado: 'parado', luz: 'dia', giro: 0, alto: .2, zoom: 1, gira: false, vistas: true, auto: true, FA_ESC: ESCULPIDOS, prepararModelo, THREE }; let labT = 0, labM = null;
 const VISTAS = [['frente', Math.PI], ['3/4', Math.PI * .75], ['lado', Math.PI / 2], ['costas', 0]], PLAYER = { p: [0, 0, 0], v: [0, 0, 0], yaw: Math.PI, pit: 0, chao: true, veste: [null, null, null] };
 function usarLab(o) {
