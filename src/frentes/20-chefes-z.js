@@ -1,15 +1,17 @@
 /* ====================== CHEFES: ENCAIXE NO JOGO ====================== */
 const CH_LUTA = { sandworm: { fases: CH_FASES, pensa: CH_vermePensa, monta: CH_montaVerme, acorda: CH_acordaVerme, toca: CH_vermeToca, desenha: CH_desenhaLuta }, urso: { fases: CH_FASES_U, pensa: CH_ursoPensa, monta: CH_montaUrso, acorda: CH_acordaUrso, toca: CH_ursoToca, desenha: CH_desenhaUrso } };
 for (const k in CH_LUTA) { MOB[k].ia = () => true; MOB[k].aoFerir = (m, d) => { m.ch?.ferir(d, 0); return 0; }; }
+// Recompensa de quem já levou o golpe final: vale mesmo que o chefe saia do mundo ou o jogo feche antes de ela cair.
+const CH_deveDe = m => ({ t: m.t, p: m.ch.pos ? [...m.ch.pos] : [m.ch.toca[0], CH_chao(...m.ch.toca), m.ch.toca[1]] });
 novaFrente({
   nome: 'chefes',
   tick(dt) {
     CH_efeitos(dt); if (!J.j) return; CH.sino.t = Math.max(0, CH.sino.t - dt);
-    // Recompensa que ficou por pagar: o golpe final já tinha sido dado quando o jogo foi fechado.
+    // Recompensa que ficou por pagar: o golpe final já tinha sido dado quando o jogo foi fechado ou o chefe saiu do mundo.
     if (CH.deve && !CH.m) { const { t, p } = CH.deve; CH_paga(t, p, 5); recado(`A recompensa ficou onde ${MOB[t].n} caiu`); }
     if (CH.retoma) { const r = CH.retoma; if (Math.hypot(r.centro[0] - J.j.p[0], r.centro[2] - J.j.p[2]) > CH_ARENA || J.estado === 'morto') CH.retoma = null; else if ((r.espera -= dt) <= 0) { CH.retoma = null; if (CH_LUTA[r.t].acorda(r.centro, r.vida)) recado(`${MOB[r.t].n} ainda está aqui`); } }
     // O motor pode tirar o chefe do mundo (longe demais, noite dormida); e um chefe chamado por ovo entra na luta por aqui.
-    if (CH.m && !J.mobs.includes(CH.m)) CH_some(CH.m); let m = CH.m || J.mobs.find(m => CH_LUTA[m.t] && !m.de);
+    if (CH.m && !J.mobs.includes(CH.m)) { const c = CH.m.ch; if (c?.fatal) CH.deve ??= CH_deveDe(CH.m); CH_some(CH.m); } let m = CH.m || J.mobs.find(m => CH_LUTA[m.t] && !m.de);
     if (m && !m.ch) { if (J.mobs.some(o => o !== m && o.d.chefe && !o.de)) { CH_some(m); recado('Um chefe de cada vez'); m = null; } else CH_LUTA[m.t].monta(m, [...m.p]); }
     if (m) { CH_envenena(m, dt); CH_LUTA[m.t].pensa(m, dt); if (CH.m) CH_LUTA[m.t].toca(m, dt); } CH_vermeTiros(dt); CH_gelos(dt); CH_vigiaToca(dt);
     // O Manto segura a queda: conta no máximo a que tira 3 de vida.
@@ -21,7 +23,7 @@ novaFrente({
   usar(a) { if (a?.id !== B.sino_areia) return false; CH_tocaSino(a); return true; },
   aoMudar(x, y, z) { CH.solo.delete(x + ',' + z); },
   // salvar() zera chefeDia com qualquer chefe vivo, para o Guardião poder voltar. Se o vivo é daqui, a data dele vai junto.
-  guardar() { const c = CH.m?.ch; return { volta: CH.volta, deve: CH.deve || (c?.fatal ? { t: CH.m.t, p: c.pos ? [...c.pos] : [c.toca[0], CH_chao(...c.toca), c.toca[1]] } : null), luta: c && !c.fatal && c.estado !== 'foge' ? { t: CH.m.t, vida: CH.m.vida, centro: c.centro } : CH.retoma, chefeDia: CH.m ? J.chefeDia : null }; },
+  guardar() { const c = CH.m?.ch; return { volta: CH.volta, deve: CH.deve || (c?.fatal ? CH_deveDe(CH.m) : null), luta: c && !c.fatal && c.estado !== 'foge' ? { t: CH.m.t, vida: CH.m.vida, centro: c.centro } : CH.retoma, chefeDia: CH.m ? J.chefeDia : null }; },
   abrir(d) {
     Object.assign(CH, { m: null, graos: [], poeira: [], montes: [], tiros: [], solo: new Map(), tremor: 0, areia: 0, gelo: [], vigia: { t: 0, n: 0, toca: null, avisou: false }, sino: { n: 0, t: 0 }, volta: { ...d?.volta }, deve: d?.deve || null, retoma: d?.luta ? { ...d.luta, espera: 3 } : null }); J.chefeAreia = 0; if (d?.chefeDia != null) J.chefeDia = d.chefeDia;
   },

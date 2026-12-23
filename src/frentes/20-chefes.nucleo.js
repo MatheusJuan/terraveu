@@ -39,7 +39,7 @@
       const x = rx * REG_T + (r() * REG_T | 0), z = rz * REG_T + (r() * REG_T | 0), { h, bio } = g.coluna(x, z); if (bio !== g.BIOMA.PICO || h < 69) continue;
       let menor = h; for (let k = 0; k < 24; k++) { const a = k * .5236, q = k < 12 ? 9 : 17; menor = Math.min(menor, alt(x + Math.cos(a) * q, z + Math.sin(a) * q).h); } const y = menor - SALAO.alto - 3; if (y < 50) continue;
       let m = null; for (let k = 0; k < 16; k++) { const dx = Math.cos(k * .3927), dz = Math.sin(k * .3927); for (let d = 20; d <= 38; d++) { const q = alt(x + dx * d, z + dz * d).h; if (q > y + 1) continue; if (q > y - 4 && alt(x + dx * (d + 7), z + dz * (d + 7)).h > y - 9 && (!m || d < m.d)) m = { d, dx, dz }; break; } }
-      if (!m || !g.livre(x, z, 50) || g.minasPerto(x, z).some(q => Math.hypot(q.x - x, q.z - z) < 40)) continue; return { x, z, y, h, ...m };
+      if (!m || !g.livre(x, z, 54) /* a rampa da boca chega a d + 14, até 53 do centro */ || g.minasPerto(x, z).some(q => Math.hypot(q.x - x, q.z - z) < 40)) continue; return { x, z, y, h, ...m };
     }
     return null;
   });
