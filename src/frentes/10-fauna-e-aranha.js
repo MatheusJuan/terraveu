@@ -10,6 +10,8 @@ for (const k of ['fa_cristal', 'fa_cristal_lilas', 'fa_ponta', 'fa_ponta_teto'])
 
 /* ---------- Aranha de cristal: um geodo com pernas ---------- */
 const FA_VID = materia('#8fe4f7', 'fa_vitrea', { luz: .1, varia: .35, topo: .1 }), FA_VID_L = materia('#b9a4ff', 'fa_vitrea', { luz: .1, varia: .3, topo: .1 }), FA_NUCLEO = materia('#4de3ff', null, { luz: .85, varia: .35, topo: 0 }), FA_CR = materia('#57c4e8', 'gelo', { luz: .16, varia: .45, topo: .1 }), FA_CR_E = materia('#3a5fb0', 'gelo', { luz: .08, varia: .4, topo: .1 }), FA_CR_L = materia('#a88cff', 'gelo', { luz: .22, varia: .4, topo: .1 }), FA_CR_P = materia('#c2ecfa', 'gelo', { luz: .1, varia: .25, topo: .06 }), FA_ESCURO = materia('#272447', 'basalto', { varia: .16 });
+// Cada face da casca é uma vidraça: borda acesa, um risco de brilho e o meio aberto. As faces de tubo() vêm aos pares.
+function FA_vitral(tris) { for (let i = 0; i + 1 < tris.length; i += 2) { const [a, b] = [tris[i], tris[i + 1]], normal = a.v[0] === b.v[0]; if (!normal && a.v[2] !== b.v[2]) break; a.uv = [0, 0, 0, 1, 1, 1]; b.uv = [0, 0, 1, 1, 1, 0]; if (!normal) for (const t of [a, b]) t.uv = [t.uv[4], t.uv[5], t.uv[2], t.uv[3], t.uv[0], t.uv[1]]; } return tris; }
 const FA_ARANHA = () => {
   const lasca = (a, b, w, m = FA_CR) => haste([[...a, w * .8, w * .8], [...a.map((v, i) => v + (b[i] - v) * .45), w, w], [...b, 0, 0]], (i, k) => i ? FA_CR_P : k % 2 ? m : FA_CR_E, HEX6, [0, 0, 1]);
   return {
@@ -18,7 +20,7 @@ const FA_ARANHA = () => {
       ...dois([...haste([[.075, .06, -.24, 0, 0], [.085, .055, -.27, .085, .085], [.09, .05, -.29, .05, .05]], FA_CR_P, HEX6, [0, 1, 0]), ...[[.17, .09, -.17, .045], [.19, .02, -.17, .04], [.035, .125, -.225, .035]].flatMap(([x, y, z, r]) => bloco(x, y, z, r, r, r, FA_CR_P, FA_CR_P, { b: .008 }))])],
     presa: haste([[0, .02, .02, .08, .08], [.01, -.05, -.05, .075, .075], [.0, -.14, -.07, .04, .04], [-.02, -.22, -.02, 0, 0]], (i, k) => i > 1 ? FA_CR_P : k % 2 ? FA_CR : FA_CR_E, HEX6, [0, 0, 1]),
     // Abdome: a casca vítrea por fora, o miolo aceso por dentro e cristais nascendo no lombo.
-    casca: loft('z', [[0, .0, -.04, .2, .18], [0, .06, .1, .56, .5], [0, .1, .34, .78, .68], [0, .1, .56, .72, .62], [0, .05, .76, .4, .36], [0, .02, .85, .12, .12]], OITAVO, (i, k) => (i + k) % 3 ? FA_VID : FA_VID_L),
+    casca: FA_vitral(loft('z', [[0, .0, -.04, .2, .18], [0, .06, .1, .56, .5], [0, .1, .34, .78, .68], [0, .1, .56, .72, .62], [0, .05, .76, .4, .36], [0, .02, .85, .12, .12]], HEX6, (i, k) => (i + k) % 3 ? FA_VID : FA_VID_L)),
     miolo: [...haste([[0, .02, .04, 0, 0], [0, .08, .22, .26, .24], [0, .09, .42, .34, .3], [0, .06, .66, 0, 0]], FA_NUCLEO, HEX6, [0, 1, 0]), ...haste([[0, .0, -.1, .16, .15], [0, .02, .0, .22, .2], [0, .03, .1, .14, .14]], FA_ESCURO, OITAVO, [0, 1, 0])],
     cristas: [...lasca([0, .34, .34], [.02, .84, .46], .22, FA_CR_L), ...lasca([.17, .3, .28], [.36, .62, .3], .16), ...lasca([-.18, .3, .36], [-.38, .66, .46], .17), ...lasca([.06, .32, .56], [.14, .62, .8], .15), ...lasca([-.06, .33, .2], [-.12, .56, .12], .12, FA_CR_L), ...lasca([-.1, .24, .66], [-.18, .42, .88], .11)],
     femur: haste([[0, .05, 0, .06, .06], [0, -.06, 0, .115, .115], [0, -.4, 0, .085, .085], [0, -.6, 0, .07, .07]], (i, k) => k % 2 ? FA_CR_E : i ? FA_CR : FA_ESCURO, HEX6, [0, 0, 1]), joelho: haste([[0, .1, 0, 0, 0], [0, .02, 0, .12, .12], [0, -.08, 0, 0, 0]], FA_CR_P, HEX6, [0, 0, 1]),
@@ -27,7 +29,7 @@ const FA_ARANHA = () => {
 };
 const FA_OITO_A = [[-.62, -.98], [-.2, -.4], [.16, .3], [.5, .92]].flatMap(([z0, z1], i) => [1, -1].map(l => [l, i, z0 * .28, z1, ((i + (l > 0 ? 0 : 1)) % 2) * .5]));
 function FA_poseAranha(e, m, t, por, M) {
-  const dt = FA_passou(e, t), s = e.s, g = m.golpe, T = m.golpeT || 0, G = m.d?.golpes || {}, vy = m.v?.[1] || 0, naParede = seguir(e, 'par', m.parede ? 1 : 0, 9, dt), vv = Math.max(e.v, m.parede ? Math.abs(vy) : 0), anda = suave(.08, .8, vv); e.sobe = ((e.sobe || 0) + (m.parede ? Math.abs(vy) * dt / Math.max(.3, vv / (1.4 + vv * .6)) : 0)) % 1;
+  FA_uv(ESCULPIDOS.aranha); const dt = FA_passou(e, t), s = e.s, g = m.golpe, T = m.golpeT || 0, G = m.d?.golpes || {}, vy = m.v?.[1] || 0, naParede = seguir(e, 'par', m.parede ? 1 : 0, 9, dt), vv = Math.max(e.v, m.parede ? Math.abs(vy) : 0), anda = suave(.08, .8, vv); e.sobe = ((e.sobe || 0) + (m.parede ? Math.abs(vy) * dt / Math.max(.3, vv / (1.4 + vv * .6)) : 0)) % 1;
   const ph = e.fase + e.sobe, passada = vv / (1.4 + vv * .6), folego = Math.sin(t * 1.7 + s), de = n => g === n ? [suave(0, G[n].arma * .7, T) * (1 - suave(G[n].arma - .03, G[n].arma + .05, T)), suave(G[n].arma - .04, G[n].arma + .04, T) * (1 - suave(G[n].arma + .15, G[n].arma + G[n].volta, T))] : [0, 0], [ae, be] = de('estocada'), [ab, bb] = de('salto'), ar = e.ar * (1 - naParede), dor = e.dor;
   // Na parede o corpo inteiro deita para trás: as pernas ficam na pedra e as costas para fora. gira: sobe, desce ou anda de lado.
   let vira = m.rumoP || 0; e.vira = (e.vira ?? vira) + voltas(vira - (e.vira ?? vira)) * (1 - Math.exp(-dt * 8)); por('base', null, 0, .45 * naParede, -(m.l || .55) * naParede, naParede * FA_ANG, 0, 0); por('raiz', 'base', 0, 0, 0, 0, e.vira * naParede, 0);
@@ -56,13 +58,13 @@ function FA_iaAranha(m, dt, c) {
     m.chao = true; m.anda = Math.hypot(m.v[1], lado); m.fase += dt; m.bote = Math.max(0, (m.bote || 0) - dt * 4); if (!m.parede) { m.rumoP = 0; m.chao = false; } return true;
   }
   if (m.golpe) { if (!m.acertou) FA_olhar(m, c.dx, c.dz); FA_golpear(m, dt, c); }
-  else if (caca) { FA_olhar(m, c.dx, c.dz); if (c.dh > 1.5) vel = m.d.vel; if (m.espera <= 0 && Math.abs(c.dy) < 2.6 && m.chao) { if (c.dh < 1.9) { FA_armar(m, 'estocada'); vel = 0; } else if (c.dh > 3 && c.dh < 6.5) { FA_armar(m, 'salto'); vel = 0; } } }
+  else if (caca) { FA_olhar(m, c.dx, c.dz); if (c.dh > 1.5) vel = m.d.vel; if (m.espera <= 0 && Math.abs(c.dy) < 2.6 && m.chao) { if (c.dh < 1.9) { FA_armar(m, 'estocada'); vel = 0; } else if (c.dh > 2.6 && c.dh < 5) { FA_armar(m, 'salto'); vel = 0; } } }
   else vel = FA_passeio(m, .7);
   const bate = FA_mover(m, dt, vel, c, { salto: m.cansa > 0 || c.nada ? 8.3 : .01 }); // sem vontade de escalar, sobe degrau como os outros
   if (bate && vel && m.cansa <= 0 && !c.nada && !m.golpe) for (const a of [0, 2]) { const s = Math.sign(a ? -Math.cos(m.yaw) : -Math.sin(m.yaw)); if (!FA_toca(m, a, s)) continue; const passo1 = !SOLIDO[J.m.get(...[0, 1, 2].map(i => Math.floor(i === 1 ? m.p[1] + 1.2 : m.p[i] + (i === a ? s * (m.l + .3) : 0))))]; if (passo1) { if (m.chao) m.v[1] = 8.3; break; } m.parede = [a, s]; m.tempoP = 0; m.alvoY = m.p[1] + sorte(2, 7); m.ladoP = sorte(-.8, .8); m.rumoP = 0; break; }
   return true;
 }
 FA_criar('aranha', { n: 'Aranha de cristal', um: 'uma Aranha de cristal', mau: true, aguentaSol: true, teto: 4, vida: 22, l: .55, h: .9, vel: 3, dano: 4, xp: 12, voz: [1500, 2300], cai: [['lasca', 2, 5], ['essencia', 0, 1]], ia: FA_iaAranha, nasce: l => l.caverna && FA_naGruta(l.x, l.y, l.z) ? 3 : 0, pecas: FA_cores('#57c4e8', '#a88cff', '#dffaff', '#3a5fb0'),
-  golpes: { estocada: { arma: .5, volta: .5, alcance: 2, dano: 3, empurra: 5, pausa: .6, cone: .4, som: [1900, 2600, .14, .12, 'triangle'] }, salto: { arma: .75, volta: .75, corre: .5, alcance: 1.25, dano: 4, empurra: 7, pausa: 1.1, som: [900, 3000, .6, .12, 'triangle'], solta: (m, dx, dz, dh) => { const n = dh || 1, v = trava(dh * 1.7, 4, 9.5); m.v = [dx / n * v, 6.2, dz / n * v]; m.chao = false; } } } },
+  golpes: { estocada: { arma: .5, volta: .5, alcance: 2, dano: 3, empurra: 5, pausa: .6, cone: .4, som: [1900, 2600, .14, .12, 'triangle'] }, salto: { arma: .75, volta: .75, corre: .5, alcance: 1.25, dano: 4, empurra: 7, pausa: 1.1, som: [900, 3000, .6, .12, 'triangle'], solta: (m, dx, dz, dh) => { const n = dh || 1, v = trava((dh - .3) * 2.9, 4, 13); m.v = [dx / n * v, 6.2, dz / n * v]; m.chao = false; } } } },
   'Parada, parece mais um cristal. Sobe pelas paredes e salta quando o miolo pulsa mais forte.', 'Só nas cavernas de cristal');
 BICHOS.lascado = ['Cristal que flutua e atira lascas de longe.', 'Só no fundo das cavernas'];

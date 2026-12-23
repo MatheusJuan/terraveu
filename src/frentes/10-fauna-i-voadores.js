@@ -24,10 +24,11 @@ function FA_poseMariposa(e, m, t, por) {
   for (const [l, n] of [[1, 'D'], [-1, 'E']]) { por('an' + n, 'corpo', l * .025, .04, -.11, Math.sin(t * 3 + s + l) * .1, 0, 0, [l, 1, 1]); por('ac' + n, 'corpo', l * .045, .045, -.02, 0, 0, l * bate, [l, 1, 1]); por('ab' + n, 'corpo', l * .045, .035, .05, 0, 0, l * (mistura(Math.sin(f - .6) * .8 + .2, 1.0 + Math.sin(t * 1.3 + s) * .15, pousa)), [l, 1, 1]); }
 }
 ESCULPIDOS.mariposa = { malhas: FA_MARIPOSA, pose: FA_poseMariposa, ritmo: () => 1, juntas: { corpo: 'corpo', ...FA_juntas([], ''), anD: 'antena', anE: 'antena', acD: 'asaC', acE: 'asaC', abD: 'asaB', abE: 'asaB' } };
-// A luz mais atraente por perto: a lanterna de alguém, ou um bloco aceso achado por sondagem.
+// A luz mais atraente por perto: a lanterna de alguém, ou o lado para onde fica mais claro.
 function FA_luzPerto(m) {
   const j = J.j; if ((naEsquerda() || mao()?.k === 'lanterna') && Math.hypot(...j.p.map((v, i) => v - m.p[i])) < 13) return [j.p[0], j.p[1] + 1.5, j.p[2]];
-  let melhor = null, forca = 0; for (let i = 0; i < 40; i++) { const p = m.p.map((v, k) => Math.floor(v + sorte(-8, 8) * (k === 1 ? .6 : 1))), b = blocos[J.m.get(...p)], l = Math.max(b.luz?.[0] || 0, b.luz?.[1] || 0); if (b.lava || l < 4) continue; const w = l / (4 + Math.hypot(...p.map((v, k) => v + .5 - m.p[k]))); if (w > forca) { forca = w; melhor = p.map(v => v + .5); } } return melhor;
+  // Sobe a claridade: sonda em volta e segue para o ponto mais aceso, como quem não vê o que brilha, só o brilho.
+  const clara = p => { const c = p.map(Math.floor); return SOLIDO[J.m.get(...c)] ? 0 : Math.max(J.m.luz(...c, 1), J.m.luz(...c, 2)); }; let melhor = m.p, forca = clara(m.p); for (let i = 0; i < 16; i++) { const p = m.p.map((v, k) => v + sorte(-5, 5) * (k === 1 ? .6 : 1)), l = clara(p); if (l > forca) { forca = l; melhor = p; } } return forca > 3 ? [...melhor] : null;
 }
 function FA_iaMariposa(m, dt, c) {
   if ((m.busca = (m.busca || 0) - dt) <= 0) { m.busca = sorte(.8, 1.6); const l = FA_luzPerto(m); if (l) { m.foco = l; m.esquece = 6; } } if ((m.esquece = (m.esquece || 0) - dt) <= 0) m.foco = null;

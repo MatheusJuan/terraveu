@@ -44,6 +44,6 @@ function FA_iaCabra(m, dt, c) {
   if (!c.nada && m.chao && !atraido(m) && (m.pulaT = (m.pulaT ?? sorte(2, 6)) - dt) <= 0) { m.pulaT = m.medo > 0 ? sorte(.6, 1.4) : sorte(4, 10); const q = FA_poleiro(m, Math.random() < .6); if (q) { m.alvoP = q; m.preparo = .28; return true; } }
   return false;
 }
-FA_criar('cabra', { n: 'Cabra dos picos', vida: 14, l: .38, h: 1.25, vel: 1.9, xp: 3, voz: [330, 250], cai: [['couro', 1, 2], ['carne_crua', 1, 2], ['felpa', 0, 1]], ia: FA_iaCabra, um: 'uma Cabra dos picos', come: ['tufo_gelo', 'espiga', 'maca', 'racao'], pecas: FA_cores('#e2d5c4', '#b9a9b4', '#5c5070'),
+FA_criar('cabra', { n: 'Cabra dos picos', vida: 14, l: .38, h: 1.25, vel: 1.9, xp: 3, voz: [330, 250], cai: [['couro', 1, 2], ['carne_crua', 1, 2], ['felpa', 0, 1]], ia: FA_iaCabra, um: 'uma Cabra dos picos', come: ['espiga', 'maca', 'racao'], pecas: FA_cores('#e2d5c4', '#b9a9b4', '#5c5070'),
   golpes: { cabecada: { arma: .7, volta: .95, corre: .6, alcance: 1.3, dano: 2, empurra: 6.5, pausa: 1, som: [210, 150, .35, .2, 'sawtooth'] } }, aoFerir: (m, d) => { if (!(m.filhote > 0)) m.provoca = 9; return Math.max(d, .01); } },
   'Salta de pedra em pedra sem olhar para baixo. Mansa, a não ser que apanhe: aí baixa a cabeça, risca o chão e vem.', 'Topo dos Picos');

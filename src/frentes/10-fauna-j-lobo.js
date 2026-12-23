@@ -29,16 +29,16 @@ function FA_iaLobo(m, dt, c) {
   if (FA_recolhe(m, c.dist)) return true; const antes = m.raiva > 0, caca = FA_caca(m, dt, c, R.dia > .55 ? 6 : 16, 34), bando = J.mobs.filter(o => o.t === 'lobo' && Math.hypot(o.p[0] - m.p[0], o.p[2] - m.p[2]) < 26); let vel = 0;
   if (caca && !antes && !bando.some(o => o !== m && o.raiva > 0)) { m.uiva = 1.7; for (const [f, a] of [[300, 0], [430, .25]]) Som.tom(f, f * 1.5, .8, .16, 'triangle', a); Som.tom(560, 380, .9, .14, 'triangle', .85); for (const o of bando) o.raiva = Math.max(o.raiva || 0, 6); }
   if (m.uiva > 0) { m.uiva -= dt; m.alvoYaw = m.yaw; FA_mover(m, dt, 0, c); return true; }
-  if (m.golpe) { if (!m.acertou) FA_olhar(m, c.dx, c.dz); FA_golpear(m, dt, c); if (!m.golpe) m.recua = 1.6; }
+  if (m.golpe) { if (!m.acertou) FA_olhar(m, c.dx, c.dz); FA_golpear(m, dt, c); if (!m.golpe) m.recua = 1.1; }
   else if (caca) {
     // Cada um tem um lugar na roda, que gira devagar em volta da presa.
-    const i = bando.indexOf(m), n = bando.length, a = m.fase0 ??= sorte(6.28), giro = J.t * 260 + (n > 1 ? i * VOLTA / n : a), R0 = m.recua > 0 ? 6.5 : n > 1 ? 4.8 : 3.6, x = J.j.p[0] + Math.cos(giro) * R0 - m.p[0], z = J.j.p[2] + Math.sin(giro) * R0 - m.p[2], longe = Math.hypot(x, z); m.recua = Math.max(0, (m.recua || 0) - dt);
+    const i = bando.indexOf(m), n = bando.length, a = m.fase0 ??= sorte(6.28), giro = J.t * 260 + (n > 1 ? i * VOLTA / n : a), R0 = m.recua > 0 ? 6 : n > 1 ? 4 : 3.4, x = J.j.p[0] + Math.cos(giro) * R0 - m.p[0], z = J.j.p[2] + Math.sin(giro) * R0 - m.p[2], longe = Math.hypot(x, z); m.recua = Math.max(0, (m.recua || 0) - dt);
     if (m.vida < 5 && n < 2) { m.alvoYaw = Math.atan2(c.dx, c.dz); vel = m.d.vel; } // ferido e sozinho, larga a caça
     else if (longe > 1.1) { m.alvoYaw = Math.atan2(-x, -z); vel = c.dh > 9 || longe > 4 ? m.d.vel : 2.4; } else FA_olhar(m, c.dx, c.dz);
-    if (m.espera <= 0 && !(m.recua > 0) && Math.abs(c.dy) < 2 && m.chao && !bando.some(o => o.golpe)) { if (c.dh < 1.7) FA_armar(m, 'mordida'); else if (c.dh < 6 && c.dh > 2.6) FA_armar(m, 'bote'); if (m.golpe) { vel = 0; for (const o of bando) if (o !== m) o.espera = Math.max(o.espera, sorte(.5, 1.1)); } }
+    if (m.espera <= 0 && !(m.recua > 0) && Math.abs(c.dy) < 2 && m.chao && !bando.some(o => o.golpe)) { if (c.dh < 1.7) FA_armar(m, 'mordida'); else if (c.dh < 4.8 && c.dh > 2.2) FA_armar(m, 'bote'); if (m.golpe) { vel = 0; for (const o of bando) if (o !== m) o.espera = Math.max(o.espera, sorte(.5, 1.1)); } }
   } else { const lider = bando[0]; vel = FA_passeio(m, .6); if (lider && lider !== m && Math.hypot(lider.p[0] - m.p[0], lider.p[2] - m.p[2]) > 6) { m.alvoYaw = Math.atan2(m.p[0] - lider.p[0], m.p[2] - lider.p[2]); vel = m.d.vel * .5; } }
   FA_mover(m, dt, vel, c, { gira: m.golpe ? 9 : 7, borda: caca ? 5 : 3 }); return true;
 }
 FA_criar('lobo', { n: 'Lobo da geada', um: 'um Lobo da geada', mau: true, aguentaSol: true, teto: 4, bando: [2, 3], vida: 14, l: .42, h: 1.05, vel: 4.3, dano: 3, xp: 8, voz: [170, 95], cai: [['couro', 1, 2], ['felpa', 0, 1], ['carne_crua', 0, 1]], ia: FA_iaLobo, pecas: FA_cores('#7084ab', '#364468', '#c3cfe2'),
-  golpes: { mordida: { arma: .4, volta: .55, alcance: 1.75, dano: 3, empurra: 5, pausa: 1.2, som: [150, 90, .3, .2, 'sawtooth'] }, bote: { arma: .65, volta: .75, corre: .5, alcance: 1.2, dano: 3, empurra: 7, pausa: 1.6, som: [120, 210, .5, .22, 'sawtooth'], solta: (m, dx, dz, dh) => { const n = dh || 1, v = trava(dh * 2, 5, 10.5); m.v = [dx / n * v, 5.4, dz / n * v]; m.chao = false; } } } },
+  golpes: { mordida: { arma: .4, volta: .55, alcance: 1.75, dano: 3, empurra: 5, pausa: 1.2, som: [150, 90, .3, .2, 'sawtooth'] }, bote: { arma: .65, volta: .75, corre: .5, alcance: 1.2, dano: 3, empurra: 7, pausa: 1, som: [120, 210, .5, .22, 'sawtooth'], solta: (m, dx, dz, dh) => { const n = dh || 1, v = trava((dh - .4) * 2.9, 4, 12); m.v = [dx / n * v, 6.2, dz / n * v]; m.chao = false; } } } },
   'Nunca caça sozinho. Um uiva, os outros cercam, e o ataque vem de quem se abaixa. De dia o bando evita gente.', 'Geada, à noite');

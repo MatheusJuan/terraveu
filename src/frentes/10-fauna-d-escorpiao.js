@@ -47,7 +47,7 @@ function FA_ceuAdiante(m, vel) { const s = Math.sign(vel || 1), x = Math.floor(m
 function FA_iaEscorpiao(m, dt, c) {
   if (FA_recolhe(m, c.dist)) return true; const caca = FA_caca(m, dt, c, 13, 26); let vel = 0;
   if (m.golpe) { if (!m.acertou) FA_olhar(m, c.dx, c.dz); FA_golpear(m, dt, c); }
-  else if (caca) { FA_olhar(m, c.dx, c.dz); if (c.dh > 1.75) vel = m.d.vel; if (m.espera <= 0 && c.dh < 2.4 && Math.abs(c.dy) < 1.8) { m.vez = (m.vez || 0) + 1; FA_armar(m, m.vez % 3 === 0 ? 'ferrao' : 'garra'); vel = 0; } }
+  else if (caca) { FA_olhar(m, c.dx, c.dz); if (c.dh > 1.75) vel = m.d.vel; else if (c.dh < 1.2) vel = -1.2; if (m.espera <= 0 && c.dh < 2.4 && Math.abs(c.dy) < 1.8) { m.vez = (m.vez || 0) + 1; FA_armar(m, m.vez % 3 === 0 ? 'ferrao' : 'garra'); vel = 0; } }
   else vel = FA_passeio(m);
   if (vel && !FA_ceuAdiante(m, vel)) { vel = 0; m.barrado = .5; } FA_mover(m, dt, vel, c, { gira: m.golpe ? 5 : 4, borda: 3 }); return true;
 }
