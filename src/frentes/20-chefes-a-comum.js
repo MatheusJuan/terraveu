@@ -35,10 +35,11 @@ function CH_faixa(o, f0, f1, larg = 2) {
   return hi - lo < 7;
 }
 
-// Toda árvore natural na faixa do golpe tomba para longe do buraco. É a única coisa que ele tira do mundo, e nada cai no chão.
+// Toda árvore natural na faixa do golpe tomba para longe do buraco. É a única coisa que ele tira do mundo, e nada cai no chão. Com obra a até 2 blocos do tronco, a árvore fica.
 function CH_derruba(o, f1) {
   const dx = -Math.sin(o.yaw), dz = -Math.cos(o.yaw); for (let f = -3; f <= f1; f += .7) for (let l = -3.5; l <= 3.5; l += .7) {
-    const x = Math.floor(o.x + dx * f - dz * l), z = Math.floor(o.z + dz * f + dx * l), y = CH_chao(x, z); if (!blocos[J.m.get(x, y, z)].tronco || posto(x, y, z)) continue; const a = arvoreDoVeu(x, y, z); if (a) tombarDoVeu(a, [o.x, y, o.z], 0);
+    const x = Math.floor(o.x + dx * f - dz * l), z = Math.floor(o.z + dz * f + dx * l), y = CH_chao(x, z); if (!blocos[J.m.get(x, y, z)].tronco) continue;
+    let obra = false; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (!CH_solo(x + a, z + b).limpo) obra = true; if (obra) continue; const a = arvoreDoVeu(x, y, z); if (a) tombarDoVeu(a, [o.x, y, o.z], 0);
   }
 }
 

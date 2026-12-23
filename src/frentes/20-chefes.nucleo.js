@@ -23,9 +23,9 @@
   });
   const sinosPerto = (g, x, z, raio = 1) => { const rx = Math.floor(x / REG), rz = Math.floor(z / REG), l = []; for (let a = -raio; a <= raio; a++) for (let b = -raio; b <= raio; b++) { const s = sino(g, rx + a, rz + b); if (s) l.push(s); } return l; };
   // Costelas de um verme antigo, meio enterradas, com a espinha por cima e o sino pendurado no meio. Na ponta, a boca redonda, já sem carne.
-  function erguerSino({ x, z, h }, { por, B, acaso, seed, coluna }) {
+  function erguerSino({ x, z, h }, { por, B, acaso, seed, coluna, x0, z0 }) {
     const falta = (a, b, c) => acaso(seed + 61, a, b) < c, nada = () => true;
-    for (let a = -7; a <= 7; a++) for (let b = -11; b <= 12; b++) semArvore(por, x + a, coluna(x + a, z + b).h, z + b); // três blocos de folga para a copa
+    for (let X = Math.max(x - 7, x0); X <= Math.min(x + 7, x0 + 15); X++) for (let Z = Math.max(z - 11, z0); Z <= Math.min(z + 12, z0 + 15); Z++) semArvore(por, X, coluna(X, Z).h, Z); // três blocos de folga para a copa
     for (let a = -4; a <= 4; a++) for (let b = -8; b <= 9; b++) { for (let y = 1; y <= 9; y++) por(x + a, h + y, z + b, 0, nada); for (let y = -3; y <= 0; y++) por(x + a, h + y, z + b, B.areia, id => !id || id === B.espinheiro); }
     for (let b = -7; b <= 6; b++) if (!falta(x, z + b, .12) || b % 3 === 0) por(x, h + 6, z + b, B.costela);
     for (const b of [-6, -3, 0, 3, 6]) for (const l of [-1, 1]) {
@@ -49,7 +49,7 @@
       const x = rx * REG_T + (r() * REG_T | 0), z = rz * REG_T + (r() * REG_T | 0), topo = g.coluna(x, z), { h } = topo; if (topo.bio !== g.BIOMA.PICO || h < 69 || !nevado(topo, g)) continue;
       let menor = h; for (let k = 0; k < 24; k++) { const a = k * .5236, q = k < 12 ? 9 : 17; menor = Math.min(menor, alt(x + Math.cos(a) * q, z + Math.sin(a) * q).h); } const y = menor - SALAO.alto - 3; if (y < 50) continue;
       let m = null; for (let k = 0; k < 16; k++) { const dx = Math.cos(k * .3927), dz = Math.sin(k * .3927); for (let d = 20; d <= 38; d++) { const q = alt(x + dx * d, z + dz * d).h; if (q > y + 1) continue; if (q > y - 4 && alt(x + dx * (d + 7), z + dz * (d + 7)).h > y - 9 && (!m || d < m.d)) m = { d, dx, dz }; break; } }
-      if (!m || !g.livre(x, z, 54) /* a rampa da boca chega a d + 14, até 53 do centro */) continue;
+      if (!m || !g.livre(x, z, 58) /* a limpeza de árvores da boca chega a d + 18, até 57,3 do centro */) continue;
       let raso = false; for (let d = 10; d <= m.d - 8 && !raso; d += 2) for (const v of [-4, 0, 4]) if (alt(x + m.dx * d - m.dz * v, z + m.dz * d + m.dx * v).h < y + 9) raso = true; if (raso) continue; // o túnel precisa de montanha por cima até perto da boca
       const t = { x, z, y, h, ...m }, folga = (q, r) => longeDa(t, q.x, q.z) < r; if (alt(x + m.dx * (m.d + 4), z + m.dz * (m.d + 4)).neve === false) continue; // a boca também fica na neve; no relevo antigo, que não a informa, basta o alto
       if (g.minasPerto(x, z).some(q => folga(q, 12)) || g.estruturasPerto(x, z).some(q => folga(q, 8)) || g.cavernasPerto(x, z).some(s => folga(s, Math.max(s.ax, s.az) + 6) || doTunel(s, (X, Z) => longeDa(t, X, Z)) < 9)) continue; return t;
@@ -102,8 +102,8 @@
       item('manto_coruja', 'Manto do Urso-coruja', { max: 1, veste: 1, def: 6.4, dur: 2000, mat: 'coruja', achado: 'Urso-coruja', info: 'Penas que seguram a queda: nenhuma tira mais de 3 de vida' });
     },
     gerar(g) {
-      let topo = 0; for (const s of sinosPerto(g, g.x0 + 8, g.z0 + 8)) if (Math.abs(s.x - g.x0 - 8) < 14 && Math.abs(s.z - g.z0 - 8) < 19) topo = Math.max(topo, erguerSino(s, g));
-      for (const t of tocasPerto(g, g.x0 + 8, g.z0 + 8)) if (Math.hypot(t.x - g.x0 - 8, t.z - g.z0 - 8) < t.d + 28) topo = Math.max(topo, cavarToca(t, g));
+      let topo = 0; for (const s of sinosPerto(g, g.x0 + 8, g.z0 + 8)) if (Math.abs(s.x - g.x0 - 8) < 16 && Math.abs(s.z - g.z0 - 8) < 21) topo = Math.max(topo, erguerSino(s, g));
+      for (const t of tocasPerto(g, g.x0 + 8, g.z0 + 8)) if (Math.hypot(t.x - g.x0 - 8, t.z - g.z0 - 8) < t.d + 32) topo = Math.max(topo, cavarToca(t, g));
       return topo;
     },
   });
