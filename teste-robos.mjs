@@ -227,7 +227,7 @@ const TESTES = {
       'lenhador, muda plantada': [veu(), `P.get(0, 0, 0) === 'muda_chorao'`, toras, `P.get(0, 0, 0) === 'muda_chorao' && P.conta('tronco_rubro', s) === 6`],
       'lenhador, baú cheio': [veu(1), `P.get(0, 0, 0) === 'muda_chorao' && r.est === 'bau_cheio'`, toras, `r.est === 'bau_cheio' && P.get(0, 0, 0) === 'muda_chorao' && P.conta('tronco_rubro', r.slots) === 6`],
     };
-    await js(`window.so = () => { for (const o of [...T.J.mobs]) if (!o.manso) T.J.mobs.splice(T.J.mobs.indexOf(o), 1); T.J.j.vida = 20; return true; }; window.bicho = (x, z, pelado = 0) => { const m = T.criarMob('bolim', [X0 + x + .5, P.Y + .05, Z0 + z + .5]); m.manso = true; m.pelado = pelado; }; 1`);
+    await js(`window.so = () => { for (const o of [...T.J.mobs]) if (!o.manso) T.J.mobs.splice(T.J.mobs.indexOf(o), 1); else if (Math.hypot(o.p[0] - X0 - .5, o.p[2] - Z0 - .5) > 3) o.p = [X0 + .5, P.Y + .05, Z0 + .5]; /* sem cerca, um animal que passeia para fora da área deixaria o robô esperando */ T.J.j.vida = 20; return true; }; window.bicho = (x, z, pelado = 0) => { const m = T.criarMob('bolim', [X0 + x + .5, P.Y + .05, Z0 + z + .5]); m.manso = true; m.pelado = pelado; }; 1`);
     for (const [nome, [monta, quando, total, fim, volta = '']] of Object.entries(cenas)) {
       const t = nome.split(',')[0]; if (t === 'lenhador' && !(await js(`T.Nucleo.B.arv_chorao !== undefined`))) continue;
       const a = await F(`() => { P.limpa(); const s = P.bau(9, 0), r = P.robo('${t}', 8, 0, { bauEm: [9, 0] }); P.fonte(10, 2); ${monta} const t = P.anda(200, .05, () => ${quando}); T.salvar(); return { t, id: T.J.id, total: ${total}, est: r.est }; }`);
