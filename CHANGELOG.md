@@ -4,6 +4,11 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.41.0 | 22/12/2026 | Itens em 3D
+
+### Ajustado
+- Flores, cogumelo, corda, muda de macieira, espinheiro, porta e placa de vidro ganharam volume na mão e no chão, no lugar das placas chapadas.
+
 ## 1.40.0 | 22/12/2026 | Mão firme
 
 ### Ajustado

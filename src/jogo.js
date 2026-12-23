@@ -833,7 +833,22 @@ const MODELOS = (() => {
   const saco = (h, grao) => de(h, [[0, -.08, 0, .4, .38, .3, 0, h, .5], [0, .15, 0, .24, .1, .2, 0, h, .35], [0, .11, 0, .27, .035, .23, 0, '#6b4636', .3], [-.05, .22, 0, .1, .1, .12, .5, h, .4], [.06, .22, 0, .1, .1, .12, -.5, h, .4], [-.07, -.06, .16, .08, .1, .03, .5, grao, .9], [.06, -.1, .16, .08, .1, .03, -.4, grao, .9], [.02, .02, .16, .07, .09, .03, .1, grao, .9]]);
   const carne = (h, gordura, marca) => de(h, [[-.04, 0, 0, .46, .3, .16, .15, h, .55], [.14, .05, 0, .24, .26, .15, -.3, h, .7], [-.05, .15, 0, .42, .07, .17, .15, gordura, .5], [.3, -.1, 0, .24, .07, .07, -.6, creme, .5], [.4, -.17, 0, .1, .12, .1, 0, creme, .9], ...(marca ? [[-.12, -.01, .085, .04, .24, .01, -.5, marca, .2], [.04, .01, .085, .04, .24, .01, -.5, marca, .2]] : [[-.08, -.02, .085, .2, .05, .01, .3, gordura, .5]])]);
   const tuber = (h, pinta) => de(h, [[-.05, 0, 0, .44, .32, .3, .25, h, .85], [.13, .04, 0, .28, .28, .27, -.2, h, .9], ...[[-.15, .04, .15], [.02, -.08, .15], [.14, .1, .13], [-.04, .12, .14]].map(([x, y, z]) => [x, y, z, .04, .035, .02, 0, pinta, .8])]);
+  // Flor: talo, folhas e pétalas em volta de um miolo saliente, inclinadas para quem segura.
+  const flor = (a, b, miolo, n, brilho = 0) => de(a, [[0, -.14, 0, .06, .42, .06, 0, '#2f8a72', .5], [-.11, -.12, .02, .2, .08, .1, .5, '#5cb98a', .8], [.11, -.2, -.02, .2, .08, .1, -.6, '#5cb98a', .8], [0, .14, -.04, .2, .14, .14, 0, '#2f8a72', .7],
+    ...Array.from({ length: n }, (_, i) => { const g = i / n * 6.283; return [Math.cos(g) * .17, .18 + Math.sin(g) * .17, i % 2 * .03, .25, .12, .08, g, i % 2 ? a : b, .85]; }), [0, .18, .09, .16, .16, .12, 0, miolo, .9, brilho], [-.02, .2, .155, .06, .06, .03, 0, '#fff2d0', 1, brilho + .2]]);
+  const cogu = (x, y, z, t) => [[x, y - .1 * t, z, .1 * t, .26 * t, .1 * t, 0, '#e8dcf0', .7], [x, y + .05 * t, z, .36 * t, .07 * t, .36 * t, 0, '#178a9c', .4], [x, y + .11 * t, z, .32 * t, .14 * t, .32 * t, 0, '#2bb7c9', .9, .35], [x, y + .18 * t, z, .18 * t, .07 * t, .18 * t, 0, '#3fd0e0', 1, .45],
+    ...[[-.09, .13, .13], [.08, .15, .11], [.01, .21, .02], [.13, .1, -.02]].map(([a, b, c]) => [x + a * t, y + b * t, z + c * t, .055 * t, .045 * t, .055 * t, 0, '#c8fbff', 1, .9])];
+  // Corda enrolada: voltas de gomos, amarradas embaixo.
+  const rolo = () => [...[[-.09, .26], [0, .29], [.09, .25]].flatMap(([z, raio], v) => Array.from({ length: 14 }, (_, i) => { const g = (i + v * .5) / 14 * 6.283; return [Math.cos(g) * raio, Math.sin(g) * raio, z, .085, raio * .5, .085, g + .22, i % 2 ? '#c79a63' : '#e4c08c', .6]; })), [0, -.27, 0, .17, .11, .3, 0, '#8a5f42', .35], [.07, -.39, .1, .06, .18, .06, .25, '#c79a63', .5], [.085, -.5, .1, .09, .06, .09, .25, '#e4c08c', .6]];
   return {
+    flor_ambar: flor('#ff9f3a', '#ffc861', '#8a3b1c', 8), flor_lilas: flor('#9a7bff', '#d0b6ff', '#5fe8ff', 5, .5),
+    cogumelo: de('#2bb7c9', [...cogu(-.02, .03, 0, 1), ...cogu(.2, -.1, .08, .55), ...cogu(-.2, -.14, .06, .45)]),
+    corda: de('#c79a63', rolo()),
+    muda_fruta: de('#5cae4e', [[0, -.23, 0, .26, .13, .26, 0, '#6b4636', .6], [0, -.2, 0, .3, .05, .3, 0, '#4a3022', .5], [0, -.05, 0, .06, .32, .06, .08, '#8a5f42', .4], [-.05, .02, .03, .04, .16, .04, .9, '#8a5f42'], [.02, .17, 0, .26, .22, .24, 0, '#5cae4e', .9], [-.14, .09, .04, .18, .14, .16, .3, '#3f8f45', .9], [.15, .1, -.03, .17, .14, .16, -.3, '#79c862', .9], [.02, .31, .02, .12, .12, .12, 0, '#79c862', .9], [-.07, .14, .13, .06, .06, .05, 0, '#e0453a', 1], [.1, .2, .12, .05, .05, .04, 0, '#e0453a', 1]]),
+    espinheiro: de('#4f8f45', [[0, 0, 0, .22, .7, .22, 0, '#4f8f45', .6], [0, .02, 0, .1, .68, .25, 0, '#6fae4e', .5], [-.17, -.02, 0, .18, .12, .14, 0, '#3f7a3c', .5], [-.23, .09, 0, .13, .26, .13, 0, '#4f8f45', .7], [.17, .1, 0, .18, .12, .14, 0, '#3f7a3c', .5], [.23, .2, 0, .13, .24, .13, 0, '#4f8f45', .7], [0, .38, 0, .12, .09, .12, 0, '#e0668a', 1],
+      ...[[-.12, -.22, .06, .9], [.12, -.14, .08, -.9], [-.1, .2, .1, .9], [.11, .29, .05, -.8], [0, -.06, .13, 0], [.02, .16, .13, .3], [-.3, .14, .03, 1.4], [.3, .25, .03, -1.4], [.1, -.28, .06, -1.2]].map(([x, y, z, g]) => [x, y, z, .025, .09, .025, g, '#f2e8c0', .1])]),
+    porta: de('#8a4a6a', [[0, 0, 0, .5, .92, .1, 0, '#7a3f5c', .08], ...[.055, -.055].flatMap(z => [[0, .2, z, .34, .32, .035, 0, '#9a5478', .12], [0, -.21, z, .34, .34, .035, 0, '#9a5478', .12], [-.21, 0, z, .05, .86, .02, 0, '#5c2c46', .1], [.21, 0, z, .05, .86, .02, 0, '#5c2c46', .1], [.15, 0, z * 1.6, .07, .07, .06, 0, '#f2c55c', 1, .3]])]),
+    placa_vidro: de('#bfe8ff', [[0, 0, 0, .66, .7, .03, 0, '#a9dcf5', .05, .25], [-.36, 0, 0, .08, .86, .11, 0, '#8a5f42', .2], [.36, 0, 0, .08, .86, .11, 0, '#8a5f42', .2], [0, .39, 0, .66, .08, .11, 0, '#a5764e', .2], [0, -.39, 0, .66, .08, .11, 0, '#a5764e', .2], [-.1, .12, .022, .04, .36, .006, -.7, '#ffffff', .2, .5], [.06, .02, .022, .025, .24, .006, -.7, '#ffffff', .2, .5]]),
     carvao: pedraco('#2b2c38'), cobre_bruto: pedraco('#8d93a8', '#e88a55'), ferro_bruto: pedraco('#8d93a8', '#f0d9c8'),
     cobre: barra('#e88a55'), ferro: barra('#dfe4ee'), prisma: cristal('#72f0dc', .5), diamante: cristal('#cfeeff', .45), lasca: cristal('#a8c8e8', .25),
     graveto: de('#a5764e', [[0, 0, 0, .09, .82, .09, .6], [.04, .16, 0, .06, .24, .06, -.35], [-.1, -.04, 0, .05, .16, .05, 1.5], [-.22, .34, 0, .1, .07, .03, .9, '#c9a074']]),
@@ -862,13 +877,14 @@ const VESTES = [
   c => [-.16, .16].flatMap(x => [[x, .06, -.03, .2, .34, .2, c, .3], [x, -.14, .04, .22, .15, .34, c, .4], [x, -.23, .04, .24, .05, .36, TRAJE_ESCURO, .15], [x, .24, -.03, .23, .06, .23, TRAJE_CINZA, .3]]),
 ];
 // Onde a mão fecha em cada coisa, no espaço do próprio item.
+const PEGA = { flor_ambar: [0, -.26, 0], flor_lilas: [0, -.26, 0], cogumelo: [0, -.18, .03], corda: [0, -.27, .03], muda_fruta: [0, -.2, .06], espinheiro: [0, -.25, .03], porta: [.2, -.34, .05], placa_vidro: [.3, -.36, .05] };
 function pegaDe(k) {
   const it = itens[k];
   if (it.ferr) return [0, it.ferr === 'esp' ? -.19 : -.27, 0];
   if (k === 'multi') return [0, -.16, .17];
   if (k === 'vara') return [-.11, -.3, 0]; if (k === 'estilingue') return [0, -.28, 0]; if (k === 'tesoura') return [0, -.24, 0];
   if (k === 'lanterna') return [0, -.28, .2]; if (k === 'graveto') return [.12, -.18, 0];
-  if (it.bloco) return blocos[it.bloco].tipo === 2 || k === 'porta' || k === 'placa_vidro' ? [.2, -.36, .03] : [.1, -.36, .4];
+  if (it.bloco) return MODELOS[k] ? PEGA[k] : [.1, -.36, .4];
   return [0, -.17, .06];
 }
 // Braço em primeira pessoa: o ângulo nunca muda, ele só se desloca. A mão fecha em volta do ponto recebido.
@@ -904,6 +920,7 @@ function pecaItem(k, base, luz, naMao) {
   if (k.startsWith('peixe_')) { const c = hex(k === 'peixe_cru' ? '#6fb8d8' : '#c07a3e').map(v => v * v); p(0, 0, 0, .55, .26, .16, 0, c, { redondo: .8 }); p(-.34, 0, 0, .18, .3, .07, 0, c, { redondo: .3 }); p(.18, .04, .09, .05, .05, .03, 0, C.preto); return; }
   if (it.ovo) { p(0, 0, 0, .34, .46, .34, 0, MOB[it.ovo].pecas[0][6], { redondo: 1 }); p(.04, .06, .16, .1, .1, .05, 0, C.creme, { redondo: 1 }); return; }
   if (k === 'coroa_veu') { const c = hex('#ffc94d').map(v => v * v); p(0, -.08, 0, .6, .16, .5, 0, c, { brilho: .25 }); for (const x of [-.22, 0, .22]) p(x, .12, .1, .12, x ? .24 : .34, .12, 0, c, { brilho: .25 }); p(0, -.07, .26, .12, .12, .06, 0, C.roxo, { brilho: 1.6 }); return; }
+  if (it.bloco && MODELOS[k]) { for (const [x, y, z, a, b, d, g, cor, redondo, brilho] of MODELOS[k]) p(x, y, z, a, b, d, g, cor, { redondo, brilho }); return; }
   if (it.bloco) { const b = blocos[it.bloco], [t, l] = b.tex; if (b.tipo === 2 || k === 'porta' || k === 'placa_vidro') p(0, 0, 0, .9, .9, .05, 0, [1, 1, 1], { lado: l, redondo: 0 }); else if (k === 'lanterna') { p(0, 0, 0, .34, .5, .34, 0, naMao ? [1, .55, .18] : [2.2, 1, .3], { redondo: .4, brilho: naMao ? .55 : 1.2 }); if (naMao) p(0, .46, 0, .24, .04, .04, 0, CABO, {}); p(0, .3, 0, .42, .1, .42, 0, CABO, {}); p(0, -.3, 0, .42, .1, .42, 0, CABO, {}); } else p(0, 0, 0, .8, k === 'catre' ? .34 : .8, .8, 0, [1, 1, 1], { lado: l, topo: t, redondo: .05 }); return; }
   if (it.ferr) { const c = COR_MAT[it.mat]; cabo(p, it.ferr === 'esp'); for (const [x, y, z, a, b, d, r, tom = 1] of CABECA[it.ferr]) p(x, y, z, a, b, d * 1.45, r, c.map(v => Math.min(1, v * tom * .72)), { redondo: .1, brilho: it.mat === 'prisma' ? .3 : 0 }); return; }
   if (k === 'estilingue') { p(0, -.2, 0, .08, .5, .08, 0, CABO); p(-.13, .17, 0, .07, .36, .07, .5, CABO); p(.13, .17, 0, .07, .36, .07, -.5, CABO); if (!naMao) p(0, .32, 0, .4, .03, .03, 0, C.osso); else elastico(base, luz); return; }
@@ -1063,7 +1080,7 @@ function desenharPecas(dt) {
       if (p > .28 && p < .8) { const cor = COR_MAT[it.mat].map(v => Math.min(1, v * .8 + .25));
         const [p0, p1] = PONTA[it.ferr]; for (let n = 0; n < 4; n++) { const ponto = p0.map((v, i) => v + (p1[i] - v) * n / 4); let de = v3(...ponto).applyMatrix4(pose(p));
           for (let k = 1; k <= 9 && p - k * .03 > .22; k++) { const ate = v3(...ponto).applyMatrix4(pose(p - k * .03)), d = ate.clone().sub(de), L = d.length(); if (L > .001) { const e = (.034 - n * .006) * (1 - k / 10); mC.compose(de.clone().addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L * 1.1, e, e)); R.peca(mC, cor, luz, { mao: true, redondo: .6, brilho: (1 - k / 10) * .5 }); } de = ate; } } }
-    } else { const m = dir.k === 'estilingue' ? bas(mix(lado * .58, .13), mix(-.27, -.2), mix(-.62, -.66) - coice, mix(-.25, 0), mix(-.75, -.12), mix(.1, 0), .56) : bas(lado * .56, it.bloco ? -.2 : -.25, -.62, .1, .55, 0, it.bloco ? .26 : .34); pecaItem(dir.k, m, luz, true); segurar(dir.k, m, lado, luz); }
+    } else { const m = dir.k === 'estilingue' ? bas(mix(lado * .58, .13), mix(-.27, -.2), mix(-.62, -.66) - coice, mix(-.25, 0), mix(-.75, -.12), mix(.1, 0), .56) : bas(lado * .56, it.bloco && !MODELOS[dir.k] ? -.2 : -.25, -.62, .1, .55, 0, it.bloco && !MODELOS[dir.k] ? .26 : .34); pecaItem(dir.k, m, luz, true); segurar(dir.k, m, lado, luz); }
   }
   else bracoEm(v3().setFromMatrixPosition(bas(lado * .6, -.33, -.66, 0, 0, 0, 1)), lado, luz);
 }
