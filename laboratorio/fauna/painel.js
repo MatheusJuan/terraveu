@@ -25,7 +25,7 @@
   const abre = q => { el.hidden = !q; if (q) { J.semTrava = true; document.exitPointerLock?.(); } }; el.addEventListener('mousedown', e => e.stopPropagation());
   el.addEventListener('click', e => { const d = e.target.closest('button')?.dataset; if (!d) return; e.target.closest('button').blur(); if (d.ir) ir(d.ir); else if (d.chama) chamar(d.chama); else if (d.hora) J.t = +d.hora; else if (d.liga === 'imortal') { imortal = !imortal; pinta(); } else if (d.liga === 'limpa') J.mobs.length = 0; });
   addEventListener('keydown', e => { if (e.code !== 'F2') return; e.preventDefault(); if (J.j) abre(el.hidden); }); pinta(); const visto = {};
-  setInterval(() => { const jogando = !!J.j && J.estado !== 'menu'; if (jogando && !visto.a) { visto.a = true; abre(true); } if (!jogando) { el.hidden = true; visto.a = false; } if (jogando && imortal && J.estado === 'jogo') { J.j.vida = Math.max(J.j.vida, 12); J.j.fome = Math.max(J.j.fome, 14); } }, 200);
+  setInterval(() => { const jogando = !!J.j && J.estado !== 'menu'; el.style.visibility = J.tela ? 'hidden' : ''; if (jogando && !visto.a) { visto.a = true; abre(true); } if (!jogando) { el.hidden = true; visto.a = false; } if (jogando && imortal && J.estado === 'jogo') { J.j.vida = Math.max(J.j.vida, 12); J.j.fome = Math.max(J.j.fome, 14); } }, 200);
   window.PAINEL = { ir, chamar, abre };
   // Entrada direta: um mundo pronto, com todos os biomas a poucos passos.
   const botao = document.createElement('button'); botao.className = 'op forte'; botao.textContent = 'Revisar a fauna nova'; botao.onclick = () => { Som.iniciar(); criarMundo('Revisão da fauna', '2024', 1); }; document.querySelector('#inicio')?.prepend(botao);
