@@ -4,6 +4,21 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.44.0 | 23/12/2026 | Gente, bichos e objetos novos
+
+### Adicionado
+- Tela Personagem no menu: escolha traje, pele, corte e cor do cabelo, com prévia 3D que gira. Vale para todos os seus mundos.
+- Armadura vestida aparece no corpo, com luzes na cor do nível.
+- O menu abre em três lugares prontos, com uma tela de carregamento que mostra o progresso.
+- Bancada, processador, baú e lanterna de abobrilha têm frente e olham para quem os coloca. A tampa do baú gira sempre na mesma dobradiça.
+
+### Ajustado
+- Viajante, mercadores, animais, peixes, aves, todas as criaturas hostis, ferramentas e itens foram esculpidos de novo. O comportamento deles não mudou.
+- Cada item tem o próprio jeito de ficar na mão, nas duas câmeras.
+
+### Corrigido
+- A mão vazia em primeira pessoa não parece mais torcida.
+
 ## 1.43.0 | 22/12/2026 | Nova logo
 
 ### Ajustado
