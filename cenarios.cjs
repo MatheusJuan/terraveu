@@ -7,9 +7,13 @@ const N = require('./src/nucleo.js');
 // t: hora do dia (0 nasce o sol, .25 meio-dia, .5 pôr do sol); volta: segundos de ida e volta.
 // O assunto fica à direita: a interface e o degradê dela cobrem a metade esquerda.
 const CENAS = [
-  { nome: 'campina', seed: 23, x: 136, z: -200, alto: 9, rumo: 218, inclina: -6, vai: [7, .8, 2, 5, 0], volta: 90, t: .12 },
-  { nome: 'montanha', seed: 6, x: 160, z: -80, alto: 19, rumo: 200, inclina: -3, vai: [7, .8, 2, 5, 0], volta: 90, t: .13 },
-  { nome: 'dunas', seed: 169, x: -104, z: -320, alto: 8, rumo: 136, inclina: -4, vai: [7, .8, 2, 5, 0], volta: 90, t: .488 },
+  { nome: 'bosque', seed: 23, x: 136, z: -200, alto: 11, rumo: 218, inclina: -7, vai: [9, 1.4, 6, 7, 1], volta: 80, t: .09 },
+  { nome: 'serra', seed: 23, x: -36, z: 252, alto: 34, rumo: 0, inclina: -4, vai: [9, 2, 6, 7, 1], volta: 80, t: .13 },
+  { nome: 'dunas', seed: 169, x: -104, z: -320, alto: 16, rumo: 136, inclina: -4, vai: [8, .8, 4, 6, 0], volta: 80, t: .488 },
+  { nome: 'vulcao', seed: 23, x: -390, z: 583, alto: 22, rumo: 0, inclina: -5, vai: [10, 3, 8, 8, 1], volta: 80, t: .475 },
+  { nome: 'pantano', seed: 169, x: -305, z: -746, alto: 14, rumo: 0, inclina: -10, vai: [8, 1.5, 6, 7, 1], volta: 80, t: .16 },
+  { nome: 'geada', seed: 23, x: -900, z: -684, alto: 14, rumo: 180, inclina: -7, vai: [9, 1.5, 6, 7, 1], volta: 80, t: .055 },
+  { nome: 'sumidouro', seed: 23, gen: 4, x: 50, z: -279, alto: 16, rumo: 10, inclina: -23, vai: [6, 1.5, 4, 6, 1], volta: 80, t: .2 },
 ];
 const RAIO = 7, RAIO_MATO = 5.5, LONGE = 480; // em chunks, chunks e blocos
 const MEIO_H = 65, MEIO_V = 50; // meio ângulo que o menu pode mostrar; o horizontal também está em src/cenarios.js
@@ -18,7 +22,7 @@ const RAD = Math.PI / 180, { H, OP, TIPOS, FOLHA, FACES } = N;
 
 // inteira: sem recorte nenhum, para o teste comparar as duas imagens.
 function assar(c, inteira = false) {
-  const g = N.gerador(c.seed), D = RAIO, cx = Math.floor(c.x / 16), cz = Math.floor(c.z / 16), dir = [Math.cos(c.rumo * RAD), Math.sin(c.rumo * RAD)];
+  const g = N.gerador(c.seed, c.gen), D = RAIO, cx = Math.floor(c.x / 16), cz = Math.floor(c.z / 16), dir = [Math.cos(c.rumo * RAD), Math.sin(c.rumo * RAD)];
   const m = new N.Mundo(), E = D + 2;
   for (let i = -E; i <= E; i++) for (let j = -E; j <= E; j++) if (Math.hypot(i, j) <= E + .5) { const r = g.gerar(cx + i, cz + j); m.entrar(cx + i, cz + j, r.b, r.topo); }
   const [la, su, fr, gi, inc] = c.vai, cam = [c.x + .5, g.coluna(c.x, c.z).h + 1 + c.alto, c.z + .5, Math.atan2(-dir[0], -dir[1]), c.inclina * RAD];
@@ -58,15 +62,18 @@ function assar(c, inteira = false) {
     return (ver[i] && frente) || (tapa[i] && (nf === 6 || q.d[1] >> 3 === 1 || f[0] * sol[0] + f[1] * sol[1] + f[2] * sol[2] > 0));
   };
   const quadras = o => o ? Array.from({ length: o.n / 4 }, (_, i) => ({ p: o.p.subarray(i * 12, i * 12 + 12), d: o.d.subarray(i * 16, i * 16 + 16), l: o.l.subarray(i * 16, i * 16 + 16) })) : [];
-  const cam_ = { sol: [], pla: [], agu: [], lon: [] }, lista = []; let brutos = 0;
+  const cam_ = { sol: [], pla: [], agu: [], lon: [], arv: [] }, lista = []; let brutos = 0;
+  // Árvores passam do próprio bloco: fica toda face que esteja no rumo da câmera. Perto vão inteiras, longe na versão leve.
+  const largo = (MEIO_H + 4) * RAD + Math.abs(vai[3]), naVista = (q, X, Z) => [-1, 1].some(s => { const e = pose(s), a = Math.atan2(-(q.p[0] + X - e[0]), -(q.p[2] + Z - e[2])) - cam[3]; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < largo; });
   for (let i = -D; i <= D; i++) for (let j = -D; j <= D; j++) {
     const d = Math.hypot(i, j); if (d > D + .5) continue; const k = m.chunk(cx + i, cz + j), o = N.malhar(m.recorte(k)), X = k.cx * 16, Z = k.cz * 16; if (o.vid) console.warn(c.nome + ': vidro ignorado');
     for (const t of ['sol', 'pla', 'agu']) brutos += (o[t]?.n || 0) / 4;
     const sol_ = quadras(o.sol).filter(q => fica(q, X, Z)), agu = quadras(o.agu).filter(q => fica(q, X, Z, true)), pla = d < RAIO_MATO ? quadras(o.pla).filter(q => fica(q, X, Z, true)) : [];
     // Flores e capim alto vêm antes: a qualidade Baixa desenha só eles, como no jogo.
     const planta = q => TIPOS[m.get(Math.floor((q.p[0] + q.p[3]) / 2) + X, Math.floor(q.p[1] + .3), Math.floor((q.p[2] + q.p[5]) / 2) + Z)] === 2, base = pla.filter(planta);
-    if (sol_.length + agu.length + pla.length === 0) continue;
-    cam_.sol.push(...sol_); cam_.agu.push(...agu); cam_.pla.push(...base, ...pla.filter(q => !planta(q))); lista.push([k.cx, k.cz, k.topo + 1, sol_.length, pla.length, agu.length, base.length]);
+    const arv = quadras(d < 2.6 ? o.arv : o.arvL).filter(q => naVista(q, X, Z));
+    if (sol_.length + agu.length + pla.length + arv.length === 0) continue;
+    cam_.sol.push(...sol_); cam_.agu.push(...agu); cam_.pla.push(...base, ...pla.filter(q => !planta(q))); cam_.arv.push(...arv); lista.push([k.cx, k.cz, k.topo + 1, sol_.length, pla.length, agu.length, base.length, arv.length]);
   }
   // Relevo distante: a mesma malha do jogo, sem o que fica sob os chunks (uCorte já esconderia) nem o que está fora da vista.
   const fora = q => { const f = FACES[q.d[1] & 7].n; let algum = false; for (let k = 0; k < 4; k++) if (Math.hypot(Math.floor((q.p[k * 3] - f[0] * .5 + (k % 3 ? -.01 : .01)) / 16) - cx, Math.floor((q.p[k * 3 + 2] - f[2] * .5) / 16) - cz) > D + .5) algum = true; return algum; };
@@ -77,7 +84,7 @@ function assar(c, inteira = false) {
   // Cada face vira: canto (diferença para a anterior), número do formato (tabela), textura e luz. Colunas separadas comprimem melhor.
   // A textura vai pelo nome: a lista do jogo pode mudar de ordem sem estragar os cenários prontos.
   const tex = [], texDe = n => { const k = N.TEX[n]; if (!tex.includes(k)) tex.push(k); return tex.indexOf(k); }, formas = new Map(), tabela = [], partes = [], curtos = a => { const u = new Uint8Array(a.length * 2); a.forEach((v, i) => { u[i] = v & 255; u[a.length + i] = v >> 8 & 255; }); return u; };
-  for (const t of ['sol', 'pla', 'agu', 'lon']) {
+  for (const t of ['sol', 'pla', 'agu', 'lon', 'arv']) {
     const Q = cam_[t], canto = [[], [], []], forma = [], ant = [0, 0, 0];
     for (const q of Q) {
       const p = Array.from(q.p, v => Math.round(v * UN)), f = [...p.slice(3).map((v, i) => v - p[i % 3]), ...[0, 1, 2, 3].flatMap(k => [q.d[k * 4 + 1], q.d[k * 4 + 2], q.d[k * 4 + 3]])], k = f.join();
@@ -87,9 +94,9 @@ function assar(c, inteira = false) {
     partes.push(...canto.map(curtos), curtos(forma), Uint8Array.from(Q, q => texDe(q.d[0])));
     for (let e = 0; e < 4; e++) { const u = new Uint8Array(Q.length * 4); Q.forEach((q, i) => { for (let k = 0; k < 4; k++) u[i * 4 + k] = q.l[k * 4 + e]; }); partes.push(u); }
   }
-  const cab = Buffer.from(JSON.stringify({ nome: c.nome, t: c.t, cam, vai, volta: c.volta, corte: [cx, cz, D + .5], un: UN, tex, formas: formas.size, chunks: lista, longe: cam_.lon.length })), tam = Buffer.alloc(4); tam.writeUInt32LE(cab.length);
+  const cab = Buffer.from(JSON.stringify({ nome: c.nome, seed: c.seed, gen: c.gen, t: c.t, cam, vai, volta: c.volta, corte: [cx, cz, D + .5], un: UN, tex, formas: formas.size, chunks: lista, longe: cam_.lon.length })), tam = Buffer.alloc(4); tam.writeUInt32LE(cab.length);
   const cru = Buffer.concat([tam, cab, curtos(tabela), ...partes]), bin = zlib.deflateSync(cru, { level: 9, memLevel: 9 });
-  return { bin, texto: `${c.nome}: ${lista.length} chunks, faces ${brutos} → ${cam_.sol.length + cam_.pla.length + cam_.agu.length} (terreno ${cam_.sol.length}, plantas ${cam_.pla.length}, água ${cam_.agu.length}), relevo distante ${cam_.lon.length}, formatos ${formas.size}, ${Math.round(cru.length / 1024)} KB → ${Math.round(bin.length / 1024)} KB` };
+  return { bin, texto: `${c.nome}: ${lista.length} chunks, faces ${brutos} → ${cam_.sol.length + cam_.pla.length + cam_.agu.length} (árvores ${cam_.arv.length}, terreno ${cam_.sol.length}, plantas ${cam_.pla.length}, água ${cam_.agu.length}), relevo distante ${cam_.lon.length}, formatos ${formas.size}, ${Math.round(cru.length / 1024)} KB → ${Math.round(bin.length / 1024)} KB` };
 }
 
 module.exports = { assar, CENAS };

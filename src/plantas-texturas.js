@@ -9,6 +9,10 @@ P.pl_palha = pintaCaixa('#8a5f20', '#e2b552', 607); P.pl_grao = pintaCaixa('#b57
 P.pl_tuberculo = pintaCaixa('#6e4526', '#d3a46a', 613); P.pl_branco = pintaCaixa('#b9b4cc', '#ffffff', 615, .25);
 P.pl_cristal = pintaCaixa('#127ba6', '#8fe6f5', 631, .95, .32, .2); P.pl_cristal_lilas = pintaCaixa('#5c3fbf', '#b9a2ff', 633, .95, .26, .2);
 P.pl_baga = (u, v) => { const q = suave(0, .16, Math.min(u, v, 1 - u, 1 - v)), b = suave(.3, .05, Math.hypot(u - .35, v - .68)); return { c: mescla(mescla(hex('#7a1550'), hex('#e0478f'), .2 + .8 * q), hex('#ffd0e8'), b * .8), h: q, e: .75 }; };
+P.fl_vermelha = pintaCaixa('#8a1c14', '#ff6a4a', 671, .3, .1); P.fl_amarela = pintaCaixa('#a8730c', '#ffe25a', 673, .3, .08); P.fl_branca = pintaCaixa('#8fb4d8', '#ffffff', 675, .6, .3);
+P.fl_verde = pintaCaixa('#3d6b0c', '#c8ff4a', 677, .3, .35); P.fl_ciano = pintaCaixa('#0d7f9a', '#8ffcff', 679, .6, .7);
+P.fl_laranja = pintaCaixa('#a8500c', '#ffb24a', 680, .3, .08); P.fl_violeta = pintaCaixa('#4a2a9a', '#c4a8ff', 682, .5, .3);
+P.chapeu_lume = pintaCaixa('#14788a', '#7ff6e6', 681, .7, .55, .05); P.talo_cogu = pintaCaixa('#8d7fa6', '#e8ddf2', 683, .15, .06, .03);
 P.pl_madeira = (u, v) => { const g = vn(u * 7, v * 3, 999, 641), q = suave(0, .12, Math.min(u, v, 1 - u, 1 - v)); return { c: mescla(hex('#4a2f22'), mescla(hex('#72503a'), hex('#a57855'), g), .35 + .65 * q), h: q + g * .2, e: .1 }; };
 P.pl_ferro = pintaCaixa('#1f1c26', '#565060', 643, .6, 0, .12);
 P.cg_lume = pintaCaixa('#0f6f80', '#4fd8e6', 651, .9, .28, .2); P.cg_lume_ponto = pintaCaixa('#8fe9f2', '#eaffff', 653, .8, .55, .2);

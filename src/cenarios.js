@@ -1,18 +1,22 @@
 /* ====================== CENÁRIOS DO MENU ====================== */
 // Regiões prontas, feitas por cenarios.cjs: o menu só desenha a malha guardada, sem gerar chunk nem simular nada.
-const CENA = { c: null, malhas: [], vistas: 0, falta: 0, t: 0, cerca: null, pronta: null }, pedida = TESTE && new URLSearchParams(location.search).get('cena'); let sorteada = -1; // em teste, ?teste&cena=0 escolhe
+const CENA = { c: null, malhas: [], vistas: 0, falta: 0, t: 0, cerca: null, pronta: null }, pedida = TESTE && new URLSearchParams(location.search).get('cena'); let sorteada = -1; const GUARDA = new Map(); // cenários já abertos ficam na memória
+// em teste, ?teste&cena=0 escolhe
 async function abrirCena() {
   const e = J.epoca, todas = $('#cenas').textContent.trim().split(/\s+/), n = todas.length;
   sorteada = pedida ? +pedida : (sorteada + 1 + Math.floor(Math.random() * (sorteada < 0 ? n : n - 1))) % n; // nunca o mesmo duas vezes seguidas
   try {
-    const t = atob(todas[sorteada]), u = new Uint8Array(t.length); for (let i = 0; i < u.length; i++) u[i] = t.charCodeAt(i);
-    const c = lerCena(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()); let ini = performance.now();
-    for (const [i, [cx, cz, topo, a, b, d, base]] of c.chunks.entries()) {
+    let ini = performance.now(), guardado = GUARDA.get(sorteada);
+    if (!guardado) { const t = atob(todas[sorteada]), u = new Uint8Array(t.length); for (let i = 0; i < u.length; i++) u[i] = t.charCodeAt(i);
+      guardado = { c: lerCena(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), pecas: [], longe: null }; }
+    const c = guardado.c, feito = guardado.longe; guardado.i = 0;
+    for (const [i, [cx, cz, topo, a, b, d, base, e_]] of c.chunks.entries()) {
       if (performance.now() - ini > 8) { progresso('cenario', i / c.chunks.length * .2); await cede(); ini = performance.now(); }
       if (e !== J.epoca) return; // já entrou num mundo
-      for (const [t, n] of [['sol', a], ['pla', b], ['agu', d]]) if (n) { const o = R.malha(c.tirar(t, n), cx, cz, topo, t); o.visible = false; o.userData = { t, d: Math.hypot(cx - c.corte[0], cz - c.corte[1]), base }; CENA.malhas.push(o); }
+      for (const [t, n] of [['sol', a], ['pla', b], ['arv', e_], ['agu', d]]) if (n) { const g = feito ? guardado.pecas[guardado.i++] : (guardado.pecas.push(c.tirar(t, n)), guardado.pecas.at(-1)), o = R.malha(g, cx, cz, topo, t); o.visible = false; o.userData = { t, d: Math.hypot(cx - c.corte[0], cz - c.corte[1]), base }; CENA.malhas.push(o); }
     }
-    R.horizonte({ sol: c.tirar('lon', c.longe, c.corte[0] * 16, c.corte[1] * 16) }); U.uCorte.value.set(...c.corte); J.t = c.t; J.m.get = () => 0; // sem mundo: o pólen vê ar em volta
+    if (!feito) guardado.longe = c.tirar('lon', c.longe, c.corte[0] * 16, c.corte[1] * 16); R.horizonte({ sol: guardado.longe }); GUARDA.set(sorteada, guardado);
+    J.g = Nucleo.gerador(c.seed, c.gen || 3); // o ar do vulcão e do pântano acompanha o cenário U.uCorte.value.set(...c.corte); J.t = c.t; J.m.get = () => 0; // sem mundo: o pólen vê ar em volta
     J.centro = [c.cam[0] - Math.sin(c.cam[3]) * 34, c.cam[1] - 12, c.cam[2] - Math.cos(c.cam[3]) * 34]; J.aveC = null; CENA.c = c; CENA.t = 0;
     CENA.malhas.sort((a, b) => a.userData.t < b.userData.t ? 1 : a.userData.t > b.userData.t ? -1 : 0); // um tipo de cada vez: cada um estreia um shader na placa
   } catch (x) { console.error(x); } // sem cenário o menu ainda abre, só com o céu
@@ -26,7 +30,7 @@ function lerCena(buf) {
   const u = new Uint8Array(buf), tam = new DataView(buf).getUint32(0, true), c = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + tam))); let o = 4 + tam;
   const bytes = n => u.subarray(o, o += n), curtos = n => { const b = bytes(n * 2), a = new Int16Array(n); for (let i = 0; i < n; i++) a[i] = b[i] | b[n + i] << 8; return a; };
   const tab = curtos(c.formas * 21), tex = c.tex.map(k => Nucleo.T[k] ?? 0), camada = n => ({ v: [curtos(n), curtos(n), curtos(n)], f: curtos(n), t: bytes(n), l: [0, 1, 2, 3].map(() => bytes(n * 4)), i: 0, a: [0, 0, 0] });
-  const soma = j => c.chunks.reduce((s, k) => s + k[j], 0), camadas = {}; for (const [t, n] of [['sol', soma(3)], ['pla', soma(4)], ['agu', soma(5)], ['lon', c.longe]]) camadas[t] = camada(n);
+  const soma = j => c.chunks.reduce((s, k) => s + k[j], 0), camadas = {}; for (const [t, n] of [['sol', soma(3)], ['pla', soma(4)], ['agu', soma(5)], ['lon', c.longe], ['arv', soma(7)]]) camadas[t] = camada(n);
   // Refaz as próximas n faces da camada, no formato de Nucleo.malhar: um canto, a diferença para os outros três, textura e luz.
   c.tirar = (t, n, dx = 0, dz = 0) => {
     const k = camadas[t], g = { n: n * 4, p: new Float32Array(n * 12), d: new Uint8Array(n * 16), l: new Uint8Array(n * 16) }, soma = [dx, 0, dz];
@@ -38,6 +42,8 @@ function lerCena(buf) {
   };
   return c;
 }
+// No menu parado, os cenários se revezam com uma dissolvência.
+function trocarCena() { if (!segurarQuadro()) return; fecharCena(); $('#veu').hidden = false; $('#veu').classList.remove('fora'); abrirCena(); }
 // Vai e volta devagar por uma linha curta, partindo parada.
 function cameraCena(cam, dt) {
   U.uAgua.value = R.dano = 0; suav.ceu = 1; J.livre = true; R.lon.visible = CENA.vistas === CENA.malhas.length;
@@ -51,6 +57,7 @@ function cameraCena(cam, dt) {
     progresso('cenario', .2 + .8 * (CENA.vistas + 3 - CENA.falta) / (CENA.malhas.length + 3));
   }
   const c = CENA.c; if (!c) return;
+  if (!TESTE && !CENA.falta && CENA.t > 36 && J.estado === 'menu') return trocarCena();
   const s = -Math.cos(CENA.t / c.volta * Math.PI * 2), [x, y, z, yaw, pit] = c.cam.map((v, i) => v + c.vai[i] * s); CENA.t += dt; cam.position.set(x, y, z); cam.rotation.set(pit, yaw, 0);
   // A região pronta cobre 130° na horizontal (MEIO_H em cenarios.cjs): tela muito larga estreita o campo de visão.
   const f = Math.min(OP.fov, Math.atan(Math.tan(65 * Math.PI / 180) / cam.aspect) * 360 / Math.PI); if (f !== cam.fov) { cam.fov = f; cam.updateProjectionMatrix(); }

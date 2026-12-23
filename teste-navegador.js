@@ -262,7 +262,7 @@ export default async function () {
     document.querySelector('[data-favorito]').click(); T.fecharTela(); J.estado = 'jogo'; J.j.fogueiras.length = 0; T.quadro(12); confere('favorito na bússola', J.j.postoFav === ch && document.querySelector('#rumoFogos').children.length === 1, J.j.postoFav);
     T.abrirTela('mapa'); confere('favorito no mapa maior', document.querySelector('.marcas .favorito.on'), J.j.postos.length); T.fecharTela();
     T.fecharTela(); J.estado = 'jogo'; J.j.passo = 0; T.quadro(2); confere('guia aparece', !document.querySelector('#passo').hidden && /Guia \d+ de 17/.test(document.querySelector('#passo').textContent) && !!document.querySelector('#passo .como')?.textContent, document.querySelector('#passo').textContent);
-    T.abrirTela('diario'); confere('diário tem o manual', document.querySelectorAll('.manual details').length === 11 && /Reparo 1/.test(document.querySelector('.manual').textContent) && !/undefined/.test(document.querySelector('.manual').textContent), document.querySelector('.manual')?.textContent.slice(0, 200)); T.fecharTela(); J.estado = 'jogo';
+    T.abrirTela('diario'); confere('diário tem o manual', document.querySelectorAll('.manual details').length === 12 && /Reparo 1/.test(document.querySelector('.manual').textContent) && !/undefined/.test(document.querySelector('.manual').textContent), document.querySelector('.manual')?.textContent.slice(0, 200)); T.fecharTela(); J.estado = 'jogo';
     { const pa = J.j.passo, textos = []; for (let p = 0; p < 17; p++) { J.j.passo = p; J.dia = 1; T.quadro(8); textos.push(document.querySelector('#passo').textContent); } confere('todos os passos têm texto', textos.every(x => x && !/undefined|NaN/.test(x)), textos.filter(x => /undefined|NaN/.test(x))); J.j.passo = pa; }
     T.OP.guia = 0; T.quadro(12); confere('guia desliga', document.querySelector('#passo').hidden); T.OP.guia = 1;
     const bk = '10,15,10'; J.cont.set(bk, { t: 'bau', slots: Array(24).fill(null) }); T.salvar(); T.carregar(J.id); J.semTrava = true; await espera(); confere('baú de mina aberto é preservado', [...J.ed.values()].some(m => [...m.values()].includes(B.bau)) && J.j.postos.length); }
@@ -281,7 +281,7 @@ export default async function () {
     Object.assign(k, { p: [X + .5, 31, Z + .5], v: [0, 0, 0], pico: 31, inv0: 9 }); passa(10); J.estado = 'jogo'; T.quadro(90); confere('caverna detectada', J.caverna === true && !T.R.lon.visible, [J.caverna, J.livre]);
     Object.assign(k, { p: [X + .5, Y, Z + 4.5], v: [0, 0, 0], pico: Y }); for (let i = 0; i < 200 && !T.R.malhaLonge; i++) { T.quadro(1); await new Promise(f => setTimeout(f, 15)); }
     T.quadro(90); confere('relevo distante desenhado', T.R.malhaLonge && T.R.lon.visible && !J.caverna);
-    let mar; for (let x = -600; x <= 600 && !mar; x += 24) for (let z = -600; z <= 600 && !mar; z += 24) if (J.g.coluna(x, z).h < N.MAR - 5 && J.g.coluna(x + 12, z).h < N.MAR - 3 && J.g.coluna(x, z + 12).h < N.MAR - 3) mar = [x, z];
+    let mar; for (let x = -600; x <= 600 && !mar; x += 24) for (let z = -600; z <= 600 && !mar; z += 24) if (J.g.coluna(x, z).h < N.MAR - 5 && J.g.coluna(x, z).sumi === undefined && J.g.coluna(x + 12, z).h < N.MAR - 3 && J.g.coluna(x, z + 12).h < N.MAR - 3) mar = [x, z];
     Object.assign(k, { p: [mar[0] + .5, N.MAR + 3, mar[1] + .5], v: [0, 0, 0], pico: N.MAR + 3 }); J.criativo = true; J.voa = true; J.pronto = false; await espera(); for (let i = 0; i < 400; i++) { T.quadro(1); if (i % 20 === 0) await new Promise(f => setTimeout(f, 40)); }
     const especies = new Set(J.peixes.map(f => f.e.nome)); confere('várias espécies de peixe', J.peixes.length >= 8 && especies.size >= 3, [J.peixes.length, ...especies]);
     J.criativo = false; J.voa = false; }
@@ -396,14 +396,14 @@ export default async function () {
   { if (J.tela) T.fecharTela(); T.criarMundo('chao', '5', 1); J.semTrava = true; await espera(); const k = J.j, X = Math.floor(k.p[0]) + 4, Z = Math.floor(k.p[2]), Y = 70;
     T.por(X, Y - 1, Z, B.terra); T.por(X, Y, Z, B.arv_lumeira); for (let y = 1; y < 4; y++) T.por(X, Y + y, Z, B.caule_mar); J.quedas.length = 0; T.quebrar(X, Y - 1, Z);
     confere('árvore tomba sem o chão', !J.m.get(X, Y, Z) && !J.m.get(X, Y + 3, Z) && J.quedas.length === 1, [J.m.get(X, Y, Z), J.quedas.length]);
-    const id = J.id, lido = () => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(c => c.endsWith('m:' + id)))); T.salvar(); confere('mundo novo grava o relevo 3', J.gen === 3 && lido().gen === 3, lido().gen);
+    const id = J.id, lido = () => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(c => c.endsWith('m:' + id)))); T.salvar(); confere('mundo novo grava o relevo 4', J.gen === 4 && lido().gen === 4, lido().gen);
     const chave = Object.keys(localStorage).find(c => c.endsWith('m:' + id)), s = lido(); delete s.gen; localStorage.setItem(chave, JSON.stringify(s)); T.carregar(id); J.semTrava = true; await espera();
     confere('mundo antigo continua no relevo 1', J.gen === 1, J.gen); }
 
   // Gráficos: árvores em malha própria e controle de distância.
   { T.criarMundo('graficos', '5', 1); J.semTrava = true; for (let i = 0; i < 40 && ![...J.m.c.values()].some(c => c.g?.arv); i++) await espera();
     const c = [...J.m.c.values()].find(c => c.g?.arv); confere('árvores têm malha inteira e leve', !!c?.g.arvL && c.g.arv.visible !== c.g.arvL.visible);
-    const antes = T.R.q.dist; T.R.distancia(12); confere('distância de visão muda', T.R.q.dist === 12 && T.R.cam.far >= 700, T.R.q.dist); T.R.distancia(0); confere('distância volta à da qualidade', T.R.q.dist === antes, T.R.q.dist); }
+    T.R.distancia(0); const antes = T.R.q.dist; T.R.distancia(12); confere('distância de visão muda', T.R.q.dist === 12 && T.R.cam.far >= 700, T.R.q.dist); T.R.distancia(0); confere('distância volta à da qualidade', T.R.q.dist === antes, T.R.q.dist); T.R.distancia(T.OP.dist); }
 
   // Relevo novo: caverna grande aberta, com entrada, e mundo mais alto.
   { T.criarMundo('caverna', '5', 1); J.semTrava = true; await espera(); const s = J.g.cavernasPerto(0, 0).find(s => s.tipo === 'cristal');
@@ -426,6 +426,16 @@ export default async function () {
     confere('trilha segue o momento', calma === 'calma' && fundo === 'caverna' && briga === 'batalha' && chefe === 'chefe' && furia, [calma, fundo, briga, chefe, furia]);
     const original = T.Trilha.escolher; for (const n of ['calma', 'caverna', 'batalha', 'chefe']) { T.Trilha.escolher = () => n; T.Trilha.proxima = 0; T.Trilha.passo(.1); } const tocou = T.Trilha.nome; T.Trilha.escolher = original;
     confere('trilhas trocam sem erro', tocou === 'chefe', tocou); }
+
+  // Sumidouro, flores e tinturas.
+  { if (J.tela) T.fecharTela(); T.criarMundo('sumi', '23', 1, 1); J.semTrava = true; await espera(); const N = T.Nucleo, r = J.g.acharSumidouro(0, 0, 5);
+    const lago = r && J.g.coluna(r.x, r.z); confere('há sumidouro com lago no fundo', !!r && lago.bio === 8 && lago.h < r.fundo && r.borda - r.fundo > 20, r);
+    Object.assign(J.j, { p: [r.x + .5, r.fundo + 6, r.z + .5], v: [0, 0, 0] }); J.voa = true; J.pronto = false; await espera();
+    J.estado = 'jogo'; for (let i = 0; i < 40 && !J.mobs.some(m => m.t === 'lumia'); i++) T.simular(30); confere('lúmia nasce no sumidouro', J.mobs.some(m => m.t === 'lumia'), J.mobs.map(m => m.t));
+    T.simular(1200); confere('poucas lúmias por vez', J.mobs.filter(m => m.t === 'lumia').length <= 7, J.mobs.filter(m => m.t === 'lumia').length);
+    confere('flores em volume', ['brasa_flor', 'sol_seco', 'estrela_gelo', 'flor_fel', 'flor_abissal', 'flor_ambar', 'flor_lilas'].every(k => N.blocos[B[k]].malha?.length === 4));
+    const antes = T.OP.pessoa; J.criativo = false; J.j.inv[J.j.sel] = N.novo('tinta_ciano', 2); J.j.agacha = false; J.usou = 0; J.mobs.length = 0; J.alvo = null; T.usar(); confere('tintura muda os detalhes do traje', T.OP.pessoa?.acento === '#3fe0e8' && J.j.inv[J.j.sel].n === 1, [T.OP.pessoa, J.j.inv[J.j.sel]]);
+    T.OP.pessoa = antes; }
 
   // Atualizações: versão na tela inicial e histórico completo.
   { const botao = document.querySelector('#versao'), primeira = document.querySelector('#historico details b').textContent; confere('versão atual na home', /^Alpha \d+\.\d+\.\d+$/.test(primeira) && botao.textContent.includes('Versão ' + primeira), botao.textContent);

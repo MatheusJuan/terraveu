@@ -6,7 +6,7 @@ const TESTE = new URLSearchParams(location.search).has('teste');
 const PREF = TESTE ? 'terraveu-teste:' : 'terraveu:';
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem(PREF + k)) ?? p; } catch { return p; } };
 const gravar = (k, v) => { try { localStorage.setItem(PREF + k, JSON.stringify(v)); return true; } catch { return false; } };
-const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo: 1, guia: 1, bussola: 1, volume: 1, particulas: 1, dist: 0, qual: null, sens: 1, som: .7, musica: .5, fov: 74, brilho: 1, ...ler('opcoes', {}) };
+const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo: 1, guia: 1, bussola: 1, volume: 1, particulas: 1, dist: 0, qual: null, sens: 1, som: .7, musica: .5, ambiente: .7, fov: 74, brilho: 1, ...ler('opcoes', {}) };
 const sorte = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const pega = a => a[Math.random() * a.length | 0];
 const ESPACOS = 33, BARRA = 9, DIA = 840;
@@ -69,7 +69,7 @@ const Som = {
     if (!this.c) return; const y = J.j ? J.j.p[1] : 60, fundo = J.j && !J.livre;
     // Só ecoa onde há rocha em volta: sem céu e abaixo do terreno (um telhado de casa não conta).
     this.eco.gain.value += ((J.j && J.caverna ? .85 : 0) - this.eco.gain.value) * Math.min(1, dt * 2); this.vg.gain.value += ((fundo ? .05 : trava((y - 30) / 60, .04, .16)) - this.vg.gain.value) * dt; this.vf.frequency.value = fundo ? 130 : 330 + 160 * Math.sin(U.uTempo.value * .23);
-    Trilha.passo(dt);
+    Trilha.passo(dt); Ambiente.passo(dt);
   },
 };
 
@@ -224,6 +224,7 @@ function criarEfeitos(c, fx, ruido) {
     remo() { N(500 * v(), 1500, .28, .24, { q: 1.2, ataque: .08 }); graos(4, 2600, .22, .08, 3); T(150, 120, .12, .06, { tipo: 'sawtooth', lp: 500, vib: 20 }); },
     // bichos
     bolim() { voz(520 * v(), 760, .28, .1, { boca: 1500, tipo: 'triangle' }); },
+    lumia() { T(700 * v(), 1100, .5, .05, { vib: 9, fundo: 40, ataque: .15 }); T(1400 * v(), 900, .6, .025, { em: .18, ataque: .2 }); },
     galhudo() { voz(180 * v(), 150, .7, .12, { boca: 650, vib: 6, sopro: .04 }); },
     pipoco() { voz(1100 * v(), 1700, .09, .09, { boca: 2600, tipo: 'triangle' }); voz(1300, 1900, .08, .08, { boca: 2800, tipo: 'triangle', em: .11 }); },
     espreita() { voz(130, 62, .9, .13, { boca: 420, vib: 4, sopro: .09 }); },
@@ -395,6 +396,78 @@ var Trilha = {
   },
 };
 
+// Som ambiente: um leito contínuo (vento, mar, ronco) e, por cima, vozes soltas do lugar. Tudo gerado aqui.
+function criarSomAmbiente(c, destino, eco) {
+  const ruido = c.createBuffer(1, c.sampleRate * 3, c.sampleRate); { const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const acaso = (a, b) => a + Math.random() * (b - a);
+  const leito = (tipo, f, q) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = ruido; s.loop = true; b.type = tipo; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(destino); s.start(c.currentTime, Math.random() * 2); return { f: b.frequency, g: g.gain }; };
+  const leitos = { vento: leito('bandpass', 420, .6), mar: leito('lowpass', 480, .4), grave: leito('lowpass', 90, .8), areia: leito('bandpass', 1900, .5) };
+  const saida = (g, ecoa) => { g.connect(destino); if (ecoa && eco) g.connect(eco); };
+  // Envelope pronto: sobe em `ataque` e morre até `dur`.
+  const env = (t, vol, ataque, dur, ecoa) => { const g = c.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + ataque); g.gain.exponentialRampToValueAtTime(.0001, t + dur); saida(g, ecoa); return g; };
+  const tom = (t, f0, f1, dur, vol, tipo = 'sine', ataque = .01, ecoa) => { const o = c.createOscillator(); o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(env(t, vol, ataque, dur, ecoa)); o.start(t); o.stop(t + dur + .05); };
+  const sopro = (t, f0, f1, dur, vol, q = 1, ataque = .02, ecoa) => { const s = c.createBufferSource(), b = c.createBiquadFilter(); s.buffer = ruido; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur); s.connect(b); b.connect(env(t, vol, ataque, dur, ecoa)); s.start(t, Math.random() * 2, dur + .05); };
+  const VOZES = {
+    ave: t => { const f = acaso(2200, 3600), n = 2 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) tom(t + i * .11, f * acaso(.85, 1.1), f * acaso(1.05, 1.45), .08, .035); },
+    grilo: t => { const f = acaso(4100, 4700); for (let k = 0; k < 4; k++) for (let i = 0; i < 3; i++) tom(t + k * .34 + i * .045, f, f * .99, .032, .014, 'sine', .004); },
+    sapo: t => { const f = acaso(130, 210); for (let i = 0; i < 2; i++) { tom(t + i * .28, f * 1.15, f * .85, .18, .05, 'square', .02); sopro(t + i * .28, 700, 450, .16, .05, 4); } },
+    bolha: t => { for (let i = 0; i < 3; i++) tom(t + i * acaso(.07, .18), acaso(180, 320), acaso(520, 800), .07, .04); },
+    estalo: t => { for (let i = 0; i < 7; i++) sopro(t + acaso(0, .7), acaso(1200, 3600), 900, .03, acaso(.04, .12), 3, .002); },
+    ronco: t => { tom(t, acaso(46, 62), 30, 2.6, .2, 'sine', .9); sopro(t, 140, 60, 2.6, .25, .7, 1); },
+    gelo: t => { sopro(t, 3200, 1500, .06, .12, 6, .002, true); tom(t + .03, acaso(2400, 3200), 2200, .7, .012, 'sine', .005, true); },
+    rajada: t => { const f = acaso(350, 700); sopro(t, f, f * 2.1, 1.7, .11, 1.6, .9); sopro(t + 1.4, f * 2.1, f * .8, 1.8, .08, 1.6, .2); },
+    grito: t => { tom(t, 2100, 1350, .5, .022, 'triangle', .05, true); tom(t + .55, 1900, 1250, .6, .016, 'triangle', .05, true); },
+    onda: t => { sopro(t, 300, 900, 2.2, .14, .5, 1.6); sopro(t + 1.9, 1800, 500, 1.9, .08, .6, .1); },
+    pedra: t => { const n = 1 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) sopro(t + i * acaso(.12, .3), acaso(600, 1400), 350, .07, .09, 3, .002, true); },
+    fundo: t => { tom(t, acaso(55, 80), 45, 3.5, .07, 'sine', 1.4, true); },
+    mergulho: t => { for (let i = 0; i < 4; i++) tom(t + i * acaso(.1, .3), acaso(140, 260), acaso(360, 560), .09, .03); },
+  };
+  // O que cada lugar toca: níveis dos leitos e [voz, intervalo médio em segundos].
+  function cena(s) {
+    if (s.submerso) return { l: { vento: 0, mar: .1, grave: .14, areia: 0 }, v: [['mergulho', 3]] };
+    if (s.caverna) return { l: { vento: .012, mar: 0, grave: .09, areia: 0 }, v: [['pedra', 9], ['fundo', 16]] };
+    const l = { vento: .045, mar: s.mar ? .09 : 0, grave: 0, areia: 0 }, v = [], dia = !s.noite;
+    if (s.mar) v.push(['onda', 6]);
+    switch (s.bio) {
+      case 0: case 1: v.push(dia ? ['ave', s.bio ? 7 : 4.5] : ['grilo', 2.2]); v.push(['rajada', 24]); break;
+      case 2: l.areia = .018; l.vento = .07; v.push(['rajada', 9]); if (!dia) v.push(['grilo', 5]); break;
+      case 3: l.vento = .1; v.push(['rajada', 8], ['gelo', 7]); break;
+      case 4: l.vento = .12; v.push(['rajada', 7], ['grito', 18]); break;
+      case 5: v.push(dia ? ['grito', 14] : ['grilo', 5]); if (!s.mar) v.push(['onda', 8]); break;
+      case 6: l.grave = .06; l.vento = .025; v.push(['sapo', 3.5], ['bolha', 2.5]); if (!dia) v.push(['grilo', 4]); break;
+      case 8: l.mar = .13; l.areia = .03; l.vento = .02; v.push(['bolha', 4], ['pedra', 11]); if (dia) v.push(['ave', 9]); break;
+      case 7: l.grave = .2; l.vento = .05; v.push(['ronco', 8], ['estalo', 3]); break;
+    }
+    return { l, v };
+  }
+  const espera = {};
+  return {
+    VOZES, cena,
+    // s = null cala tudo.
+    passo(s, dt, t = c.currentTime) {
+      const q = s ? cena(s) : { l: {}, v: [] };
+      for (const k in leitos) { const alvo = (q.l[k] || 0) * (k === 'vento' || k === 'mar' ? 1 + .45 * Math.sin(t * (k === 'mar' ? .8 : .37)) : 1); leitos[k].g.setTargetAtTime(alvo, t, .8); }
+      leitos.vento.f.setTargetAtTime(380 + 190 * Math.sin(t * .21), t, 1);
+      for (const [nome, cada] of q.v) { espera[nome] ??= acaso(.3, cada); if ((espera[nome] -= dt) <= 0) { espera[nome] = cada * acaso(.5, 1.6); VOZES[nome](t + .03); } }
+    },
+  };
+}
+var Ambiente = {
+  motor: null, volume: null, lugar: null, rel: 0, acc: 0,
+  passo(dt) {
+    const c = Som.c; if (!c) return;
+    if (!this.motor) { this.volume = c.createGain(); this.volume.connect(c.destination); this.motor = criarSomAmbiente(c, this.volume, Som.eco); }
+    this.volume.gain.value = OP.ambiente;
+    if ((this.acc += dt) < .1) return; const passo = this.acc; this.acc = 0;
+    const no = J.j && OP.ambiente > 0 && (J.estado === 'jogo' || J.estado === 'tela') && J.pronto && !J.dorme;
+    if (no && (this.rel -= passo) <= 0) {
+      this.rel = .7; const p = J.j.p, x = Math.floor(p[0]), z = Math.floor(p[2]), perto = p[1] < Nucleo.MAR + 14;
+      this.lugar = { bio: J.g.coluna(x, z).bio, mar: perto && [[14, 0], [-14, 0], [0, 14], [0, -14]].some(([a, b]) => ((c = J.g.coluna(x + a, z + b)) => c.h < Nucleo.MAR - 1 && c.sumi === undefined)()) };
+    }
+    this.motor.passo(no && this.lugar ? { ...this.lugar, noite: R.noite > .45, caverna: J.caverna, submerso: J.subm } : null, passo);
+  },
+};
+
 // Tema do jogo: toca no menu e na abertura e some quando a partida começa. Fica num arquivo ao lado do HTML.
 const tema = new Audio('musica/tema.mp3'); tema.loop = true; tema.volume = 0;
 let temaLiberado = true; // o navegador pode recusar antes do primeiro clique ou tecla
@@ -416,7 +489,7 @@ function abrirTrabalhadores() {
   for (let i = 0, n = Math.max(3, Math.min(6, (navigator.hardwareConcurrency || 4) - 2)); i < n; i++) { const w = new Worker(url); w.onmessage = e => { if (e.data.e === J.epoca) fila.chegou.push(e.data); }; trabalhadores.push(w); }
 }
 let vezT = 0; const mandar = (d, tr = []) => trabalhadores[vezT++ % trabalhadores.length].postMessage({ ...d, e: J.epoca }, tr);
-function abrirMundo(seed, gen = 3) {
+function abrirMundo(seed, gen = 4) {
   fecharCena();
   if (J.m) for (const c of J.m.c.values()) largarMalha(c);
   Object.assign(J, { m: new Nucleo.Mundo(), seed, gen, g: Nucleo.gerador(seed, gen), epoca: (J.epoca || 0) + 1, mobs: [], solto: [], proj: [], part: [], quedas: [], raios: [], lz: novaArma(), tiro: null, bau: null, mapa: new Map(), cont: new Map(), ed: new Map(), cresce: new Map(), plantas: new Map(), solo: new Map(), fluxo: new Set(), fluxoLava: new Set(), peixes: [], barcos: [], rebanho: [], clima: novoClima(), pesca: null, chegada: null, chefeDia: 0, aveC: null, criativo: false, voa: false, pronto: false, lista: null, alvo: null, minera: null, livre: true });
@@ -433,7 +506,8 @@ function chunks(px, pz) {
     for (const c of [...m.c.values()]) if (Math.hypot(c.cx - cx, c.cz - cz) > D + 3.5) { largarMalha(c); m.tirarChunk(c); }
   }
   const ini = performance.now();
-  while (fila.chegou.length && performance.now() - ini < 5) {
+  const cobre = !J.pronto && J.cheio, folga = cobre ? 40 : 5, maxGer = cobre ? 28 : 8, maxMal = cobre ? 18 : 6;
+  while (fila.chegou.length && performance.now() - ini < folga) {
     const d = fila.chegou.shift();
     if (d.t === 'hor') { J.horPede = false; R.horizonte(d.h); }
     else if (d.t === 'ger') {
@@ -445,12 +519,12 @@ function chunks(px, pz) {
   U.uCorte.value.set(cx, cz, D + .5);
   if (J.j?.capPend && J.pronto) cairCapsula();
   // Relevo distante: refeito quando o jogador se afasta do centro ou muda a qualidade.
-  if (J.pronto && !J.horPede && (!J.hor || J.hor.D !== D || Math.hypot(px - J.hor.px, pz - J.hor.pz) > 16)) { J.hor = { px, pz, D }; J.horPede = true; mandar({ t: 'hor', px, pz, raio: R.q.longe, furo: D * 16 - 40 }); }
+  if ((J.pronto || cobre) && !J.horPede && (!J.hor || J.hor.D !== D || Math.hypot(px - J.hor.px, pz - J.hor.pz) > 16)) { J.hor = { px, pz, D }; J.horPede = true; mandar({ t: 'hor', px, pz, raio: R.q.longe, furo: D * 16 - 40 }); }
   for (const [x, z, d] of J.lista) {
-    if (fila.ger.size > 8 && fila.mal > 6) break;
+    if (fila.ger.size > maxGer && fila.mal > maxMal) break;
     const c = m.chunk(x, z);
-    if (!c) { const k = chave(x, z); if (fila.ger.size <= 8 && !fila.ger.has(k)) { fila.ger.add(k); mandar({ t: 'ger', cx: x, cz: z }); } }
-    else if (c.sujo && !c.pend && fila.mal <= 6 && d <= D + .5 && vizinhos(m, x, z)) { c.sujo = false; c.pend = true; fila.mal++; const p = m.recorte(c); mandar({ t: 'mal', p, mato: R.q.mato }, [p.b.buffer, ...p.l.map(l => l.buffer)]); }
+    if (!c) { const k = chave(x, z); if (fila.ger.size <= maxGer && !fila.ger.has(k)) { fila.ger.add(k); mandar({ t: 'ger', cx: x, cz: z }); } }
+    else if (c.sujo && !c.pend && fila.mal <= maxMal && d <= D + .5 && vizinhos(m, x, z)) { c.sujo = false; c.pend = true; fila.mal++; const p = m.recorte(c); mandar({ t: 'mal', p, mato: R.q.mato }, [p.b.buffer, ...p.l.map(l => l.buffer)]); }
   }
   // Mato some mais cedo; as árvores vão até o fim, inteiras perto e leves longe.
   const mato = Math.max(4, D * .62), inteira = Math.max(4, D * .42);
@@ -460,8 +534,24 @@ function chunks(px, pz) {
     if (c.g.arv) c.g.arv.visible = d < inteira;
     if (c.g.arvL) c.g.arvL.visible = d >= inteira && d <= D + .5;
   }
-  if (!J.pronto) { let n = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (m.chunk(cx + i, cz + j)?.g) n++; $('#carga i').style.width = n / 9 * 100 + '%'; if (n === 9) { J.pronto = true; $('#carga').hidden = true; } }
+  if (!J.pronto) conferirCarga(cx, cz, D);
 }
+// A tela só abre com tudo o que se vê pronto: terreno gerado, malhas na placa e o relevo distante. Sem avanço por 20 s, abre com o que houver em volta.
+function conferirCarga(cx, cz, D) {
+  const m = J.m; let tudo = 0, gerado = 0, feito = 0, perto = 0;
+  for (const [x, z, d] of J.lista) { if (d > (J.cheio ? D + .5 : 1.5)) continue; const c = m.chunk(x, z); tudo++; if (c) gerado++; if (c?.g) { feito++; if (d < 1.5) perto++; } }
+  const hor = !J.cheio || (J.hor && !J.horPede), v = (gerado + feito * 2 + (hor ? tudo * .15 : 0)) / (tudo * 3.15), agora = performance.now();
+  if (v > (J.cargaV || 0)) { J.cargaV = v; J.cargaEm = agora; }
+  const pct = Math.floor((J.cargaV || 0) * 100); $('#carga i').style.width = pct + '%'; $('#carga b').textContent = pct + '%';
+  const completo = feito === tudo && hor, travou = perto === 9 && agora - J.cargaEm > 20000;
+  if (!completo && !travou) { J.quadrosProntos = 0; return; }
+  $('#carga i').style.width = '100%'; $('#carga b').textContent = '100%';
+  // Alguns quadros desenhados atrás da tela: shaders e sombras ficam prontos antes de ela sair.
+  if (J.cheio && ++J.quadrosProntos < 12) return;
+  J.pronto = true; abrirCortina();
+}
+function cobrirCarga() { const c = $('#carga'); clearTimeout(J.cortina); c.classList.remove('fora'); c.hidden = false; J.cheio = !TESTE || /[?&]carga/.test(location.search); J.cargaV = J.quadrosProntos = 0; J.cargaEm = performance.now(); $('#carga i').style.width = '0%'; $('#carga b').textContent = '0%'; }
+function abrirCortina() { const c = $('#carga'); if (!J.cheio) { c.hidden = true; return; } c.classList.add('fora'); J.cortina = setTimeout(() => { c.hidden = true; c.classList.remove('fora'); }, 1100); }
 // Toda mudança de bloco passa por aqui: mundo, luz, registro para salvar, água e malha.
 function por(x, y, z, id, sinc = true) {
   const m = J.m, era = m.get(x, y, z); if (!m.mudar(x, y, z, id)) return false;
@@ -621,7 +711,7 @@ function morrer(motivo) {
   const j = J.j; j.vida = 0; if (J.tela) fecharTela(); for (const l of [j.inv, j.veste, j.mao2]) l.forEach((s, i) => { if (s?.k === 'multi') return; if (s) soltar(s, [j.p[0], j.p[1] + .8, j.p[2]], [sorte(-3, 3), sorte(3, 6), sorte(-3, 3)]); l[i] = null; });
   j.barco = null; j.jato = false; J.pesca = null; estado('morto'); document.exitPointerLock?.(); $('#morte p').textContent = `Você ${motivo}. Seus itens ficam no local por 5 minutos, e o nível caiu pela metade.`; j.xp = 0; j.nivel = Math.floor(j.nivel / 2); j.pontos = Math.min(j.pontos, j.nivel); efeito('morte');
 }
-function renascer() { const j = J.j, p = j.nasce; J.lista = null; J.pronto = false; $('#carga').hidden = false; Object.assign(j, { p: [...p], v: [0, 0, 0], vida: vidaMax(), fome: 20, sac: 6, ar: 12, fogo: 0, envenenado: 0, pico: p[1], inv0: 2 }); estado('jogo'); travar(); salvar(); }
+function renascer() { const j = J.j, p = j.nasce; J.lista = null; J.pronto = false; cobrirCarga(); Object.assign(j, { p: [...p], v: [0, 0, 0], vida: vidaMax(), fome: 20, sac: 6, ar: 12, fogo: 0, envenenado: 0, pico: p[1], inv0: 2 }); estado('jogo'); travar(); salvar(); }
 function ganhar(n) { if (J.criativo) return; const j = J.j; j.xp += n; efeito('xp'); while (j.xp >= xpPara(j.nivel)) { j.xp -= xpPara(j.nivel); j.nivel++; j.pontos++; efeito('nivel'); recado(`Nível ${j.nivel}: você ganhou 1 ponto de talento (tecla E)`); } }
 
 /* ---------- blocos na mão ---------- */
@@ -786,6 +876,7 @@ function arvoreDoVeu(x, y, z) {
 // O que a árvore solta além da madeira: muda para replantar, gravetos e, na lumeira, a muda da macieira.
 function presentes(tipo, p) {
   const d = (k, n) => soltar(novo(k, n), p);
+  if (tipo === 'lume') return Math.random() < .5 && d('geleia_lume', 1); // o Lume-gigante não tem muda
   d('muda_' + tipo, Math.random() < .25 ? 2 : 1); if (Math.random() < .8) d('graveto', 1 + (Math.random() * 2 | 0));
   if (tipo === 'lumeira') { if (Math.random() < .35) d('muda_fruta', 1); if (Math.random() < .5) d('tronco_mar_musgo', 1); }
   if (tipo === 'chorao') { if (Math.random() < .4) d('bagas', 1); if (Math.random() < .5) d('tronco_rubro_musgo', 1); }
@@ -911,6 +1002,7 @@ function usar() {
     if (preso('las')) return recado('A carga tóxica é para o laser, liberado no segundo reparo do fabricador');
     j.toxico = (j.toxico || 0) + it.carga; gastarMao(); efeito('veneno'); J.mudou = true; return recado(`Laser carregado: ${j.toxico} tiros tóxicos`);
   }
+  if (it?.tinge) return tingir(it);
   if (it?.come && (j.fome < 20 || it.cura)) { J.comendo = { k: s.k, t: 0 }; return; }
   if (it?.tiro) { if (J.tiro) return; if (!J.criativo && !contar(j.inv, 'lasca')) return recado('O estilingue usa lascas'); J.tiro = { t: 0, cheio: false }; efeito('estica'); return; }
   if (it?.veste !== undefined) { const v = j.veste[it.veste]; j.veste[it.veste] = s; j.inv[j.sel] = v; efeito('mover'); return; }
@@ -1038,7 +1130,32 @@ function dormir(a) {
   // Num abrigo fechado só importa quem está do lado de dentro; a céu aberto, ninguém pode estar perto.
   const casa = abrigo(), ameaca = m => casa ? casa.has([m.p[0], m.p[1] + .5, m.p[2]].map(Math.floor).join()) : Math.hypot(m.p[0] - j.p[0], m.p[1] - j.p[1], m.p[2] - j.p[2]) < 12;
   if (J.mobs.some(m => m.d.mau && ameaca(m))) return recado(casa ? 'Há uma criatura aqui dentro.' : 'Há criaturas hostis por perto. Feche-se num abrigo para dormir.');
-  J.dorme = 1; $('#sono').classList.add('on'); setTimeout(() => { if (J.t > .3) J.dia++; J.t = .03; J.mobs = J.mobs.filter(m => !m.d.mau); dormirPlantas(); j.fome = 20; j.vida = vidaMax(); $('#sono').classList.remove('on'); J.dorme = 0; salvar(); recado(`Amanheceu o dia ${J.dia}`); }, 1500);
+  adormecer();
+}
+// Dormir é um timelapse do próprio mundo: escurece, a câmera sobe, o sol nasce no horizonte e o dia começa.
+function adormecer() {
+  const j = J.j, epoca = J.epoca, dur = TESTE ? 1500 : 6200, x = Math.floor(j.p[0]), z = Math.floor(j.p[2]), h = .3, sx = Math.cos(h), sz = .32, n = Math.hypot(sx, sz);
+  // Alto o bastante para o relevo na direção do sol não tapar o horizonte.
+  let alto = j.p[1] + 18; for (let d = 0; d <= 96; d += 8) alto = Math.max(alto, J.g.coluna(Math.floor(x + sx / n * d), Math.floor(z + sz / n * d)).h + 16);
+  const de = J.t > .3 ? Math.min(J.t, .93) : .93; // de madrugada, o relógio volta só o bastante para mostrar o nascer
+  J.dorme = { ini: performance.now(), dur, de, x: x + .5, y: Math.min(alto, Nucleo.H - 4), z: z + .5, yaw: Math.atan2(-sx, -sz) };
+  const tela = $('#sono'); tela.classList.add('on'); tela.style.setProperty('--preto', 0); document.body.classList.add('sonho'); $('#sono p').textContent = 'Amanhecendo';
+  setTimeout(() => {
+    if (J.epoca !== epoca || !J.dorme) return acordarTela();
+    if (J.t > .3 || J.dorme.de > .3) J.dia++; J.t = .03; J.mobs = J.mobs.filter(m => !m.d.mau); dormirPlantas(); j.fome = 20; j.vida = vidaMax(); acordarTela(); salvar(); recado(`Amanheceu o dia ${J.dia}`);
+  }, dur);
+}
+function acordarTela() { J.dorme = 0; suav.y = undefined; $('#sono').classList.remove('on'); document.body.classList.remove('sonho'); }
+// Fases, em fração da duração: apaga, abre no horizonte, o sol sobe, apaga de novo. Devolve false enquanto a câmera ainda é a do jogador.
+function cameraSono(c) {
+  const s = J.dorme, k = Math.min(1, (performance.now() - s.ini) / s.dur), suave = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+  const preto = k < .12 ? suave(k / .12) : k < .24 ? 1 - suave((k - .12) / .12) : k < .86 ? 0 : suave((k - .86) / .12);
+  $('#sono').style.setProperty('--preto', preto.toFixed(3));
+  if (k < .12) return false;
+  const p = suave((k - .14) / .78), ate = 1.045; let hora = s.de + (ate - s.de) * p; J.t = hora % 1;
+  c.position.set(s.x, s.y + p * 3, s.z); c.rotation.set(.03 + p * .07, s.yaw + (p - .5) * .12, 0); if (c.fov !== OP.fov) { c.fov = OP.fov; c.updateProjectionMatrix(); }
+  suav.ceu = 1; J.livre = true; J.caverna = false; R.lon.visible = true; U.uAgua.value = 0; R.dano = 0; document.body.classList.remove('vistaFrente');
+  return true;
 }
 function soltar(s, p, v) { J.solto.push({ s: { ...s }, p: [...p], v: v || [sorte(-1.6, 1.6), sorte(2, 3.6), sorte(-1.6, 1.6)], l: .13, h: .26, id: 0 }); if (J.solto.length > 160) J.solto.shift(); }
 function largar(tudo) { const s = mao(); if (!s) return; if (s.k === 'multi') return recado('A multiferramenta faz parte do traje'); const f = frente(), n = tudo ? s.n : 1, o = olho(); soltar({ ...s, n }, [o[0] + f[0] * .4, o[1] - .3, o[2] + f[2] * .4], f.map((v, i) => v * 7 + (i === 1 ? 1.5 : 0))); s.n -= n; if (!s.n) J.j.inv[J.j.sel] = null; J.solto.at(-1).id = -1; }
@@ -1071,6 +1188,10 @@ const MOB = {
     [0, .73, -.815, .11, .12, .07, C.roxo, 1, 2.2],
     [0, .6, .72, .11, .11, .42, C.noite, 1, 0, 'cauda', 1], [0, .65, .95, .1, .13, .2, C.noite, 1, 0, 'cauda', 1], [0, .72, 1.08, .15, .16, .24, C.roxo, 1, .7, 'cauda', 1],
     ...[[1, -.25, 0], [-1, -.25, 1], [1, .42, 1], [-1, .42, 0]].flatMap(([s, z, f]) => [[s * .18, .27, z, .14, .42, .15, C.noite, .7, 0, 'perna', f], [s * .18, .06, z - .02, .2, .12, .22, C.noitec, .7, 0, 'perna', f, .48]])] },
+  lumia: { n: 'Lúmia', voa: true, alto: 16, vida: 6, l: .34, h: .8, vel: .7, xp: 3, voz: [700, 1400], cai: [['geleia_lume', 1, 2]], pecas: [
+    [0, .62, 0, .62, .18, .62, C.gelo, 1, .9], [0, .5, 0, .74, .14, .74, C.menta, .9, .7], [0, .74, 0, .38, .14, .38, C.gelo, 1, 1.4],
+    [.14, .52, -.36, .09, .09, .06, C.preto, 1], [-.14, .52, -.36, .09, .09, .06, C.preto, 1],
+    ...[0, 1, 2, 3, 4].flatMap(i => { const a = i * 1.2566; return [[Math.cos(a) * .22, .3, Math.sin(a) * .22, .07, .26, .07, C.menta, .9, .8, 'perna', i * .4, .42], [Math.cos(a) * .24, .08, Math.sin(a) * .24, .05, .2, .05, C.gelo, 1, 1.6, 'perna', i * .4 + .5, .42]]; })] },
   lascado: { n: 'Lascado', mau: true, voa: true, vida: 12, l: .4, h: 1.3, vel: 2.4, dano: 3, xp: 7, voz: [900, 1500], cai: [['lasca', 2, 5], ['essencia', 0, 1]], pecas: [
     [0, .75, 0, .44, .66, .44, C.gelo, .25, .22], [0, 1.08, 0, .46, .15, .46, C.gelo, .4, .2], [0, .42, 0, .46, .15, .46, C.gelo, .4, .2],
     [0, 1.21, 0, .25, .14, .25, C.azul, .35, .3], [0, .29, 0, .25, .14, .25, C.azul, .35, .3], [0, .8, -.23, .2, .2, .08, C.brasa, 1, 2.6],
@@ -1122,7 +1243,7 @@ function mobs(dt) {
     }
     let dy2 = m.alvoYaw - m.yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); m.yaw += dy2 * Math.min(1, dt * 7);
     const r = Math.min(1, dt * (m.chao || D.voa ? 7 : 1.4)); m.v[0] += (-Math.sin(m.yaw) * vel - m.v[0]) * r; m.v[2] += (-Math.cos(m.yaw) * vel - m.v[2]) * r;
-    if (D.voa) { let ch = 0; while (ch < 5 && !SOLIDO[J.m.get(cx, cy - ch, cz)]) ch++; const alvo = cacando ? dy + 1.4 : 0; m.v[1] += ((ch < 2 ? 1.6 : trava(alvo, -1.6, 1.6) - (ch >= 5 && !cacando ? 1 : 0)) + Math.sin(m.fase * 2) * .5 - m.v[1]) * Math.min(1, dt * 3); }
+    if (D.voa) { let ch = 0; while (ch < (D.alto || 5) && !SOLIDO[J.m.get(cx, cy - ch, cz)]) ch++; const alvo = cacando ? dy + 1.4 : 0; m.v[1] += ((ch < 2 ? 1.6 : trava(alvo, -1.6, 1.6) - (ch >= (D.alto || 5) && !cacando ? 1 : 0)) + Math.sin(m.fase * 2) * .5 - m.v[1]) * Math.min(1, dt * 3); }
     else if (nada) m.v[1] += (3 - m.v[1]) * Math.min(1, dt * 4); else m.v[1] = Math.max(-40, m.v[1] - 26 * dt);
     let bate = false; for (const a of [0, 2]) if (eixo(m, a, m.v[a] * dt)) bate = true; m.chao = false; const cai = m.v[1]; if (eixo(m, 1, cai * dt)) { if (cai < 0) m.chao = true; m.v[1] = 0; }
     if (nada && bate && !D.voa) m.v[1] = 7.5; // sobe no barranco
@@ -1155,9 +1276,23 @@ function povoar() {
     if (mau) { if (blocos[base].folha || l1 > 3 || l2 > 7 || ceu * (1 - R.noite * .85) > 4 || Math.hypot(...p.map((v, i) => v - j.p[i])) < 15) return; const t = ceu < 3 ? pega(['cascudo', 'lascado', 'espreita', 'cascudo']) : pega(['espreita', 'espreita', 'lascado']); if (livreEm(p, MOB[t].l, MOB[t].h)) criarMob(t, p); }
     else if (ceu > 13 && [B.relva, B.relva_ouro, B.relva_neve].includes(base)) { const t = base === B.relva_neve ? 'galhudo' : pega(['bolim', 'bolim', 'galhudo', 'pipoco', 'pipoco']); for (let i = 0, n = 1 + sorte(3) | 0; i < n; i++) { const o = [p[0] + sorte(-2, 2), p[1] + 1, p[2] + sorte(-2, 2)]; if (livreEm(o, .45, 1) && !sobreAgua(...o)) criarMob(t, o); } }
   };
+  povoarSumidouro();
   if (J.dif && !J.criativo && maus < (J.dif === 2 ? 16 : 10)) for (let i = 0; i < 4; i++) tenta(true); if (bons < 14 && R.dia > .3) tenta(false);
 }
 
+// A tintura colore o traje do jogador (vale em todos os mundos, como o resto da aparência).
+function tingir(it) {
+  const agachado = J.j.agacha, atual = aparenciaValida(OP.pessoa); OP.pessoa = { ...atual, ...(agachado ? { claro: it.tinge } : { acento: it.tinge, luz: it.tinge }) };
+  gravar('opcoes', OP); usarAparencia(OP.pessoa); gastarMao(); efeito('pegar'); recado(agachado ? 'Você tingiu o tecido do traje' : 'Você tingiu os detalhes do traje');
+}
+// As Lúmias só nascem dentro de um sumidouro.
+function povoarSumidouro() {
+  const j = J.j, r = J.g.sumidouro(j.p[0], j.p[2]); if (!r || J.mobs.filter(m => m.t === 'lumia').length >= 7) return;
+  for (let i = 0; i < 6; i++) {
+    const a = sorte(6.28), d = sorte(0, r.raio * .5), x = r.x + Math.cos(a) * d, z = r.z + Math.sin(a) * d, o = [x, r.fundo + sorte(3, (r.borda - r.fundo) * .7), z];
+    if (J.m.chunk(Math.floor(x) >> 4, Math.floor(z) >> 4) && Math.hypot(x - j.p[0], o[1] - j.p[1], z - j.p[2]) > 8 && livreEm(o, MOB.lumia.l, MOB.lumia.h)) { criarMob('lumia', o); return; }
+  }
+}
 /* ====================== ITENS NO CHÃO, TIROS E PARTÍCULAS ====================== */
 function part(x, y, z, cor, o = {}) { if (J.part.length < 260) J.part.push({ p: [x, y, z], v: o.v || [0, 0, 0], c: cor, vida: o.vida || .7, t: 0, tam: o.tam || .08, g: o.g ?? 14, brilho: o.brilho || 0 }); }
 function estilhaco(x, y, z, id, n, face) { const t = blocos[id].tex, c = corMedia[t[Math.random() < .5 ? 0 : 1]]; for (let i = 0; i < n; i++) { const p = face ? [x, y, z].map((v, a) => v + (face[a] ? .5 + face[a] * .54 : sorte(.15, .85))) : [x + sorte(), y + sorte(), z + sorte()], k = sorte(.65, 1.3); part(...p, c.map(v => v * k), { v: [sorte(-1.8, 1.8), sorte(.5, 3.4), sorte(-1.8, 1.8)], vida: sorte(.4, .9), tam: sorte(.05, .13) }); } }
@@ -1187,7 +1322,7 @@ const M = () => new THREE.Matrix4(), mA = M(), mB = M(), mC = M(), qA = new THRE
 const monta = (alvo, x, y, z, rx, ry, rz, sx, sy, sz) => alvo.compose(vA.set(x, y, z), qA.setFromEuler(eA.set(rx, ry, rz, 'YXZ')), vB.set(sx, sy, sz));
 const luzEm = p => { const c = p.map(Math.floor); return [0, 1, 2].map(k => J.m.luz(c[0], c[1], c[2], k)); };
 const COR_MAT = Object.fromEntries(Object.entries({ madeira: '#c08a58', pedra: '#8d93a8', cobre: '#e88a55', ferro: '#e6ebf2', prisma: '#72f0dc', couro: '#a4674a' }).map(([k, v]) => [k, hex(v).map(x => x * x)]));
-const COR_ITEM = Object.fromEntries(Object.entries({ celula: '#35d6ff', graveto: '#b98a5c', carvao: '#24252f', cobre_bruto: '#d0703f', ferro_bruto: '#cbb4a6', cobre: '#e88a55', ferro: '#e6ebf2', prisma: '#72f0dc', diamante: '#d9f6ff', lasca: '#a8c8e8', felpa: '#f4ead2', couro: '#a4674a', essencia: '#a46cff', semente: '#d9b56a', espiga: '#f2c55c', carne_crua: '#e0606a', carne_assada: '#8f4e34', bagas: '#c93a7e', cogu_assado: '#a8682f', pao_recheado: '#d99a52', veneno: '#8fd12f', carga_toxica: '#6fae1c', pao: '#d99a52', ensopado: '#b0704a', elixir: '#ff6f9f', cenoura: '#f08a2c', batata: '#b9854e', batata_assada: '#8f5a32', semente_abobora: '#f4e3b0', abobora: '#e07a22', semente_algodao: '#5a4636', algodao: '#f4f0fa', sopa_abobora: '#f59a2e', torta: '#c9842e', adubo: '#6b4f34', regador: '#d0713f', racao: '#b98a4a', maca: '#d02c38' }).map(([k, v]) => [k, hex(v).map(x => x * x)]));
+const COR_ITEM = Object.fromEntries(Object.entries({ celula: '#35d6ff', graveto: '#b98a5c', carvao: '#24252f', cobre_bruto: '#d0703f', ferro_bruto: '#cbb4a6', cobre: '#e88a55', ferro: '#e6ebf2', prisma: '#72f0dc', diamante: '#d9f6ff', lasca: '#a8c8e8', felpa: '#f4ead2', couro: '#a4674a', essencia: '#a46cff', semente: '#d9b56a', espiga: '#f2c55c', carne_crua: '#e0606a', carne_assada: '#8f4e34', bagas: '#c93a7e', cogu_assado: '#a8682f', pao_recheado: '#d99a52', veneno: '#8fd12f', carga_toxica: '#6fae1c', pao: '#d99a52', ensopado: '#b0704a', elixir: '#ff6f9f', cenoura: '#f08a2c', batata: '#b9854e', batata_assada: '#8f5a32', semente_abobora: '#f4e3b0', abobora: '#e07a22', semente_algodao: '#5a4636', algodao: '#f4f0fa', sopa_abobora: '#f59a2e', torta: '#c9842e', adubo: '#6b4f34', regador: '#d0713f', racao: '#b98a4a', maca: '#d02c38', geleia_lume: '#7ff6e6', cha_floral: '#e8805a', tonico_abissal: '#3fe0e8', tinta_vermelha: '#e2503c', tinta_laranja: '#ff9f3a', tinta_amarela: '#f4cf3a', tinta_verde: '#8fd12f', tinta_ciano: '#3fe0e8', tinta_violeta: '#9a7bff', tinta_branca: '#eef4ff' }).map(([k, v]) => [k, hex(v).map(x => x * x)]));
 for (const k in itens) if (itens[k].base) COR_ITEM[k] = COR_ITEM[itens[k].base];
 const CABO = hex('#8a5f42').map(x => x * x);
 // Ponta da lâmina (e um ponto do meio) de cada ferramenta, para o rastro do golpe.
@@ -1220,6 +1355,7 @@ const MODELOS = (() => {
   const rolo = () => [...[[-.09, .26], [0, .29], [.09, .25]].flatMap(([z, raio], v) => Array.from({ length: 14 }, (_, i) => { const g = (i + v * .5) / 14 * 6.283; return [Math.cos(g) * raio, Math.sin(g) * raio, z, .085, raio * .5, .085, g + .22, i % 2 ? '#c79a63' : '#e4c08c', .6]; })), [0, -.27, 0, .17, .11, .3, 0, '#8a5f42', .35], [.07, -.39, .1, .06, .18, .06, .25, '#c79a63', .5], [.085, -.5, .1, .09, .06, .09, .25, '#e4c08c', .6]];
   return {
     flor_ambar: flor('#ff9f3a', '#ffc861', '#8a3b1c', 8), flor_lilas: flor('#9a7bff', '#d0b6ff', '#5fe8ff', 5, .5),
+    brasa_flor: flor('#d8362a', '#ff7a52', '#4a1010', 6), sol_seco: flor('#f4c02a', '#ffe478', '#7a4a10', 10), estrela_gelo: flor('#cfe4ff', '#ffffff', '#6fa8e0', 6, .3), flor_fel: flor('#7fc41c', '#d2ff6a', '#24400a', 5, .3), flor_abissal: flor('#22cbe0', '#a8fbff', '#2a1a6a', 7, .9),
     cogumelo: de('#2bb7c9', [...cogu(-.02, .03, 0, 1), ...cogu(.2, -.1, .08, .55), ...cogu(-.2, -.14, .06, .45)]),
     cogu_pao: de('#a8682f', [...paoM(-.02, .03, 0, 1), ...paoM(.2, -.1, .08, .55)]),
     cogu_amargo: de('#6a2f96', [...amargoM(-.02, .03, 0, 1), ...amargoM(.18, -.09, .08, .6)]),
@@ -1234,7 +1370,7 @@ const MODELOS = (() => {
 // Onde a mão fecha em cada coisa, no espaço do próprio item.
 // As mudas do Véu seguram-se como a da macieira.
 for (const t of ['lumeira', 'chorao', 'cristalino', 'bulbeira']) MODELOS['muda_' + t] = MODELOS.muda_fruta;
-const PEGA = { muda_lumeira: [0, -.2, .06], muda_chorao: [0, -.2, .06], muda_cristalino: [0, -.2, .06], muda_bulbeira: [0, -.2, .06],  flor_ambar: [0, -.26, 0], flor_lilas: [0, -.26, 0], cogumelo: [0, -.18, .03], cogu_pao: [0, -.17, .03], cogu_amargo: [0, -.18, .03], corda: [0, -.27, .03], muda_fruta: [0, -.2, .06], espinheiro: [0, -.25, .03], porta: [.2, -.34, .05], placa_vidro: [.3, -.36, .05] };
+const PEGA = { brasa_flor: [0, -.26, 0], sol_seco: [0, -.26, 0], estrela_gelo: [0, -.26, 0], flor_fel: [0, -.26, 0], flor_abissal: [0, -.26, 0], muda_lumeira: [0, -.2, .06], muda_chorao: [0, -.2, .06], muda_cristalino: [0, -.2, .06], muda_bulbeira: [0, -.2, .06],  flor_ambar: [0, -.26, 0], flor_lilas: [0, -.26, 0], cogumelo: [0, -.18, .03], cogu_pao: [0, -.17, .03], cogu_amargo: [0, -.18, .03], corda: [0, -.27, .03], muda_fruta: [0, -.2, .06], espinheiro: [0, -.25, .03], porta: [.2, -.34, .05], placa_vidro: [.3, -.36, .05] };
 
 // alvo: para onde vai o fio da vara ou a bolsa do estilingue, em pontos do mundo.
 function pecaItem(k, base, luz, naMao, alvo) {
@@ -1329,7 +1465,7 @@ function desenharPecas(dt) {
   if (J.golpe > (J.golpeAnt || 0) + .01) Som.golpe(ferrMao); J.golpeAnt = J.golpe;
   J.troca = Math.min(1, (J.troca ?? 1) + dt * 5); if (J.kMao !== (s?.k || '')) { J.kMao = s?.k || ''; J.troca = 0; }
   if (vistaAtual()) return desenharViajante(t, s === naEsquerda() ? null : s, J.golpe > 0 ? Math.sin((1 - J.golpe) * Math.PI) : 0, dt);
-  desenharMaos(t, s);
+  if (!J.dorme) desenharMaos(t, s);
 }
 
 /* ====================== ÍCONES ====================== */
@@ -1398,6 +1534,9 @@ function icone(k) {
     else if (/bruto|carvao/.test(k)) { f(m, [14, 26], [28, 10], [46, 14], [56, 34], [44, 54], [20, 54], [8, 40]); f(cl, [14, 26], [28, 10], [32, 26], [22, 36]); f(es, [32, 26], [56, 34], [44, 54], [30, 44]); }
     else if (k === 'felpa') for (const [x, y, r] of [[22, 38, 14], [42, 38, 14], [32, 26, 15], [32, 44, 12]]) { el2('#d8ccb0', x, y + 2, r, r); el2(m, x, y, r, r); }
     else if (k === 'couro') { f(m, [16, 10], [28, 16], [38, 14], [50, 10], [50, 24], [44, 34], [52, 52], [36, 48], [26, 50], [12, 54], [18, 36], [12, 24]); f(es, [28, 16], [32, 48], [26, 50]); }
+    else if (k.startsWith('tinta_')) { f('#7a5a42', [16, 28], [48, 28], [44, 56], [20, 56]); el2('#5c4030', 32, 28, 17, 6); el2(m, 32, 27, 14, 5); el2(m, 44, 12, 6, 8); el2(cl, 25, 40, 3, 8); }
+    else if (k === 'geleia_lume') { el2('rgba(127,246,230,.35)', 32, 36, 24, 22); el2(m, 32, 38, 17, 16); el2('#eafffc', 26, 32, 5, 6); el2('#2a6a7a', 36, 42, 3, 3); }
+    else if (k === 'cha_floral' || k === 'tonico_abissal') { f('#cfe6ee', [26, 8], [38, 8], [38, 22], [50, 40], [44, 56], [20, 56], [14, 40], [26, 22]); f(m, [19, 36], [45, 36], [48, 41], [43, 53], [21, 53], [16, 41]); f('#8a5a3c', [25, 4], [39, 4], [39, 11], [25, 11]); el2(cl, 24, 45, 3, 6); }
     else if (k === 'essencia') { el2('rgba(164,108,255,.3)', 32, 34, 24, 25); f(m, [32, 6], [46, 30], [42, 52], [24, 54], [16, 34]); el2('#e6d2ff', 32, 40, 8, 10); }
     else if (k === 'semente') for (const [x, y, r] of [[22, 22, .5], [40, 18, -.4], [32, 36, .2], [18, 46, -.6], [46, 44, .7]]) { el2('#8a6a34', x, y + 2, 5, 8, r); el2(m, x, y, 5, 8, r); }
     else if (k === 'espiga') { tr('#a8823c', 4, [20, 58], [38, 18]); for (let i = 0; i < 6; i++) { el2(m, 24 + i * 3.4 - 6, 42 - i * 6, 4.5, 8, -.4); el2('#ffe09a', 24 + i * 3.4 + 7, 45 - i * 6, 4.5, 8, .9); } }
@@ -1653,6 +1792,7 @@ function telaManual() {
     ['Energia do traje', ['A bateria move o laser e o jetpack (dois toques no Espaço). Sozinha, só volta até 30%.', `Geradores carregam quem está a até 4 blocos: solar (${receitaDe('ger_solar')}), de carvite (${receitaDe('ger_carvite')}) e do Véu (${receitaDe('ger_veu')}).`, `Célula reserva (${receitaDe('celula')}): carregue no gerador e clique com o botão direito longe da base.`]],
     ['Combate e proteção', ['O laser acerta de longe e superaquece: aperte R na faixa verde para ventilar.', `Veneno: o Amargoso cresce no Bosque rubro e no fundo das minas. Frasco (${receitaDe('veneno')}) e Carga tóxica (${receitaDe('carga_toxica')}); use a carga com o botão direito e o laser envenena.`, 'Cascudos pedem a Broca; a lâmina mal os arranha.', 'Armaduras vestidas podem ser reforçadas no fabricador, com essência de sombra e adamante.', `Estilingue (${receitaDe('estilingue')}) usa lascas como munição.`]],
     ['Noite, casa e viagem', [`O catre (${receitaDe('catre')}) marca onde você renasce e deixa dormir à noite. Dormir recupera toda a vida e a fome, mas não a bateria. Numa casa fechada dá para dormir mesmo com criaturas do lado de fora.`, `Fogueira (${receitaDe('fogueira')}) ilumina, cozinha e faz carvite. Chuva apaga se não houver teto.`, 'Perto de uma fogueira, o mapa permite viajar até outra, por pontos de talento.']],
+    ['Flores e sumidouro', ['Flores viram tintura (2 da mesma cor): botão direito tinge os detalhes do traje; agachado, o tecido. Também rendem chá e tônico.', 'O sumidouro é uma cratera rara nas campinas e nos bosques: desça pela rampa. Lá vivem as Lúmias e nasce a Flor abissal.']],
     ['Comida e plantio', ['Are relva ou terra com o Arador (ou enxada) e plante. Sementes caem do capim.', `Canteiro molhado rende melhor: o regador (${receitaDe('regador')}) enche na água.`, `Adubo (${receitaDe('adubo')}) vai antes de a planta brotar. Colher planta madura replanta.`, `Cogumelos: o Lume cresce nas cavernas; o Cogumelo-pão, à sombra das árvores da Campina, vai à fogueira ou vira Pão recheado (${receitaDe('pao_recheado')}); o roxo de pintas verdes é o Amargoso, venenoso.`]],
     ['Pesca e animais', [`Vara (${receitaDe('vara')}): botão direito na água e siga o minijogo.`, 'Bolins dão felpa, Galhudos dão couro. Cada bicho visto aparece neste diário.']],
     ['Mercadores', ['Fazendeiro e minerador atendem de dia, em postos espalhados. Vistos uma vez, ficam no mapa.', 'Três trocas viram amizade: 25% de desconto nas ofertas maiores e novos assuntos.']]];
@@ -1810,6 +1950,7 @@ const BICHOS = {
   galhudo: ['Alto e arisco, com galhada que brilha na ponta.', 'Campinas, bosques e geada, de dia'],
   pipoco: ['Passarinho redondo que anda aos pulinhos.', 'Campinas e bosques, de dia'],
   espreita: ['Caça no escuro e dá o bote. A luz do sol a queima.', 'À noite e em cavernas'],
+  lumia: ['Flutua devagar e brilha. Não ataca; deixa uma geleia usada em tônicos.', 'Só no fundo dos sumidouros'],
   lascado: ['Cristal que flutua e atira lascas de longe.', 'À noite e em cavernas'],
   cascudo: ['Casco de pedra com veios em brasa. Investe contra você; picareta machuca mais.', 'No fundo das cavernas'],
 };
@@ -1880,7 +2021,7 @@ function mostrar(id) { document.querySelectorAll('#menu > section').forEach(s =>
 function listarMundos() {
   const l = ler('mundos', []); $('#lista').innerHTML = l.length ? l.map(w => `<li><button data-abrir="${esc(w.id)}"><strong>${esc(w.nome)}</strong><span>Dia ${+w.dia} · nível ${+w.nivel || 0} · ${w.criativo ? 'Construtor' : ['Calmo', 'Normal', 'Duro'][w.dif] || ''} · ${new Date(w.em).toLocaleDateString('pt-BR')}</span></button><button class="apagar" data-apagar="${esc(w.id)}">Apagar</button></li>`).join('') : '<li class="vazio">Nenhum mundo ainda. Crie o primeiro.</li>';
 }
-const FAIXAS = [['fov', 'Campo de visão', 60, 100, 1, v => `${v}°`], ['sens', 'Sensibilidade do mouse', .2, 3, .1, v => `${v.toFixed(1).replace('.', ',')}×`], ['brilho', 'Brilho', .7, 1.6, .05, v => `${Math.round(v * 100)}%`], ['som', 'Efeitos sonoros', 0, 1, .05, v => `${Math.round(v * 100)}%`], ['musica', 'Música', 0, 1, .05, v => `${Math.round(v * 100)}%`]];
+const FAIXAS = [['fov', 'Campo de visão', 60, 100, 1, v => `${v}°`], ['sens', 'Sensibilidade do mouse', .2, 3, .1, v => `${v.toFixed(1).replace('.', ',')}×`], ['brilho', 'Brilho', .7, 1.6, .05, v => `${Math.round(v * 100)}%`], ['som', 'Efeitos sonoros', 0, 1, .05, v => `${Math.round(v * 100)}%`], ['musica', 'Música', 0, 1, .05, v => `${Math.round(v * 100)}%`], ['ambiente', 'Som ambiente', 0, 1, .05, v => `${Math.round(v * 100)}%`]];
 function opcoes() {
   $('#campos').innerHTML = `<fieldset><legend class="rotulo">Qualidade gráfica</legend><div class="seg">${Object.entries(QUAL).map(([k, q]) => `<label><input type="radio" name="qual" data-op="qual" value="${k}" ${k === R.nomeQ ? 'checked' : ''}><span>${q.nome}</span></label>`).join('')}</div></fieldset>`
     + `<div class="chaves">${[['guia', 'Guia inicial'], ['relevo', 'Relevo 3D'], ['volume', 'Luz volumétrica'], ['particulas', 'Partículas no ar'], ['bussola', 'Bússola']].map(([k, n]) => `<label><input type="checkbox" data-op="${k}" ${OP[k] ? 'checked' : ''}><span><b>${n}</b><small></small></span></label>`).join('')}</div>`
@@ -1901,7 +2042,7 @@ $('#renascer').onclick = () => renascer();
 function pausar() { if (J.estado !== 'jogo') return; estado('pausa'); mostrar('pausa'); salvar(); }
 function menuInicial() { const veu = segurarQuadro(); document.body.classList.remove('criativo'); abrirMundo(2024); J.t = .455; estado('menu'); mostrar('inicio'); $('#carga').hidden = true; $('#veu').hidden = !veu; $('#veu').classList.remove('fora'); abrirCena(); }
 // Com a abertura na frente, o cursor fica solto: quem prende é o botão dela.
-function entrarJogo(nome, morto = false, comAbertura = false) { document.body.classList.toggle('criativo', J.criativo); cursor = null; J.pronto = false; $('#carga').hidden = false; $('#carga p').textContent = nome; if (morto) { estado('morto'); $('#morte p').textContent = 'Você tinha sido vencido. Seus itens ficaram no local, e o nível caiu pela metade.'; } else { estado('jogo'); if (!comAbertura) travar(); } }
+function entrarJogo(nome, morto = false, comAbertura = false) { document.body.classList.toggle('criativo', J.criativo); cursor = null; J.pronto = false; cobrirCarga(); $('#carga p').textContent = nome; if (morto) { estado('morto'); $('#morte p').textContent = 'Você tinha sido vencido. Seus itens ficaram no local, e o nível caiu pela metade.'; } else { estado('jogo'); if (!comAbertura) travar(); } }
 function abertura() { document.exitPointerLock?.(); $('#abertura').hidden = false; estado('historia'); $('#acordar').focus({ preventScroll: true }); }
 // A cápsula em que o jogador caiu, alguns passos à frente de onde ele acorda.
 function cairCapsula() {
@@ -2015,14 +2156,14 @@ const suav = { ceu: 1 };
 function camera(dt) {
   const c = R.cam, j = J.j; c.rotation.order = 'YXZ';
   if (!j) cameraCena(c, dt);
-  else { const o = olho(), b = j.ritmo || 0; suav.y = suav.y === undefined || Math.abs(suav.y - o[1]) > 1.5 ? o[1] : suav.y + (o[1] - suav.y) * Math.min(1, dt * 24); c.position.set(o[0], suav.y + Math.abs(Math.sin(j.anda * 1.5)) * .045 * b, o[2]); c.rotation.set(j.pit, j.yaw, Math.sin(j.anda * 1.5) * .0035 * b + R.dano * .02); const vista = vistaAtual(); if (vista) cameraTerceira(c, vista); U.uMaoP.value.copy(c.position); if (vista) { U.uMaoP.value.set(o[0], o[1] - .4, o[2]); U.uAgua.value = NIVEL[J.m.get(Math.floor(c.position.x), Math.floor(c.position.y), Math.floor(c.position.z))] ? 1 : 0; } document.body.classList.toggle('vistaFrente', vista === 2); U.uAgua.value = J.subm ? 1 : 0; const l = J.m.luz(...o.map(Math.floor), 0) / 15; suav.ceu += (l * l - suav.ceu) * Math.min(1, dt * 2.2); J.livre = l > .25; J.caverna = !J.livre && J.g.coluna(Math.floor(o[0]), Math.floor(o[2])).h - o[1] > 2; R.lon.visible = !J.caverna && !J.subm; const f = OP.fov * (j.corre && b > .6 ? 1.07 : 1) * (J.subm ? .94 : 1) * (1 - forcaTiro() * .08); if (Math.abs(f - c.fov) > .05) { c.fov += (f - c.fov) * Math.min(1, dt * 8); c.updateProjectionMatrix(); } }
+  else if (!J.dorme || !cameraSono(c)) { const o = olho(), b = j.ritmo || 0; suav.y = suav.y === undefined || Math.abs(suav.y - o[1]) > 1.5 ? o[1] : suav.y + (o[1] - suav.y) * Math.min(1, dt * 24); c.position.set(o[0], suav.y + Math.abs(Math.sin(j.anda * 1.5)) * .045 * b, o[2]); c.rotation.set(j.pit, j.yaw, Math.sin(j.anda * 1.5) * .0035 * b + R.dano * .02); const vista = vistaAtual(); if (vista) cameraTerceira(c, vista); U.uMaoP.value.copy(c.position); if (vista) { U.uMaoP.value.set(o[0], o[1] - .4, o[2]); U.uAgua.value = NIVEL[J.m.get(Math.floor(c.position.x), Math.floor(c.position.y), Math.floor(c.position.z))] ? 1 : 0; } document.body.classList.toggle('vistaFrente', vista === 2); U.uAgua.value = J.subm ? 1 : 0; const l = J.m.luz(...o.map(Math.floor), 0) / 15; suav.ceu += (l * l - suav.ceu) * Math.min(1, dt * 2.2); J.livre = l > .25; J.caverna = !J.livre && J.g.coluna(Math.floor(o[0]), Math.floor(o[2])).h - o[1] > 2; R.lon.visible = !J.caverna && !J.subm; const f = OP.fov * (j.corre && b > .6 ? 1.07 : 1) * (J.subm ? .94 : 1) * (1 - forcaTiro() * .08); if (Math.abs(f - c.fov) > .05) { c.fov += (f - c.fov) * Math.min(1, dt * 8); c.updateProjectionMatrix(); } }
   const lanterna = j && J.estado !== 'morto' && naEsquerda() ? 1 : 0; const ligado = !!J.j?.jato && (J.estado === 'jogo' || J.estado === 'tela'), fogo = ligado ? .9 + Math.sin(U.uTempo.value * 37) * .1 : 0;
   U.uMao.value += (Math.max(lanterna, fogo) - U.uMao.value) * Math.min(1, dt * (ligado ? 20 : 8)); Som.jato(ligado ? .5 : 0); $('#jatofx').classList.toggle('on', ligado);
   U.uCeuCam.value = suav.ceu; R.expAlvo = (1.05 + R.noite * .85) * suav.ceu + 1.9 * (1 - suav.ceu); R.expAlvo *= 1 - .3 * (j && J.clima ? J.clima.i : 0) * suav.ceu; c.updateMatrixWorld();
 }
 let ult = performance.now();
 function passoQuadro(dt) {
-  if (J.j && (J.estado === 'jogo' || J.estado === 'tela' || J.estado === 'morto')) simular(dt); else if (!J.j) particulas(dt);
+  if (J.j && J.dorme) particulas(dt); else if (J.j && (J.estado === 'jogo' || J.estado === 'tela' || J.estado === 'morto')) simular(dt); else if (!J.j) particulas(dt);
   animarBau(dt); camera(dt); somChuva(); letreiros(); fumaca(); R.ceu(J.t, R.q.dist); arBiomas(); arTempo(); arAmbiente(); if (J.j) chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
   if (J.estado === 'jogo' && J.pronto) mostrarFalta();
   const a = J.estado === 'jogo' && J.pronto && !J.alvoMob && J.alvo; R.mMarca.visible = !!a; if (a) { const c = a.cx, s = [c[3] - c[0], c[4] - c[1], c[5] - c[2]]; R.mMarca.position.set((c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2); R.mMarca.scale.set(...s.map(v => v + .006)); R.mMarca.material.uniforms.uTam.value.set(...s); R.mMarca.material.uniforms.uProg.value = J.minera?.p || 0; }
@@ -2039,7 +2180,7 @@ try {
   if (!QUAL[OP.qual]) { const g = R.r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), n = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; OP.qual = /NVIDIA|GeForce|Radeon RX|Arc|Apple M/i.test(n) ? 'alta' : 'media'; }
   R.qualidade(OP.qual); aplicarOpcoes(); $('#barra').innerHTML = Array.from({ length: BARRA }, (_, i) => `<div class="esp" data-n="${i + 1}"></div>`).join('');
   abrirTrabalhadores(); montarHistorico();
-  if (TESTE) window.T = { Som, efeito, Trilha, get efeitos() { return efeitosProntos; }, CENA, abrirCena, menuInicial, abrigo, hostisPerto, perigo, dormir, faltaPara, mostrarFalta, J, R, U, OP, aplicarOpcoes, Nucleo, por, abertura, tema, quebrar, usar, atacar, criarMob, soltar, abrirTela, fecharTela, salvar, carregar, criarMundo, ferir, ganhar, quadro: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) passoQuadro(dt); }, simular: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) simular(dt); } };
+  if (TESTE) window.T = { Som, efeito, Trilha, Ambiente, criarSomAmbiente, get efeitos() { return efeitosProntos; }, CENA, abrirCena, menuInicial, abrigo, hostisPerto, perigo, dormir, faltaPara, mostrarFalta, J, R, U, OP, aplicarOpcoes, Nucleo, por, abertura, tema, quebrar, usar, atacar, criarMob, soltar, abrirTela, fecharTela, salvar, carregar, criarMundo, ferir, ganhar, quadro: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) passoQuadro(dt); }, simular: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) simular(dt); } };
   await carregarMenu(texturas);
 } catch (e) { console.error(e); $('#carregando')?.remove(); $('#falha').hidden = false; $('#falha p').textContent = 'O jogo precisa de WebGL 2 e não conseguiu iniciar: ' + e.message; }
 
@@ -2056,7 +2197,7 @@ function criarAr() {
   nuvem.frustumCulled = false; nuvem.renderOrder = 5;
   const k = [0, 0]; let conta = 0, alvo = [0, 0];
   const RODA = [[0, 0, 1], ...[30, 65].flatMap(r => [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.round(Math.cos(i * .785) * r), Math.round(Math.sin(i * .785) * r), r < 40 ? .9 : .7]))];
-  const medir = p => { alvo = [0, 0]; for (const [a, b, w] of RODA) { const c = J.g.coluna(Math.floor(p.x) + a, Math.floor(p.z) + b); if (c.bio >= 6) alvo[c.bio - 6] = Math.max(alvo[c.bio - 6], w); } };
+  const medir = p => { alvo = [0, 0]; for (const [a, b, w] of RODA) { const c = J.g.coluna(Math.floor(p.x) + a, Math.floor(p.z) + b); if (c.bio === 6 || c.bio === 7) alvo[c.bio - 6] = Math.max(alvo[c.bio - 6], w); } };
   const nascer = (p, i) => {
     const bio = k[1] > k[0] ? 7 : 6;
     for (let t = 0; t < 8; t++) {

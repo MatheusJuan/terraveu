@@ -15,7 +15,7 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
   'barro','musgo_topo','musgo_lado','espinho','espinho_ponta',
   'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2',
-  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX, ...PL.TEX];
+  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX, ...PL.TEX, 'brasa_flor','sol_seco','estrela_gelo','flor_fel','flor_abissal','chapeu_lume','talo_cogu'];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -213,6 +213,11 @@ bloco('trilho_x', 'Trilho', 'cx_ferro', { ...CRUZ, arvore: 'trilho_x', dureza: .
 bloco('trilho_z', 'Trilho', 'cx_ferro', { ...CRUZ, arvore: 'trilho_z', dureza: .4, ferr: 'pic', drop: null });
 bloco('vagonete', 'Vagonete abandonado', 'cx_ferro', { ...CRUZ, arvore: 'vagonete', dureza: 1.5, ferr: 'pic', drop: 'carvao' });
 bloco('caixote', 'Caixote', 'cx_caixote', { dureza: 1, ferr: 'mac', drop: 'tabua' });
+// Flores do Véu e os cogumelos gigantes do sumidouro. Sobram poucos números de bloco (o mundo guarda um byte por bloco).
+for (const [k, nome, luz] of [['brasa_flor', 'Flor-brasa'], ['sol_seco', 'Sol-seco'], ['estrela_gelo', 'Estrela-de-gelo', 6], ['flor_fel', 'Flor-fel', 5], ['flor_abissal', 'Flor abissal', 10]]) bloco(k, nome, k, { ...CRUZ, ...(luz && { luz: [0, luz] }) });
+// O Lume-gigante é uma árvore do Véu: a base desenha o cogumelo inteiro e os caules dão corpo ao talo.
+{ const o = { dureza: 1.8, ferr: 'mac', op: false, opac: 1, drop: 'cogumelo', luz: [0, 10] }, t = ['talo_cogu', 'talo_cogu', 'talo_cogu'];
+  bloco('arv_lume', 'Lume-gigante', t, { ...o, arvore: 'lume', tronco: 'lume', alto: 4 }); bloco('caule_lume', 'Lume-gigante', t, { ...o, oca: true, tronco: 'lume' }); }
 PL.montar({ blocos, B, T }); // volume das plantações e dos veios: só o desenho
 
 const N = blocos.length, tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
@@ -281,6 +286,14 @@ const MATERIAIS = {
 const FERR = { pic: ['Picareta', 2, 3], mac: ['Machado', 4, 3], pa: ['Pá', 1.5, 1], esp: ['Lâmina', 5, 2], enx: ['Enxada', 1, 2] };
 const receitas = [];
 const receita = (k, n, usa, em = 'mao', grupo = 'Básico') => receitas.push({ k, n, usa, em, grupo });
+// Tinturas saem das flores e colorem o traje.
+item('geleia_lume', 'Geleia de Lúmia', { info: 'Só a Lúmia, no fundo do sumidouro, deixa cair' });
+for (const [cor, nome, tom, flor] of [['vermelha', 'vermelha', '#e2503c', 'brasa_flor'], ['laranja', 'laranja', '#ff9f3a', 'flor_ambar'], ['amarela', 'amarela', '#f4cf3a', 'sol_seco'], ['verde', 'verde', '#8fd12f', 'flor_fel'], ['ciano', 'ciano', '#3fe0e8', 'flor_abissal'], ['violeta', 'violeta', '#9a7bff', 'flor_lilas'], ['branca', 'branca', '#eef4ff', 'estrela_gelo']]) {
+  item('tinta_' + cor, 'Tintura ' + nome, { tinge: tom, max: 20, info: 'Botão direito: tinge os detalhes do traje. Agachado: tinge o tecido' });
+  receita('tinta_' + cor, 1, { [flor]: 2 }, 'mao', 'Tinturas');
+}
+item('cha_floral', 'Chá de flores', { come: 3, sac: 6, cura: 6, max: 10 }); item('tonico_abissal', 'Tônico abissal', { come: 6, sac: 12, cura: 20, max: 5 });
+receita('cha_floral', 1, { brasa_flor: 1, sol_seco: 1, bagas: 2 }, 'bancada', 'Comida'); receita('tonico_abissal', 1, { flor_abissal: 2, geleia_lume: 1, vidro: 1 }, 'bancada', 'Comida');
 receita('tabua', 4, { tronco_mar: 1 }); receita('tabua', 4, { tronco_rubro: 1 }); receita('tabua', 4, { tronco_gelo: 1 });
 receita('graveto', 4, { tabua: 2 }); receita('bancada', 1, { tabua: 4 }); receita('fabricador', 1, { tabua: 8, pedra: 8 }); receita('fogueira', 1, { tabua: 3, pedra: 4 });
 receita('letreiro', 2, { tabua: 4, graveto: 1 }, 'bancada', 'Casa'); receita('cerca', 6, { tabua: 4, graveto: 2 }, 'bancada', 'Casa');
@@ -471,10 +484,10 @@ function ruido(seed) {
 }
 
 /* ---------- geração do mundo ---------- */
-const BIOMA = { CAMPINA: 0, RUBRO: 1, DUNAS: 2, GEADA: 3, PICO: 4, PRAIA: 5, TOXICO: 6, VULCAO: 7 };
-const NOME_BIOMA = ['Campina', 'Bosque rubro', 'Dunas', 'Geada', 'Picos', 'Praia', 'Pântano tóxico', 'Vulcão'];
+const BIOMA = { CAMPINA: 0, RUBRO: 1, DUNAS: 2, GEADA: 3, PICO: 4, PRAIA: 5, TOXICO: 6, VULCAO: 7, SUMIDOURO: 8 };
+const NOME_BIOMA = ['Campina', 'Bosque rubro', 'Dunas', 'Geada', 'Picos', 'Praia', 'Pântano tóxico', 'Vulcão', 'Sumidouro'];
 function gerador(seed, versao = 3) {
-  const v2 = versao >= 2, v3 = versao >= 3, HA = v3 ? H : 96; // HA: o teto que o relevo antigo conhecia
+  const v2 = versao >= 2, v3 = versao >= 3, v4 = versao >= 4, HA = v3 ? H : 96; // HA: o teto que o relevo antigo conhecia
   const R = ruido(seed), REG = 112, minas = new Map();
   function colunaV1(x, z) {
     const cont = R.fbm(x / 330, z / 330, 4), ero = R.n2(x / 270 + 40, z / 270 - 80), crista = 1 - Math.abs(R.fbm(x / 150 - 7, z / 150 + 31, 4)) * 2.6;
@@ -490,7 +503,7 @@ function gerador(seed, versao = 3) {
   // Peso de cada clima no ponto: é o que faz a fronteira ser um degradê e não uma linha.
   const rampa = d => passo(-.085, .085, d);
   // Biomas raros: um vulcão-ilha no mar aberto e o pântano tóxico no coração das Dunas.
-  const raros = new Map();
+  const raros = new Map(), TAM = { vul: 480, tox: 520, sum: 330 };
   const climaEm = (x, z) => {
     const wx = x + R.n2(x / 130 + 7, z / 130) * 55, wz = z + R.n2(x / 130 - 3, z / 130 + 11) * 55;
     const terra = passo(-.2, .02, R.fbm(wx / 900, wz / 900, 4) + .08);
@@ -500,21 +513,47 @@ function gerador(seed, versao = 3) {
   function raro(tipo, i, j) {
     const chave_ = tipo + ':' + i + ':' + j; let r = raros.get(chave_); if (r !== undefined) return r;
     if (tipo === 'tox' && acaso(seed + 302, i, j) > .7) { raros.set(chave_, null); return null; }
-    const T_ = tipo === 'vul' ? 480 : 520, raio = tipo === 'vul' ? 82 : 78 + acaso(seed + 303, i, j) * 24; r = null;
+    if (tipo === 'sum' && acaso(seed + 305, i, j) > .85) { raros.set(chave_, null); return null; }
+    const T_ = TAM[tipo], raio = tipo === 'vul' ? 82 : tipo === 'sum' ? 36 + acaso(seed + 303, i, j) * 8 : 78 + acaso(seed + 303, i, j) * 24; r = null;
     for (let k = 0; k < 14 && !r; k++) {
       const x = Math.round((i + .2 + acaso(seed + 310 + k, i, j) * .6) * T_), z = Math.round((j + .2 + acaso(seed + 340 + k, i, j) * .6) * T_);
       const volta = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]].map(([a, b]) => climaEm(x + a * raio * 1.15, z + b * raio * 1.15));
-      if (volta.every((c, q) => tipo === 'vul' ? c.terra < (q ? .6 : .15) : c.terra > .9 && c.seco > .75)) r = { x, z, raio };
+      if (tipo === 'sum') {
+        // Só em terra úmida e sem grandes desníveis: a boca precisa fechar em volta.
+        if (!volta.every(c => c.terra > .9 && c.seco < .25)) continue;
+        const alt = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => comum(x + a * raio, z + b * raio).h);
+        if (Math.min(...alt) > MAR + 5 && Math.max(...alt) < MAR + 40 && Math.max(...alt) - Math.min(...alt) < 12) { const borda = Math.min(...alt), prof = Math.min(32, borda - 14); r = { x, z, raio, borda, fundo: borda - prof, queda: acaso(seed + 304, i, j) * 6.2832 }; }
+      } else if (volta.every((c, q) => tipo === 'vul' ? c.terra < (q ? .6 : .15) : c.terra > .9 && c.seco > .75)) r = { x, z, raio };
     }
     raros.set(chave_, r); return r;
   }
   function perto(tipo, x, z) {
-    const T_ = tipo === 'vul' ? 480 : 520, i = Math.floor(x / T_), j = Math.floor(z / T_), r = raro(tipo, i, j);
+    const T_ = TAM[tipo], i = Math.floor(x / T_), j = Math.floor(z / T_), r = raro(tipo, i, j);
     if (!r) return null;
     const d = Math.hypot(x - r.x, z - r.z); if (d > r.raio * 1.4) return null;
     return { r, t: d / r.raio * (1 + R.n2(x / 23 + (tipo === 'vul' ? 5 : 90), z / 23) * .17), a: Math.atan2(z - r.z, x - r.x) };
   }
+  // Sumidouro: cratera funda com rampa em espiral, lago no fundo e uma bica que despeja água da borda.
+  function sumido(x, z, c, s) {
+    const { r, t } = s, P = 7;
+    const dx = x - r.x, dz = z - r.z, giro = s.a - r.queda, lado = Math.sin(giro) * Math.hypot(dx, dz), frente = Math.cos(giro) > 0;
+    const bica = frente && Math.abs(lado) < 1.9 && t > .52 && t < 1.14, base = { ...c, bio: BIOMA.SUMIDOURO, mis: 0, mar: false, mesa: 0, oasis: 0, frio: false, fundo: r.fundo, borda: r.borda, sumi: t, centro: [r.x, r.z] };
+    if (t >= 1) return { ...c, h: Math.round(lerp(r.borda, c.h, passo(1, 1.28, t))) };
+    const prof = r.borda - r.fundo, ang = (s.a + Math.PI) / 6.2832, bruta = Math.min(1, (1 - t) / .46) * (prof + P);
+    const desce = Math.max(0, Math.min(prof, Math.round(Math.floor((bruta - ang * P) / P) * P + ang * P)));
+    let h = desce ? r.borda - desce : Math.round(lerp(r.borda, c.h, passo(.9, 1, t))), agua = 0;
+    const lago = t < .34 + R.n2(x / 9 + 60, z / 9) * .09;
+    if (desce >= prof && (lago || (frente && Math.abs(lado) < 4.5 && t < .56))) { h = r.fundo - 3; agua = r.fundo - 1; }
+    // Embaixo da bica a água atravessa o ar até o lago.
+    if (frente && Math.abs(lado) < 1.9 && t > .46 && t <= .52) { h = r.fundo - 3; agua = r.borda - 1; }
+    if (bica) { if (h > r.borda - 5) return { ...base, h: r.borda - 2, agua: r.borda - 1 }; return { ...base, h, agua, bico: r.borda }; }
+    return { ...base, h, agua };
+  }
+  // Nada de mina, caverna ou ruína aparecendo na parede do sumidouro.
+  const naCratera = (x, z, folga) => { const s = v4 && perto('sum', x, z); return !!s && s.t < 1.1 + folga / s.r.raio; };
   function especial(x, z, c) {
+    const s = v4 && perto('sum', x, z);
+    if (s && s.t < 1.28) return sumido(x, z, c, s);
     const v = perto('vul', x, z);
     if (v && v.t < 1.18) {
       const t = v.t; let h, brasa = false, lava = 0;
@@ -615,7 +654,7 @@ function gerador(seed, versao = 3) {
     const k = rx + ',' + rz; let m = minas.get(k); if (m !== undefined) return m;
     const r = sorteio(mistura(seed ^ 0x51f3, rx, rz)); m = null;
     const x = rx * REG + 24 + (r() * 64 | 0), z = rz * REG + 24 + (r() * 64 | 0), { h, bio } = coluna(x, z);
-    if (r() < .75 && h > MAR + 3 && bio !== BIOMA.PICO && !(v3 && cavernasPerto(x, z).some(s => Math.hypot(x - s.x, z - s.z) < Math.max(s.ax, s.az) + 14))) {
+    if (r() < .75 && h > MAR + 3 && bio !== BIOMA.PICO && !naCratera(x, z, 70) && !(v3 && cavernasPerto(x, z).some(s => Math.hypot(x - s.x, z - s.z) < Math.max(s.ax, s.az) + 14))) {
       m = { x, z, h, y: 13 + (r() * 9 | 0), seg: [] };
       const anda = (x, z, dir, prof) => {
         const n = 9 + (r() * (v3 ? 16 : 12) | 0), dx = [1, -1, 0, 0][dir], dz = [0, 0, 1, -1][dir], X = x + dx * n, Z = z + dz * n, fim = prof >= 3 || r() < .25;
@@ -645,7 +684,7 @@ function gerador(seed, versao = 3) {
       const x = rx * CAV + 56 + (r() * 64 | 0), z = rz * CAV + 56 + (r() * 64 | 0), ax = 19 + r() * 13, az = 19 + r() * 13, y = 8 + (r() * 6 | 0);
       let baixo = 999; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) baixo = Math.min(baixo, coluna(x + Math.round(a * ax), z + Math.round(b * az)).h);
       const alto = Math.min(36, baixo - y - 7), q = r(), cor = 'cva'[r() * 3 | 0], giro = r() * 6.283;
-      if (baixo > MAR + 3 && alto >= 18) {
+      if (baixo > MAR + 3 && alto >= 18 && !naCratera(x, z, Math.max(ax, az) + 16)) {
         for (let i = 0; i < 12 && !s; i++) {
           const ang = giro + i * .5236, bx = x + Math.cos(ang) * ax * .8, bz = z + Math.sin(ang) * az * .8;
           for (let longe = 24; longe <= 110 && !s; longe += 6) {
@@ -748,7 +787,7 @@ function gerador(seed, versao = 3) {
     const r = sorteio(mistura(seed ^ 0x3c6e, rx, rz)), q = r(); e = null;
     const x = rx * EST + 16 + (r() * 96 | 0), z = rz * EST + 16 + (r() * 96 | 0), { h, bio } = coluna(x, z);
     const plano = [[-4, -4], [4, -4], [-4, 4], [4, 4]].every(([a, b]) => Math.abs(coluna(x + a, z + b).h - h) <= 2);
-    if (q < .6 && plano && h > MAR + 2 && bio !== BIOMA.PICO && bio !== BIOMA.PRAIA && bio < BIOMA.TOXICO && !cavado(x, h, z) && !minasPerto(x, z).some(m => Math.abs(m.x - x) < 16 && Math.abs(m.z - z) < 16))
+    if (q < .6 && plano && h > MAR + 2 && bio !== BIOMA.PICO && bio !== BIOMA.PRAIA && bio < BIOMA.TOXICO && !naCratera(x, z, 14) && !cavado(x, h, z) && !minasPerto(x, z).some(m => Math.abs(m.x - x) < 16 && Math.abs(m.z - z) < 16))
       e = { x, z, h, tipo: q < .38 ? 'ruina' : q < .49 ? 'fazendeiro' : 'minerador' };
     estruturas.set(k, e); return e;
   }
@@ -800,6 +839,7 @@ function gerador(seed, versao = 3) {
       }
       const ruido9 = R.n2((x0 + x) / 11 - 5, (z0 + z) / 11 + 23);
       if (bio === BIOMA.TOXICO) { sub = B.rocha_toxica; chao = c.poca ? B.lodo_toxico : ruido9 > .02 || Math.abs(R.n2((x0 + x) / 29 + 200, (z0 + z) / 29)) < .07 ? B.rocha_toxica : B.limo; }
+      else if (bio === BIOMA.SUMIDOURO) { sub = ruido9 > .08 ? B.rocha_musgo : B.rocha; chao = c.agua ? (ruido9 > 0 ? B.lodo : B.cascalho) : ruido9 > .3 ? B.rocha_musgo : B.relva; }
       else if (bio === BIOMA.VULCAO) { sub = B.escoria; chao = c.brasa ? B.magma : h <= MAR + 2 ? B.cinza : ruido9 > .25 ? B.cinza : B.escoria; }
       else if (c.mancha_t && ruido9 + c.mancha_t * .9 > .75) chao = ruido9 > .2 ? B.rocha_toxica : B.limo;
       // Manchas em degradê: relva, um anel de terra e o barro no miolo; musgo na pedra dos picos.
@@ -807,7 +847,7 @@ function gerador(seed, versao = 3) {
       if ((bio === 0 || bio === 1) && h <= MAR + 16) { if (mancha > .46) { chao = B.barro; sub = B.barro; } else if (mancha > .36) chao = B.terra; }
       else if (bio === 4 && chao === B.rocha && mancha > .05) chao = B.rocha_musgo;
       // Debaixo d'água o fundo muda com a profundidade, com a borda falhada para fazer degradê.
-      if (h < MAR) { const d = MAR - h, w = R.n2((x0 + x) / 23 - 130, (z0 + z) / 23 + 88) + grao; if (d >= 9) chao = w > .28 ? B.basalto : B.lodo; else if (d >= 5) chao = w > .2 ? B.cascalho : w < -.18 ? B.lodo : w < -.02 ? B.barro : B.areia; else if (d >= 3) chao = w > .26 ? B.cascalho : w < -.34 ? B.barro : B.areia; }
+      if (h < MAR && bio !== BIOMA.SUMIDOURO) { const d = MAR - h, w = R.n2((x0 + x) / 23 - 130, (z0 + z) / 23 + 88) + grao; if (d >= 9) chao = w > .28 ? B.basalto : B.lodo; else if (d >= 5) chao = w > .2 ? B.cascalho : w < -.18 ? B.lodo : w < -.02 ? B.barro : B.areia; else if (d >= 3) chao = w > .26 ? B.cascalho : w < -.34 ? B.barro : B.areia; }
       if (bio === 5 && c.frio && h >= MAR) { chao = B.relva_neve; sub = B.terra; }
       if (c.mesa && h > MAR + 3) { chao = B.areia; sub = B.terra; }
       if (c.oasis > .01 && h >= MAR && h <= MAR + 7 && acaso(seed + 79, x0 + x, z0 + z) < .35 + c.oasis * 2) chao = B.relva;
@@ -817,11 +857,11 @@ function gerador(seed, versao = 3) {
         if (incl >= 3) { chao = ruido9 > .18 ? B.rocha_musgo : B.rocha; sub = B.rocha; }
       }
       const faixaY = v3 && c.serra > .15 ? Math.round(R.n2((x0 + x) / 31, (z0 + z) / 31) * 4) : null;
-      const fundo = bio === BIOMA.VULCAO || bio === BIOMA.TOXICO ? 40 : c.mesa ? 16 : 3 + (acaso(seed + 5, x0 + x, z0 + z) * 2 | 0), i0 = x | z << 4;
-      for (let y = 0; y <= Math.max(h, MAR); y++) {
-        let id = y > h ? (y === MAR && c.bio === 5 && (v2 ? c.frio && !c.mar : R.n2((x0 + x) / 360 + 200, (z0 + z) / 360) < -.2) ? B.gelo : AGUA) : y === h ? chao : y > h - fundo ? (c.mesa && y > MAR + 2 ? [B.barro, B.areia, B.terra, B.areia, B.cascalho][(y >> 1) % 5] : sub) : faixaY !== null && y > MAR + 14 ? [B.rocha, B.rocha, B.basalto, B.rocha, B.rocha_musgo, B.rocha, B.cascalho][((y + faixaY) >> 2) % 7] : B.rocha;
+      const fundo = bio === BIOMA.VULCAO || bio === BIOMA.TOXICO || bio === BIOMA.SUMIDOURO ? 40 : c.mesa ? 16 : 3 + (acaso(seed + 5, x0 + x, z0 + z) * 2 | 0), i0 = x | z << 4;
+      for (let y = 0; y <= Math.max(h, bio === BIOMA.SUMIDOURO ? Math.max(c.agua, (c.bico || 0) - 1) : MAR); y++) {
+        let id = y > h ? (bio === BIOMA.SUMIDOURO ? (c.bico ? (y === c.bico - 2 ? B.rocha_musgo : y === c.bico - 1 ? AGUA : 0) : AGUA) : y === MAR && c.bio === 5 && (v2 ? c.frio && !c.mar : R.n2((x0 + x) / 360 + 200, (z0 + z) / 360) < -.2) ? B.gelo : AGUA) : y === h ? chao : y > h - fundo ? (c.mesa && y > MAR + 2 ? [B.barro, B.areia, B.terra, B.areia, B.cascalho][(y >> 1) % 5] : sub) : faixaY !== null && y > MAR + 14 ? [B.rocha, B.rocha, B.basalto, B.rocha, B.rocha_musgo, B.rocha, B.cascalho][((y + faixaY) >> 2) % 7] : B.rocha;
         if (y < 1 || (y === 1 && acaso(seed + 6, x0 + x, z0 + z) < .5)) id = B.matriz;
-        else if (y <= h && oco(amostra(x, y, z, 0), amostra(x, y, z, 1), amostra(x, y, z, 2), y, h, mar)) id = y < 7 ? B.magma : 0;
+        else if (y <= h && bio !== BIOMA.SUMIDOURO && oco(amostra(x, y, z, 0), amostra(x, y, z, 1), amostra(x, y, z, 2), y, h, mar)) id = y < 7 ? B.magma : 0;
         b[i0 | y << 8] = id;
       }
     }
@@ -913,7 +953,7 @@ function gerador(seed, versao = 3) {
         const x = bx + (rr() * 16 | 0), z = bz + (rr() * 16 | 0), q = rr(); rr(); rr(); const col_ = coluna(x, z), { h } = col_; let bio = col_.bio;
         if (v2 && bio < 4) { let s = acaso(seed + 91, x, z), k = 0; while (k < 3 && (s -= col_.pesos[k]) > 0) k++; bio = k; }
         if (v2 && bio === 1 && h < MAR + 10 && R.n2(x / 30 + 60, z / 30 - 20) > -.02 && R.n2(x / 210 - 33, z / 210 + 71) > .2) continue; // clareira em volta das poças do brejo
-        const dens = [.2, v2 ? .55 : .75, .1, .42, 0, 0, 0, 0][bio] * (.55 + R.n2(x / 48 + 5, z / 48) * 1.6);
+        const dens = [.2, v2 ? .55 : .75, .1, .42, 0, 0, 0, 0, 0][bio] * (.55 + R.n2(x / 48 + 5, z / 48) * 1.6);
         if (q > dens || (bio === 2 && h <= MAR + 2) || noPoco(x, z) || cavado(x, h, z)) continue;
         const [arv, caule] = [['lumeira', 'mar'], ['chorao', 'rubro'], ['bulbeira', 'duna'], ['cristalino', 'gelo']][bio], base = blocos[B['arv_' + arv]];
         por(x, h + 1, z, B['arv_' + arv]); for (let y = 2; y <= base.alto; y++) por(x, h + y, z, B['caule_' + caule]);
@@ -957,6 +997,14 @@ function gerador(seed, versao = 3) {
         }
       }
     }
+    // Cogumelos gigantes no fundo do sumidouro e nos degraus largos.
+    if (v4) for (let gi = Math.floor((x0 - 6) / 9); gi <= Math.floor((x0 + 21) / 9); gi++) for (let gj = Math.floor((z0 - 6) / 9); gj <= Math.floor((z0 + 21) / 9); gj++) {
+      const s = k => acaso(seed + 700 + k, gi, gj); if (s(0) > .6) continue;
+      const X = gi * 9 + 2 + (s(1) * 5 | 0), Z = gj * 9 + 2 + (s(2) * 5 | 0), k = coluna(X, Z);
+      if (k.bio !== BIOMA.SUMIDOURO || k.agua || k.sumi > .62) continue;
+      por(X, k.h + 1, Z, B.arv_lume); for (let y = 2; y <= blocos[B.arv_lume].alto; y++) por(X, k.h + y, Z, B.caule_lume);
+      copas = Math.max(copas, k.h + 10);
+    }
     if (v3) for (let i = 256; i < b.length - 256; i++) {
       const d = blocos[b[i]]; if (!d.arvore || d.tronco) continue;
       const apoio = blocos[b[d.arvore.startsWith('teto_') ? i + 256 : i - 256]];
@@ -973,7 +1021,7 @@ function gerador(seed, versao = 3) {
         const q = acaso(seed + 530, x0 + x, z0 + z), moita = R.n2((x0 + x) / 13 + 8, (z0 + z) / 13 - 3);
         if (q < .006) b[i | h + 1 << 8] = B.arv_olho; else if (q < .016) b[i | h + 1 << 8] = B.arv_dedos; else if (q < .045 && moita > .2) b[i | h + 1 << 8] = B.arv_ampola;
       }
-      if (h > MAR && b[i | h + 1 << 8] === 0) {
+      if ((h > MAR || bio === BIOMA.SUMIDOURO) && b[i | h + 1 << 8] === 0) {
         let p = 0;
         if (chao === B.relva) p = a < .1 + w * .25 ? B.capim : a > .985 ? B.flor_ambar : a > .975 ? B.arbusto : a > .97 ? B.flor_lilas : 0;
         else if (chao === B.relva_ouro) p = a < .08 ? B.capim : a > .985 ? B.flor_lilas : a > .976 ? B.arbusto : 0;
@@ -991,6 +1039,14 @@ function gerador(seed, versao = 3) {
           }
           if (m) p = m;
         }
+        if (v4) {
+          if (bio === BIOMA.SUMIDOURO && !col_.agua && (chao === B.relva || chao === B.rocha_musgo)) p = solto < .12 ? B.samambaia : solto < .2 ? B.capim : solto < .27 ? B.musgo_lume : solto < .3 ? B.flor_abissal : solto < .32 ? B.cogumelo : p;
+          else {
+            // Canteiros pequenos, uma flor por bioma.
+            const flor = chao === B.relva && bio === 1 ? B.brasa_flor : chao === B.relva_ouro ? B.brasa_flor : chao === B.areia && bio === 2 ? B.sol_seco : chao === B.relva_neve && bio === 3 ? B.estrela_gelo : chao === B.limo && bio === BIOMA.TOXICO ? B.flor_fel : 0;
+            if (flor && (!p || p === B.capim) && R.n2(wx / 7 - 190, wz / 7 + 44) > .5 && solto < .34) p = flor;
+          }
+        }
         if (p) b[i | h + 1 << 8] = p;
         else if (!b[i | h + 1 << 8]) {
           // Cogumelo-pão na sombra das árvores da Campina; Amargoso no chão do Bosque rubro.
@@ -999,8 +1055,10 @@ function gerador(seed, versao = 3) {
           if (sombra) b[i | h + 1 << 8] = B.cogu_pao; else if (bio === 1 && (chao === B.relva || chao === B.relva_ouro) && c < .014) b[i | h + 1 << 8] = B.cogu_amargo;
         }
       }
-      if (h < MAR - 1 && b[i | h + 1 << 8] === AGUA) {
-        const d = MAR - h, v = acaso(seed + 41, x0 + x, z0 + z), moita = R.n2((x0 + x) / 17 + 60, (z0 + z) / 17 - 9);
+      // Superfície da água desta coluna: a alga para antes dela (no lago raso do sumidouro, senão furava o espelho).
+      const nivel_ = bio === BIOMA.SUMIDOURO ? col_.agua : MAR;
+      if (h < nivel_ - 1 && b[i | h + 1 << 8] === AGUA) {
+        const d = nivel_ - h, v = acaso(seed + 41, x0 + x, z0 + z), moita = R.n2((x0 + x) / 17 + 60, (z0 + z) / 17 - 9);
         if (d >= 4 && moita < -.25 && v < .14) b[i | h + 1 << 8] = B.coral;
         else if (v < .03 + Math.max(0, moita) * .32) { const alto = 1 + (acaso(seed + 42, x0 + x, z0 + z) * Math.min(5, d - 1) | 0); for (let y = 1; y <= alto && b[i | h + y << 8] === AGUA; y++) b[i | h + y << 8] = B.alga; }
         else if (v > .86) b[i | h + 1 << 8] = B.capim_mar;
@@ -1019,7 +1077,9 @@ function gerador(seed, versao = 3) {
     }
     return [.5, coluna(0, 0).h + 2, .5];
   }
-  return { gerar, coluna, cavado, nascer, minasPerto, estruturasPerto, cavernasPerto };
+  const sumidouro = (x, z) => { const s = v4 && perto('sum', x, z); return s && s.t < 1.3 ? s.r : null; };
+  const acharSumidouro = (x, z, alcance = 6) => { let m = null; for (let i = -alcance; i <= alcance; i++) for (let j = -alcance; j <= alcance; j++) { const r = v4 && raro('sum', Math.floor(x / TAM.sum) + i, Math.floor(z / TAM.sum) + j); if (r && (!m || Math.hypot(r.x - x, r.z - z) < Math.hypot(m.x - x, m.z - z))) m = r; } return m; };
+  return { sumidouro, acharSumidouro, gerar, coluna, cavado, nascer, minasPerto, estruturasPerto, cavernasPerto };
 }
 // Baús achados: os das minas (fundos) são de mineiro; os das ruínas (na superfície), de acampamento.
 const SAQUE = {
@@ -1044,7 +1104,7 @@ function horizonte(g, px, pz, raio, furo) {
   const celula = (i, j) => {
     const d = Math.hypot((i + .5) * S + ox - px, (j + .5) * S + oz - pz); if (d < furo || d > raio) return null;
     const c = [canto(i, j), canto(i + 1, j), canto(i, j + 1), canto(i + 1, j + 1)];
-    const h = Math.round((c[0].h + c[1].h + c[2].h + c[3].h) / 4), bio = c[0].bio, agua = h < MAR;
+    const h = Math.round((c[0].h + c[1].h + c[2].h + c[3].h) / 4), bio = c[0].bio, agua = h < MAR && c[0].sumi === undefined;
     const neve = c[0].neve ?? h > MAR + 36; const tex = agua ? T.agua : bio === 6 ? T.limo : bio === 7 ? (c[0].brasa ? T.magma : T.escoria) : bio === 2 || bio === 5 ? T.areia : bio === 3 ? T.neve : bio === 4 ? (neve ? T.neve : T.rocha) : bio === 1 ? T.ouro_topo : T.relva_topo;
     return { y: agua ? MAR + .85 : h + 1, tex, bio, agua };
   };
@@ -1295,6 +1355,31 @@ function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f, leve = false) {
       bola(c, r, r * .55, r, 'av_mar', 11); bola([c[0], c[1] - r * .25, c[2]], r * 1.12, r * .28, r * 1.12, 'av_mar2', 13); bola([c[0] + .3, c[1] + r * .42, c[2] - .2], r * .58, r * .34, r * .58, 'av_mar', 17);
       for (let k = 0; k < 3; k++) { const a = k * 2.1 + r, px = c[0] + Math.cos(a) * r * .72, pz = c[2] + Math.sin(a) * r * .72, comp = .9 + k * .35, py = c[1] - r * .35;
         tubo([[px, py, pz], [px, py - comp, pz]], [.025, .025], 'av_casca_mar', 4); bola([px, py - comp - .16, pz], .15, .22, .15, 'av_lume', 1, false); }
+    }
+  } else if (tipo === 'lume') {
+    // Cogumelo gigante: talo bojudo e curvo, chapéu facetado com lamelas acesas por baixo e fios de luz na borda.
+    const porte = sorte(910) < .4 ? .68 : 1, lados = leve ? 7 : 14;
+    const chapeu = (c, r, h, giro) => {
+      const borda = (k, f, dy) => { const g = k / lados * 6.2832 + giro, onda = k % 2 ? .93 : 1; return [c[0] + Math.cos(g) * r * f * onda, c[1] + dy - (f === 1 && !(k % 2) ? h * .12 : 0), c[2] + Math.sin(g) * r * f * onda]; };
+      const perfil = [[1, 0], [.95, h * .34], [.72, h * .74], [.4, h * .96], [.04, h * 1.04]];
+      for (let k = 0; k < lados; k++) {
+        for (let i = 0; i + 1 < perfil.length; i++) { const [f0, y0] = perfil[i], [f1, y1] = perfil[i + 1], a0 = borda(k, f0, y0), a1 = borda(k + 1, f0, y0), b0 = borda(k, f1, y1), b1 = borda(k + 1, f1, y1); tri(a0, a1, b0, 'chapeu_lume', [c[0], c[1] - h, c[2]]); tri(b0, a1, b1, 'chapeu_lume', [c[0], c[1] - h, c[2]]); }
+        tri(borda(k, 1, 0), borda(k + 1, 1, 0), [c[0], c[1] + h * .36, c[2]], k % 2 ? 'av_lume' : 'talo_cogu', [c[0], c[1] + h * 2, c[2]]);
+      }
+      if (!leve) for (let k = 0; k < 7; k++) { const g = k * 2.4 + giro, f = .3 + (k % 3) * .22, y = h * (f < .5 ? .97 : f < .65 ? .86 : .66); bola([c[0] + Math.cos(g) * r * f, c[1] + y, c[2] + Math.sin(g) * r * f], r * .09, r * .05, r * .09, 'av_lume', 1, false); }
+    };
+    const q = v => v.map(e => e * porte), topo = q([.45, 6.1, .1]);
+    bola(q([0, .45, 0]), .72 * porte, .6 * porte, .72 * porte, 'talo_cogu', 61);
+    tubo([[0, 0, 0], q([-.3, 1.9, 0]), q([-.05, 4, .1]), topo], [.55, .36, .27, .24].map(e => e * porte), 'talo_cogu', 7);
+    tubo([q([-.1, 3.6, .08]), q([-.02, 4.1, .1])], [.55, .2].map(e => e * porte), 'av_lume', 7);
+    chapeu(topo, 2.9 * porte, 1.55 * porte, sorte(911) * 6);
+    for (let k = 0; k < 2; k++) {
+      const g = k * 2.9 + 1, p = q([Math.cos(g) * (1.3 + k * .3), 2.6 - k * .9, Math.sin(g) * (1.3 + k * .3)]);
+      tubo([q([0, .4, 0]), [p[0] * .8, p[1] * .55, p[2] * .8], p], [.24, .15, .12].map(e => e * porte), 'talo_cogu', 6); chapeu(p, (1.1 - k * .25) * porte, (.7 - k * .12) * porte, k * 2);
+    }
+    for (let k = 0; k < 7; k++) {
+      const g = k * .898 + sorte(k + 30), px = topo[0] + Math.cos(g) * 2.45 * porte, pz = topo[2] + Math.sin(g) * 2.45 * porte, comp = (.7 + sorte(k + 50) * 1.5) * porte;
+      tubo([[px, topo[1], pz], [px, topo[1] - comp, pz]], [.02, .02], 'talo_cogu', 4); bola([px, topo[1] - comp - .12, pz], .11, .17, .11, 'av_lume', 1, false);
     }
   } else if (tipo === 'chorao') {
     // Cúpula larga com véus de folhas caindo pela borda.

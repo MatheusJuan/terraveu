@@ -5,7 +5,7 @@ const url = t => 'data:text/javascript;base64,' + Buffer.from(t).toString('base6
 
 const base64 = c => fs.readFileSync(path.join(__dirname, c)).toString('base64');
 const imagem = (c, tipo) => `data:image/${tipo};base64,` + base64(c);
-const CENARIOS = ['campina', 'montanha', 'dunas']; // feitos por cenarios.cjs
+const CENARIOS = ['bosque', 'serra', 'dunas', 'vulcao', 'pantano', 'geada', 'sumidouro']; // feitos por cenarios.cjs
 
 const tres = ler('vendor/three.module.min.js');
 if (!tres.includes('"./three.core.min.js"')) throw new Error('three.js inesperado');

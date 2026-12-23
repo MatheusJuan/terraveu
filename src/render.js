@@ -124,7 +124,16 @@ D.folha_mar = folhas(['#1f6f6a', '#2f9384', '#4dbb9b', '#8be0b4'], 1, 4.2, 7.5, 
 D.folha_rubra = folhas(['#7d2347', '#b83a5c', '#e2607a', '#ff9d92'], 2, 3, 8.5, 86);
 D.folha_gelo = folhas(['#4b7397', '#7aa6c6', '#b3d6ea', '#f1fbff'], 3, 1.8, 8, 120);
 const laminas = (cs, s, n, alt) => c => { const r = Nucleo.sorteio(s); for (let i = 0; i < n; i++) { const x = 6 + r() * 52, d = (r() - .5) * 26, h = alt * (.55 + r() * .45) * DESENHO, w = 1.6 + r() * 2; c.fillStyle = cs[i % cs.length]; c.beginPath(); c.moveTo(x - w, DESENHO); c.quadraticCurveTo(x - w + d * .2, DESENHO - h * .6, x + d, DESENHO - h); c.quadraticCurveTo(x + w + d * .3, DESENHO - h * .5, x + w, DESENHO); c.fill(); } };
-D.capim = laminas(['#23705f', '#429c78', '#7cc58a'], 4, 17, 1); D.capim_ouro = laminas(['#9c6129', '#c78e3b', '#e8c06a'], 5, 17, 1);
+const relvado = ([fundo, meio, ponta], semente) => c => {
+  const r = Nucleo.sorteio(semente);
+  for (let i = 0; i < 26; i++) {
+    const tras = i < 11, x = 9 + r() * 46, h = (tras ? 20 + r() * 16 : 24 + r() * 26), d = (x - 32) * .45 + (r() - .5) * 16, w = 1 + r() * .9, g = c.createLinearGradient(0, DESENHO, 0, DESENHO - h);
+    g.addColorStop(0, fundo); g.addColorStop(tras ? 1 : .55, meio); if (!tras) g.addColorStop(1, ponta); c.fillStyle = g;
+    c.beginPath(); c.moveTo(x - w, DESENHO); c.quadraticCurveTo(x - w * .3, DESENHO - h * .7, x + d, DESENHO - h); c.quadraticCurveTo(x + w * .9, DESENHO - h * .6, x + w, DESENHO); c.fill();
+    if (i % 9 === 4) { c.fillStyle = ponta; c.beginPath(); c.ellipse(x + d, DESENHO - h, 1.5, 3, d * .04, 0, 7); c.fill(); }
+  }
+};
+D.capim = relvado(['#1f6656', '#429c78', '#9bdc97'], 4); D.capim_ouro = relvado(['#86511f', '#c78e3b', '#f3d27e'], 5);
 { // matos por bioma
 const oval = (c, x, y, rx, ry, g, k) => { c.fillStyle = k; c.beginPath(); c.ellipse(x, y, rx, ry, g, 0, 7); c.fill(); };
 const trevo = (c, x, y, t, k, l) => { for (let i = 0; i < 3; i++) { const g = i * 2.094 - 1.57; oval(c, x + Math.cos(g) * t, y + Math.sin(g) * t, t, t * .82, g, k); } oval(c, x, y, t * .35, t * .35, 0, l); };
@@ -141,6 +150,7 @@ const bola = (c, x, y, r, a, b) => { const g = c.createRadialGradient(x - r * .3
 const talo = (c, x, y0, y1, k, w = 3, d = 0) => { c.strokeStyle = k; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y0); c.quadraticCurveTo(x + d, (y0 + y1) / 2, x + d * .5, y1); c.stroke(); };
 const flor = (a, b, m, n) => c => { talo(c, 32, 64, 26, '#2f8a72', 3, 6); c.fillStyle = '#5cb98a'; c.beginPath(); c.ellipse(24, 50, 9, 3.4, .5, 0, 7); c.ellipse(43, 45, 9, 3.4, -.6, 0, 7); c.fill(); for (let i = 0; i < n; i++) { c.save(); c.translate(35, 22); c.rotate(i / n * 6.283); c.fillStyle = i % 2 ? a : b; c.beginPath(); c.ellipse(9, 0, 9, 4.6, 0, 0, 7); c.fill(); c.restore(); } bola(c, 35, 22, 5, m, '#fff'); };
 D.flor_ambar = flor('#ff9f3a', '#ffc861', '#8a3b1c', 8); D.flor_lilas = flor('#9a7bff', '#d0b6ff', '#5fe8ff', 5);
+D.brasa_flor = flor('#d8362a', '#ff7a52', '#4a1010', 6); D.sol_seco = flor('#f4c02a', '#ffe478', '#7a4a10', 10); D.estrela_gelo = flor('#cfe4ff', '#ffffff', '#6fa8e0', 6); D.flor_fel = flor('#7fc41c', '#d2ff6a', '#24400a', 5); D.flor_abissal = flor('#22cbe0', '#a8fbff', '#2a1a6a', 7);
 D.cogumelo = c => { for (const [x, y, r] of [[30, 30, 15], [48, 44, 9], [14, 47, 8]]) { talo(c, x, 64, y, '#e8dcf0', r * .45, 2); c.fillStyle = '#2bb7c9'; c.beginPath(); c.ellipse(x, y, r, r * .72, 0, Math.PI, 0); c.fill(); c.fillStyle = '#c8fbff'; for (let i = -1; i <= 1; i++) { c.beginPath(); c.arc(x + i * r * .5, y - r * .32 - (i ? 0 : r * .15), r * .13, 0, 7); c.fill(); } } };
 D.cogu_pao = c => { for (const [x, y, w] of [[28, 34, 20], [48, 50, 10]]) { talo(c, x, 64, y, '#efe0c0', w * .45, 1); c.fillStyle = '#eed9ad'; c.fillRect(x - w * .8, y - 2, w * 1.6, 5); c.fillStyle = '#a8682f'; c.beginPath(); c.ellipse(x, y - 2, w, w * .62, 0, Math.PI, 0); c.fill(); } };
 D.cogu_amargo = c => { for (const [x, y, w] of [[30, 34, 14], [48, 46, 8]]) { talo(c, x, 64, y, '#e8dcf0', w * .35, -3); c.fillStyle = '#6a2f96'; c.beginPath(); c.moveTo(x - w, y); c.lineTo(x, y - w * 1.7); c.lineTo(x + w, y); c.fill(); c.fillStyle = '#cdf25a'; for (const [a, b] of [[-.35, -.35], [.3, -.6], [.45, -.15], [-.05, -1.1]]) { c.beginPath(); c.arc(x + a * w, y + b * w, w * .14, 0, 7); c.fill(); } } };
@@ -165,7 +175,7 @@ D.capim_mar = c => { for (let i = 0; i < 9; i++) talo(c, 8 + i * 6, 64, 26 + (i 
 D.coral = c => { for (const [x, y, dx, cor] of [[30, 26, -16, '#e8576f'], [34, 20, 4, '#ff8a5c'], [36, 32, 18, '#d94c9a']]) { c.strokeStyle = cor; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(32, 66); c.quadraticCurveTo(32 + dx * .2, 44, 32 + dx, y); c.stroke(); c.lineWidth = 4; for (const l of [-9, 9]) { c.beginPath(); c.moveTo(32 + dx * .55, (y + 50) / 2); c.lineTo(32 + dx * .55 + l, y + 6); c.stroke(); bola(c, 32 + dx * .55 + l, y + 6, 3, cor, '#ffd9c2'); } bola(c, 32 + dx, y, 4, cor, '#ffd9c2'); } };
 D.corda = c => { for (let y = -8; y < 72; y += 8) { c.fillStyle = y / 8 % 2 ? '#c79a63' : '#e4c08c'; c.beginPath(); c.ellipse(32, y, 5.6, 6.4, .6, 0, 7); c.fill(); } };
 D.cristal = c => { for (const [x, w, h, d, a, b] of [[20, 7, 34, -9, '#3b9fd6', '#a9ecff'], [45, 7, 38, 9, '#7a5be0', '#d6c4ff'], [32, 9, 56, 1, '#39c9d9', '#e8ffff']]) { c.fillStyle = a; c.beginPath(); c.moveTo(x - w, 64); c.lineTo(x - w + d, 64 - h * .75); c.lineTo(x + d, 64 - h); c.lineTo(x + w + d, 64 - h * .75); c.lineTo(x + w, 64); c.fill(); c.fillStyle = b; c.beginPath(); c.moveTo(x - w, 64); c.lineTo(x - w + d, 64 - h * .75); c.lineTo(x + d, 64 - h); c.lineTo(x + d * .6, 64 - h * .6); c.lineTo(x, 64); c.fill(); } };
-const BRILHA = { musgo_lume: .35, cogumelo: .9, cristal: 1, flor_lilas: .5 };
+const BRILHA = { musgo_lume: .35, cogumelo: .9, cristal: 1, flor_lilas: .5, estrela_gelo: .35, flor_fel: .35, flor_abissal: .8 };
 
 const telas = [], corMedia = []; // preenchidas por carga.js
 // Uma textura de cada vez, sem depender da página: as pintadas em código (P) rodam em Workers, e as desenhadas (D) recebem um canvas. Quem chama é carga.js.

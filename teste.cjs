@@ -73,9 +73,9 @@ ok('fundo de lagos e mares tem algas, coral e lodo', () => {
   const h = N.horizonte(g, 0, 0, 304, 90); assert.ok(h.sol.n > 4000 && h.sol.n % 4 === 0);
 });
 ok('cenários do menu usam texturas que existem', () => {
-  const fs = require('node:fs'), P = __dirname + '/cenarios/', l = fs.readdirSync(P).filter(f => f.endsWith('.bin')); assert.equal(l.length, 3);
+  const fs = require('node:fs'), P = __dirname + '/cenarios/', l = fs.readdirSync(P).filter(f => f.endsWith('.bin')); assert.equal(l.length, 7);
   for (const f of l) {
-    const u = require('node:zlib').inflateSync(fs.readFileSync(P + f)), tam = u.readUInt32LE(0), c = JSON.parse(u.subarray(4, 4 + tam)), n = c.longe + c.chunks.reduce((s, k) => s + k[3] + k[4] + k[5], 0);
+    const u = require('node:zlib').inflateSync(fs.readFileSync(P + f)), tam = u.readUInt32LE(0), c = JSON.parse(u.subarray(4, 4 + tam)), n = c.longe + c.chunks.reduce((s, k) => s + k[3] + k[4] + k[5] + k[7], 0);
     for (const k of c.tex) assert.ok(k in N.T, `${f} usa a textura ${k}, que não existe mais: rode node cenarios.cjs e monte de novo`); assert.equal(u.length, 4 + tam + c.formas * 42 + n * 25);
   }
 });
@@ -107,9 +107,9 @@ ok('hortas selvagens aparecem no mapa, sobre terra arada', () => {
 });
 
 ok('todo item é alcançável a partir das mãos vazias', () => {
-  const tem = new Set(['felpa', 'couro', 'carne_crua', 'essencia', 'semente', 'espiga', 'lasca', 'peixe_cru', 'coroa_veu', 'barro', 'rocha_musgo', 'lodo', 'casco', 'casco_luz', 'tabua_musgo', 'viga_musgo', 'tronco_mar_musgo', 'tronco_rubro_musgo', 'cenoura', 'batata', 'abobora', 'algodao', 'semente_abobora', 'semente_algodao', 'muda_fruta', 'maca', 'muda_lumeira', 'muda_chorao', 'muda_cristalino', 'muda_bulbeira']); let nv = 0;
+  const tem = new Set(['felpa', 'couro', 'carne_crua', 'essencia', 'semente', 'espiga', 'lasca', 'peixe_cru', 'coroa_veu', 'barro', 'rocha_musgo', 'lodo', 'casco', 'casco_luz', 'tabua_musgo', 'viga_musgo', 'tronco_mar_musgo', 'tronco_rubro_musgo', 'cenoura', 'batata', 'abobora', 'algodao', 'semente_abobora', 'semente_algodao', 'muda_fruta', 'maca', 'muda_lumeira', 'muda_chorao', 'muda_cristalino', 'muda_bulbeira', 'geleia_lume']); let nv = 0;
   for (const k in itens) if (itens[k].base) tem.add(k); // saem da colheita ou das versões comuns
-  const natural = 'relva relva_ouro terra rocha areia cascalho arv_lumeira arv_chorao arv_cristalino arv_bulbeira v_carvao v_cobre v_ferro v_prisma v_diamante flor_ambar flor_lilas cogumelo cogu_pao cogu_amargo trevo junco samambaia tufo_gelo capim_seco grama_praia musgo_lume arbusto espinheiro cristal corda viga basalto limo rocha_toxica musgo_toxico lodo_toxico escoria cristalao_c pendente_c cristalao_v pendente_v cristalao_a pendente_a trilho_x trilho_z vagonete caixote cinza'.split(' ');
+  const natural = 'relva relva_ouro terra rocha areia cascalho arv_lumeira arv_chorao arv_cristalino arv_bulbeira v_carvao v_cobre v_ferro v_prisma v_diamante flor_ambar flor_lilas cogumelo cogu_pao cogu_amargo trevo junco samambaia tufo_gelo capim_seco grama_praia musgo_lume arbusto espinheiro cristal corda viga basalto limo rocha_toxica musgo_toxico lodo_toxico escoria cristalao_c pendente_c cristalao_v pendente_v cristalao_a pendente_a trilho_x trilho_z vagonete caixote cinza brasa_flor sol_seco estrela_gelo flor_fel flor_abissal arv_lume caule_lume'.split(' ');
   const mod = N.modulosNovos(); let fab = 0; const paga = usa => Object.keys(usa).every(k => tem.has(k));
   for (let v = 0; v < 20; v++) {
     const pic = N.ferramenta(mod, 'pic').nivel;

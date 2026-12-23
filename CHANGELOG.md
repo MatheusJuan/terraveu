@@ -7,12 +7,22 @@ Formato: `## versão | data | título`, depois as seções `### Adicionado`, `##
 ## 1.54.0 | 23/12/2026 | Sons e trilhas novas
 
 ### Novo
+- Abertura com a logo da Agaemi Studios antes do carregamento (em teste); clique ou tecla pula.
+- Sumidouro: cratera rara nas campinas e nos bosques, com cascata, lago, Lumes-gigantes (cogumelos do tamanho de árvores, que caem e dão cogumelos) e uma rampa natural até o fundo. Só em mundos novos.
+- Lúmia, criatura mansa e luminosa que vive apenas no sumidouro e deixa geleia.
+- Flores novas por bioma: Flor-brasa, Sol-seco, Estrela-de-gelo, Flor-fel e Flor abissal. Todas as flores agora são em 3D.
+- Tinturas de sete cores para o traje (botão direito tinge os detalhes; agachado, o tecido), Chá de flores e Tônico abissal.
+- Som ambiente por bioma, com volume próprio nas Opções.
+- Fundos do menu refeitos, com os biomas novos; eles se alternam com o menu aberto.
+- Animação de dormir com o nascer do sol em time-lapse.
 - Trilhas que acompanham o momento: calma, caverna, batalha e um tema próprio para o Guardião do Véu, com segunda fase.
 - Passos diferentes para grama, terra, areia, pedra, madeira, neve e água.
 - Cada modo da multiferramenta tem som próprio para encaixar e para usar.
 
 ### Ajustado
 - Todos os efeitos sonoros foram refeitos: blocos por material, vozes das criaturas, jetpack, laser, baús, máquinas, pesca e avisos.
+- Entrar em um mundo mostra o progresso real e só abre com o terreno em volta pronto, com transição suave.
+- Capim redesenhado, com folhas mais finas e pontas claras.
 
 ## 1.53.0 | 23/12/2026 | Tempestades e geada
 

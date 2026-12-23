@@ -3,7 +3,7 @@
 var Plantas = (() => {
 'use strict';
 // Texturas novas: sempre no fim da lista do núcleo.
-const TEX = ['pl_folha', 'pl_folha_clara', 'pl_caule', 'pl_palha', 'pl_grao', 'pl_laranja', 'pl_tuberculo', 'pl_branco', 'mi_carvite', 'mi_cuprel', 'mi_ferrite', 'mi_prisma', 'mi_adamante', 'pl_cristal', 'cx_ciano', 'cx_violeta', 'cx_ambar', 'cx_caixote', 'cx_ferro', 'cx_madeira', 'pl_cristal_lilas', 'pl_baga', 'pl_madeira', 'pl_ferro', 'cg_lume', 'cg_lume_ponto', 'cg_pao', 'cg_pao_base', 'cg_amargo', 'cg_amargo_ponto', 'cogu_pao', 'cogu_amargo', 'trevo', 'junco', 'samambaia', 'tufo_gelo', 'capim_seco', 'grama_praia', 'musgo_lume', 'trevo_lado', 'av_casca_mar', 'av_mar', 'av_mar2', 'av_lume', 'av_casca_rubra', 'av_rosa', 'av_rosa2', 'av_casca_gelo', 'av_gelo', 'av_gelo2', 'av_casca_duna', 'av_oliva', 'av_fruto', 'limo', 'musgo_toxico_lado', 'rocha_toxica', 'lodo_toxico', 'escoria', 'cinza', 'tox_pele', 'tox_pele2', 'tox_amarelo', 'tox_furo', 'tox_dedo', 'tox_ampola', 'tox_haste', 'mix011', 'mix012', 'mix013', 'mix021', 'mix022', 'mix023', 'mix031', 'mix032', 'mix033', 'mix121', 'mix122', 'mix123', 'mix131', 'mix132', 'mix133', 'mix231', 'mix232', 'mix233'];
+const TEX = ['fl_vermelha', 'fl_amarela', 'fl_branca', 'fl_verde', 'fl_ciano', 'fl_laranja', 'fl_violeta', 'pl_folha', 'pl_folha_clara', 'pl_caule', 'pl_palha', 'pl_grao', 'pl_laranja', 'pl_tuberculo', 'pl_branco', 'mi_carvite', 'mi_cuprel', 'mi_ferrite', 'mi_prisma', 'mi_adamante', 'pl_cristal', 'cx_ciano', 'cx_violeta', 'cx_ambar', 'cx_caixote', 'cx_ferro', 'cx_madeira', 'pl_cristal_lilas', 'pl_baga', 'pl_madeira', 'pl_ferro', 'cg_lume', 'cg_lume_ponto', 'cg_pao', 'cg_pao_base', 'cg_amargo', 'cg_amargo_ponto', 'cogu_pao', 'cogu_amargo', 'trevo', 'junco', 'samambaia', 'tufo_gelo', 'capim_seco', 'grama_praia', 'musgo_lume', 'trevo_lado', 'av_casca_mar', 'av_mar', 'av_mar2', 'av_lume', 'av_casca_rubra', 'av_rosa', 'av_rosa2', 'av_casca_gelo', 'av_gelo', 'av_gelo2', 'av_casca_duna', 'av_oliva', 'av_fruto', 'limo', 'musgo_toxico_lado', 'rocha_toxica', 'lodo_toxico', 'escoria', 'cinza', 'tox_pele', 'tox_pele2', 'tox_amarelo', 'tox_furo', 'tox_dedo', 'tox_ampola', 'tox_haste', 'mix011', 'mix012', 'mix013', 'mix021', 'mix022', 'mix023', 'mix031', 'mix032', 'mix033', 'mix121', 'mix122', 'mix123', 'mix131', 'mix132', 'mix133', 'mix231', 'mix232', 'mix233'];
 
 /* ---------- plantações ---------- */
 // Caixa na grade de 16: [x0,y0,z0,x1,y1,z1,textura]. Frente e fundo não importam: a malha gira o canteiro ao acaso.
@@ -76,6 +76,13 @@ const COGUMELOS = {
   cogu_amargo: [...amargo(7.4, 8, 7, 2.6), ...amargo(11.4, 5.4, 4.4, 1.9), ...amargo(10.6, 11.6, 2.4, 1.4)],
 };
 
+/* ---------- flores ---------- */
+// Haste, duas folhas e a corola: três pés de alturas diferentes. Sem "firme", o alto balança com o vento.
+const flor = (x, z, h, r, t) => [caixa(x, 0, z, .8, h, .8, 'pl_caule'), caixa(x + 1.2, h * .35, z, 2.2, .6, 1.2, 'pl_folha_clara'), caixa(x - 1.2, h * .55, z, 2.2, .6, 1.2, 'pl_folha'),
+  caixa(x, h, z, r * 2, .9, r * .8, t), caixa(x, h, z, r * .8, .9, r * 2, t), caixa(x, h + .4, z, r * 1.2, 1, r * 1.2, t), caixa(x, h + 1.3, z, r * .7, .8, r * .7, 'pl_grao')];
+const FLORES = Object.fromEntries([['flor_ambar', 'fl_laranja', 1], ['flor_lilas', 'fl_violeta', .95], ['brasa_flor', 'fl_vermelha', 1], ['sol_seco', 'fl_amarela', .8], ['estrela_gelo', 'fl_branca', .9], ['flor_fel', 'fl_verde', 1], ['flor_abissal', 'fl_ciano', 1.25]]
+  .map(([k, t, e]) => [k, [...flor(7, 8, 9 * e, 2.4 * e, t), ...flor(11.6, 5, 5.6 * e, 1.8 * e, t), ...flor(5, 12, 4 * e, 1.5 * e, t)]]));
+
 /* ---------- vigas ---------- */
 // Cintas em baixo e em cima, montantes nas bordas e um rebite em cada canto, só nos quatro lados.
 function moldura(d, T) {
@@ -111,6 +118,7 @@ function montar({ blocos, B, T }) {
   for (let q = 1; q < 4; q++) cristal.malha.push(volta = volta.map(girado));
   blocos[B.arbusto].frutos = BAGAS.map(textura);
   for (const k in COGUMELOS) { const def = blocos[B[k]]; let v = COGUMELOS[k].map(textura); def.firme = true; def.malha = [v]; for (let q = 1; q < 4; q++) def.malha.push(v = v.map(girado)); }
+  for (const k in FLORES) { const def = blocos[B[k]]; let v = FLORES[k].map(textura); def.malha = [v]; for (let q = 1; q < 4; q++) def.malha.push(v = v.map(girado)); }
   for (const k of ['viga', 'viga_musgo']) blocos[B[k]].relevo = [0, 1, 2, 3, 4, 5].map(d => [moldura(d, T)]);
   // relevo[d]: dois feitios, cada um em quatro giros na própria face.
   for (const [k, [t, feitios]] of Object.entries(VEIOS)) blocos[B[k]].relevo = [0, 1, 2, 3, 4, 5].map(d => feitios.flatMap(f => {
