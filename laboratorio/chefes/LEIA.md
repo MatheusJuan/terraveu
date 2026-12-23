@@ -52,7 +52,7 @@ As paredes são de gelo comum. Do teto pendem cristais ciano, os mesmos das cave
 | 2 | até 33% | três patadas; investida; rugido, que derruba gelo do teto |
 | 3 | final | tudo isso, o salto com onda no chão, 28% mais rápido |
 
-A investida só para na parede ou num pilar: quem desvia o deixa tonto por até 3,6 s. O gelo cai até o primeiro sólido, então um telhado protege. A onda do salto se pula.
+A investida só para na parede ou num pilar: quem desvia o deixa tonto por até 3,6 s. No túnel, ele entala 7 blocos antes da boca: nunca sai da caverna. O gelo cai até o primeiro sólido, então um telhado protege. A onda do salto se pula.
 
 **Robôs.** `CH_arenaEm(x, y, z)` diz se o ponto é da toca, com o túnel, ou das costelas do sino.
 
