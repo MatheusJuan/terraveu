@@ -51,12 +51,11 @@ function BI_iaRa(m, dt, c) {
   m.canta = susto ? 0 : Math.max(0, (m.canta || 0) - dt); m.pulo = (m.pulo ?? sorte(.6, 2.5)) - dt; if ((m.acha = (m.acha || 0) - dt) <= 0) { m.acha = sorte(1.5, 3); m.poca = BI_poca(m); }
   // Uma começa e as vizinhas respondem. De dia o coro é raro.
   if (!susto && (m.coro = (m.coro ?? sorte(2, 9)) - dt) <= 0) { m.coro = R.noite > .4 ? sorte(4, 9) : sorte(12, 26); m.canta = sorte(1.4, 2.4); if (c.dist < 26) efeito('ra', .8 * (1 - c.dist / 28)); for (const o of J.mobs) if (o.t === 'ra' && o !== m && !(o.canta > 0) && o.coro > .9 && Math.hypot(o.p[0] - m.p[0], o.p[2] - m.p[2]) < 13) o.coro = sorte(.35, .9); }
-  m.sobe = (m.sobe || 0) - dt; const tona = NIVEL[J.m.get(c.cx, Math.floor(m.p[1] + .05), c.cz)] && !(m.sobe > 0) ? BI_tona(...m.p) : null; m.boia = tona !== null;
+  m.sobe = (m.sobe || 0) - dt; const tona = BI_molhado(m) && !(m.sobe > 0) ? BI_tona(...m.p) : null; m.boia = tona !== null;
   if (m.boia) { // na água só os olhos e o lombo ficam de fora; depois de um tempo, volta para a beira
     m.molho = (m.molho ?? sorte(4, 10)) - dt; if ((m.busca = (m.busca || 0) - dt) <= 0) { m.busca = .7; m.margem = acharMargem(m); } let vel = .35;
     if (susto) { vel = 2.4; m.alvoYaw = Math.atan2(c.dx, c.dz); } else if (m.molho <= 0 && m.margem) { vel = 1.3; m.alvoYaw = Math.atan2(m.p[0] - m.margem[0], m.p[2] - m.margem[1]); } else if (m.pensa <= 0) { m.pensa = sorte(1.5, 4); m.alvoYaw = sorte(6.28); }
-    BI_virar(m, dt, 5); const k = Math.min(1, dt * 3); m.v[0] += (-Math.sin(m.yaw) * vel - m.v[0]) * k; m.v[2] += (-Math.cos(m.yaw) * vel - m.v[2]) * k; m.v[1] += ((tona - .3 - m.p[1]) * 5 - m.v[1]) * Math.min(1, dt * 7);
-    const topou = BI_andar(m, dt); m.chao = true; if (topou[0] || topou[2]) { if (susto || m.molho <= 0) { m.sobe = .45; m.boia = m.chao = false; m.v = [-Math.sin(m.yaw) * 2.4, SOLIDO[J.m.get(Math.floor(m.p[0] - Math.sin(m.yaw) * .8), Math.floor(tona) + 1, Math.floor(m.p[2] - Math.cos(m.yaw) * .8))] ? 8.6 : 6.6, -Math.cos(m.yaw) * 2.4]; } else m.alvoYaw += 2.2; } FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
+    if (BI_boiar(m, dt, tona, { vel, fundo: .3, sai: susto || m.molho <= 0 }) && m.boia) m.alvoYaw += 2.2; FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
   }
   BI_virar(m, dt, m.chao ? 9 : 2);
   if (m.chao) {

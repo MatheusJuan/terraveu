@@ -5,7 +5,7 @@
 //   node teste-biomas.mjs regras                blocos, texturas, limites de população, Calmo, relevo antigo e as onze aprovadas intactas
 import { jogo } from './laboratorio/fenix/nodo.mjs';
 const [parte, ...args] = process.argv.slice(2), falhas = [], confere = (nome, ok, info = '') => { console.log(ok ? 'ok    ' : 'FALHOU', nome, typeof info === 'string' ? info : JSON.stringify(info)); if (!ok) falhas.push(nome); };
-export const NOVAS = ['ra'];
+export const NOVAS = ['ra', 'salamandra'];
 const T = await jogo(), { J, R, Nucleo: N, MOB } = T, { BIOMA, MAR, blocos, NIVEL, SOLIDO, B } = N; const hora = noite => { R.noite = noite ? 1 : 0; R.dia = noite ? 0 : 1; J.t = noite ? .72 : .2; };
 const acha = (f, passo = 8, max = 170, pula = 0) => { for (let r = 0; r < max; r++) for (let i = -r; i <= r; i++) for (const [a, b] of [[i, -r], [i, r], [-r, i], [r, i]]) { const x = a * passo, z = b * passo, c = J.g.coluna(x, z); if (f(c, x, z) && pula-- <= 0) return [x, z, c]; } return null; };
 const topo = (x, z) => { let y = N.H - 2; while (y > 1 && !SOLIDO[J.m.get(x, y, z)] && !NIVEL[J.m.get(x, y, z)]) y--; return y + 1; };
@@ -19,6 +19,7 @@ const em = (x, z, r, f) => { for (let a = -r; a <= r; a++) for (let b = -r; b <=
 const noSumidouro = (x, z) => J.g.coluna(x, z).bio === BIOMA.SUMIDOURO;
 const JUIZ = {
   ra: (x, y, z, c) => !noSumidouro(x, z) && (c.bio === BIOMA.TOXICO ? em(x, z, 5, (a, b) => J.m.get(a, J.g.coluna(a, b).h, b) === B.lodo_toxico) : em(x, z, 5, (a, b) => NIVEL[J.m.get(a, MAR, b)] && brejo(J.g.coluna(a, b)))),
+  salamandra: (x, y, z, c) => c.bio === BIOMA.VULCAO && c.vul > .4 && !c.lava && y - c.h <= 2 && y - c.h >= 0,
 };
 const abre = (semente, o = {}) => T.mundo(N.sementeDe(semente), { gen: 4, ...o });
 
@@ -45,6 +46,13 @@ const JEITO = {
     confere('rã: foge de quem chega, boa parte para a água', fugiu >= n * .8 && molhou >= n * .25, { n, fugiu, molhou });
     { const [m] = poe(1); m.p = [...m.p]; const q = acha(c => brejo(c) && c.h <= MAR - 3); T.perto(q[0], q[1], 2); m.p = [q[0] + .5, MAR + .5, q[1] + .5]; m.molho = 1; let fundo = 99, saiu = null; j.p = [q[0] + 30, 60, q[1] + 30]; roda(40, t => { if (m.boia) fundo = Math.min(fundo, m.p[1] - MAR); else if (t > 2 && m.chao && saiu === null) saiu = t; }); confere('rã: boia com os olhos de fora e sai da água sozinha', fundo > .15 && saiu !== null, { fundo: +fundo.toFixed(2), saiu }); }
     { abre('terra'); const [X, Z] = acha(LUGARES.Campina); ir(X, Z); const m = T.criarMob('ra', [X + .5, topo(X, Z) + .02, Z + .5]); j.p = [X + 30, 90, Z]; roda(20); confere('rã: longe da água vive e pula sem erro', J.mobs.includes(m) && m.p.every(Number.isFinite) && !dentro(m)); }
+  },
+  salamandra() {
+    abre('terra'); const lava = (x, z, y) => N.LAVA[J.m.get(Math.floor(x), Math.floor(y), Math.floor(z))], q = acha((c, x, z) => c.bio === BIOMA.VULCAO && c.vul > .5 && c.vul < .85 && c.brasa), j = ir(q[0], q[1]), poe = () => { J.mobs.length = 0; for (let k = 0; k < 500; k++) { const X = q[0] + Math.round((Math.random() - .5) * 20), Z = q[1] + Math.round((Math.random() - .5) * 20), y = topo(X, Z); if (SOLIDO[J.m.get(X, y - 1, Z)] && !N.LAVA[J.m.get(X, y, Z)] && !NIVEL[J.m.get(X, y, Z)]) return T.criarMob('salamandra', [X + .5, y + .02, Z + .5]); } };
+    hora(false); j.p = [q[0] + 45, 70, q[1] + 45]; let banhos = 0, presa = 0, viva = 0, saiu = 0; for (let k = 0; k < 6; k++) { const m = poe(); let b = false, s = false; roda(60, () => { presa += dentro(m); if (m.boia) b = true; else if (b && m.chao) s = true; }); banhos += b; saiu += s; viva += J.mobs.includes(m) && m.vida === m.d.vida; }
+    confere('salamandra: toma banho de lava, sai dele e não perde vida', banhos >= 2 && saiu >= 2 && viva === 6 && presa < 8, { banhos, saiu, viva, presa });
+    let fugiu = 0, baixou = 0; for (let k = 0; k < 10; k++) { const m = poe(); j.p = [m.p[0] + 1.8, m.p[1], m.p[2]]; let a = 0; roda(3.5, () => { a = Math.max(a, m.achata); }); baixou += a > .2; fugiu += m.boia || Math.hypot(m.p[0] - j.p[0], m.p[2] - j.p[2]) > 4.5; j.p = [q[0] + 45, 70, q[1] + 45]; } confere('salamandra: encolhe e foge de quem chega', fugiu >= 8 && baixou === 10, { fugiu, baixou });
+    const a = acha(c => brejo(c) && c.h === MAR - 2); ir(a[0], a[1]); const m = T.criarMob('salamandra', [a[0] + .5, MAR + .3, a[1] + .5]); j.p = [a[0] + 30, 60, a[1] + 30]; let apagou = false, seca = null; roda(40, t => { apagou ||= m.apaga > 0; if (apagou && seca === null && m.chao && !NIVEL[J.m.get(...m.p.map(Math.floor))]) seca = +t.toFixed(1); }); confere('salamandra: a água a apaga, e ela sai', apagou && seca !== null && J.mobs.includes(m), { apagou, seca });
   },
 };
 if (parte === 'jeito') for (const k of args.length ? args : NOVAS) JEITO[k]();

@@ -10,12 +10,20 @@ const BI_ehVulcao = c => c.bio === BI_BIO.VULCAO && !c.lava && c.vul > .42;
 const BI_fora = (x, z) => !J.g.sumidouro?.(x, z);
 // Algum ponto em volta, a até r blocos, que sirva. Anéis de dois em dois, do mais perto para o mais longe.
 function BI_perto(x, z, r, f) { for (let q = 0; q <= r; q += 2) for (let i = 0; i < (q ? 8 : 1); i++) { const X = Math.round(x + Math.cos(i * .7854) * q), Z = Math.round(z + Math.sin(i * .7854) * q); if (f(X, Z)) return [X, Z]; } return null; }
-// A superfície da água na coluna, perto da altura y: o y do ar logo acima dela, ou nada.
-function BI_tona(x, y, z) { x = Math.floor(x); z = Math.floor(z); let q = Math.floor(y) + 3; const fim = q - 7; while (q > fim && !NIVEL[J.m.get(x, q, z)]) q--; return NIVEL[J.m.get(x, q, z)] && !NIVEL[J.m.get(x, q + 1, z)] ? q + 1 : null; }
+// A superfície do líquido na coluna, perto da altura y: o y do ar logo acima dela, ou nada. tab: NIVEL (água) ou LAVA.
+function BI_tona(x, y, z, tab = NIVEL) { x = Math.floor(x); z = Math.floor(z); let q = Math.floor(y) + 3; const fim = q - 7; while (q > fim && !tab[J.m.get(x, q, z)]) q--; return tab[J.m.get(x, q, z)] && !tab[J.m.get(x, q + 1, z)] ? q + 1 : null; }
+// O corpo está dentro do líquido? O nada do jogo mede 30 cm acima do pé, bem na linha em que quem boia fica, e piscaria.
+const BI_molhado = (m, tab = NIVEL) => !!tab[J.m.get(Math.floor(m.p[0]), Math.floor(m.p[1] + .05), Math.floor(m.p[2]))];
 // Voo e queda livres: anda o que a velocidade manda e diz onde encostou. Quem usa decide o que fazer com isso.
 function BI_andar(m, dt) { const topou = [false, false, false], cai = m.v[1]; for (const i of [0, 2, 1]) if (eixo(m, i, m.v[i] * dt)) { topou[i] = true; m.v[i] = 0; } m.chao = topou[1] && cai < 0; return topou; }
 const BI_virar = (m, dt, gira) => { m.yaw += voltas(m.alvoYaw - m.yaw) * Math.min(1, dt * gira); };
-// Fim do quadro de quem não teme fogo nem lava.
-function BI_corpo(m, dt) { const and = Math.hypot(m.v[0], m.v[2]); m.fase += dt * (1 + and * 1.6); m.anda = and; m.bote = Math.max(0, (m.bote || 0) - dt * 4); m.fogo = 0; }
+// Boia com o corpo a tanto da superfície e nada para onde está virado. Encostou no barranco: quem quer sair ganha impulso para subir, e fica fora da conta do líquido até passar. Devolve true se topou.
+function BI_boiar(m, dt, tona, { vel, fundo, sai, gira = 5 }) {
+  BI_virar(m, dt, gira); const k = Math.min(1, dt * 3), sx = -Math.sin(m.yaw), sz = -Math.cos(m.yaw); m.v[0] += (sx * vel - m.v[0]) * k; m.v[2] += (sz * vel - m.v[2]) * k; m.v[1] += ((tona - fundo - m.p[1]) * 5 - m.v[1]) * Math.min(1, dt * 7);
+  const topou = BI_andar(m, dt); m.chao = true; if (!topou[0] && !topou[2]) return false;
+  if (sai) { m.sobe = .45; m.boia = m.chao = false; m.v = [sx * 2.4, SOLIDO[J.m.get(Math.floor(m.p[0] + sx * .8), Math.floor(tona) + 1, Math.floor(m.p[2] + sz * .8))] ? 8.6 : 6.6, sz * 2.4]; } return true;
+}
+// Quem não teme fogo nem lava: as contas da fauna rodam como sempre, com as fagulhas, e a vida volta ao que era.
+function BI_ileso(m, f) { const v = m.vida; m.vida = 99; f(); m.vida = v; m.fogo = 0; }
 // Fase que só cresce: o relógio da pose é o do jogo inteiro, e multiplicá-lo por algo que muda faz a peça saltar.
 const BI_fase = (e, n, dt, v) => e[n] = (e[n] || 0) + dt * v;
