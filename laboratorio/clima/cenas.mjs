@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { abrir } from '../../objetos/navegador.mjs';
 export const AQUI = path.dirname(fileURLToPath(import.meta.url)), SAIDA = path.join(AQUI, 'saida');
 // x, z, giro, inclinação e altura a mais, na semente 2024. Relevo novo (1.52 em diante) e o de mundos antigos.
-export const NOVO = { chuva: [25, 1, -.8, -.05, 1], bosque: [-69, 19, .6, -.05, 1], praia: [-58, 331, .4, -.14, 1], neve: [-145, -84, .6, -.04, 1], picos: [-473, 173, 1.2, -.08, 1], areia: [193, 1, 2.2, -.03, 1], pantano: [217, 152, .6, -.04, 1], vulcao: [-347, -1298, .6, -.02, 1] };
+export const NOVO = { chuva: [25, 1, -.8, -.05, 1], bosque: [-69, 19, .6, -.05, 1], praia: [-58, 331, 1.75, -.2, 1], neve: [-145, -84, -.9, -.04, 1], picos: [-473, 173, 1.2, -.08, 1], areia: [193, 1, .6, -.03, 1], pantano: [217, 152, .6, -.04, 1], vulcao: [-347, -1298, .6, -.02, 1] };
 export const VELHO = { chuva: [0, 0, -.8, -.05, 1], praia: [187, 451, -1.75, -.16, 1], neve: [-79, -53, -.6, -.04, 1], areia: [104, 32, 2.2, -.02] };
 // arTempo, arBiomas e arAmbiente usam o relógio do computador: aqui ele é virtual e só anda com C.anda. RELOGIO é o de verdade, para medir.
 export const PREPARA = salvo => `(async()=>{ const {J,R,U,Nucleo:N}=T, B=N.B; window.RELOGIO=performance.now.bind(performance); let agora=RELOGIO(); performance.now=()=>agora;
@@ -26,7 +26,7 @@ export const PREPARA = salvo => `(async()=>{ const {J,R,U,Nucleo:N}=T, B=N.B; wi
 export async function abrirClima({ html, largura = 1280, altura = 720, qual = 'media', porta, salvo, limite = 100 } = {}) {
   if (html) process.env.DEPOIS = html; else delete process.env.DEPOIS;
   if (porta && await fetch(`http://127.0.0.1:${porta}/json/version`).then(() => 1, () => 0)) throw new Error(`a porta ${porta} está em uso`);
-  const n = await abrir({ largura, altura, porta }); setTimeout(async () => { console.log('tempo esgotado:', html || 'src'); await n.fechar(); process.exit(1); }, limite * 1000).unref(); await n.ir('depois'); // fecha o navegador antes de sair: morto de fora, ele ficaria aberto
+  const n = await abrir({ largura, altura, porta }), fechar = n.fechar, prazo = setTimeout(async () => { console.log('tempo esgotado:', html || 'src'); await fechar(); process.exit(1); }, limite * 1000); n.fechar = () => { clearTimeout(prazo); return fechar(); }; await n.ir('depois'); // fecha o navegador antes de sair: morto de fora, ele ficaria aberto
   await n.js(`T.OP.qual='${qual}'; T.R.qualidade('${qual}'); T.R.ajustar=()=>{}; T.aplicarOpcoes(); 0`); await n.js(PREPARA(salvo)); const L = salvo ? VELHO : NOVO;
   n.ir_ = lugar => n.js(`CENA_.ir(${L[lugar] || lugar})`);
   n.foto = async (arq, qualidade = 90) => { await n.js('T.R.exp=T.R.expAlvo; CENA_.anda(2); 0'); const r = await n.cmd('Page.captureScreenshot', { format: 'jpeg', quality: qualidade }); fs.mkdirSync(path.dirname(arq), { recursive: true }); fs.writeFileSync(arq, Buffer.from(r.result.data, 'base64')); return arq; };

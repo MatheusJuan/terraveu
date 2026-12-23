@@ -1,0 +1,16 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Clima: três versões lado a lado</title>
+<style>:root{color-scheme:dark}body{margin:0;padding:20px;background:#101826;color:#e8eef7;font:15px/1.45 system-ui,sans-serif}h1{margin:0 0 4px;font-size:20px}p{margin:0 0 14px;color:#b9c7da;max-width:90ch}nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:14px}nav div{display:flex;gap:6px}button{font:inherit;padding:7px 14px;border:1px solid #ffffff2a;border-radius:9px;background:#ffffff14;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#ffb648;color:#1a2330;border-color:#ffb648}button:focus-visible,video:focus-visible{outline:2px solid #fff;outline-offset:2px}main{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}main.uma{grid-template-columns:1fr}main.uma figure:not(.so){display:none}figure{margin:0}figcaption{margin-bottom:5px;font-weight:600}video{display:block;width:100%;border-radius:8px;cursor:zoom-in}main.uma video{cursor:zoom-out;max-height:82vh;object-fit:contain}@media(max-width:900px){main{grid-template-columns:1fr}}</style>
+<h1>Clima: três versões lado a lado</h1><p>Mesmo mundo, lugar, câmera e hora, em velocidade real e qualidade Média. Clique num vídeo para ampliar. Teclas: 1, 2 e 3 trocam a força; C, N e A trocam o tempo. A clima-visual não tem três forças: a chuva dela é uma só, e na neve e na areia a força mostrada é a nevasca e a rajada dela, fraca, média e no máximo.</p>
+<nav><div id="t"></div><div id="f"></div></nav><main></main>
+<script>
+const V = { pura: '1.53 pura (Marmota)', visual: 'clima-visual', juncao: 'Junção' }, T = { chuva: 'Chuva', neve: 'Neve', areia: 'Areia' }, m = document.querySelector('main'); let t = 'chuva', f = 3;
+m.innerHTML = Object.entries(V).map(([k, n]) => `<figure data-k="${k}"><figcaption>${n}</figcaption><video muted loop playsinline tabindex="0" aria-label="${n}"></video></figure>`).join('');
+for (const k in T) document.querySelector('#t').insertAdjacentHTML('beforeend', `<button data-t="${k}">${T[k]}</button>`); for (const k of [1, 2, 3]) document.querySelector('#f').insertAdjacentHTML('beforeend', `<button data-f="${k}">Força ${k}</button>`);
+const videos = [...document.querySelectorAll('video')];
+function trocar() { document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t || +b.dataset.f === f)); videos.forEach(v => { v.src = `trechos/${v.parentElement.dataset.k}-${t}-${f}.mp4`; }); Promise.all(videos.map(v => new Promise(r => v.addEventListener('canplay', r, { once: true })))).then(() => videos.forEach(v => { v.currentTime = 0; v.play().catch(() => {}); })); }
+document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; t = b.dataset.t || t; f = +b.dataset.f || f; trocar(); };
+const ampliar = v => { const uma = m.classList.toggle('uma'); videos.forEach(x => x.parentElement.classList.toggle('so', uma && x === v)); };
+videos.forEach(v => { v.onclick = () => ampliar(v); v.onkeydown = e => { if (e.key === 'Enter') ampliar(v); }; });
+addEventListener('keydown', e => { const k = { c: 'chuva', n: 'neve', a: 'areia' }[e.key.toLowerCase()]; if (k) t = k; else if ('123'.includes(e.key)) f = +e.key; else return; trocar(); });
+trocar();
+</script></html>
