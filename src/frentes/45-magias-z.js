@@ -4,9 +4,9 @@
 const MG = { ativas: [], chao: new Map(), t: 0 }, MG_INVOCADOS = 4;
 // Quem pode ser atingido. Hoje é um só; com mais gente no mundo, entra aqui.
 const MG_corpos = () => [J.j];
-// Altura do chão em (x, z), perto de y. Parede mais alta que dois blocos não conta: o anel entra nela.
+// Altura do chão em (x, z), perto de y. Parede mais alta que dois blocos e tronco não contam: o anel passa por dentro.
 function MG_chao(x, z, y) {
-  x = Math.floor(x); z = Math.floor(z); const Y = Math.floor(y + .1), k = x + ',' + Y + ',' + z; let h = MG.chao.get(k); if (h !== undefined) return h; const alto = v => NIVEL[v] ? .9 : Math.max(0, ...colisao[v].map(c => Math.min(1, c[4])));
+  x = Math.floor(x); z = Math.floor(z); const Y = Math.floor(y + .1), k = x + ',' + Y + ',' + z; let h = MG.chao.get(k); if (h !== undefined) return h; const alto = v => blocos[v].tronco ? 0 : NIVEL[v] ? .9 : Math.max(0, ...colisao[v].map(c => Math.min(1, c[4])));
   h = Y; if (!alto(J.m.get(x, Y + 2, z))) for (let i = 1; i > -7; i--) { const a = alto(J.m.get(x, Y + i, z)); if (a) { h = Y + i + a; break; } }
   if (MG.chao.size > 6000) MG.chao.clear(); MG.chao.set(k, h); return h;
 }
@@ -18,7 +18,7 @@ function MG_tapado(m, c) {
 // Em o, além dos campos de cada tipo: dono (criatura: se ela sai do mundo, a magia se desfaz), onde() (lugar que acompanha), mira() (alvo do feixe), motivo, paleta e aoMudar(fase, magia).
 function MG_lanca(tipo, p, o = {}) {
   const m = MG_nova(tipo, p, o); m.dor = 0; m.passou = -1; m.batidas = 0; MG.ativas.push(m);
-  if (tipo === 'chuva') { let teto = 3; while (teto < m.alto && !SOLIDO[J.m.get(Math.floor(p[0]), Math.floor(p[1]) + teto, Math.floor(p[2]))]) teto++; m.alto = Math.max(3, teto - 1); for (const q of m.lista) { let y = Math.floor(p[1] + m.alto); while (y > p[1] - 6 && !SOLIDO[J.m.get(Math.floor(q[0]), y, Math.floor(q[1]))]) y--; q[2] = y + 1; } }
+  if (tipo === 'chuva') { let teto = 3; while (teto < m.alto && !SOLIDO[J.m.get(Math.floor(p[0]), Math.floor(p[1]) + teto, Math.floor(p[2]))]) teto++; m.alto = Math.max(3, teto - 1); for (const q of m.lista) { let y = Math.floor(p[1] + m.alto); const para = v => SOLIDO[v] && !blocos[v].tronco; while (y > p[1] - 6 && !para(J.m.get(Math.floor(q[0]), y, Math.floor(q[1])))) y--; /* árvore não segura fragmento: a copa não é bloco */ q[2] = y + 1; } }
   if (tipo === 'portal') MG_alvoPortal(m); return m;
 }
 // O portal apanha por uma criatura invisível no lugar dele, fora de MOB e do diário, como os aros do Sandworm.
