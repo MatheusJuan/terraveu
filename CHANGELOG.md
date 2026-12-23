@@ -4,6 +4,12 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.45.0 | 23/12/2026 | Plantações e veios em 3D
+
+### Ajustado
+- Trigálio, Cenorava, Batatuva, Abobrilha e Algodim ganharam volume nos quatro estágios, e as folhas balançam com o vento.
+- Os veios de carvite, cuprel, ferrite, prisma e adamante ganharam lascas, pepitas, lâminas e cristais saindo da rocha. Aparecem com o detalhe de folhas e relva ligado.
+
 ## 1.44.0 | 23/12/2026 | Gente, bichos e objetos novos
 
 ### Adicionado

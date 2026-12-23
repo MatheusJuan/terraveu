@@ -443,6 +443,12 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.45.0 | 23/12/2026 | Plantações e veios em 3D
+
+### Ajustado
+- Trigálio, Cenorava, Batatuva, Abobrilha e Algodim ganharam volume nos quatro estágios, e as folhas balançam com o vento.
+- Os veios de carvite, cuprel, ferrite, prisma e adamante ganharam lascas, pepitas, lâminas e cristais saindo da rocha. Aparecem com o detalhe de folhas e relva ligado.
+
 ## 1.44.0 | 23/12/2026 | Gente, bichos e objetos novos
 
 ### Adicionado
@@ -986,11 +992,99 @@ function montar({ blocos, B, T, girar }) {
 return { TEX, FORMAS, TAMPA, EIXO, PADRAO, nome, montar };
 })();
 if (typeof module !== 'undefined') module.exports = Objetos;
+// Plantações e veios de minério em volume. Só dados, sem DOM e sem three.js: o montar cola este arquivo antes do nucleo.js, que também roda no Worker.
+// Só muda o desenho: mira, colisão, crescimento e números de bloco continuam os de antes.
+var Plantas = (() => {
+'use strict';
+// Texturas novas: sempre no fim da lista do núcleo.
+const TEX = ['pl_folha', 'pl_folha_clara', 'pl_caule', 'pl_palha', 'pl_grao', 'pl_laranja', 'pl_tuberculo', 'pl_branco', 'mi_carvite', 'mi_cuprel', 'mi_ferrite', 'mi_prisma', 'mi_adamante'];
+
+/* ---------- plantações ---------- */
+// Caixa na grade de 16: [x0,y0,z0,x1,y1,z1,textura]. Frente e fundo não importam: a malha gira o canteiro ao acaso.
+const caixa = (x, y, z, w, h, d, t) => [x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, t];
+// Pés espalhados pelo canteiro, com um pequeno desvio fixo para não formar grade.
+const PES3 = [[4.5, 4], [11.5, 6.5], [6, 11.5]], PES4 = [[4, 4.5], [11.5, 4], [4.5, 11.5], [11, 11]], PES6 = [[3.5, 3], [10, 3.5], [13, 8.5], [3, 9], [7.5, 8], [9.5, 13]];
+const trigo = e => e === 0 ? PES6.flatMap(([x, z], i) => [caixa(x, 0, z, 1, 2 + i % 2, 1, 'pl_folha_clara')])
+  : PES6.flatMap(([x, z], i) => {
+    const alto = [0, 6, 9, 11][e] + i % 3, talo = e === 3 ? 'pl_palha' : 'pl_folha', folha = e === 3 ? 'pl_palha' : 'pl_folha_clara', c = [caixa(x, 0, z, 1, alto, 1, talo)];
+    c.push(caixa(x + (i % 2 ? 1.5 : -1.5), alto * .35, z, 2, 1, 1, folha), caixa(x, alto * .6, z + (i % 2 ? -1.5 : 1.5), 1, 1, 2, folha));
+    if (e === 2) c.push(caixa(x, alto, z, 1.8, 3, 1.8, 'pl_folha_clara'));
+    if (e === 3) c.push(caixa(x, alto, z, 2.6, 1.6, 1.6, 'pl_grao'), caixa(x, alto + 1.6, z, 1.6, 1.6, 2.6, 'pl_grao'), caixa(x, alto + 3.2, z, 2.2, 1.6, 1.4, 'pl_grao'), caixa(x, alto + 4.8, z, .6, 1.4, .6, 'pl_palha'));
+    return c;
+  });
+const cenoura = e => e === 0 ? PES3.flatMap(([x, z]) => [caixa(x, 0, z, 1, 2.4, 1, 'pl_folha'), caixa(x + .8, 1.6, z, 1.6, 1, 1, 'pl_folha_clara')])
+  : PES3.flatMap(([x, z], i) => {
+    const h = [0, 4, 6, 7][e] + i % 2, c = e === 3 ? [caixa(x, 0, z, 3.6, 2.4, 3.6, 'pl_laranja'), caixa(x, 2.4, z, 2.6, .8, 2.6, 'pl_laranja')] : [], y = e === 3 ? 3 : 0;
+    c.push(caixa(x, y, z, 1, h, 1, 'pl_folha'), caixa(x, y + h - 1, z, 2.4, 1.6, 2.4, 'pl_folha_clara'));
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]].slice(0, e + 1)) c.push(caixa(x + dx * 1.4, y + h * .45, z + dz * 1.4, 1 + Math.abs(dx), 1, 1 + Math.abs(dz), 'pl_folha'), caixa(x + dx * 2.6, y + h * .6, z + dz * 2.6, 1.4, 1.2, 1.4, 'pl_folha_clara'));
+    return c;
+  });
+const batata = e => PES3.flatMap(([x, z], i) => {
+  const r = [2, 3.4, 4.6, 5][e], c = [caixa(x, 0, z, 1, [1.5, 3, 4.5, 5][e], 1, 'pl_caule')], y = [1, 2, 3, 3.5][e] + i % 2;
+  c.push(caixa(x, y, z, r, 1.6 + e * .4, r * .7, 'pl_folha'), caixa(x + (i % 2 ? .8 : -.8), y + 1.4 + e * .3, z + .6, r * .7, 1.4, r * .7, 'pl_folha_clara'));
+  if (e > 1) c.push(caixa(x - 1.6, y - 1, z + 1.4, 2.4, 1.2, 2.4, 'pl_folha'));
+  if (e === 3) c.push(caixa(x + 2.4, 0, z + 1.6, 3, 2.2, 2.6, 'pl_tuberculo'), caixa(x - 2, 0, z - 2, 2.4, 1.8, 2.2, 'pl_tuberculo'), caixa(x + .5, y + 3.4, z, 1.6, .9, 1.6, 'pl_branco'), caixa(x + .5, y + 4.3, z, .7, .5, .7, 'pl_grao'));
+  return c;
+});
+const folhaRasteira = (x, z, w, y, t) => [caixa(x, 0, z, .8, y, .8, 'pl_caule'), caixa(x, y, z, w, .8, w * .7, t), caixa(x, y + .1, z, w * .6, .8, w, t)];
+const abobora = e => {
+  if (e === 0) return [caixa(8, 0, 8, 1, 2.5, 1, 'pl_caule'), caixa(6.5, 2, 8, 3, .8, 2.2, 'pl_folha_clara'), caixa(9.5, 2.4, 8, 3, .8, 2.2, 'pl_folha_clara')];
+  const c = [...folhaRasteira(3.5, 4, e + 3, e + 1, 'pl_folha'), ...folhaRasteira(12.5, 3.5, e + 2.5, 2, 'pl_folha_clara'), ...folhaRasteira(3.5, 12.5, e + 2, 2.6, 'pl_folha_clara')];
+  if (e === 1) c.push(...folhaRasteira(11.5, 11.5, 5, 2.4, 'pl_folha'), caixa(8, 0, 8, 1, 3, 1, 'pl_caule'), caixa(8, 3, 8, 4, .8, 3, 'pl_folha'));
+  if (e === 2) c.push(caixa(9, 0, 9, 6, 5, 5, 'pl_folha_clara'), caixa(9, 0, 9, 5, 5, 6, 'pl_folha_clara'), caixa(9, 5, 9, 1, 2, 1, 'pl_caule'));
+  // Três blocos cruzados fazem os gomos; o topo afunda em volta do cabo.
+  if (e === 3) c.push(caixa(8.5, 0, 8.5, 11, 8, 8, 'abobora_lado'), caixa(8.5, 0, 8.5, 8, 8, 11, 'abobora_lado'), caixa(8.5, .5, 8.5, 9.8, 8.4, 9.8, 'abobora_lado'), caixa(8.5, 8.9, 8.5, 5, .8, 5, 'abobora_topo'), caixa(8.5, 9.7, 8.5, 1.6, 2.4, 1.6, 'pl_caule'), caixa(10, 11.4, 8.5, 2.2, .9, 1.2, 'pl_caule'));
+  return c;
+};
+const algodao = e => PES3.flatMap(([x, z], i) => {
+  const h = [3, 6, 9, 11][e] + i % 2, c = [caixa(x, 0, z, 1, h, 1, e === 3 ? 'pl_tuberculo' : 'pl_caule')];
+  c.push(caixa(x + 1.6, h * .35, z, 2.6, .9, 1.8, 'pl_folha'), caixa(x - 1.6, h * .55, z, 2.6, .9, 1.8, 'pl_folha'), caixa(x, h - 1, z, 2, 1.4, 2, 'pl_folha_clara'));
+  const tufo = (px, py, pz, r) => c.push(caixa(px, py, pz, r, r * .8, r * .7, 'pl_branco'), caixa(px, py, pz, r * .7, r * .8, r, 'pl_branco'), caixa(px, py + r * .8, pz, r * .6, r * .25, r * .6, 'pl_branco'));
+  if (e === 2) tufo(x, h, z, 2);
+  if (e === 3) { tufo(x, h, z, 4); tufo(x + 2.4, h * .5, z + 1, 2.8); tufo(x - 2.2, h * .7, z - 1, 2.6); }
+  return c;
+});
+const CULTIVOS = { grao: trigo, cenoura, batata, abobora, algodao };
+
+/* ---------- veios ---------- */
+// Na face: [a, b, largura, altura, saliência], em 16 avos. Cada veio tem um feitio, para se reconhecer sem olhar a cor.
+const VEIOS = {
+  v_carvao: ['mi_carvite', [[[2, 3, 5, 4, 1.6], [3, 4, 3, 2, 2.6], [10, 9, 4, 5, 1.4], [9, 2, 3, 3, 1]], [[8, 3, 5, 5, 1.8], [9, 4, 3, 3, 2.8], [2, 10, 5, 3, 1.3]]]], // lascas angulosas
+  v_cobre: ['mi_cuprel', [[[3, 3, 4, 4, 1.4], [4, 4, 2, 2, 2.4], [9, 8, 5, 5, 1.6], [10.5, 9.5, 2, 2, 2.8], [3, 11, 3, 3, 1]], [[9, 2, 4, 4, 1.6], [10, 3, 2, 2, 2.6], [3, 8, 5, 4, 1.4], [11, 11, 3, 3, 1]]]], // pepitas em degrau
+  v_ferro: ['mi_ferrite', [[[2, 3, 8, 2.4, 1.4], [5, 6, 9, 2.4, 1.8], [3, 10.5, 7, 2.4, 1.2]], [[4, 2, 2.4, 8, 1.4], [8, 5, 2.4, 9, 1.8], [12, 3, 2, 6, 1.1]]]], // lâminas deitadas ou em pé
+  v_prisma: ['mi_prisma', [[[4, 4, 2.6, 2.6, 4], [4.8, 4.8, 1, 1, 5.4], [8.5, 7, 3, 3, 3], [9.5, 8, 1, 1, 4.6], [5, 10.5, 2, 2, 2.2]], [[9, 3, 2.8, 2.8, 4.2], [9.9, 3.9, 1, 1, 5.6], [3.5, 8, 2.6, 2.6, 3], [11, 11, 2, 2, 2.4]]]], // prismas finos e altos
+  v_diamante: ['mi_adamante', [[[5, 5, 6, 6, 1.4], [6, 6, 4, 4, 2.8], [7, 7, 2, 2, 4.4], [2, 2, 3, 3, 1.6], [12, 11, 2.4, 2.4, 2.4]], [[7, 6, 6, 6, 1.4], [8, 7, 4, 4, 2.8], [9, 8, 2, 2, 4.4], [2, 10, 3, 3, 2], [4, 2, 2.4, 2.4, 1.8]]]], // gema em pirâmide
+};
+// Quarto de volta em torno do eixo do bloco.
+const girado = c => [16 - c[5], c[1], c[0], 16 - c[2], c[4], c[3], c[6]];
+// Caixa da face d (0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z), saindo do cubo.
+function naFace([a, b, w, h, s], d, t) {
+  const e = d >> 1, u = (e + 1) % 3, v = (e + 2) % 3, c = [0, 0, 0, 0, 0, 0, t];
+  c[e] = d % 2 ? -s : 16; c[e + 3] = d % 2 ? 0 : 16 + s; c[u] = a; c[u + 3] = a + w; c[v] = b; c[v + 3] = b + h;
+  return c;
+}
+function montar({ blocos, B, T }) {
+  const textura = c => [...c.slice(0, 6), T[c[6]]];
+  for (const [k, fazer] of Object.entries(CULTIVOS)) for (let e = 0; e < 4; e++) {
+    let voltas = fazer(e).map(textura); const def = blocos[B[k + e]]; def.malha = [voltas];
+    for (let q = 1; q < 4; q++) def.malha.push(voltas = voltas.map(girado));
+  }
+  // relevo[d]: dois feitios, cada um em quatro giros na própria face.
+  for (const [k, [t, feitios]] of Object.entries(VEIOS)) blocos[B[k]].relevo = [0, 1, 2, 3, 4, 5].map(d => feitios.flatMap(f => {
+    const voltas = []; let atual = f;
+    for (let q = 0; q < 4; q++) { voltas.push(atual.map(c => naFace(c, d, T[t]))); atual = atual.map(([a, b, w, h, s]) => [16 - b - h, a, h, w, s]); }
+    return voltas;
+  }));
+}
+return { TEX, CULTIVOS, VEIOS, montar };
+})();
+if (typeof module !== 'undefined') module.exports = Plantas;
 // Núcleo do Terravéu: dados, geração do mundo, luz, água, malhas e inventário.
 // Sem DOM e sem three.js: roda igual na página, no Worker e no teste em Node.
 const Nucleo = (() => {
 'use strict';
 const OB = typeof module !== 'undefined' ? require('./objetos.js') : Objetos;
+const PL = typeof module !== 'undefined' ? require('./plantas.js') : Plantas;
 const H = 96, MAR = 36;
 
 /* ---------- blocos ---------- */
@@ -1002,7 +1096,7 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
   'barro','musgo_topo','musgo_lado','espinho','espinho_ponta',
   'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2',
-  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX];
+  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX, ...PL.TEX];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -1157,6 +1251,8 @@ bloco('refinador', 'Refinador Mk II', ['forno_topo', 'ref2_lado', 'forno_topo'],
 bloco('refinador_on', 'Refinador Mk II ligado', ['forno_topo', 'ref2_aceso', 'forno_topo'], { dureza: 2.8, ferr: 'pic', nivel: 1, drop: 'refinador', luz: [13, 0] });
 
 OB.montar({ blocos, B, T, girar }); // direções de bancada, processador, baú e lanterna: números novos, sempre no fim
+
+PL.montar({ blocos, B, T }); // volume das plantações e dos veios: só o desenho
 
 const N = blocos.length, tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
 const TIPOS = tab(b => b.tipo), OP = tab(b => +!!b.op), VEDA = tab(b => +!!(b.op && b.tipo === 1)), OPAC = tab(b => b.opac), SOLIDO = tab(b => +!!b.solido);
@@ -1866,6 +1962,18 @@ function malhar(P, mato = true) {
       pla.v(cx + dx, y + alt, cz + dz, tex, 6 | bal << 3, 16, 16, s, q, f, 255); pla.v(cx - dx, y + alt, cz - dz, tex, 6 | bal << 3, 0, 16, s, q, f, 255);
     }
   };
+  // Caixa solta na célula (planta ou saliência de veio): a face inteira recebe o desenho. balanca: só o que está no alto mexe com o vento.
+  const caixinha = (x, y, z, c, li, semFace, balanca) => {
+    const k = (LS[li] || LS[li + 324]) * 17, q = LQ[li] * 17, f = LF[li] * 17;
+    for (let d = 0; d < 6; d++) {
+      if (d === semFace) continue; const F = FACES[d];
+      for (let n = 0; n < 4; n++) {
+        const cu = CANTO[n][0], cv = CANTO[n][1];
+        const px = c[3 * (F.o[0] + F.u[0] * cu + F.v[0] * cv)], py = c[1 + 3 * (F.o[1] + F.u[1] * cu + F.v[1] * cv)], pz = c[2 + 3 * (F.o[2] + F.u[2] * cu + F.v[2] * cv)];
+        sol.v(x + px / 16, y + py / 16, z + pz / 16, c[6], d | 32 | (balanca && py > 4 ? 16 : 0), cu * 16, cv * 16, k, q, f, py <= 0 && balanca ? 165 : 235);
+      }
+    }
+  };
   const alturaAgua = (i, dx, dz, NIV = NIVEL) => {
     let s = 0, n = 0;
     for (const j of [i, i + dx, i + dz * 18, i + dx + dz * 18]) { const v = NIV[b[j]]; if (!v) continue; if (NIV[b[j + 324]]) return 1; s += v / 9; n++; }
@@ -1892,12 +2000,16 @@ function malhar(P, mato = true) {
           const c = e + g & 3, [cu, cv] = CANTO[c];
           saida.v(x + F.o[0] + F.u[0] * cu + F.v[0] * cv, y + F.o[1] + F.u[1] * cu + F.v[1] * cv, z + F.o[2] + F.u[2] * cu + F.v[2] * cv, tex, nf, cu * 16, cv * 16, s4[c], q4[c], f4[c], 90 + a4[c] * 55);
         }
+        // Veio: pepitas e cristais saindo da face exposta. A face encostada na rocha fica fora da malha.
+        if (def.relevo && mato) { const lista = def.relevo[d], feitio = lista[acaso(53 + y * 6 + d, X0 + x, Z0 + z) * lista.length | 0]; for (const c of feitio) caixinha(x, y, z, c, v, d ^ 1, false); }
       }
       if (exposta && mato) {
         const a = acaso(y * 31 + 7, X0 + x, Z0 + z);
         if (FOLHA[id]) { let j = i; for (let d = 0; d < 6; d++) { const v = i + FACES[d].pn; if (!OP[b[v]] && LS[v] >= LS[j]) j = v; } cruz(x, y - .22, z, def.tex[0], j, 1.75, 1.44, a * 1.5, 1); }
         else if ((id === B.relva || id === B.relva_ouro) && !b[i + 324] && a < .5) cruz(x, y + 1, z, id === B.relva ? T.capim : T.capim_ouro, i + 324, 1.05, .28 + a * .7, a * 9, 2);
       }
+    } else if (def.malha) {
+      for (const c of def.malha[acaso(3, X0 + x, Z0 + z) * 4 | 0]) caixinha(x, y, z, c, i, 3, true); // o fundo das caixas nunca é visto: a câmera fica acima das plantas
     } else if (tipo === 2) {
       const a = acaso(3, X0 + x, Z0 + z), corda = id === B.corda;
       cruz(x, y, z, id === B.capim && b[i - 324] === B.relva_ouro ? T.capim_ouro : def.tex[0], i, corda ? 1 : 1.1, id === B.capim ? .7 + a * .35 : 1, corda ? .785 : .5 + a * .6, corda || id === B.cristal ? 0 : 2);
@@ -2121,6 +2233,18 @@ P.abobora_cara = (u, v) => {
   const polpa = !recorte(u, v - .035) || !recorte(u + .02, v); return polpa ? { c: hex('#ffb347'), h: .2, e: 0, l: .35 } : { c: mescla(hex('#ffb03a'), hex('#ffe27a'), suave(.45, .05, Math.hypot(u - .5, (v - .4) * .8))), h: 0, e: 0, l: 1.2 };
 };
 
+// Pinturas das plantações e dos veios. Cada desenho cobre a face inteira da caixa, com a quina mais escura para os volumes se separarem.
+// O montar cola este arquivo no trecho TEXTURAS do render.js, no lugar de //@@PLANTAS_TEXTURAS@@.
+const pintaCaixa = (a, b, s, e = .14, luz = 0, beira = .09) => (u, v) => {
+  const n = vfbm(u, v, 5, s), q = suave(0, beira, Math.min(u, v, 1 - u, 1 - v));
+  const o = { c: mescla(hex(a), hex(b), (.25 + .75 * q) * (.35 + .65 * n)), h: q + n * .15, e }; if (luz) o.l = luz * q; return o;
+};
+P.pl_folha = pintaCaixa('#1f5a44', '#55b06a', 601); P.pl_folha_clara = pintaCaixa('#3f8a52', '#a3e08a', 603); P.pl_caule = pintaCaixa('#3b5f34', '#6f9a4e', 605);
+P.pl_palha = pintaCaixa('#8a5f20', '#e2b552', 607); P.pl_grao = pintaCaixa('#b5741c', '#ffdc7a', 609, .5); P.pl_laranja = pintaCaixa('#a84410', '#ff9a3c', 611, .4);
+P.pl_tuberculo = pintaCaixa('#6e4526', '#d3a46a', 613); P.pl_branco = pintaCaixa('#b9b4cc', '#ffffff', 615, .25);
+P.mi_carvite = pintaCaixa('#0c0d14', '#3f4358', 621, .7, 0, .18); P.mi_cuprel = pintaCaixa('#7a3320', '#ffab74', 623, .9, 0, .16); P.mi_ferrite = pintaCaixa('#8a746f', '#fdf0e4', 625, .8, 0, .2);
+P.mi_prisma = pintaCaixa('#14776c', '#d4fff6', 627, .95, .35, .22); P.mi_adamante = pintaCaixa('#3f9fd0', '#ffffff', 629, .95, .3, .22);
+
 D.folha_fruta = c => { c.drawImage(telas[Nucleo.T.folha_mar], 0, 0, 64, 64); for (const [x, y] of [[18, 20], [44, 30], [28, 48]]) { bola(c, x, y, 8, '#a8202c', '#ff7b72'); talo(c, x, y - 7, y - 12, '#4c7a35', 2, 2); } };
 D.muda = c => { talo(c, 32, 64, 26, '#8a5f42', 4, 3); for (const [x, y, rr] of [[24, 30, 9], [42, 28, 9], [33, 18, 11]]) bola(c, x, y, rr, '#2f8a62', '#8fe0a8'); bola(c, 40, 30, 3.5, '#a8202c', '#ff7b72'); };
 D.alga = c => { for (const [x, l, f, cor] of [[20, 5, 0, '#1f7a4c'], [34, 6, 2.2, '#2f9a5a'], [46, 4, 4.1, '#17603f']]) { c.strokeStyle = cor; c.lineWidth = l; c.lineCap = 'round'; c.beginPath(); for (let y = 66; y >= -2; y -= 4) c.lineTo(x + Math.sin(y / 11 + f) * 6, y); c.stroke(); for (let y = 8; y < 60; y += 12) { c.fillStyle = cor; c.beginPath(); c.ellipse(x + Math.sin(y / 11 + f) * 6 + (y % 24 ? 6 : -6), y, 6, 3, y % 24 ? -.6 : .6, 0, 7); c.fill(); } } };
@@ -2232,7 +2356,7 @@ vec3 iluminar(vec3 alb,vec3 N,vec3 w,vec4 L,float esp,float emi,float planta){
 const VT_TERRENO = /* glsl */`
 in vec4 aD; in vec4 aL; out vec3 vW; out vec3 vUv; out vec4 vL; flat out int vN; flat out int vB;
 const vec3 NO[7]=vec3[7](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,1,0));
-void terreno(){ int nf=int(aD.y+.5); vN=nf&7; vB=nf>>3; vUv=vec3(aD.zw/16.,aD.x); vL=aL; vW=(modelMatrix*vec4(position,1.)).xyz; if(vB==1) vW+=vento(vW,.055); if(vB==2) vW+=vento(vW,.13); }`;
+void terreno(){ int nf=int(aD.y+.5); vN=nf&7; vB=nf>>3; vUv=vec3(aD.zw/16.,aD.x); vL=aL; vW=(modelMatrix*vec4(position,1.)).xyz; if(vB==1) vW+=vento(vW,.055); if(vB==6) vW+=vento(vW,.045); if(vB==2) vW+=vento(vW,.13); }`;
 const FS_CEU = /* glsl */`
 float dens(vec3 p){ vec2 q=p.xz*.0011+uTempo*vec2(.0009,.0004); float b=textureLod(uRuido,q,0.).r*.68+textureLod(uRuido,q*3.3+.3,0.).g*.32, h=(p.y-150.)/46.; return clamp((b-.53-.035*uNoite-pow(abs(h-.32),1.6)*.32)*6.,0.,1.); }
 vec4 nuvens(vec3 d,int n,float j){

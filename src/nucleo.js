@@ -3,6 +3,7 @@
 const Nucleo = (() => {
 'use strict';
 const OB = typeof module !== 'undefined' ? require('./objetos.js') : Objetos;
+const PL = typeof module !== 'undefined' ? require('./plantas.js') : Plantas;
 const H = 96, MAR = 36;
 
 /* ---------- blocos ---------- */
@@ -14,7 +15,7 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
   'barro','musgo_topo','musgo_lado','espinho','espinho_ponta',
   'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2',
-  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX];
+  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX, ...PL.TEX];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -169,6 +170,8 @@ bloco('refinador', 'Refinador Mk II', ['forno_topo', 'ref2_lado', 'forno_topo'],
 bloco('refinador_on', 'Refinador Mk II ligado', ['forno_topo', 'ref2_aceso', 'forno_topo'], { dureza: 2.8, ferr: 'pic', nivel: 1, drop: 'refinador', luz: [13, 0] });
 
 OB.montar({ blocos, B, T, girar }); // direções de bancada, processador, baú e lanterna: números novos, sempre no fim
+
+PL.montar({ blocos, B, T }); // volume das plantações e dos veios: só o desenho
 
 const N = blocos.length, tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
 const TIPOS = tab(b => b.tipo), OP = tab(b => +!!b.op), VEDA = tab(b => +!!(b.op && b.tipo === 1)), OPAC = tab(b => b.opac), SOLIDO = tab(b => +!!b.solido);
@@ -878,6 +881,18 @@ function malhar(P, mato = true) {
       pla.v(cx + dx, y + alt, cz + dz, tex, 6 | bal << 3, 16, 16, s, q, f, 255); pla.v(cx - dx, y + alt, cz - dz, tex, 6 | bal << 3, 0, 16, s, q, f, 255);
     }
   };
+  // Caixa solta na célula (planta ou saliência de veio): a face inteira recebe o desenho. balanca: só o que está no alto mexe com o vento.
+  const caixinha = (x, y, z, c, li, semFace, balanca) => {
+    const k = (LS[li] || LS[li + 324]) * 17, q = LQ[li] * 17, f = LF[li] * 17;
+    for (let d = 0; d < 6; d++) {
+      if (d === semFace) continue; const F = FACES[d];
+      for (let n = 0; n < 4; n++) {
+        const cu = CANTO[n][0], cv = CANTO[n][1];
+        const px = c[3 * (F.o[0] + F.u[0] * cu + F.v[0] * cv)], py = c[1 + 3 * (F.o[1] + F.u[1] * cu + F.v[1] * cv)], pz = c[2 + 3 * (F.o[2] + F.u[2] * cu + F.v[2] * cv)];
+        sol.v(x + px / 16, y + py / 16, z + pz / 16, c[6], d | 32 | (balanca && py > 4 ? 16 : 0), cu * 16, cv * 16, k, q, f, py <= 0 && balanca ? 165 : 235);
+      }
+    }
+  };
   const alturaAgua = (i, dx, dz, NIV = NIVEL) => {
     let s = 0, n = 0;
     for (const j of [i, i + dx, i + dz * 18, i + dx + dz * 18]) { const v = NIV[b[j]]; if (!v) continue; if (NIV[b[j + 324]]) return 1; s += v / 9; n++; }
@@ -904,12 +919,16 @@ function malhar(P, mato = true) {
           const c = e + g & 3, [cu, cv] = CANTO[c];
           saida.v(x + F.o[0] + F.u[0] * cu + F.v[0] * cv, y + F.o[1] + F.u[1] * cu + F.v[1] * cv, z + F.o[2] + F.u[2] * cu + F.v[2] * cv, tex, nf, cu * 16, cv * 16, s4[c], q4[c], f4[c], 90 + a4[c] * 55);
         }
+        // Veio: pepitas e cristais saindo da face exposta. A face encostada na rocha fica fora da malha.
+        if (def.relevo && mato) { const lista = def.relevo[d], feitio = lista[acaso(53 + y * 6 + d, X0 + x, Z0 + z) * lista.length | 0]; for (const c of feitio) caixinha(x, y, z, c, v, d ^ 1, false); }
       }
       if (exposta && mato) {
         const a = acaso(y * 31 + 7, X0 + x, Z0 + z);
         if (FOLHA[id]) { let j = i; for (let d = 0; d < 6; d++) { const v = i + FACES[d].pn; if (!OP[b[v]] && LS[v] >= LS[j]) j = v; } cruz(x, y - .22, z, def.tex[0], j, 1.75, 1.44, a * 1.5, 1); }
         else if ((id === B.relva || id === B.relva_ouro) && !b[i + 324] && a < .5) cruz(x, y + 1, z, id === B.relva ? T.capim : T.capim_ouro, i + 324, 1.05, .28 + a * .7, a * 9, 2);
       }
+    } else if (def.malha) {
+      for (const c of def.malha[acaso(3, X0 + x, Z0 + z) * 4 | 0]) caixinha(x, y, z, c, i, 3, true); // o fundo das caixas nunca é visto: a câmera fica acima das plantas
     } else if (tipo === 2) {
       const a = acaso(3, X0 + x, Z0 + z), corda = id === B.corda;
       cruz(x, y, z, id === B.capim && b[i - 324] === B.relva_ouro ? T.capim_ouro : def.tex[0], i, corda ? 1 : 1.1, id === B.capim ? .7 + a * .35 : 1, corda ? .785 : .5 + a * .6, corda || id === B.cristal ? 0 : 2);

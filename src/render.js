@@ -136,6 +136,7 @@ for (let i = 0; i < 4; i++) {
   D['alg' + i] = c => { folhagem(c, 70 + i, 4 + i, 14 + i * 11, '#6f9a58'); if (i >= 2) { const r = Nucleo.sorteio(80); for (let k = 0; k < (i === 3 ? 7 : 4); k++) { const x = 12 + r() * 40, y = 14 + r() * 30; bola(c, x, y, i === 3 ? 7 : 3, '#d8d2e4', '#ffffff'); } } };
 }
 //@@OBJETOS_TEXTURAS@@
+//@@PLANTAS_TEXTURAS@@
 D.folha_fruta = c => { c.drawImage(telas[Nucleo.T.folha_mar], 0, 0, 64, 64); for (const [x, y] of [[18, 20], [44, 30], [28, 48]]) { bola(c, x, y, 8, '#a8202c', '#ff7b72'); talo(c, x, y - 7, y - 12, '#4c7a35', 2, 2); } };
 D.muda = c => { talo(c, 32, 64, 26, '#8a5f42', 4, 3); for (const [x, y, rr] of [[24, 30, 9], [42, 28, 9], [33, 18, 11]]) bola(c, x, y, rr, '#2f8a62', '#8fe0a8'); bola(c, 40, 30, 3.5, '#a8202c', '#ff7b72'); };
 D.alga = c => { for (const [x, l, f, cor] of [[20, 5, 0, '#1f7a4c'], [34, 6, 2.2, '#2f9a5a'], [46, 4, 4.1, '#17603f']]) { c.strokeStyle = cor; c.lineWidth = l; c.lineCap = 'round'; c.beginPath(); for (let y = 66; y >= -2; y -= 4) c.lineTo(x + Math.sin(y / 11 + f) * 6, y); c.stroke(); for (let y = 8; y < 60; y += 12) { c.fillStyle = cor; c.beginPath(); c.ellipse(x + Math.sin(y / 11 + f) * 6 + (y % 24 ? 6 : -6), y, 6, 3, y % 24 ? -.6 : .6, 0, 7); c.fill(); } } };
@@ -247,7 +248,7 @@ vec3 iluminar(vec3 alb,vec3 N,vec3 w,vec4 L,float esp,float emi,float planta){
 const VT_TERRENO = /* glsl */`
 in vec4 aD; in vec4 aL; out vec3 vW; out vec3 vUv; out vec4 vL; flat out int vN; flat out int vB;
 const vec3 NO[7]=vec3[7](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,1,0));
-void terreno(){ int nf=int(aD.y+.5); vN=nf&7; vB=nf>>3; vUv=vec3(aD.zw/16.,aD.x); vL=aL; vW=(modelMatrix*vec4(position,1.)).xyz; if(vB==1) vW+=vento(vW,.055); if(vB==2) vW+=vento(vW,.13); }`;
+void terreno(){ int nf=int(aD.y+.5); vN=nf&7; vB=nf>>3; vUv=vec3(aD.zw/16.,aD.x); vL=aL; vW=(modelMatrix*vec4(position,1.)).xyz; if(vB==1) vW+=vento(vW,.055); if(vB==6) vW+=vento(vW,.045); if(vB==2) vW+=vento(vW,.13); }`;
 const FS_CEU = /* glsl */`
 float dens(vec3 p){ vec2 q=p.xz*.0011+uTempo*vec2(.0009,.0004); float b=textureLod(uRuido,q,0.).r*.68+textureLod(uRuido,q*3.3+.3,0.).g*.32, h=(p.y-150.)/46.; return clamp((b-.53-.035*uNoite-pow(abs(h-.32),1.6)*.32)*6.,0.,1.); }
 vec4 nuvens(vec3 d,int n,float j){
