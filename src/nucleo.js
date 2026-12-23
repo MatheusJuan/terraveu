@@ -1088,7 +1088,10 @@ function gerador(seed, versao = 3, protege = {}) {
   }
   const sumidouro = (x, z) => { const s = v4 && perto('sum', x, z); return s && s.t < 1.3 ? s.r : null; };
   const acharSumidouro = (x, z, alcance = 6) => { let m = null; for (let i = -alcance; i <= alcance; i++) for (let j = -alcance; j <= alcance; j++) { const r = v4 && raro('sum', Math.floor(x / TAM.sum) + i, Math.floor(z / TAM.sum) + j); if (r && (!m || Math.hypot(r.x - x, r.z - z) < Math.hypot(m.x - x, m.z - z))) m = r; } return m; };
-  return { sumidouro, acharSumidouro, gerar, coluna, cavado, nascer, minasPerto, estruturasPerto, cavernasPerto };
+  // O que se vê de longe. A frente que muda o relevo diz em `relevo` a coluna que vale; sem nenhuma, é a própria coluna.
+  const mudam = FR.filter(f => f.relevo).map(f => [f, { seed, versao, livre: livres.get(f), coluna, minasPerto, cavernasPerto, estruturasPerto, acaso, sorteio, mistura, MAR, BIOMA }]);
+  const relevo = mudam.length ? (x, z) => mudam.reduce((c, [f, g]) => f.relevo(c, x, z, g) || c, coluna(x, z)) : coluna;
+  return { sumidouro, acharSumidouro, gerar, coluna, relevo, cavado, nascer, minasPerto, estruturasPerto, cavernasPerto };
 }
 // Baús achados: os das minas (fundos) são de mineiro; os das ruínas (na superfície), de acampamento.
 const SAQUE = {
@@ -1109,7 +1112,7 @@ function saque(seed, x, y, z) {
 const PASSO_H = 8;
 function horizonte(g, px, pz, raio, furo) {
   const sol = new Saida(), S = PASSO_H, n = Math.ceil(raio / S), ox = Math.floor(px / S) * S, oz = Math.floor(pz / S) * S, memo = new Map();
-  const canto = (i, j) => { const k = (i + 512) * 1024 + j + 512; let c = memo.get(k); if (!c) memo.set(k, c = g.coluna(ox + i * S, oz + j * S)); return c; };
+  const canto = (i, j) => { const k = (i + 512) * 1024 + j + 512; let c = memo.get(k); if (!c) memo.set(k, c = g.relevo(ox + i * S, oz + j * S)); return c; };
   const celula = (i, j) => {
     const d = Math.hypot((i + .5) * S + ox - px, (j + .5) * S + oz - pz); if (d < furo || d > raio) return null;
     const c = [canto(i, j), canto(i + 1, j), canto(i, j + 1), canto(i + 1, j + 1)];
