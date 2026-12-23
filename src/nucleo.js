@@ -4,6 +4,7 @@ const Nucleo = (() => {
 'use strict';
 const OB = typeof module !== 'undefined' ? require('./objetos.js') : Objetos;
 const PL = typeof module !== 'undefined' ? require('./plantas.js') : Plantas;
+const FR = typeof module !== 'undefined' ? require('./frentes.js') : Frentes;
 const H = 144, MAR = 36;
 
 /* ---------- blocos ---------- */
@@ -15,7 +16,7 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
   'barro','musgo_topo','musgo_lado','espinho','espinho_ponta',
   'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2',
-  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX, ...PL.TEX, 'brasa_flor','sol_seco','estrela_gelo','flor_fel','flor_abissal','chapeu_lume','talo_cogu'];
+  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX, ...PL.TEX, 'brasa_flor','sol_seco','estrela_gelo','flor_fel','flor_abissal','chapeu_lume','talo_cogu', ...FR.flatMap(f => f.texturas || [])];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -218,9 +219,13 @@ for (const [k, nome, luz] of [['brasa_flor', 'Flor-brasa'], ['sol_seco', 'Sol-se
 // O Lume-gigante é uma árvore do Véu: a base desenha o cogumelo inteiro e os caules dão corpo ao talo.
 { const o = { dureza: 1.8, ferr: 'mac', op: false, opac: 1, drop: 'cogumelo', luz: [0, 10] }, t = ['talo_cogu', 'talo_cogu', 'talo_cogu'];
   bloco('arv_lume', 'Lume-gigante', t, { ...o, arvore: 'lume', tronco: 'lume', alto: 4 }); bloco('caule_lume', 'Lume-gigante', t, { ...o, oca: true, tronco: 'lume' }); }
+
+for (const f of FR) f.blocos?.({ bloco, blocos, B, T, girar, CRUZ }); // blocos das frentes: sempre depois de todos os do jogo
+
 PL.montar({ blocos, B, T }); // volume das plantações e dos veios: só o desenho
 
-const N = blocos.length, tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
+const N = blocos.length; if (N > 256) throw new Error(`${N} blocos: o mundo salvo só guarda números de 0 a 255`);
+const tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
 const TIPOS = tab(b => b.tipo), OP = tab(b => +!!b.op), VEDA = tab(b => +!!(b.op && b.tipo === 1)), OPAC = tab(b => b.opac), SOLIDO = tab(b => +!!b.solido);
 const FOLHA = tab(b => +!!b.folha), LUZ1 = tab(b => b.luz?.[0] || 0), LUZ2 = tab(b => b.luz?.[1] || 0);
 const AGUA = B.agua, nivel = id => id >= AGUA && id <= AGUA + 7 ? 8 - (id - AGUA) : 0;
@@ -366,6 +371,7 @@ function tirarExato(inv, k, n) {
   return n;
 }
 // Estágio do fabricador que libera cada receita.
+for (const f of FR) f.itens?.({ item, itens, receita, receitas, blocos, B });
 for (const r of receitas) if (r.em === 'bancada') r.estagio = r.k === 'lume' || r.k === 'ger_veu' || /_prisma$/.test(r.k) ? 3 : r.grupo === 'Proteção' || r.k === 'ger_carvite' || r.k === 'celula' || r.k === 'refinador' ? 2 : 1;
 
 /* ---------- multiferramenta e fabricador ---------- */
@@ -486,7 +492,9 @@ function ruido(seed) {
 /* ---------- geração do mundo ---------- */
 const BIOMA = { CAMPINA: 0, RUBRO: 1, DUNAS: 2, GEADA: 3, PICO: 4, PRAIA: 5, TOXICO: 6, VULCAO: 7, SUMIDOURO: 8 };
 const NOME_BIOMA = ['Campina', 'Bosque rubro', 'Dunas', 'Geada', 'Picos', 'Praia', 'Pântano tóxico', 'Vulcão', 'Sumidouro'];
-function gerador(seed, versao = 3) {
+// protege: para cada frente, as colunas de chunks já construídas quando ela chegou ao mundo. Ali ela não muda o terreno.
+function gerador(seed, versao = 3, protege = {}) {
+  const livres = new Map(FR.map(f => { const guardados = new Set(protege[f.nome]); return [f, (x, z, raio) => { for (let a = x - raio >> 4; a <= x + raio >> 4; a++) for (let b = z - raio >> 4; b <= z + raio >> 4; b++) if (guardados.has(chave(a, b))) return false; return true; }]; }));
   const v2 = versao >= 2, v3 = versao >= 3, v4 = versao >= 4, HA = v3 ? H : 96; // HA: o teto que o relevo antigo conhecia
   const R = ruido(seed), REG = 112, minas = new Map();
   function colunaV1(x, z) {
@@ -1068,6 +1076,7 @@ function gerador(seed, versao = 3) {
       }
       for (let y = H - 1; y > topo; y--) if (b[i | y << 8]) { topo = y; break; }
     }
+    for (const f of FR) if (f.gerar) topo = Math.max(topo, f.gerar({ b, cx, cz, x0, z0, seed, versao, por, livre: livres.get(f), coluna, cavado, minasPerto, cavernasPerto, estruturasPerto, acaso, sorteio, mistura, ruido: R, B, H, MAR, BIOMA }) || 0);
     return { b, topo: Math.max(topo, copas) };
   }
   function nascer() {

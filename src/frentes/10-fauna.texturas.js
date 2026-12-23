@@ -1,0 +1,2 @@
+// Vidraça da aranha: borda larga acesa, um risco de brilho e um chuvisco de pontos que tinge o meio sem tapar.
+P.fa_vitrea = (u, v) => { const m = Math.min(u, v, 1 - u, 1 - v), x = u * 64 | 0, y = v * 64 | 0, risco = Math.abs(u - v - .12) < .035 && u > .3 && u < .82, borda = m < .085, tinta = x % 2 === 0 && y % 2 === 0; return { c: borda ? hex('#ffffff') : risco ? hex('#f2fdff') : hex('#8fdcef'), h: borda ? 1 : 0, e: 1, l: borda ? .22 : risco ? .2 : .1, a: borda || risco || tinta ? 1 : 0 }; };

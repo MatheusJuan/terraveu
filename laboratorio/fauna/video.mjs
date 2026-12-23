@@ -1,0 +1,27 @@
+// Vídeos curtos do jogo real, quadro a quadro, a 30 por segundo. Uso: node laboratorio/fauna/video.mjs <pasta> <clipe>...
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { mundo } from './mundo.mjs';
+const [pasta, ...pedidos] = process.argv.slice(2), dormir = ms => new Promise(f => setTimeout(f, ms));
+// [bioma, hora, segundos, preparo, a cada quadro (i)]. O jogador anda de verdade; a câmera acompanha a criatura.
+const CLIPES = {
+  fujao: [1, .2, 6, `const s = Math.sin(j.yaw), c = Math.cos(j.yaw); LIMPA(9, 3); const X = Math.floor(j.p[0] - s * 7), Z = Math.floor(j.p[2] - c * 7), Y = FT.chao(X, Z, Math.floor(j.p[1]) + 5); for (const [a, b] of [[-3, 1], [3, -1], [2, 2], [-2, -2]]) { const y = FT.chao(X + a, Z + b, Y + 4); if (Math.abs(y - Y) < 2) T.por(X + a, y, Z + b, B.cogu_amargo); } const m = T.criarMob('fujao', [X + .5, Y + .001, Z + .5]); Object.assign(m, { tipo: 'cogu_amargo', solta: false, chao: true, yaw: 0, alvoYaw: 0 }); ALVO = m; ALT = .35;`, `if (i > 35 && !m.solta) ANDA(2.6); if (m.solta && i > 0) { V.t = (V.t || 0) + 1; if (V.t > 26) ANDA(4.1); }`],
+  cipo: [1, .2, 12, `LIMPA(10, 2); const y0 = Math.floor(j.p[1]), d = [8, 7.5, 8.5, 7, 9, 6.5].find(d => FT.chao(j.p[0] - Math.sin(j.yaw) * d, j.p[2] - Math.cos(j.yaw) * d, y0 + 8) === y0) || 8; ALVO = FT.chama('cipo', d); ALT = 1.1;`, `if (m.desperto) V.t ??= i; if (i > 50 && !m.desperto && !V.t) ANDA(3); if (V.t && i > V.t + 170) ANDA(-3.4);`],
+  escorpiao: [2, .72, 10, `LIMPA(10, 3); ALVO = FT.chama('escorpiao', 10); ALT = .7;`, `V.p ??= [...j.p]; if (Math.hypot(j.p[0] - V.p[0], j.p[2] - V.p[2]) > 1.2) j.v[0] = j.v[2] = 0; ALT += ((m.golpe === 'ferrao' ? 1.9 : .8) - ALT) * .2;`],
+  lobo: [3, .72, 12, `LIMPA(12, 4); for (const [d, l] of [[12, -3], [13, 0], [12.5, 3]]) FT.chama('lobo', d, l); ALVO = J.mobs[1]; ALT = .7;`, `const g = J.mobs.find(o => o.golpe); if (g) ALVO = g; else if (i % 60 === 0) ALVO = J.mobs.reduce((a, o) => Math.hypot(o.p[0] - j.p[0], o.p[2] - j.p[2]) < Math.hypot(a.p[0] - j.p[0], a.p[2] - j.p[2]) ? o : a);`],
+  aranha: ['gruta', .2, 11, `ALVO = FT.chama('aranha', 8); ALT = .5;`, ``],
+};
+const b = await mundo({ porta: +process.env.PORTA || 9601, L: 960, A: 540, dif: 0 });
+try {
+  await b.js(`(() => { const s = document.createElement('style'); s.textContent = 'body>*:not(#jogo){display:none!important}#jogo{filter:none!important}'; document.head.append(s); T.OP.fov = 56; T.J.dif = 0; })()`);
+  for (const k of pedidos.length ? pedidos : Object.keys(CLIPES)) {
+    const [bio, hora, seg, preparo, passo] = CLIPES[k], tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fauna-video-'));
+    await b.js(`(async () => { const { J, Nucleo: N } = T, { B } = N, S = N.SOLIDO; if ('${bio}' === 'gruta') await FT.sitioGruta(0, 12, .5);
+      else await FT.sitio(${bio}, 11);
+      const j = J.j; J.t = ${hora}; J.dif = 0; J.clima.i = 0; J.estado = 'jogo'; J.tela = null; T.quadro(20); FT.limpa(); j.inv[0] = N.novo('esp_ferro'); j.sel = 0; j.vida = 20; window.V = {}; window.ALVO = null; window.ALT = .6;
+      window.ANDA = v => { j.v[0] = -Math.sin(j.yaw) * v; j.v[2] = -Math.cos(j.yaw) * v; }; const LIMPA = (d, l) => { for (let q = 0; q < d + 3; q++) for (let a = -l; a <= l; a++) for (let h = -1; h < 3; h++) { const X = Math.floor(j.p[0] - Math.sin(j.yaw) * q + Math.cos(j.yaw) * a), Z = Math.floor(j.p[2] - Math.cos(j.yaw) * q - Math.sin(j.yaw) * a), Y = Math.floor(j.p[1] + .1) + h; if (N.TIPOS[J.m.get(X, Y, Z)] === 2) T.por(X, Y, Z, 0, false); } J.solto.length = 0; }; ${preparo}; T.quadro(3); })()`);
+    const total = seg * 30; for (let i = 0; i < total; i++) {
+      await b.js(`(() => { const { J, Nucleo: { B } } = T, j = J.j, i = ${i}, m = ALVO; if (J.mobs.length < 4) J.dif = 0; J.mobs = J.mobs.filter(o => o.t === '${k}'); j.vida = Math.max(j.vida, 9); if (J.mobs.includes(m)) { const dx = m.p[0] - j.p[0], dz = m.p[2] - j.p[2], dy = m.p[1] + ALT - j.p[1] - 1.6, ry = Math.atan2(-dx, -dz), rp = Math.atan2(dy, Math.hypot(dx, dz)); let q = ry - j.yaw; q = Math.atan2(Math.sin(q), Math.cos(q)); j.yaw += q * .16; j.pit += (Math.max(-.9, rp) - j.pit) * .16; } ${passo}; T.quadro(2, 1 / 60); })()`);
+      await b.foto(path.join(tmp, String(i).padStart(4, '0') + '.jpg')); if (i % 40 === 0) await dormir(5); }
+    fs.mkdirSync(pasta, { recursive: true }); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '30', '-i', path.join(tmp, '%04d.jpg'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '25', path.join(pasta, k + '.mp4')], { windowsHide: true }); fs.rmSync(tmp, { recursive: true, force: true }); console.log(k + '.mp4 pronto');
+  }
+  console.log('erros', b.erros);
+} finally { await b.fechar(); }
