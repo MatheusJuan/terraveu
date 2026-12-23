@@ -112,7 +112,10 @@ function CH_ursoPensa(m, dt) {
 }
 // Ele empurra quem encosta: ninguém atravessa nem fica preso dentro do corpo.
 function CH_ursoToca(m) {
-  const j = J.j, c = m.ch; if (J.estado === 'morto' || c.voa || c.estado === 'morre') return; const dx = j.p[0] - m.p[0], dz = j.p[2] - m.p[2], d = Math.hypot(dx, dz), R_ = 1.95; if (d >= R_ || j.p[1] > m.p[1] + 3.6 || j.p[1] + j.h < m.p[1]) return; const f = Math.min(.4, R_ - d), nx = d > .05 ? dx / d : 1, nz = d > .05 ? dz / d : 0; eixo(j, 0, nx * f); eixo(j, 2, nz * f);
+  const j = J.j, c = m.ch; if (J.estado === 'morto' || c.voa || c.estado === 'morre' || j.p[1] > m.p[1] + 3.6 || j.p[1] + j.h < m.p[1]) return;
+  for (const [o, R_] of c.pose.ergue ? [[.2, 2]] : [[1.7, 1.75], [-.7, 1.9]]) { // peito e ancas; em pé, um círculo só
+    const dx = j.p[0] - m.p[0] + Math.sin(m.yaw) * o, dz = j.p[2] - m.p[2] + Math.cos(m.yaw) * o, d = Math.hypot(dx, dz); if (d >= R_) continue; const f = Math.min(.4, R_ - d), nx = d > .05 ? dx / d : 1, nz = d > .05 ? dz / d : 0; eixo(j, 0, nx * f); eixo(j, 2, nz * f);
+  }
 }
 /* ---------- desenho ---------- */
 // As penas devolvem mais luz que a pedra em volta: há um mínimo, e o chefe se lê em qualquer canto do salão.

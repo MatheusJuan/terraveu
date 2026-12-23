@@ -18,5 +18,5 @@ P.gelo_lume = (u, v) => { const o = P.gelo_antigo(u, v), k = voro(u, v, 2, 731),
 // Ninho: galhos compridos cruzados, claros por cima e escuros no vão, com penugem branca presa no meio.
 P.ninho = (u, v) => {
   const a = Math.abs(Math.sin((u * 2 + v) * 12.566 + vn(u * 4, v * 4, 4, 741) * 2)), b_ = Math.abs(Math.sin((u - v * 2) * 12.566 + vn(u * 4, v * 4, 4, 743) * 2)), cima = vn(u * 5, v * 5, 5, 747) > .5, g = suave(.35, .9, cima ? a : b_), pena = suave(.6, .74, vfbm(u, v, 4, 745));
-  return { c: mescla(mescla(hex('#4d3626'), hex(cima ? '#c49a6a' : '#a07a50'), g), hex('#f2f6fc'), pena * .85), h: g * .8 + pena * .5, e: .08 };
+  return { c: mescla(mescla(hex('#5a3426'), hex(cima ? '#dc9a6e' : '#b87852'), g), hex('#f2f6fc'), pena * .85), h: g * .8 + pena * .5, e: .08 };
 };
