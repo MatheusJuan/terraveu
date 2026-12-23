@@ -42,7 +42,7 @@ function FX_desenhaOvo(L, abre, calor, t) {
 const FX_luz = p => { const l = luzEm(p); return [Math.max(l[0], 8), Math.max(l[1], 6), Math.max(l[2], 6)]; };
 function FX_desenhaAve(m, t, dt = 1 / 60) {
   const F = CH_modelo('fenix'), e = estadoVisual(m, dt, F.ritmo), luz = FX_luz([m.p[0], m.p[1] + FX_MEIO, m.p[2]]), c = m.ch, dor = m.dor > 0; FX.pinta = true; F.pose(e, m, t, F.por, F.M); FX.pinta = false; monta(mB, ...m.p, 0, m.yaw, 0, 1, 1, 1);
-  const cor = FX_cor(c.calor + (dor ? .5 : 0)), pedra = dor && [.34, .13, .08, .12]; for (const j in F.juntas) porParte(F.partes[F.juntas[j]], mC.multiplyMatrices(mB, F.M[j]), luz, FX_ehBrasa(j) || pedra ? LISA : NO_MUNDO, FX_ehBrasa(j) ? cor : pedra);
+  const calor = c.calor + (dor ? .5 : 0), pedra = dor && [.34, .13, .08, .12]; for (const j in F.juntas) porParte(F.partes[F.juntas[j]], mC.multiplyMatrices(mB, F.M[j]), luz, FX_ehBrasa(j) || pedra ? LISA : NO_MUNDO, FX_ehBrasa(j) ? FX_corDe(j, calor) : pedra);
 }
 function FX_desenha(m, t) {
   const c = m.ch, L = c.lugar, F = CH_modelo('fx_solto').partes, ovo = c.estado === 'brasa' || c.estado === 'acorda'; if (ovo && !(c.estado === 'acorda' && c.t > 3)) FX_desenhaOvo(L, FX.ovo.abre, c.calor, t); if (c.estado !== 'brasa' && !(c.estado === 'acorda' && c.t < 1.5)) FX_desenhaAve(m, t); FX_marcas(m, t);

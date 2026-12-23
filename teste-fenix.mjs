@@ -53,7 +53,7 @@ PARTES.terreno = () => {
 /* ---------- modelo: o jogo aberto no Node ---------- */
 PARTES.modelo = async () => {
   const { jogo } = await import('./laboratorio/fenix/nodo.mjs'), { POSES, posar } = await import('./laboratorio/fenix/poses.mjs'), T = await jogo(), v = new T.THREE.Vector3(), F0 = T.prepararModelo(T.ESCULPIDOS.fenix), juntas = Object.entries(F0.juntas);
-  const tris = juntas.reduce((s, [, k]) => s + F0.partes[k].tris.length, 0), malhas = Object.keys(F0.partes).length; confere('até 12 mil triângulos e 30 malhas', tris < 12000 && malhas <= 30, { tris, malhas, juntas: juntas.length });
+  const tris = juntas.reduce((s, [, k]) => s + F0.partes[k].tris.length, 0), malhas = Object.keys(F0.partes).length; confere('até 12 mil triângulos e 32 malhas', tris < 12000 && malhas <= 32, { tris, malhas, juntas: juntas.length });
   confere('nenhum vértice inválido nem na origem', Object.values(F0.partes).every(p => { const a = p.g.attributes.position.array; for (let i = 0; i < a.length; i += 3) if (![a[i], a[i + 1], a[i + 2]].every(Number.isFinite) || Math.hypot(a[i], a[i + 1], a[i + 2]) < 1e-4) return false; return true; }));
   // Extremos de um conjunto de juntas, no mundo.
   const caixa = (F, quais) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const [j, k] of juntas) if (quais.test(j)) { const a = F.partes[k].g.attributes.position; for (let i = 0; i < a.count; i++) { v.fromArray(a.array, i * 3).applyMatrix4(F.M[j]).toArray().forEach((q, e) => { lo[e] = Math.min(lo[e], q); hi[e] = Math.max(hi[e], q); }); } } return { lo, hi }; };

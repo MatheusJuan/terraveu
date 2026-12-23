@@ -29,7 +29,7 @@ novaFrente({
   guardar() { return { crateras: FX.crateras, pluma: Math.round(FX.pluma) }; },
   abrir(d) { Object.assign(FX, FX_novo(), { crateras: { ...d?.crateras }, pluma: d?.pluma || 0 }); },
 });
-if (TESTE) queueMicrotask(() => Object.assign(window.T, { FX, FX_FR, FX_cor, FX_ehBrasa, FX_acorda, FX_lugar, FX_chao, FX_contexto, FX_arenaEm, FX_faixa, FX_origem, FX_firme, FX_frente, FX_rumo, FX_bico, FX_CX, FX_estado, FX_VEL, FX_CANSA, FX_DANO, FX_LEQUE, FX_FAIXA, FX_LARGO, FX_MEIO, FX_desenhaAve, FX_desenhaOvo, FX_PLUMA, FX_usaPluma, CH_arenaEm }));
+if (TESTE) queueMicrotask(() => Object.assign(window.T, { FX, FX_FR, FX_cor, FX_corDe, FX_ehBrasa, FX_acorda, FX_lugar, FX_chao, FX_contexto, FX_arenaEm, FX_faixa, FX_origem, FX_firme, FX_frente, FX_rumo, FX_bico, FX_CX, FX_estado, FX_VEL, FX_CANSA, FX_DANO, FX_LEQUE, FX_FAIXA, FX_LARGO, FX_MEIO, FX_desenhaAve, FX_desenhaOvo, FX_PLUMA, FX_usaPluma, CH_arenaEm }));
 CH_icone('pluma_fenix', ({ c, forma, contorno }) => {
   const folha = [[12, 56], [14, 34, 30, 20], [42, 8, 56, 5], [58, 22, 44, 38], [32, 50, 18, 54]], haste_ = [[6, 60], [14, 48], [18, 52], [10, 62]]; contorno(folha); contorno(haste_);
   forma('#3a4156', folha); forma('#59637f', [[14, 52], [18, 34, 32, 22], [44, 11, 55, 6], [44, 22, 32, 34], [22, 44, 14, 52]]); forma('#a8331a', [[46, 11], [52, 7, 57, 5], [58, 16, 50, 26]]); forma('#8d96ad', haste_); c.strokeStyle = '#ff8a30'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(14, 53); c.quadraticCurveTo(28, 34, 51, 11); c.stroke(); c.strokeStyle = '#ffd9a0'; c.lineWidth = 1.2; c.stroke();
