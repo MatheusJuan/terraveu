@@ -3,7 +3,8 @@ import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node
 export const AQUI = path.dirname(fileURLToPath(import.meta.url)), SAIDA = path.join(AQUI, 'saida');
 const FT = `window.FT = {
   dorme: ms => new Promise(f => setTimeout(f, ms)),
-  async pronto() { const { J, R } = T; for (let i = 0; i < 2500 && !J.pronto; i++) { T.quadro(1); await FT.dorme(12); } if (!J.pronto) throw new Error('mundo não carregou'); for (let n = -1, igual = 0, i = 0; igual < 10 && i < 200; i++) { T.quadro(1); await FT.dorme(40); const q = R.sol.children.length; igual = q === n ? igual + 1 : 0; n = q; } },
+  // Carrega sem desenhar: com a placa de vídeo dividida entre vários navegadores, desenhar cada passo levava minutos.
+  async pronto() { const { J, R } = T; R.desenhar = () => {}; try { for (const t = Date.now(); !J.pronto && Date.now() - t < 120000; await FT.dorme(12)) T.quadro(1); if (!J.pronto) throw new Error('mundo não carregou'); for (let n = -1, igual = 0, i = 0; igual < 10 && i < 200; i++) { T.quadro(1); await FT.dorme(40); const q = R.sol.children.length; igual = q === n ? igual + 1 : 0; n = q; } } finally { delete R.desenhar; } },
   // Procura em espiral um ponto que sirva: f(x, z, coluna) verdadeiro.
   acha(f, de = [0, 0], passo = 12, max = 220) { for (let r = 0; r < max; r++) for (let i = -r; i <= r; i++) for (const [a, b] of [[i, -r], [i, r], [-r, i], [r, i]]) { const x = de[0] + a * passo, z = de[1] + b * passo, c = T.J.g.coluna(x, z); if (f(x, z, c)) return [x, c.h + 1, z]; } return null; },
   bioma(b, extra = () => true, de) { const g = T.J.g; return FT.acha((x, z, c) => c.bio === b && [[14, 0], [-14, 0], [0, 14], [0, -14]].every(([i, j]) => g.coluna(x + i, z + j).bio === b) && !g.cavado(x, c.h, z) && extra(x, z, c), de); },
