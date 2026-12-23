@@ -5,7 +5,7 @@ Chefe raro da ilha vulcânica. Tudo mora em `src/frentes/60-fenix*`, em `laborat
 | Arquivo | O que tem |
 |---|---|
 | `60-fenix.nucleo.js` | quais crateras têm Fênix, a arena e a Pluma |
-| `60-fenix.texturas.js` | uma pintura, a obsidiana |
+| `60-fenix.texturas.js` | duas pinturas: a obsidiana e o chão rachado em brasa |
 | `60-fenix-a-modelo.js` | modelo, poses e cor da brasa pelo calor |
 | `60-fenix-b-luta.js` | lugar, voo, golpes, queda, renascimento, derrota e o ovo |
 | `60-fenix-c-cena.js` | marcas no chão, fogo, ovo, coluna de brasa e sons |
@@ -58,12 +58,14 @@ Usada na mão, dá 45 s sem queimar, nem no magma, e uma queda lenta. Depois esf
 
 ```
 node teste-fenix.mjs                              (tudo o que é Node, sem navegador)
-node teste-fenix.mjs pagina                       (só no navegador: pagina, longe ou custo, uma por vez)
+node teste-fenix.mjs pagina                       (só no navegador: pagina, longe, custo ou previa, uma por vez)
 node laboratorio/fenix/luta.mjs esp_ferro 1 3     (uma luta simulada: arma, dificuldade, acaso)
 node laboratorio/fenix/retrato.mjs <saida.png> luta sopro 3.4
 node laboratorio/fenix/montar.cjs lab <pasta>     (ou previa)
 node laboratorio/fenix/fotos.mjs <pasta com laboratorio.html> <pasta de saída>
 node laboratorio/fenix/video.mjs <pasta>
 ```
+
+`trava.mjs` garante um navegador por vez na máquina, entre todas as sessões, e só abre com 2,5 GB livres. É cópia do módulo da frente das magias: mudou lá, mude aqui.
 
 `nodo.mjs` abre o jogo inteiro no Node, com um DOM de mentira. Serve a contas e lutas; imagem, som e desempenho só no navegador. `bot.js` é o jogador automático, só para testes e vídeos.
