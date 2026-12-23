@@ -27,7 +27,7 @@ Item que não vem de receita (cai de criatura, de chefe ou de bloco do terreno) 
 
 `versao` é a geração do relevo: 1 até a 1.49, 2 na 1.50 e na 1.51, 3 desde a 1.52 (144 de altura, serras e cavernas grandes). Mundo antigo mantém a dele.
 
-`livre(x, z, raio)` diz se a área pode mudar. Mundos de antes das frentes guardam o que já foi construído, e ali o terreno não muda. Uma estrutura que cruza chunks decide **uma vez, pelo centro dela**, com o raio inteiro.
+`livre(x, z, raio)` diz se a área pode mudar. Cada frente que tem `gerar` recebe a própria lista do que já estava construído quando ela chegou ao mundo, e ali o terreno não muda. Quem refaz a conta fora do `gerar` lê `J.protege[nome da frente]`. Uma estrutura que cruza chunks decide **uma vez, pelo centro dela**, com o raio inteiro.
 
 ## No jogo
 

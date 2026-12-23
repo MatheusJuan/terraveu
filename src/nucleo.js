@@ -479,9 +479,9 @@ function ruido(seed) {
 /* ---------- geração do mundo ---------- */
 const BIOMA = { CAMPINA: 0, RUBRO: 1, DUNAS: 2, GEADA: 3, PICO: 4, PRAIA: 5, TOXICO: 6, VULCAO: 7 };
 const NOME_BIOMA = ['Campina', 'Bosque rubro', 'Dunas', 'Geada', 'Picos', 'Praia', 'Pântano tóxico', 'Vulcão'];
-// protege: colunas de chunks já construídas num mundo antigo. Ali as frentes não mudam o terreno.
-function gerador(seed, versao = 3, protege = []) {
-  const guardados = new Set(protege), livre = (x, z, raio) => { for (let a = x - raio >> 4; a <= x + raio >> 4; a++) for (let b = z - raio >> 4; b <= z + raio >> 4; b++) if (guardados.has(chave(a, b))) return false; return true; };
+// protege: para cada frente, as colunas de chunks já construídas quando ela chegou ao mundo. Ali ela não muda o terreno.
+function gerador(seed, versao = 3, protege = {}) {
+  const livres = new Map(FR.map(f => { const guardados = new Set(protege[f.nome]); return [f, (x, z, raio) => { for (let a = x - raio >> 4; a <= x + raio >> 4; a++) for (let b = z - raio >> 4; b <= z + raio >> 4; b++) if (guardados.has(chave(a, b))) return false; return true; }]; }));
   const v2 = versao >= 2, v3 = versao >= 3, HA = v3 ? H : 96; // HA: o teto que o relevo antigo conhecia
   const R = ruido(seed), REG = 112, minas = new Map();
   function colunaV1(x, z) {
@@ -1018,7 +1018,7 @@ function gerador(seed, versao = 3, protege = []) {
       }
       for (let y = H - 1; y > topo; y--) if (b[i | y << 8]) { topo = y; break; }
     }
-    for (const f of FR) if (f.gerar) topo = Math.max(topo, f.gerar({ b, cx, cz, x0, z0, seed, versao, por, livre, coluna, cavado, minasPerto, cavernasPerto, estruturasPerto, acaso, sorteio, mistura, ruido: R, B, H, MAR, BIOMA }) || 0);
+    for (const f of FR) if (f.gerar) topo = Math.max(topo, f.gerar({ b, cx, cz, x0, z0, seed, versao, por, livre: livres.get(f), coluna, cavado, minasPerto, cavernasPerto, estruturasPerto, acaso, sorteio, mistura, ruido: R, B, H, MAR, BIOMA }) || 0);
     return { b, topo: Math.max(topo, copas) };
   }
   function nascer() {

@@ -94,7 +94,9 @@ function abrirTrabalhadores() {
   for (let i = 0, n = Math.max(3, Math.min(6, (navigator.hardwareConcurrency || 4) - 2)); i < n; i++) { const w = new Worker(url); w.onmessage = e => { if (e.data.e === J.epoca) fila.chegou.push(e.data); }; trabalhadores.push(w); }
 }
 let vezT = 0; const mandar = (d, tr = []) => trabalhadores[vezT++ % trabalhadores.length].postMessage({ ...d, e: J.epoca }, tr);
-function abrirMundo(seed, gen = 3, protege = []) {
+// O que já estava construído quando uma frente chega ao mundo fica como está, para sempre. A lista de cada uma se fecha na primeira vez em que o mundo abre com ela.
+const protecao = (tinha, construido) => ({ ...tinha, ...Object.fromEntries(Frentes.filter(f => f.gerar && !tinha?.[f.nome]).map(f => [f.nome, construido])) });
+function abrirMundo(seed, gen = 3, protege = protecao({}, [])) {
   fecharCena();
   if (J.m) for (const c of J.m.c.values()) largarMalha(c);
   Object.assign(J, { m: new Nucleo.Mundo(), seed, gen, g: Nucleo.gerador(seed, gen, protege), protege, frentes: {}, epoca: (J.epoca || 0) + 1, mobs: [], solto: [], proj: [], part: [], quedas: [], raios: [], lz: novaArma(), tiro: null, bau: null, mapa: new Map(), cont: new Map(), ed: new Map(), cresce: new Map(), plantas: new Map(), solo: new Map(), fluxo: new Set(), fluxoLava: new Set(), peixes: [], barcos: [], rebanho: [], clima: novoClima(), pesca: null, chegada: null, chefeDia: 0, aveC: null, criativo: false, voa: false, pronto: false, lista: null, alvo: null, minera: null, livre: true });
@@ -189,8 +191,7 @@ function salvar() {
 }
 function carregar(id) {
   const s = ler('m:' + id, null), w = ler('mundos', []).find(w => w.id === id); if (!s || !w) return aviso('Não foi possível ler este mundo.');
-  // Mundo de antes das frentes: o terreno em volta do que já foi construído fica como está, para sempre.
-  abrirMundo(s.seed, s.gen || 1, s.protege || Object.keys(s.ed).map(Number)); J.frentes = s.frentes || {}; Object.assign(J, { id, dif: s.dif, t: s.t, dia: s.dia, cont: new Map(s.cont), mapa: new Map(s.mapa || []), cresce: new Map(s.cresce), plantas: new Map(s.plantas || []), solo: new Map(s.solo || []), solto: s.solto || [], barcos: s.barcos || [], rebanho: s.rebanho || [], clima: s.clima || novoClima(), chefeDia: s.chefeDia || 0, criativo: !!s.criativo, voa: !!s.voa }); J.j = { ...novoJogador([0, 60, 0]), ...s.j }; J.j.mod = { ...Nucleo.modulosNovos(), ...J.j.mod };
+  abrirMundo(s.seed, s.gen || 1, protecao(s.protege, Object.keys(s.ed).map(Number))); J.frentes = s.frentes || {}; Object.assign(J, { id, dif: s.dif, t: s.t, dia: s.dia, cont: new Map(s.cont), mapa: new Map(s.mapa || []), cresce: new Map(s.cresce), plantas: new Map(s.plantas || []), solo: new Map(s.solo || []), solto: s.solto || [], barcos: s.barcos || [], rebanho: s.rebanho || [], clima: s.clima || novoClima(), chefeDia: s.chefeDia || 0, criativo: !!s.criativo, voa: !!s.voa }); J.j = { ...novoJogador([0, 60, 0]), ...s.j }; J.j.mod = { ...Nucleo.modulosNovos(), ...J.j.mod };
   for (const k in s.ed) { const t = atob(s.ed[k]), m = new Map(); for (let i = 0; i < t.length; i += 3) m.set(t.charCodeAt(i) | t.charCodeAt(i + 1) << 8, t.charCodeAt(i + 2)); J.ed.set(+k, m); }
   preservarBaus();
   if (J.j.inv.length === 32) J.j.inv.splice(8, 0, null); // a barra ganhou o nono espaço sem empurrar a mochila
