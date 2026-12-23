@@ -8,7 +8,7 @@ const FENIX = `(()=>{ const {J}=T, F=T.FX_FR; Object.assign(Q,{
   cratera(i=0){ return Q.l ||= F.craterasPerto(T.FX_contexto(),0,0,6).filter(c=>c.tem)[i]; }, L(){ const l=Q.cratera(); return T.FX_lugar([l.x+.5,l.y,l.z+.5]); },
   // Leva o jogador a um ângulo e raio da cratera, com o terreno carregado em volta.
   async anel(a=.5,r=14){ const l=Q.cratera(), x=l.x+.5+Math.cos(l.giro+a)*r, z=l.z+.5+Math.sin(l.giro+a)*r; if(!Q.foi){ Object.assign(J.j,{p:[x,l.y+3,z],v:[0,0,0],inv0:9}); J.lista=null; J.pronto=false; await Q.pronto(); Q.foi=1; } Q.poe(a,r); return l; },
-  poe(a,r){ const l=Q.cratera(), x=l.x+.5+Math.cos(l.giro+a)*r, z=l.z+.5+Math.sin(l.giro+a)*r, y=T.FX_chao(Q.L(),x,z); Object.assign(J.j,{p:[x,y+.02,z],v:[0,0,0],pico:y,yaw:Math.atan2(x-l.x-.5,z-l.z-.5),pit:.05}); },
+  poe(a,r){ const l=Q.cratera(), x=l.x+.5+Math.cos(l.giro+a)*r, z=l.z+.5+Math.sin(l.giro+a)*r, y=T.FX_chao(Q.L(),x,z); J.tecla={}; Object.assign(J.j,{p:[x,y+.02,z],v:[0,0,0],pico:y,yaw:Math.atan2(x-l.x-.5,z-l.z-.5),pit:.05}); },
   acorda(vida){ if(T.CH.m){ J.mobs=J.mobs.filter(m=>m!==T.CH.m&&!m.de); T.CH.m=null; } T.CH.retoma=null; T.FX.crateras={}; const l=Q.cratera(); return T.FX_acorda([l.x+.5,l.y,l.z+.5],vida); },
   ate(f,max=20){ for(let i=0;i<max*60&&!f();i++){ J.j.vida=20; T.simular(1); } }, manda(g){ T.FX_estado(Q.cab(),'ronda',{ordem:g,fora:0}); },
   // Câmera atrás do jogador, olhando para a ave: sobe se houver pedra no caminho e nunca salta.

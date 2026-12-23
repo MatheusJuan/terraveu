@@ -52,7 +52,7 @@
   }
 
   frente({
-    nome: 'fenix', texturas: ['fx_obsidiana'], cratera, crateraEm, craterasPerto, naRampa, dentroDaCratera, chifres, em, RAIO, LINGUAS, POUSOS, POUSO, PILAR, RAMPA, CHIFRE,
+    nome: 'fenix', texturas: ['fx_obsidiana', 'fx_brasa'], cratera, crateraEm, craterasPerto, naRampa, dentroDaCratera, chifres, em, RAIO, LINGUAS, POUSOS, POUSO, PILAR, RAMPA, CHIFRE,
     itens({ item }) {
       item('pluma_fenix', 'Pluma da Fênix', { max: 1, achado: 'Fênix de Obsidiana', info: 'Use com o botão direito: 45 s sem queimar, nem no magma, e caindo devagar' });
     },
