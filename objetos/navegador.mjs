@@ -12,8 +12,9 @@ export async function abrir({ largura = 960, altura = 720, rapido = false, porta
   const paginas = { '/depois': depois, '/antes': ANTES, '/teste-navegador.js': path.join(AQUI, '..', 'teste-navegador.js') };
   const sv = http.createServer((q, r) => { const c = q.url.split('?')[0], a = paginas[c] || (/^\/musica\/[\w.-]+$/.test(c) && path.join(AQUI, '..', c)); if (!a || !fs.existsSync(a)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': { js: 'text/javascript; charset=utf-8', html: 'text/html; charset=utf-8' }[a.split('.').pop()] || 'audio/mpeg' }); fs.createReadStream(a).pipe(r); });
   await new Promise(f => sv.listen(0, '127.0.0.1', f)); const base = `http://127.0.0.1:${sv.address().port}`;
-  const p = spawn(EDGE, ['--headless=new', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=' + porta, '--user-data-dir=' + perfil, `--window-size=${largura},${altura}`, 'about:blank'], { stdio: 'ignore' });
-  const arq = path.join(perfil, 'DevToolsActivePort'); let alvo; for (let i = 0; i < 900 && !alvo; i++) { try { alvo = (await (await fetch(`http://127.0.0.1:${porta || fs.readFileSync(arq, 'utf8').split('\n')[0]}/json`)).json()).find(t => t.type === 'page'); } catch {} if (!alvo) await dorme(50); }
+  const p = spawn(EDGE, ['--headless=new', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=' + porta, '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--user-data-dir=' + perfil, `--window-size=${largura},${altura}`, 'about:blank'], { stdio: 'ignore' });
+  const arq = path.join(perfil, 'DevToolsActivePort'), achar = async f => { for (let i = 0; i < 900; i++) { try { const alvo = (await (await fetch(`http://127.0.0.1:${porta || fs.readFileSync(arq, 'utf8').split('\n')[0]}/json`)).json()).find(f); if (alvo) return alvo; } catch {} await dorme(50); } throw new Error('o Edge não abriu'); };
+  const pagina = async alvo => {
   const ws = new WebSocket(alvo.webSocketDebuggerUrl); await new Promise(f => ws.onopen = f);
   let n = 0; const esp = new Map(), erros = [];
   ws.onmessage = e => { const d = JSON.parse(e.data); if (d.id) { esp.get(d.id)?.(d); esp.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown') erros.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text); else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') erros.push(d.params.args.map(a => a.value ?? a.description).join(' ').slice(0, 900)); };
@@ -26,8 +27,12 @@ export async function abrir({ largura = 960, altura = 720, rapido = false, porta
     for (let i = 0; ; i++) { if (await js(`location.pathname==='/${v}'&&!!window.T&&document.body.classList.contains('ok')`).catch(() => false)) break; if (i > 600) throw new Error('não abriu: ' + erros.join('\n')); await dorme(100); }
     await js(`T.R.qualidade('alta'); T.OP.qual='alta'; window.requestAnimationFrame=()=>0; if(${rapido}) T.R.desenhar=()=>{}; window.espera=async()=>{ for(let i=0;i<1500&&!T.J.pronto;i++){ T.quadro(1); await new Promise(f=>setTimeout(f,10)); } if(!T.J.pronto) throw new Error('mundo não carregou'); }; 0`);
   };
+  return { cmd, js, ir, erros, ws };
+  };
+  // aba: outra página no mesmo Edge, para comparar duas versões sem abrir dois navegadores.
+  const { cmd, js, ir, erros, ws } = await pagina(await achar(t => t.type === 'page')), aba = async () => { const id = (await cmd('Target.createTarget', { url: 'about:blank' })).result.targetId; return pagina(await achar(t => t.id === id)); };
   const fechar = async () => { cmd('Browser.close'); for (let i = 0; i < 60 && p.exitCode === null; i++) await dorme(100); if (p.exitCode === null) try { execFileSync('taskkill', ['/PID', String(p.pid), '/T', '/F'], { stdio: 'ignore' }); } catch {} ws.close(); sv.close(); sv.closeAllConnections(); await dorme(300); try { fs.rmSync(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {} };
-  return { cmd, js, ir, erros, fechar };
+  return { cmd, js, ir, erros, aba, fechar };
 }
 // Mundo de teste: praça plana no alto, longe do relevo, com a hora e o tempo parados.
 export const PRACA = `(async()=>{ const {J,Nucleo:N}=T,B=N.B; T.criarMundo('Objetos','2024',1,1); J.semTrava=true; await espera(); J.j.voa=true; J.voa=true; J.clima.chove=false; J.clima.i=0; J.clima.t=1e9;

@@ -26,8 +26,11 @@ export const PREPARA = salvo => `(async()=>{ const {J,R,U,Nucleo:N}=T, B=N.B; wi
 export async function abrirClima({ html, largura = 1280, altura = 720, qual = 'media', porta, salvo, limite = 100 } = {}) {
   if (html) process.env.DEPOIS = html; else delete process.env.DEPOIS;
   if (porta && await fetch(`http://127.0.0.1:${porta}/json/version`).then(() => 1, () => 0)) throw new Error(`a porta ${porta} está em uso`);
-  const n = await abrir({ largura, altura, porta }), fechar = n.fechar, prazo = setTimeout(async () => { console.log('tempo esgotado:', html || 'src'); await fechar(); process.exit(1); }, limite * 1000); n.fechar = () => { clearTimeout(prazo); return fechar(); }; await n.ir('depois'); // fecha o navegador antes de sair: morto de fora, ele ficaria aberto
-  await n.js(`T.OP.qual='${qual}'; T.R.qualidade('${qual}'); T.R.ajustar=()=>{}; T.aplicarOpcoes(); 0`); await n.js(PREPARA(salvo)); const L = salvo ? VELHO : NOVO;
+  const n = await abrir({ largura, altura, porta }), fechar = n.fechar, prazo = setTimeout(async () => { console.log('tempo esgotado:', html || 'src'); await fechar(); process.exit(1); }, limite * 1000); n.fechar = () => { clearTimeout(prazo); return fechar(); }; // fecha o navegador antes de sair: morto de fora, ele ficaria aberto
+  return preparar(n, 'depois', { qual, salvo });
+}
+export async function preparar(n, versao, { qual = 'media', salvo } = {}) {
+  await n.ir(versao); await n.js(`T.OP.qual='${qual}'; T.R.qualidade('${qual}'); T.R.ajustar=()=>{}; T.aplicarOpcoes(); 0`); await n.js(PREPARA(salvo)); const L = salvo ? VELHO : NOVO;
   n.ir_ = lugar => n.js(`CENA_.ir(${L[lugar] || lugar})`);
   n.foto = async (arq, qualidade = 90) => { await n.js('T.R.exp=T.R.expAlvo; CENA_.anda(2); 0'); const r = await n.cmd('Page.captureScreenshot', { format: 'jpeg', quality: qualidade }); fs.mkdirSync(path.dirname(arq), { recursive: true }); fs.writeFileSync(arq, Buffer.from(r.result.data, 'base64')); return arq; };
   return n;
