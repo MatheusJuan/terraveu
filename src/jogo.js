@@ -715,7 +715,7 @@ const MOB = {
 };
 function criarMob(t, p) { const d = MOB[t], m = { t, d, p: [...p], v: [0, 0, 0], l: d.l, h: d.h, vida: d.vida, yaw: sorte(6.28), alvoYaw: sorte(6.28), pensa: 0, anda: 0, fase: sorte(9), dor: 0, espera: 0, medo: 0, chao: false }; J.mobs.push(m); return m; }
 function ferirMob(m, d, kx, kz) {
-  if (m.d.aoFerir) { d = m.d.aoFerir(m, d, kx, kz) ?? d; if (d <= 0) return; } if (m.d.chefe) { kx *= .12; kz *= .12; }
+  if (m.d.aoFerir && m.vida > 0) { d = m.d.aoFerir(m, d, kx, kz) ?? d; if (d <= 0) return; } if (m.d.chefe) { kx *= .12; kz *= .12; }
   m.vida -= d; m.dor = .3; m.v[0] += kx; m.v[2] += kz; if (!m.d.voa) m.v[1] = Math.max(m.v[1], 3.6); m.medo = 6; m.bravo = true; Som.tom(m.d.voz[0] * 1.3, m.d.voz[1], .18, .35, 'sawtooth');
   for (let i = 0; i < 6; i++) part(m.p[0], m.p[1] + m.h * .6, m.p[2], m.d.pecas[0][6], { v: [sorte(-3, 3), sorte(1, 4), sorte(-3, 3)], vida: .6, tam: .09 });
   if (m.vida > 0) return; m.d.aoMorrer?.(m); for (const [k, a, b] of m.d.cai) { const n = a + (Math.random() * (b - a + 1) | 0); if (n) soltar(novo(k, n), [m.p[0], m.p[1] + .5, m.p[2]]); }
@@ -1317,7 +1317,7 @@ const volta = g => ((g % 360) + 540) % 360 - 180;
 const PERIGO = 18;
 function hostisPerto() {
   const j = J.j, rumo = -j.yaw * 180 / Math.PI;
-  return J.mobs.filter(m => m.d.mau).map(m => { const dx = m.p[0] - j.p[0], dy = m.p[1] - j.p[1], dz = m.p[2] - j.p[2]; return { d: Math.hypot(dx, dz), dy, r: volta(Math.atan2(dx, -dz) * 180 / Math.PI - rumo) }; })
+  return J.mobs.filter(m => m.d.mau && !m.oculto).map(m => { const dx = m.p[0] - j.p[0], dy = m.p[1] - j.p[1], dz = m.p[2] - j.p[2]; return { d: Math.hypot(dx, dz), dy, r: volta(Math.atan2(dx, -dz) * 180 / Math.PI - rumo) }; })
     .filter(h => h.d < PERIGO && Math.abs(h.dy) < 9).sort((a, b) => a.d - b.d).slice(0, 4);
 }
 function perigo() {
@@ -1478,7 +1478,7 @@ function registrar(t) {
 function observar() {
   const o = olho();
   for (const m of J.mobs) {
-    if (J.j.diario[m.t]) continue; const d = [m.p[0] - o[0], m.p[1] + m.h * .6 - o[1], m.p[2] - o[2]], n = Math.hypot(...d); if (n > 9) continue;
+    if (J.j.diario[m.t] || m.oculto) continue; const d = [m.p[0] - o[0], m.p[1] + m.h * .6 - o[1], m.p[2] - o[2]], n = Math.hypot(...d); if (n > 9) continue;
     let tapado = false; for (let s = .4; s < n - .4 && !tapado; s += .3) tapado = !!Nucleo.OP[J.m.get(...o.map((v, i) => Math.floor(v + d[i] / n * s)))];
     if (!tapado) registrar(m.t);
   }

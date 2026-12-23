@@ -112,7 +112,7 @@ ok('hortas selvagens aparecem no mapa, sobre terra arada', () => {
 
 ok('todo item é alcançável a partir das mãos vazias', () => {
   const tem = new Set(['felpa', 'couro', 'carne_crua', 'essencia', 'semente', 'espiga', 'lasca', 'peixe_cru', 'coroa_veu', 'barro', 'rocha_musgo', 'lodo', 'casco', 'casco_luz', 'tabua_musgo', 'viga_musgo', 'tronco_mar_musgo', 'tronco_rubro_musgo', 'cenoura', 'batata', 'abobora', 'algodao', 'semente_abobora', 'semente_algodao', 'muda_fruta', 'maca']); let nv = 0;
-  for (const k in itens) if (itens[k].base) tem.add(k); // saem da colheita ou das versões comuns
+  for (const k in itens) { const o = itens[k].achado; if (o !== undefined) assert.ok(typeof o === 'string' && o.length > 3, `${k}: achado precisa dizer de onde o item vem`); if (itens[k].base || o) tem.add(k); } // saem da colheita ou das versões comuns
   const natural = 'relva relva_ouro terra rocha areia cascalho tronco_mar tronco_rubro tronco_gelo v_carvao v_cobre v_ferro v_prisma v_diamante flor_ambar flor_lilas cogumelo cogu_pao cogu_amargo trevo junco samambaia tufo_gelo capim_seco grama_praia musgo_lume arbusto espinheiro cristal corda viga basalto'.split(' ');
   const mod = N.modulosNovos(); let fab = 0; const paga = usa => Object.keys(usa).every(k => tem.has(k));
   for (let v = 0; v < 20; v++) {
