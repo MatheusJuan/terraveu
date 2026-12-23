@@ -21,6 +21,8 @@ frente({
 });
 ```
 
+Item que não vem de receita (cai de criatura, de chefe ou de bloco do terreno) leva `achado: 'de onde vem'`, por exemplo `achado: 'Sandworm'`. Sem isso, o `teste.cjs` reprova por não ser alcançável. Quem prova que ele cai mesmo é o teste da própria frente.
+
 `livre(x, z, raio)` diz se a área pode mudar. Mundos de antes das frentes guardam o que já foi construído, e ali o terreno não muda. Uma estrutura que cruza chunks decide **uma vez, pelo centro dela**, com o raio inteiro.
 
 ## No jogo
