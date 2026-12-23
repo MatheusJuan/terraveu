@@ -386,6 +386,9 @@ export default async function () {
     j.inv.fill(null); j.inv[0] = N.novo('multi'); j.sel = 0; tecla('KeyQ'); tecla('KeyQ', 'keyup'); confere('não dá para largar', j.inv[0]?.k === 'multi');
     j.inv = guarda; zera(); }
 
+  // Encaixes das frentes: camuflagem e morte por veneno de quem reage ao dano.
+  { j = J.j; J.mobs.length = 0; J.estado = 'jogo'; J.dif = 1; const m = T.criarMob('cascudo', [j.p[0] + 4, j.p[1] + 1, j.p[2]]); let morto = 0; m.oculto = true; const oculto = T.hostisPerto().length; m.oculto = false; confere('criatura camuflada não é apontada', oculto === 0 && T.hostisPerto().length === 1, oculto);
+    m.d = { ...m.d, ia: () => true, aoFerir: (_, d) => d * 2, aoMorrer: () => { morto++; } }; m.vida = 1; m.veneno = 5; T.simular(90); confere('veneno mata quem tem aoFerir', !J.mobs.includes(m) && morto === 1, [m.vida, morto]); J.mobs.length = 0; J.solto.length = 0; }
   // Mundo salvo antes da multiferramenta: as ferramentas viram módulos.
   { j = J.j; const id = J.id; j.inv.fill(null); j.inv[0] = N.novo('pic_ferro'); j.inv[1] = N.novo('mac_pedra'); T.salvar(); const chave = Object.keys(localStorage).find(k => k.endsWith('m:' + id)), s = JSON.parse(localStorage.getItem(chave)); delete s.j.fab; delete s.j.mod; localStorage.setItem(chave, JSON.stringify(s)); J.id = null; T.carregar(id); await espera(); j = J.j;
     confere('ferramentas antigas liberam módulos', j.mod.pic === 4 && j.mod.mac === 2 && j.fab === 3 && j.inv.some(x => x?.k === 'multi') && j.inv.some(x => x?.k === 'fabricador') && j.inv.some(x => x?.k === 'pic_ferro'), [j.mod, j.inv]); }
