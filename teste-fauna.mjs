@@ -5,6 +5,7 @@
 //   node teste-fauna.mjs golpes   avisos, dano, desistência e quem revida
 //   node teste-fauna.mjs modos    o jeito de cada animal e a colisão
 //   node teste-fauna.mjs jogo     itens, ovo, diário, criação, salvar e reabrir, mundo antigo
+//   node teste-fauna.mjs trava    Espreita e Guardião iguais aos aprovados no lote 1
 //   node teste-fauna.mjs custo    tempo por quadro com muitos bichos, contra a base, e vazamento de malhas
 // As partes não dependem uma da outra. Antes, monte a prévia: node laboratorio/fauna/montar.cjs
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { execFileSync } from 'node:child_process'; import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -118,4 +119,11 @@ if (parte === 'custo') {
     confere('sem erro na página', !b.erros.length, b.erros.slice(0, 3));
   } finally { await b.fechar(); }
 }
-if (!['nucleo', ...Object.keys(PORTAS)].includes(parte)) { console.log('Diga a parte: nucleo, nascer, populacao, golpes, modos, jogo ou custo.'); process.exitCode = 2; } else { console.log(falhas.length ? `${falhas.length} falha(s): ${falhas.join('; ')}` : parte + ': tudo certo'); if (falhas.length) process.exitCode = 1; }
+// A trava.mjs usa a galeria do laboratório antigo, que não monta desde a 1.44.0. A conta é a mesma dela, lida do laboratório da fauna.
+if (parte === 'trava') {
+  const CONGELADA = process.env.CONGELADA || path.join(AQUI, '../terraveu-art-mobs/laboratorio/lote-1-veu/galeria.html'), impressao = async (arq, porta, pronto) => { const b = await abrir(pathToFileURL(arq).href, { L: 320, A: 200, porta }); try { await b.espera(pronto); return await b.js(`(() => { LAB.auto = false; const r = {}, soma = l => { let h = 2166136261; const v = new Uint32Array(new Float32Array(l).buffer); for (const n of v) h = Math.imul(h ^ n, 16777619); return h >>> 0; };
+    for (const t of ['espreita', 'guardiao']) { const F = LAB.prepararModelo(LAB.ESCULPIDOS[t]); for (const [k, p] of Object.entries(F.partes)) for (const a of ['position', 'normal', 'uv', 'iC', 'iT']) r[t + '.' + k + '.' + a] = soma(p.malhas[0].geometry.attributes[a].array);
+      [[0, 0, 0, 0], [2.7, .3, 0, 0], [4.5, .7, 0, .4], [0, 0, 1, .9], [2.3, .55, 0, .2]].forEach(([v, fase, ar, bote], i) => { const e = { v, fase, ar, bote, dor: i === 2 ? .5 : 0, pouso: .2, passada: v / 2.4, s: 1.3, aD: 0, aE: 0 }; F.pose(e, { p: [0, 0, 0], v: [0, ar * 3, 0], espera: i * .1, golpeT: i, chao: !ar }, 3.7 + i, F.por, F.M); r[t + '.pose' + i] = soma(Object.keys(F.juntas).flatMap(j => [...F.M[j].elements])); }); } return r; })()`); } finally { await b.fechar(); } };
+  if (!fs.existsSync(CONGELADA)) confere('galeria congelada encontrada', false, CONGELADA); else { const [a, b] = await Promise.all([impressao(CONGELADA, 9607, `window.LAB && document.body.classList.contains('ok')`), impressao(path.join(SAIDA, 'laboratorio.html'), 9608, 'window.LAB && LAB.pronto')]), dif = Object.keys(a).filter(k => a[k] !== b[k]); confere('Espreita e Guardião iguais aos aprovados', Object.keys(a).length > 150 && !dif.length, `${Object.keys(a).length} impressões, ${dif.length} diferentes ${dif.slice(0, 4)}`); }
+}
+if (!['nucleo', 'trava', ...Object.keys(PORTAS)].includes(parte)) { console.log('Diga a parte: nucleo, nascer, populacao, golpes, modos, jogo, custo ou trava.'); process.exitCode = 2; } else { console.log(falhas.length ? `${falhas.length} falha(s): ${falhas.join('; ')}` : parte + ': tudo certo'); if (falhas.length) process.exitCode = 1; }

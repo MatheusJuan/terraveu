@@ -35,4 +35,4 @@ function FA_iaCaranguejo(m, dt, c) {
   m.troca = (m.troca || 0) - dt; const rumo = m.yaw - m.lado * FA_ANG; if (vel && !caminhoSeco(m, rumo)) { m.lado = -m.lado; if (!caminhoSeco(m, m.yaw - m.lado * FA_ANG)) { vel = 0; m.alvoYaw += dt * 4; } }
   FA_mover(m, dt, vel, c, { lado: -m.lado * FA_ANG, gira: 8, borda: 3 }); return true;
 }
-FA_criar('caranguejo', { n: 'Caranguejo da costa', vida: 7, l: .36, h: .5, vel: 1.4, xp: 2, voz: [620, 380], cai: [['peixe_cru', 1, 1], ['lasca', 0, 1]], ia: FA_iaCaranguejo, pecas: FA_cores('#ef6a45', '#ffa274', '#ffe9cf') }, 'Uma garra é enorme e a outra é de pinça fina. Anda sempre de lado e ergue as duas quando alguém chega perto.', 'Praias');
+FA_criar('caranguejo', { n: 'Caranguejo da costa', teto: 6, bando: [1, 3], vida: 7, l: .36, h: .5, vel: 1.4, xp: 2, voz: [620, 380], cai: [['peixe_cru', 1, 1], ['lasca', 0, 1]], ia: FA_iaCaranguejo, pecas: FA_cores('#ef6a45', '#ffa274', '#ffe9cf') }, 'Uma garra é enorme e a outra é de pinça fina. Anda sempre de lado e ergue as duas quando alguém chega perto.', 'Praias');

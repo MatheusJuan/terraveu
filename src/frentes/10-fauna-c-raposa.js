@@ -37,5 +37,5 @@ function FA_iaRaposa(m, dt, c) {
   if (!m.curiosa && c.dist < 15 && Math.random() < dt * .35) m.curiosa = sorte(5, 10); if (!m.curiosa) return false;
   FA_olhar(m, c.dx, c.dz); const longe = c.dh > 9; m.senta = !longe && c.dh > susta; FA_mover(m, dt, longe ? m.d.vel * .8 : 0, c, { borda: 3 }); return true;
 }
-FA_criar('raposa', { n: 'Raposa das dunas', vida: 8, l: .27, h: .72, vel: 2.1, xp: 2, voz: [820, 1400], cai: [['couro', 0, 1], ['carne_crua', 1, 1]], ia: FA_iaRaposa, come: ['bagas', 'peixe_cru', 'racao'], pecas: FA_cores('#eba35a', '#b8652f', '#fff0d4') },
+FA_criar('raposa', { n: 'Raposa das dunas', teto: 5, bando: [1, 2], vida: 8, l: .27, h: .72, vel: 2.1, xp: 2, voz: [820, 1400], cai: [['couro', 0, 1], ['carne_crua', 1, 1]], ia: FA_iaRaposa, come: ['bagas', 'peixe_cru', 'racao'], pecas: FA_cores('#eba35a', '#b8652f', '#fff0d4') },
   'Escuta um passo na areia de muito longe. Foge de quem corre, mas senta e observa quem fica quieto.', 'Dunas');
