@@ -43,7 +43,7 @@ Frente 30 do pacote 2. Tudo mora em `src/frentes/30-robos*`, sem mexer em arquiv
 ## Ferramentas
 
 ```
-node teste-robos.mjs                                 testes, em dois navegadores (~1 min); a parte `veu` só vale por inteiro da 1.49 em diante
+node teste-robos.mjs                                 testes, num navegador só (~2 min); a parte `veu` só vale por inteiro da 1.49 em diante
 node laboratorio/robos/montar.cjs <pasta>            laboratorio.html e robos.html (prévia) com a música ao lado
 node laboratorio/robos/vistas.mjs [pasta] [robô]     vistas múltiplas, trabalho, rostos e escala
 node laboratorio/robos/capturas.mjs <pasta> [grupo]  fotos reais na base de demonstração (um grupo por robô, `base`, `tela`, `telas2`)

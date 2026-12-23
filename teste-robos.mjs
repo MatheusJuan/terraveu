@@ -1,13 +1,9 @@
 // Testes dos robôs no Edge, sem janela. Monta o jogo em laboratorio/robos/saida/, fora do git, e testa esse HTML.
-//   node teste-robos.mjs                     tudo, em dois navegadores (portas 9621 e 9622)
-//   node teste-robos.mjs semeador lenhador   só essas partes, num navegador. PORTA=9623 e PRONTO=1 (não monta de novo) para rodar em paralelo
-import path from 'node:path'; import { spawn, execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { abrir } from './laboratorio/robos/edge.mjs';
-const AQUI = path.dirname(fileURLToPath(import.meta.url)), HTML = path.join(AQUI, 'laboratorio/robos/saida/jogo.html'), PARTES = ['semeador', 'bloqueios', 'salvar', 'lenhador', 'veu', 'sentinela', 'tela', 'mundo', 'preso', 'escavador', 'carregador', 'explorador', 'pescador', 'construtor', 'cuidador', 'fases', 'custo'], pedidas = process.argv.slice(2);
+//   node teste-robos.mjs                     tudo, num navegador só (porta 9621), para a máquina não esquentar
+//   node teste-robos.mjs semeador lenhador   só essas partes. PORTA=9623 muda a porta e PRONTO=1 não monta de novo
+import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { abrir } from './laboratorio/robos/edge.mjs';
+const AQUI = path.dirname(fileURLToPath(import.meta.url)), HTML = path.join(AQUI, 'laboratorio/robos/saida/jogo.html'), PARTES = ['semeador', 'bloqueios', 'salvar', 'lenhador', 'veu', 'sentinela', 'tela', 'mundo', 'preso', 'escavador', 'carregador', 'explorador', 'pescador', 'construtor', 'cuidador', 'fases', 'custo'], pedidas = process.argv.length > 2 ? process.argv.slice(2) : PARTES;
 if (!process.env.PRONTO) execFileSync(process.execPath, [path.join(AQUI, 'laboratorio/robos/conferir.cjs'), HTML], { stdio: 'inherit', windowsHide: true });
-if (!pedidas.length) {
-  const grupos = [['semeador', 'bloqueios', 'salvar', 'escavador', 'carregador', 'explorador', 'preso', 'mundo', 'custo'], ['lenhador', 'veu', 'tela', 'pescador', 'construtor', 'cuidador', 'fases', 'sentinela']]; // o custo roda por último no grupo dele
-  const fins = await Promise.all(grupos.map((g, i) => new Promise(f => spawn(process.execPath, [fileURLToPath(import.meta.url), ...g], { stdio: 'inherit', windowsHide: true, env: { ...process.env, PRONTO: '1', PORTA: String(9621 + i) } }).on('exit', f)))); process.exit(fins.some(Boolean) ? 1 : 0);
-}
 const falhas = [], confere = (nome, ok, info = '') => { console.log(ok ? 'ok    ' : 'FALHOU', nome, ok ? '' : typeof info === 'string' ? info : JSON.stringify(info)); if (!ok) falhas.push(nome); };
 
 // Tudo isto roda dentro da página, sobre uma mesa de relva no céu, longe do terreno.
