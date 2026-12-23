@@ -107,6 +107,7 @@ function CH_ursoPensa(m, dt) {
   if (!c.voa) {
     const q = Math.min(1, dt * (solta ? 9 : 6)); m.v[0] += (frente_[0] * anda - m.v[0]) * q; m.v[2] += (frente_[1] * anda - m.v[2]) * q; m.v[1] = Math.max(-30, m.v[1] - 26 * dt); const p0 = [...m.p]; let bate = false;
     for (const a of [0, 2]) { const g = m.p[a]; if (eixo(m, a, m.v[a] * dt) && !(m.chao && degrau(m, a, g, m.v[a] * dt))) bate = true; } m.chao = false; if (eixo(m, 1, m.v[1] * dt)) { if (m.v[1] < 0) m.chao = true; m.v[1] = 0; }
+    if (T_ && CH_FR.naToca(T_, m.p[0] - .5, m.p[2] - .5).u > T_.d - 7) { m.p[0] = p0[0]; m.p[2] = p0[2]; bate = true; } // entala antes da boca: ele nunca sai da caverna
     c.vel = Math.hypot(m.p[0] - p0[0], m.p[2] - p0[2]) / Math.max(dt, 1e-4); c.andou = (c.andou || 0) + c.vel * dt; if (solta && bate && c.andou > 1 && c.vel < 13 * v * .55) c.bateu = true; m.anda = c.vel; if (anda && !solta && Math.floor(c.andou / 2.1) !== Math.floor((c.andou - c.vel * dt) / 2.1)) CH_som.passo(.5 * k);
     if (T_ && m.p[1] > T_.y + 5) m.p = CH_ninho(T_); // nunca deveria: rede de segurança, para ele não acabar fora do salão
   } else { m.anda = 0; m.chao = false; }
