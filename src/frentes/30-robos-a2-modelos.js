@@ -2,14 +2,16 @@
 // Mesma família da 1ª: casca marfim, juntas de grafite, uma cor por ofício e o rosto no visor. Cada um tem um corpo que os outros não têm.
 const RO_COR = (a, b) => [tom(a, { varia: .06, topo: .12 }), tom(b)];
 // Roda deitada no eixo x, com cravos na banda.
-const RO_rodaDe = (r, l, cubo_, n = 10) => [...RO_pino([-l, 0, 0], [l, 0, 0], r, RO_M.borr, .02, RO_12), ...RO_pino([-l - .012, 0, 0], [l + .012, 0, 0], r * .55, cubo_, .01, RO_12), ...Array.from({ length: n }, (_, i) => { const a = i / n * VOLTA; return move3(cubo(0, 0, 0, l * 1.7, .022, r * .34, RO_M.graf, { r: .006 }), 0, Math.cos(a) * r, Math.sin(a) * r, a, 0, 0); }).flat()];
+// Caixa seca, para as peças miúdas e repetidas: um oitavo dos triângulos do cubo de cantos arredondados.
+const RO_caixa = (x, y, z, w, h, d, mat) => haste([[x, y, z - d / 2, w, h], [x, y, z + d / 2, w, h]], mat, CAIXA, [0, 1, 0]);
+const RO_rodaDe = (r, l, cubo_, n = 10) => [...RO_pino([-l, 0, 0], [l, 0, 0], r, RO_M.borr, .02, RO_12), ...RO_pino([-l - .012, 0, 0], [l + .012, 0, 0], r * .55, cubo_, .01, RO_12), ...Array.from({ length: n }, (_, i) => { const a = i / n * VOLTA; return move3(RO_caixa(0, 0, 0, l * 1.7, .022, r * .34, RO_M.graf), 0, Math.cos(a) * r, Math.sin(a) * r, a, 0, 0); }).flat()];
 const RO_tempo = (e, t) => { const dt = trava(t - (e.t0 ?? t), 0, .1); e.t0 = t; return dt; }, RO_dorme = r => +(!!r._ && RO_naDoca(r) && /carregando|desligado|sem_energia/.test(r.est) || r.est === 'sem_bateria'), RO_triste = r => +!!RO_ESTADOS[r.est]?.[4], RO_faz = r => r.tarefa?.f ? r.tarefa.a : '';
 const RO_quanto = r => r.slots ? r.slots.reduce((n, s) => n + (s ? s.n : 0), 0) : 0;
 
 /* ---------- Escavador: um tanquinho com nariz de broca ---------- */
 const RO_ESCAVADOR = () => {
   const [c, cE] = RO_COR('#eeb21c', '#a97408'), M = RO_M, R_ = .105, arco = (z, a, b) => [0, 1, 2, 3, 4, 5].map(i => { const q = a + (b - a) * i / 5; return [0, .115 + Math.sin(q) * R_, z + Math.cos(q) * R_, .036, .15]; });
-  const volta_ = [...arco(.2, -Math.PI / 2, Math.PI / 2), ...arco(-.2, Math.PI / 2, Math.PI * 1.5)], esteira = [...haste([...volta_, volta_[0]], (i, k) => i % 2 ? M.borr : M.graf, CAIXA, [1, 0, 0]), ...cubo(0, .115, 0, .1, .1, .36, M.aco, { r: .03 }), ...Array.from({ length: 14 }, (_, i) => { const p = volta_[i % volta_.length]; return i < volta_.length ? cubo(0, p[1] + (p[1] - .115) * .26, p[2] + Math.sign(p[2]) * Math.max(0, Math.abs(p[2]) - .2) * .26, .16, .03, .034, M.graf, { r: .008 }) : []; }).flat()];
+  const volta_ = [...arco(.2, -Math.PI / 2, Math.PI / 2), ...arco(-.2, Math.PI / 2, Math.PI * 1.5)], esteira = [...haste([...volta_, volta_[0]], (i, k) => i % 2 ? M.borr : M.graf, CAIXA, [1, 0, 0]), ...cubo(0, .115, 0, .1, .1, .36, M.aco, { r: .03 }), ...Array.from({ length: 14 }, (_, i) => { const p = volta_[i % volta_.length]; return i < volta_.length ? RO_caixa(0, p[1] + (p[1] - .115) * .26, p[2] + Math.sign(p[2]) * Math.max(0, Math.abs(p[2]) - .2) * .26, .16, .03, .034, M.graf) : []; }).flat()];
   return {
     esteira, roda: RO_pino([-.082, 0, 0], [.082, 0, 0], .05, (i, k) => k % 3 ? M.acoC : c, .01),
     corpo: [...loft('z', [[0, 0, -.27, .3, .16], [0, .01, -.22, .4, .24], [0, .02, 0, .43, .27], [0, .02, .2, .4, .25], [0, .01, .27, .3, .18]], RO_CASCO, (i, k) => k >= 7 && k <= 10 ? M.graf : i === 1 && k >= 1 && k <= 4 ? c : i === 4 ? M.sombra : M.casca), ...dois([...cubo(.2, .1, 0, .13, .035, .5, c, { r: .014 }), ...cubo(.2, .075, -.26, .13, .06, .05, cE, { r: .014 })]),
@@ -39,7 +41,7 @@ const RO_CARREGADOR = () => {
   return {
     chassi: [...loft('z', [[0, 0, -.34, .24, .09], [0, 0, -.29, .34, .13], [0, 0, .27, .34, .13], [0, 0, .32, .24, .09]], RO_CASCO, (i, k) => k >= 7 && k <= 10 ? M.graf : M.casca), ...cubo(0, .0, .325, .3, .05, .03, c, { r: .012 }), ...dois([-.2, .19].flatMap(z => [...RO_pino([.1, -.03, z], [.2, -.03, z], .03, M.graf), ...cubo(.235, .095, z, .1, .03, .25, c, { r: .012 }), ...cubo(.235, .06, z - .125, .1, .06, .025, cE, { r: .008 }), ...cubo(.235, .06, z + .125, .1, .06, .025, cE, { r: .008 })])),
       // Caixa aberta com ripas e cantoneiras.
-      ...cubo(0, .085, .13, .38, .035, .36, M.graf, { r: .012 }), ...dois([.13, .215].flatMap(y => cubo(.185, y, .13, .024, .055, .36, M.casca, { r: .008 }))), ...[-.045, .305].flatMap(z => [.13, .215].flatMap(y => cubo(0, y, z, .38, .055, .024, M.casca, { r: .008 }))), ...dois([-.045, .305].flatMap(z => cubo(.185, .175, z, .04, .18, .04, c, { r: .01 })))],
+      ...cubo(0, .085, .13, .38, .035, .36, M.graf, { r: .012 }), ...dois([.13, .215].flatMap(y => RO_caixa(.185, y, .13, .024, .055, .36, M.casca))), ...[-.045, .305].flatMap(z => [.13, .215].flatMap(y => RO_caixa(0, y, z, .38, .055, .024, M.casca))), ...dois([-.045, .305].flatMap(z => cubo(.185, .175, z, .04, .18, .04, c, { r: .01 })))],
     roda: RO_rodaDe(.115, .045, c),
     cabeca: [...RO_pino([0, -.19, .02], [0, -.08, .02], .05, M.graf), ...loft('z', [[0, 0, .1, .2, .2], [0, .005, .06, .32, .3], [0, .005, -.045, .36, .34], [0, .005, -.085, .33, .32]], RO_12, (i, k) => k >= 7 && k <= 10 ? M.sombra : k === 2 || k === 3 ? c : M.casca), ...RO_visor(.005, -.095, .13, c, cE), ...dois([...RO_pino([.16, .02, .0], [.195, .02, .0], .05, M.graf), ...RO_pino([.19, .02, .0], [.2, .02, .0], .032, c, .004)])],
     garfo: [...dois([...cubo(.09, -.02, -.12, .05, .022, .24, M.aco, { r: .008 }), ...cubo(.09, .05, -.005, .05, .15, .03, M.aco, { r: .008 })]), ...cubo(0, .1, 0, .28, .04, .035, c, { r: .012 })],

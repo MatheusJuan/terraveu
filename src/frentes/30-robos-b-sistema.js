@@ -92,7 +92,7 @@ function RO_andar(r, dt, vel = RO_TIPOS[r.t].vel) {
   while (v.rota && v.i < v.rota.length && resta > 1e-6) {
     const q = v.rota[v.i], d = q.map((x, k) => x - r.p[k]), n = Math.hypot(...d);
     if (n < 1e-4) { v.i++; continue; }
-    const c = [Math.floor(q[0]), Math.floor(q[1] + .1), Math.floor(q[2])]; if (!RO_passa(r, ...c, Math.abs(d[0]) > Math.abs(d[2]) ? 1 : 0, Math.abs(d[0]) > Math.abs(d[2]) ? 0 : 1)) { v.rota = null; break; }
+    const c = [Math.floor(q[0]), Math.floor(q[1] + .1), Math.floor(q[2])], aqui = c[0] === Math.floor(r.p[0]) && c[1] === Math.floor(r.p[1] + .1) && c[2] === Math.floor(r.p[2]); if (!aqui && !RO_passa(r, ...c, Math.abs(d[0]) > Math.abs(d[2]) ? 1 : 0, Math.abs(d[0]) > Math.abs(d[2]) ? 0 : 1)) { v.rota = null; break; }
     const p = Math.min(resta, n); for (let k = 0; k < 3; k++) r.p[k] += d[k] / n * p; resta -= p; andou += p; if (Math.hypot(d[0], d[2]) > .05) RO_virar(r, q[0], q[2], dt); if (p >= n) v.i++;
   }
   r.anda = andou / Math.max(dt, 1e-3); r.bat = Math.max(0, r.bat - andou * RO_PASSO); return !!v.rota && v.i >= v.rota.length;
@@ -163,8 +163,11 @@ function RO_afunda(r, dt) {
   const [x, y, z] = r.p.map(Math.floor), id = J.m.get(x, y, z), baixo = J.m.get(x, Math.floor(r.p[1] - .05), z); if (NIVEL[id] || LAVA[id] || r.p[1] < 2) { r.tarefa = null; RO_saltar(r, RO_doca(r)); return true; }
   if (SOLIDO[baixo] || r._.rota && r._.i < r._.rota.length) return false; r.p[1] -= dt * 9; r.anda = 0; const c = Math.floor(r.p[1]); if (SOLIDO[J.m.get(x, c, z)]) r.p[1] = c + RO_topo(x, c, z); return true;
 }
-// Soterrado (areia que caiu, buraco tapado com ele dentro): em instantes a estação o puxa.
-function RO_soterrado(r, dt) { const c = [r.p[0], r.p[1] + .35, r.p[2]].map(Math.floor), id = J.m.get(...c), v = r._; if (!SOLIDO[id] || blocos[id].porta || RO_topo(...c) < 1) { v.terra = 0; return false; } if ((v.terra = (v.terra || 0) + dt) < 1.5) return false; v.terra = 0; r.tarefa = null; RO_saltar(r, RO_doca(r)); return true; }
+// Um bloco surgiu nos pés dele (areia que caiu, buraco tapado, terreno que voltou): por pouco, sobe para cima; soterrado, a estação o puxa.
+function RO_soterrado(r, dt) {
+  const [x, y, z] = r.p.map(Math.floor), id = J.m.get(x, y, z), v = r._, falta = SOLIDO[id] && !blocos[id].porta ? RO_topo(x, y, z) - (r.p[1] - y) : 0; if (falta <= .02) { v.terra = 0; return false; }
+  if ((v.terra = (v.terra || 0) + dt) < 1.5) return false; v.terra = 0; v.rota = null; if (falta < .3 && !SOLIDO[J.m.get(x, y + 1, z)]) { r.p[1] += falta; return false; } r.tarefa = null; RO_saltar(r, RO_doca(r)); return true;
+}
 // O que fazer agora: uma tarefa, ou o nome do estado em que ele fica.
 function RO_decidir(r) {
   const T = RO_TIPOS[r.t], v = r._, doca = RO_naDoca(r); if (v.evita.size > 60) v.evita.clear();

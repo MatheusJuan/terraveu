@@ -4,7 +4,7 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url)), [cena, pasta] = proce
 const b = await abrir(path.join(AQUI, 'saida/robos.html'), { porta: +process.env.PORTA || 9627 }), F = f => b.js(`(${f})()`); let n = 0;
 const grava = async (quadros, cada) => { await b.js(`window.cada = ${cada}`); for (let i = 0; i < quadros; i += 8) { const l = await b.js(`(() => { const o = []; for (let k = 0; k < ${Math.min(8, quadros - i)}; k++) { window.filmando = true; cada(); window.filmando = false; o.push(document.querySelector('#jogo').toDataURL('image/jpeg', .9).slice(23)); } return o; })()`); for (const q of l) fs.writeFileSync(path.join(pasta, String(n++).padStart(4, '0') + '.jpg'), Buffer.from(q, 'base64')); } };
 try {
-  await b.espera(`document.body?.classList.contains('ok') && window.pvAbrir`, 90); await b.js(`T.OP.qual = 'alta'; T.R.qualidade('alta'); T.R.ajustar = () => {}; T.J.semTrava = true; pvAbrir(), 1`); await b.espera(`T.RO.lista.length === 3 && T.J.j.previa`, 90);
+  await b.espera(`document.body?.classList.contains('ok') && window.pvAbrir`, 90); await b.js(`T.OP.qual = 'alta'; T.R.qualidade('alta'); T.R.ajustar = () => {}; T.J.semTrava = true; pvAbrir(), 1`); await b.espera(`T.RO.lista.length === 9 && T.J.j.previa`, 90);
   await F(async () => {
     const { J } = T, j = J.j; J.estado = 'jogo'; window.ate = (f, seg) => { for (let i = 0; i < seg * 20; i++) { j.vida = 20; T.simular(1, .05); if (f()) return true; } return false; }; for (let i = 0; i < 25; i++) { T.quadro(1, 1 / 60); await new Promise(q => setTimeout(q, 40)); }
     // Câmera que acompanha um robô com suavidade; o jogador de verdade fica onde está.
