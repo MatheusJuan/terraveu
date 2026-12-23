@@ -19,7 +19,7 @@ Q.botUrso = (dt, { j, c, k, olha, corre }) => {
   const foge = (ax, az) => { const a0 = Math.atan2(az, ax); for (const g of [0, .5, -.5, 1, -1, 1.5, -1.5, 2.1, -2.1]) { const x = X + Math.cos(a0 + g) * 2.6, z = Z + Math.sin(a0 + g) * 2.6; if (e(x, z) < .8 && !Q.N.SOLIDO[T.J.m.get(Math.floor(x), Math.floor(j.p[1] + .5), Math.floor(z))]) return corre(x, z); } return corre(X + ax, Z + az); };
   const bate = () => { olha(m.p[0], Math.min(m.p[1] + 2.2, j.p[1] + 2.4), m.p[2]); if (Q.pausaBot <= 0) { Q.pausaBot = .42; T.atacar(); } };
   if (c.onda && Math.abs(Math.hypot(X - c.onda.x, Z - c.onda.z) - (1.5 + c.onda.t * 9.5)) < 1.7) k.Space = true;
-  if (t && e(X, Z) > .95) return corre(t.x + .5, t.z + .5); // encurralado no túnel, volta ao salão: fora da caverna a luta acaba
+  if (t && !c.aberto && e(X, Z) > .95) return corre(t.x + .5, t.z + .5); // encurralado no túnel, volta ao salão: fora da caverna a luta acaba
   const g = T.CH.gelo.reduce((a, q) => { const r = Math.hypot(q.x - X, q.z - Z); return r < 1.9 && r < (a?.r ?? 9) ? { q, r } : a; }, null); if (g) return foge(X - g.q.x + .01, Z - g.q.z);
   if (c.aberto) return d > 4.5 ? corre(m.p[0], m.p[2]) : bate();
   if (c.estado === 'investida') { const fx = -Math.sin(m.yaw), fz = -Math.cos(m.yaw), l = -dx * -fz + -dz * fx, s = l >= 0 ? 1 : -1; if (Math.abs(l) < 4 && c.t > .75) return foge(-fz * s, fx * s); return olha(m.p[0], m.p[1] + 2, m.p[2]); }
