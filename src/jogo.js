@@ -929,6 +929,7 @@ function desenharPecas(dt) {
   for (const r of J.raios) { const de = v3(...r.de), d = v3(...r.ate).sub(de), L = d.length(); if (L < .05) continue; const e = .012 + r.v * .25; mC.compose(de.addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L, e, e)); R.peca(mC, COR_LASER, [15, 15, 15], { redondo: .6, brilho: 2.2 }); }
   for (const p of J.proj) { monta(mA, ...p.p, t * 9, t * 7, 0, .1, .1, .34); R.peca(mA, C.gelo, [15, 0, 8], { redondo: .2, brilho: 1 }); }
   for (const p of J.part) { const s = p.tam * (1 - (p.t / p.vida) ** 2); monta(mA, ...p.p, 0, p.t * 3, 0, s, s, s); R.peca(mA, p.c, p.brilho ? [8, 4, 4] : luzEm(p.p), { redondo: .5, brilho: p.brilho }); }
+  if (!j) desenharPrevia(t, dt);
   if (J.estado === 'menu' || J.estado === 'morto' || !j || J.tela?.t === 'troca') return;
   const s = mao();
   const ferrMao = s && (s.k === 'multi' ? J.modo : itens[s.k].ferr);
@@ -1479,7 +1480,7 @@ function montarHistorico() {
   $('#historico').innerHTML = VERSOES.map((v, n) => `<details ${n ? '' : 'open'}><summary><b>Alpha ${esc(v.n)}</b>${esc(v.titulo)}<small>${esc(v.data)}</small></summary>${v.secoes.map(s => `<h3 class="${semAcento(s.nome)}">${esc(s.nome)}</h3><ul>${s.itens.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</details>`).join('');
   if (GITHUB) { const a = $('#github'); a.href = GITHUB; a.hidden = false; }
 }
-function mostrar(id) { document.querySelectorAll('#menu > section').forEach(s => s.hidden = s.id !== id); aviso(''); if (id === 'mundos') listarMundos(); if (id === 'opcoes') opcoes(); $('#' + id + ' button, #' + id + ' input')?.focus({ preventScroll: true }); }
+function mostrar(id) { document.querySelectorAll('#menu > section').forEach(s => s.hidden = s.id !== id); aviso(''); if (id === 'mundos') listarMundos(); if (id === 'opcoes') opcoes(); $('#' + id + ' button, #' + id + ' input')?.focus({ preventScroll: true }); telaPessoa(id); }
 function listarMundos() {
   const l = ler('mundos', []); $('#lista').innerHTML = l.length ? l.map(w => `<li><button data-abrir="${esc(w.id)}"><strong>${esc(w.nome)}</strong><span>Dia ${+w.dia} · nível ${+w.nivel || 0} · ${w.criativo ? 'Construtor' : ['Calmo', 'Normal', 'Duro'][w.dif] || ''} · ${new Date(w.em).toLocaleDateString('pt-BR')}</span></button><button class="apagar" data-apagar="${esc(w.id)}">Apagar</button></li>`).join('') : '<li class="vazio">Nenhum mundo ainda. Crie o primeiro.</li>';
 }

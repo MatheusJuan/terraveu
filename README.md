@@ -67,6 +67,7 @@ No modo Construtor, aperte `Espaço` duas vezes para voar. O botão do meio copi
 | `src/carga.js` | Tela de carregamento: pinta as texturas em Workers, compila os shaders e abre o menu quando tudo responde |
 | `src/objetos.js` | Forma, colisão e direção da bancada, do processador, do baú e da lanterna de abobrilha ([objetos/](objetos/README.md)) |
 | `src/objetos-texturas.js` / `src/objetos-visual.js` | Pinturas; tampa do baú, item na mão e ícone desses objetos |
+| `src/personagem.js` | Tela Personagem: perfil, opções e prévia ([PERSONAGEM.md](PERSONAGEM.md)) |
 | `src/pagina.html` | HTML e CSS |
 | `montar.cjs` / `montar.py` | Juntam tudo em `terraveu.html` |
 | `cenarios.cjs` | Escolhe os três lugares do menu e pré-calcula a malha deles em `cenarios/` |
@@ -88,9 +89,9 @@ node montar.cjs
 - Núcleo: `node teste.cjs`
 - Navegador: sirva a pasta por HTTP, abra `terraveu.html?teste` e rode no console `await import('/teste-navegador.js').then(m => m.default())`. O `?teste` usa um salvamento separado.
 - Menu: `node teste-menu.mjs` (Edge, sem janela) confere carregamento, falhas, salvamento, idas e voltas, qualidade e quadros escuros; `node teste-menu.mjs recorte` compara cada cenário com a região inteira. `terraveu.html?teste&cena=0` abre um cenário escolhido.
-
 - Objetos: `node objetos/teste-objetos.mjs direcao` (ou `bau`, `fornalha`, `save`, `colisao`).
 - Programa: `npm ci` e `npm test` em `desktop/`. Para empacotar o que está na pasta, `npm run release -- --daqui`, com `TERRAVEU_BUILDS` apontando para uma pasta de teste.
+- Personagem: `node teste-personagem.mjs` (Edge, sem janela), depois de montar em `personagem-teste/terraveu-personagem.html`.
 
 ### Cuidados
 

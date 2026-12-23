@@ -20,7 +20,7 @@ const partes = {
   '@@LOGO@@': imagem('img/logo.webp', 'webp'),
   '@@ICONE@@': imagem('img/favicon.png', 'png'),
 };
-partes['@@JOGO@@'] = partes['@@JOGO@@'].replace('//@@MODELOS@@', () => ['modelos', 'hostis', 'bichos', 'gente', 'itens3d', 'armaduras', 'maos'].map(n => ler(`src/${n}.js`)).join('\n')); // a ordem importa
+partes['@@JOGO@@'] = partes['@@JOGO@@'].replace('//@@MODELOS@@', () => ['modelos', 'hostis', 'bichos', 'gente', 'itens3d', 'armaduras', 'maos', 'personagem'].map(n => ler(`src/${n}.js`)).join('\n')); // a ordem importa
 let html = ler('src/pagina.html');
 for (const [marca, texto] of Object.entries(partes)) {
   if (html.split(marca).length !== 2 || texto.includes('</script')) throw new Error('falha em ' + marca);
