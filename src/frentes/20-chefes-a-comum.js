@@ -8,6 +8,9 @@ function CH_texturaDoMundo(parte) {
   }
   parte.g.attributes.uv.needsUpdate = true;
 }
+// Prepara o modelo com essa textura. O jogo cria as malhas no menu; o temporizador ajusta ali mesmo, para não custar um engasgo na primeira aparição.
+function CH_modelo(k) { const F = prepararModelo(ESCULPIDOS[k]); if (!F.fino) { F.fino = true; for (const p of Object.values(F.partes)) CH_texturaDoMundo(p); } return F; }
+const CH_afina = setInterval(() => { const l = ['sandworm', 'ch_solto', 'urso'].filter(k => ESCULPIDOS[k] && !ESCULPIDOS[k].fino); if (!l.length) clearInterval(CH_afina); else if (ESCULPIDOS[l[0]].partes) CH_modelo(l[0]); }, 60);
 
 /* ---------- estado ---------- */
 // Quem decide a luta é o chefe, em m.ch. Aqui ficam os efeitos, que somem sozinhos, e o que o salvamento leva: volta (dia em que cada um acorda de novo).
@@ -53,9 +56,8 @@ function CH_circulo(x, z, r, p, t) {
     if (k < .06) continue; monta(mA, X + a + .5, y + .012, Z + b + .5, 0, 0, 0, 1, .05, 1); R.peca(mA, CH_MARCA.map(v => mistura(.95, v, k)), luzEm([X + a, y + 1, Z + b]), { lado: Nucleo.T.areia, redondo: 0 });
   }
 }
-const CH_soltos = () => { const F = prepararModelo(ESCULPIDOS.ch_solto); if (!F.fino) { F.fino = true; for (const p of Object.values(F.partes)) CH_texturaDoMundo(p); } return F.partes; };
 function CH_desenhaEfeitos(t) {
-  const F = CH_soltos(), L = p => luzEm([p[0], p[1] + .8, p[2]]);
+  const F = CH_modelo('ch_solto').partes, L = p => luzEm([p[0], p[1] + .8, p[2]]);
   for (const q of CH.graos) { const s = q.tam * (1 - (q.t / q.vida) ** 3); monta(mA, ...q.p, q.t * 5 + q.g, q.g, q.t * 4, s, s, s); porParte(F.torrao, mA, L(q.p)); }
   for (const q of CH.tiros) { monta(mA, ...q.p, t * 7, t * 5, 0, 1.15, 1.15, 1.15); porParte(F.torrao, mA, L(q.p)); }
   for (const q of CH.poeira) { const k = q.t / q.vida, s = q.tam * suave(0, .2, k) * (.8 + k * .7) * (1 - suave(.45, 1, k)); if (s < .02) continue; monta(mA, ...q.p, q.g + q.t, q.g + q.t * 2, 0, s, s, s); porParte(F.torrao, mA, L(q.p)); }

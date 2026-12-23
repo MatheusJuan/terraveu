@@ -137,7 +137,7 @@ function CH_poseSandworm(e, m, t, por) {
   return Object.fromEntries(CH_PECAS.flatMap((l, i) => CH_RETRATO.a[i].y < -.6 ? l.map(j => [j, 1]) : []));
 }
 ESCULPIDOS.sandworm = { malhas: CH_VERME, pose: CH_poseSandworm, ritmo: () => 1, max: 3, juntas: CH_JUNTAS };
-MOB.sandworm = { n: 'Sandworm', mau: true, chefe: true, vida: 240, l: 1.4, h: 2.8, vel: 0, dano: 6, xp: 110, voz: [60, 32], pecas: [[0, 0, 0, 1, 1, 1, CH_OCRE.cor]], cai: [['presa_sandworm', 1, 1], ['essencia', 3, 5], ['prisma', 3, 4]] };
+MOB.sandworm = { n: 'Sandworm', mau: true, chefe: true, vida: 300, l: 1.4, h: 2.8, vel: 0, dano: 6, xp: 110, voz: [60, 32], pecas: [[0, 0, 0, 1, 1, 1, CH_OCRE.cor]], cai: [['presa_sandworm', 1, 1], ['essencia', 3, 5], ['prisma', 3, 4]] };
 BICHOS.sandworm = ['Nada na areia e sente cada passo. Entre um golpe e outro ele cansa, tomba e abre as lajes: é a hora de bater. Só acorda se alguém tocar o sino três vezes.', 'Nas Dunas, onde costelas de pedra guardam um sino'];
 
 /* ---------- derrota ---------- */
@@ -150,7 +150,7 @@ const CH_desfaz = (corpo, t) => { corpo.a.forEach((s, i) => { const k = suave(0,
 /* ---------- desenho no mundo ---------- */
 // luz(aro): a luz de cada pedaço. dor: aros feridos agora, que piscam em vermelho. some: aros fora de vista.
 function CH_desenhaVerme(corpo, t, luz, dor, some) {
-  const F = prepararModelo(ESCULPIDOS.sandworm); if (!F.fino) { F.fino = true; for (const p of Object.values(F.partes)) CH_texturaDoMundo(p); }
+  const F = CH_modelo('sandworm');
   CH_poseVerme(corpo, t, F.por); CH_PECAS.forEach((l, i) => { if (some?.(i) || corpo.a[i].e < .02) return; const L = luz(corpo.a[i], i), cor = dor?.(i) ? [1, .22, .18, .4] : null; for (const j of l) porParte(F.partes[CH_JUNTAS[j]], F.M[j], L, cor ? LISA : NO_MUNDO, cor); });
 }
 
