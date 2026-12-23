@@ -49,6 +49,21 @@ PARTES.terreno = () => {
   confere('nenhum bloco novo e uma textura só', N.blocos.length === 251 && F.texturas.length === 1, [N.blocos.length, N.TEX.length]);
 };
 
+/* ---------- modelo: o jogo aberto no Node ---------- */
+PARTES.modelo = async () => {
+  const { jogo } = await import('./laboratorio/fenix/nodo.mjs'), { POSES, posar } = await import('./laboratorio/fenix/poses.mjs'), T = await jogo(), v = new T.THREE.Vector3(), F0 = T.prepararModelo(T.ESCULPIDOS.fenix), juntas = Object.entries(F0.juntas);
+  const tris = juntas.reduce((s, [, k]) => s + F0.partes[k].tris.length, 0), malhas = Object.keys(F0.partes).length; confere('até 12 mil triângulos e 30 malhas', tris < 12000 && malhas <= 30, { tris, malhas, juntas: juntas.length });
+  confere('nenhum vértice inválido nem na origem', Object.values(F0.partes).every(p => { const a = p.g.attributes.position.array; for (let i = 0; i < a.length; i += 3) if (![a[i], a[i + 1], a[i + 2]].every(Number.isFinite) || Math.hypot(a[i], a[i + 1], a[i + 2]) < 1e-4) return false; return true; }));
+  // Extremos de um conjunto de juntas, no mundo.
+  const caixa = (F, quais) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const [j, k] of juntas) if (quais.test(j)) { const a = F.partes[k].g.attributes.position; for (let i = 0; i < a.count; i++) { v.fromArray(a.array, i * 3).applyMatrix4(F.M[j]).toArray().forEach((q, e) => { lo[e] = Math.min(lo[e], q); hi[e] = Math.max(hi[e], q); }); } } return { lo, hi }; };
+  const r = {}, ruins = []; for (const [nome, p] of Object.entries(POSES)) for (const t of [p.t ?? 1.5, (p.t ?? 1.5) + .37, (p.t ?? 1.5) + 1.1]) { const { F } = posar(T, p, t), tudo = caixa(F, /./); if (![...tudo.lo, ...tudo.hi].every(Number.isFinite)) ruins.push([nome, t, 'número inválido']);
+    if (p.q.voa || p.q.cai) { r[nome] = tudo.hi.map((q, e) => +(q - tudo.lo[e]).toFixed(1)); continue; } const pes = caixa(F, /^pe/), cauda = caixa(F, /^(ra|ol)/), asa = caixa(F, /^(p\d|s\d|t\d|um|ul|ma)/); r[nome] = { alto: +tudo.hi[1].toFixed(1), pe: +pes.lo[1].toFixed(2), cauda: +cauda.lo[1].toFixed(2), asa: +asa.lo[1].toFixed(2), largo: +(tudo.hi[0] - tudo.lo[0]).toFixed(1) };
+    if (Math.abs(pes.lo[1]) > .12) ruins.push([nome, t, 'pé fora do chão', pes.lo[1]]); if (cauda.lo[1] < -.25 || cauda.lo[1] > .7) ruins.push([nome, t, 'cauda', cauda.lo[1]]); if (asa.lo[1] < (p.q.cansa ? -1.2 : -.35)) /* o pouso fica dois blocos acima do anel: a ponta da asa caída passa da borda dele */ ruins.push([nome, t, 'asa no chão', asa.lo[1]]); }
+  confere('pés no chão, cauda arrastando e asas fora da pedra em toda pose pousada', !ruins.length, ruins.slice(0, 5)); confere('porte de colosso: mais de 8 blocos de altura e de 20 de asa a asa', r.pousada.alto > 8 && r.abre.largo > 20, r);
+  // O diário e o ovo do Construtor usam o modelo sem luta; na luta, o corpo e os pedaços só aparecem pela frente.
+  const e = {}, m = { t: 'fenix', p: [0, 0, 0], fase: 0, chao: true }; confere('sem luta, o modelo aparece', !F0.pose(T.estadoVisual(m, 0, () => 1), m, 0, F0.por, F0.M)); void e; const c = { ...m, ch: { lugar: {}, pose: {} } }, d = { ...m, de: c }; confere('na luta e nos pedaços, o desenho comum fica escondido', [c, d].every(q => Object.keys(F0.pose(T.estadoVisual(q, 0, () => 1), q, 0, F0.por, F0.M) || {}).length === juntas.length));
+};
+
 /* ---------- quem chama ---------- */
 const pedidas = process.argv.slice(2);
 if (pedidas.length === 1) { await PARTES[pedidas[0]](); if (falhas.length) { console.log(falhas.length + ' falha(s)'); process.exitCode = 1; } }
