@@ -10,11 +10,11 @@ function CH_texturaDoMundo(parte) {
 }
 // Prepara o modelo com essa textura. O jogo cria as malhas no menu; o temporizador ajusta ali mesmo, para não custar um engasgo na primeira aparição.
 function CH_modelo(k) { const F = prepararModelo(ESCULPIDOS[k]); if (!F.fino) { F.fino = true; for (const p of Object.values(F.partes)) CH_texturaDoMundo(p); } return F; }
-const CH_afina = setInterval(() => { const l = ['sandworm', 'ch_solto', 'urso'].filter(k => ESCULPIDOS[k] && !ESCULPIDOS[k].fino); if (!l.length) clearInterval(CH_afina); else if (ESCULPIDOS[l[0]].partes) CH_modelo(l[0]); }, 60);
+const CH_afina = setInterval(() => { const l = ['sandworm', 'ch_solto', 'urso', 'ch_neve'].filter(k => ESCULPIDOS[k] && !ESCULPIDOS[k].fino); if (!l.length) clearInterval(CH_afina); else if (ESCULPIDOS[l[0]].partes) CH_modelo(l[0]); }, 60);
 
 /* ---------- estado ---------- */
 // Quem decide a luta é o chefe, em m.ch. Aqui ficam os efeitos, que somem sozinhos, e o que o salvamento leva: volta (dia em que cada um acorda de novo).
-const CH = { m: null, graos: [], poeira: [], montes: [], tiros: [], marcas: [], solo: new Map(), tremor: 0, areia: 0, sino: { n: 0, t: 0 }, volta: {}, retoma: null, deve: null, ronco: 0 };
+const CH = { m: null, graos: [], poeira: [], montes: [], tiros: [], solo: new Map(), tremor: 0, areia: 0, gelo: [], vigia: { t: 0, n: 0, toca: null, avisou: false }, sino: { n: 0, t: 0 }, volta: {}, retoma: null, deve: null, ronco: 0 };
 const CH_dist = p => Math.hypot(p[0] - J.j.p[0], (p[1] - J.j.p[1]) * .5, p[2] - J.j.p[2]), CH_alto = (p, longe = 48) => trava(1.1 - CH_dist(p) / longe); // volume pela distância
 const CH_treme = (v, p) => { CH.tremor = Math.max(CH.tremor, p ? v * CH_alto(p, 40) : v); };
 
@@ -82,7 +82,7 @@ function CH_pedaco(m, i) {
   Object.defineProperty(s, 'vida', { get: () => m.vida, set() {} }); Object.defineProperty(s, 'veneno', { get: () => 0, set: v => { m.veneno = v; } }); return s;
 }
 // Tira do mundo o chefe e os pedaços dele.
-const CH_some = m => { J.mobs = J.mobs.filter(o => o !== m && o.de !== m); if (CH.m === m) { CH.m = null; CH.tiros.length = CH.marcas.length = 0; } };
+const CH_some = m => { J.mobs = J.mobs.filter(o => o !== m && o.de !== m); if (CH.m === m) { CH.m = null; CH.tiros.length = CH.gelo.length = 0; } };
 // Recompensa por conta própria: o caminho comum contaria como vitória sobre o Guardião do Véu.
 function CH_paga(t, p, dias) {
   const D = MOB[t]; for (const [k, a, b] of D.cai) { const n = a + (Math.random() * (b - a + 1) | 0); if (n) soltar(novo(k, n), [p[0], p[1] + .6, p[2]]); }
