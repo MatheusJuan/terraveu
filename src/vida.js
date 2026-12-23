@@ -304,35 +304,16 @@ function criacao(dt) {
 }
 
 /* ---------- o Guardião do Véu ---------- */
-MOB.guardiao = { n: 'Guardião do Véu', mau: true, chefe: true, vida: 180, l: .9, h: 3.3, vel: 2.3, dano: 6, xp: 90, voz: [65, 35], cai: [['coroa_veu', 1, 1], ['essencia', 4, 7], ['prisma', 2, 3]], fumo: C.roxo, pecas: [
+MOB.guardiao = { n: 'Guardião do Véu', mau: true, chefe: true, ia: () => true, aoFerir: (m, d) => GU_fere(m, d), vida: 1900, l: .9, h: 3.3, vel: 2.3, dano: 6, xp: 90, voz: [65, 35], cai: [['coroa_veu', 1, 1], ['essencia', 4, 7], ['prisma', 2, 3]], fumo: C.roxo, pecas: [
   [0, 1.95, 0, 1.3, 1.3, .8, C.noite, .5], [0, 2.0, -.42, .46, .46, .12, C.roxo, .5, 2], [0, 2.95, -.05, .7, .6, .62, C.noitec, .6], [.17, 3.0, -.38, .14, .09, .06, C.brasa, .5, 2.8], [-.17, 3.0, -.38, .14, .09, .06, C.brasa, .5, 2.8],
   ...[1, -1].flatMap(s => [[s * .38, 3.45, 0, .14, .5, .14, C.osso, .5], [s * .56, 3.72, 0, .34, .12, .12, C.osso, .5], [s * .95, 2.3, 0, .46, .46, .56, C.noitec, .4], [s * 1.02, 1.5, -.05, .3, 1.1, .34, C.noite, .5], [s * 1.02, .85, -.1, .42, .4, .46, C.roxo, .4, .9]]),
   [.34, .65, 0, .42, 1.3, .46, C.noite, .4, 0, 'perna', 0], [-.34, .65, 0, .42, 1.3, .46, C.noite, .4, 0, 'perna', 1],
   ...[0, 1, 2, 3, 4].map(i => [0, 2.2, 0, .18, .55, .18, C.roxo, .2, 1.6, 'orbita', i])] };
-BICHOS.guardiao = ['Uma sombra antiga que acorda quando o véu está mais forte. Lança estilhaços e chama Espreitas quando ferido.', 'Surge à noite, a cada três dias'];
-function chefe(dt) {
-  // Um chefe por vez: com outro vivo, o Guardião espera. O Sandworm e o Urso-coruja cuidam de si em src/frentes/20-chefes*; daqui, só usam a barra. de: pedaço do corpo de um chefe grande.
-  const j = J.j; let m = J.mobs.find(m => m.t === 'guardiao') || J.mobs.find(m => m.d.chefe && !m.de);
-  if (!m && J.dif && J.dia % 3 === 0 && J.chefeDia !== J.dia && R.noite > .6 && J.livre && (J.relChefe = (J.relChefe || 0) - dt) <= 0) {
-    J.relChefe = 2;
-    for (let i = 0; i < 24; i++) {
-      const a = sorte(6.28), d = sorte(14, 24), x = Math.floor(j.p[0] + Math.cos(a) * d), z = Math.floor(j.p[2] + Math.sin(a) * d), c = J.m.chunk(x >> 4, z >> 4); if (!c) continue;
-      let y = Math.min(Nucleo.H - 6, Math.floor(j.p[1]) + 12); while (y > 3 && !SOLIDO[J.m.get(x, y - 1, z)]) y--; const p = [x + .5, y + .05, z + .5];
-      if (!livreEm(p, .9, 3.3) || NIVEL[J.m.get(x, y, z)]) continue;
-      m = criarMob('guardiao', p); m.bravo = true; m.golpeT = 4; J.chefeDia = J.dia; recado('O Guardião do Véu despertou'); efeito('guardiao'); break;
-    }
-  }
-  const barra = $('#chefe'); barra.hidden = !m; if (!m) return;
-  if (barra.firstElementChild.textContent !== m.d.n) barra.firstElementChild.textContent = m.d.n; barra.style.setProperty('--v', trava(m.vida / m.d.vida)); if (m.t !== 'guardiao') return;
-  if (R.dia > .7 && !J.criativo) { J.mobs.splice(J.mobs.indexOf(m), 1); recado('O Guardião se desfez com a luz do dia'); return; }
-  m.bravo = true;
-  if (m.vida < m.d.vida / 2 && !m.chamou) { m.chamou = true; for (const s of [-2, 2]) { const p = [m.p[0] + s, m.p[1] + .5, m.p[2]]; if (livreEm(p, .42, .85)) criarMob('espreita', p).bravo = true; } recado('O Guardião chama reforços'); }
-  const dist = Math.hypot(j.p[0] - m.p[0], j.p[2] - m.p[2]);
-  if (!J.criativo && (m.golpeT -= dt) <= 0 && dist < 26) {
-    m.golpeT = m.chamou ? 3.2 : 4.5; const o = [m.p[0], m.p[1] + 2, m.p[2]], mira = Math.atan2(j.p[2] - m.p[2], j.p[0] - m.p[0]), sobe = (j.p[1] + 1 - o[1]) / Math.max(4, dist) * 11 + dist * .28;
-    for (let i = -3; i <= 3; i++) { const a = mira + i * .22; J.proj.push({ p: [...o], v: [Math.cos(a) * 11, sobe, Math.sin(a) * 11], dano: 3, vida: 4 }); }
-    efeito('solta');
-  }
+BICHOS.guardiao = ['Remendava o Véu, e o Véu o remendou. Cada feitiço dele se desenha antes de ferir: saia do desenho. Quando os anéis em volta dele se partem, é a hora de bater.', 'Observatório do Véu, ruína rara de cúpula partida. De noite, um feixe fraco sai dela para o céu. Toque o selo da entrada'];
+// Barra do chefe que estiver lutando. Quem chama e conduz cada um é a frente dele: src/frentes/20-chefes* e 80-guardiao*. de: pedaço do corpo de um chefe grande.
+function chefe() {
+  const m = J.mobs.find(m => m.d.chefe && !m.de), barra = $('#chefe'); barra.hidden = !m; if (!m) return;
+  if (barra.firstElementChild.textContent !== m.d.n) barra.firstElementChild.textContent = m.d.n; barra.style.setProperty('--v', trava(m.vida / m.d.vida));
 }
 
 /* ---------- missões ---------- */
@@ -389,7 +370,7 @@ function usarVida() {
 
 /* ---------- a cada quadro ---------- */
 function viver(dt) {
-  if (J.estado === 'jogo') lembrarPostos(); clima(dt); plantio(dt); peixes(dt); linha(dt); criacao(dt); chefe(dt); for (const f of FRENTES) f.tick?.(dt);
+  if (J.estado === 'jogo') lembrarPostos(); clima(dt); plantio(dt); peixes(dt); linha(dt); criacao(dt); chefe(); for (const f of FRENTES) f.tick?.(dt);
   if ((J.relMissao = (J.relMissao || 0) - dt) <= 0) { J.relMissao = .5; if (J.estado !== 'morto' && !J.criativo) { missoes(); missoesPlantio(); } }
 }
 function desenharVida(t) {

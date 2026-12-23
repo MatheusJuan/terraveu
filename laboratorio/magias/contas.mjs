@@ -1,0 +1,7 @@
+// Carrega no Node a parte pura das magias (45-magias-a, b e c), com as três contas que ela usa do jogo lidas do próprio src/.
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../src'), ler = f => fs.readFileSync(path.join(SRC, f), 'utf8'), linha = (f, nome) => { const m = ler(f).match(new RegExp(`(?:^|[,;] ?|const )${nome} = [^;]*?=> [^\\n]*?(?:;|, [A-Z]+ =)`, 'm')); if (!m) throw new Error('não achei ' + nome); return 'const ' + m[0].slice(m[0].indexOf(nome)).replace(/, [A-Z]+ =$/, ';'); };
+const SUAVE = ler('render.js').split('\n').find(l => l.startsWith('const suave ='));
+// extra: arquivos puros de outra frente, colados depois, e os nomes que ela quer de volta.
+export const contas = (extra = [], nomes = []) => new Function(`${linha('render.js', 'trava')}\n${SUAVE}\n${linha('render.js', 'mescla')}\n${linha('modelos.js', 'mistura')}\n${['a-sinais', 'b-tempo', 'c-feiticos'].map(n => ler(`frentes/45-magias-${n}.js`)).join('\n')}\n${extra.map(n => ler('frentes/' + n)).join('\n')}
+return { MG_SINAIS, MG_sinal, MG_distSinal, MG_atlas, MG_malha, MG_malhaGrao, MG_T, MG_N, MG_TETO, MG_limpa, MG_olha, MG_plano, MG_LUZES, MG_vagas, MG_PADRAO, MG_nova, MG_fase, MG_aviso, MG_encerra, MG_anda, MG_marca, MG_marcas, MG_campo, MG_arrasta, MG_mira, MG_dentro, MG_acerto, MG_desenha, MG_h, MG_VEU, MG_DESENHO, trava, suave, mistura${nomes.map(n => ', ' + n).join('')} };`)();
