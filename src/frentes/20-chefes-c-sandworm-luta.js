@@ -50,7 +50,8 @@ function CH_anda(c, x, z, vel, dt) { // o rastro persegue um ponto e levanta a a
 }
 function CH_vermePensa(m, dt) {
   const c = m.ch, j = J.j, fase = CH_faseDe(m), v = CH_VEL[fase], chefeP = [c.toca[0], j.p[1], c.toca[1]]; c.t += dt; c.fase = fase; c.aberto = false; c.dor = c.dor.map(d => Math.max(0, d - dt));
-  const vento = typeof CL !== 'undefined' ? CL.areia : 0, alvo = CH_mira(j.p), fundo = j.p[1] - CH_chao(j.p[0], j.p[2]), longe = Math.hypot(j.p[0] - c.centro[0], j.p[2] - c.centro[2]) > CH_ARENA;
+  const vento = tempoEm(j.p[0], j.p[2]) === 'areia' ? J.clima.i * (J.clima.n || 1) / 3 : 0, // força da tempestade, de 0 a 1
+    alvo = CH_mira(j.p), fundo = j.p[1] - CH_chao(j.p[0], j.p[2]), longe = Math.hypot(j.p[0] - c.centro[0], j.p[2] - c.centro[2]) > CH_ARENA;
   // A luta anda com os golpes: o centro da arena vai atrás do jogador a 1,5 bloco por segundo. Quem corre para longe ainda sai dela.
   { const dx = j.p[0] - c.centro[0], dz = j.p[2] - c.centro[2], d = Math.hypot(dx, dz) || 1, q = Math.min(d, dt * 1.5); c.centro[0] += dx / d * q; c.centro[2] += dz / d * q; }
   // Fugir, morrer ou sumir da areia encerra a luta sem castigo: ele volta para o fundo, e o sino toca de novo quando o jogador quiser.
