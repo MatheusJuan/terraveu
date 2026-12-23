@@ -400,6 +400,11 @@ export default async function () {
     const chave = Object.keys(localStorage).find(c => c.endsWith('m:' + id)), s = lido(); delete s.gen; localStorage.setItem(chave, JSON.stringify(s)); T.carregar(id); J.semTrava = true; await espera();
     confere('mundo antigo continua no relevo 1', J.gen === 1, J.gen); }
 
+  // Gráficos: árvores em malha própria e controle de distância.
+  { T.criarMundo('graficos', '5', 1); J.semTrava = true; for (let i = 0; i < 40 && ![...J.m.c.values()].some(c => c.g?.arv); i++) await espera();
+    const c = [...J.m.c.values()].find(c => c.g?.arv); confere('árvores têm malha inteira e leve', !!c?.g.arvL && c.g.arv.visible !== c.g.arvL.visible);
+    const antes = T.R.q.dist; T.R.distancia(12); confere('distância de visão muda', T.R.q.dist === 12 && T.R.cam.far >= 700, T.R.q.dist); T.R.distancia(0); confere('distância volta à da qualidade', T.R.q.dist === antes, T.R.q.dist); }
+
   // Atualizações: versão na tela inicial e histórico completo.
   { const botao = document.querySelector('#versao'), primeira = document.querySelector('#historico details b').textContent; confere('versão atual na home', /^Alpha \d+\.\d+\.\d+$/.test(primeira) && botao.textContent.includes('Versão ' + primeira), botao.textContent);
     botao.click(); confere('créditos com os dois links', [...document.querySelectorAll('.creditos a')].map(a => a.href).join() === 'https://github.com/Hualter,https://github.com/MatheusJuan'); confere('histórico abre com todas as versões', !document.querySelector('#atualizacoes').hidden && document.querySelectorAll('#historico details').length >= 8 && document.querySelector('#historico details[open] li')); document.querySelector('#atualizacoes [data-ir=inicio]').click(); confere('voltar para a home', !document.querySelector('#inicio').hidden); }

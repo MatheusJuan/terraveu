@@ -443,10 +443,12 @@ void main(){ vec3 c=s(vec2(0.))*.25+(s(vec2(1.,1.))+s(vec2(-1.,1.))+s(vec2(1.,-1
   sobe: /* glsl */`in vec2 vUv; out vec4 cor; uniform sampler2D uA; uniform vec2 uPx; void main(){ vec3 c=vec3(0.); for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) c+=texture(uA,vUv+vec2(x,y)*uPx).rgb*float((2-abs(x))*(2-abs(y))); cor=vec4(c/16.,1.); }`,
   raios: /* glsl */`in vec2 vUv; out vec4 cor; uniform sampler2D uA,uZ; uniform vec3 uTela;
 void main(){ vec3 c=vec3(0.); if(uTela.z>0.){ vec2 d=(uTela.xy-vUv)/float(VEL)*.85,p=vUv+d*ign(gl_FragCoord.xy); float k=1.; for(int i=0;i<VEL;i++){ if(textureLod(uZ,p,0.).r>=1.){ float r=length((p-uTela.xy)*vec2(1.6,1.)); c+=min(textureLod(uA,p,0.).rgb,vec3(3.))*k*exp(-r*4.5); } p+=d; k*=.965; } c*=uTela.z/float(VEL); } cor=vec4(c,1.); }`,
-  fim: /* glsl */`in vec2 vUv; out vec4 cor; uniform sampler2D uA,uB,uR; uniform float uExp,uDano,uBrilho; uniform vec2 uPx;
+  fim: /* glsl */`in vec2 vUv; out vec4 cor; uniform sampler2D uA,uB,uR,uV; uniform float uExp,uDano,uBrilho,uVol; uniform vec2 uPx;
 void main(){ vec2 uv=vUv; if(uAgua>.5) uv+=vec2(sin(uv.y*22.+uTempo*2.2),cos(uv.x*19.+uTempo*1.9))*.0022;
   vec3 c=texture(uA,uv).rgb; vec3 viz=(texture(uA,uv+vec2(uPx.x,0.)).rgb+texture(uA,uv-vec2(uPx.x,0.)).rgb+texture(uA,uv+vec2(0.,uPx.y)).rgb+texture(uA,uv-vec2(0.,uPx.y)).rgb)*.25; c=max(c+clamp(c-viz,-.12,.12)*.55,0.);
-  c+=texture(uB,uv).rgb*.22+(texture(uR,uv+uPx*vec2(3.,1.)).rgb+texture(uR,uv+uPx*vec2(-1.,3.)).rgb+texture(uR,uv+uPx*vec2(-3.,-1.)).rgb+texture(uR,uv+uPx*vec2(1.,-3.)).rgb)*.2; c*=uExp;
+  c+=texture(uB,uv).rgb*.22+(texture(uR,uv+uPx*vec2(3.,1.)).rgb+texture(uR,uv+uPx*vec2(-1.,3.)).rgb+texture(uR,uv+uPx*vec2(-3.,-1.)).rgb+texture(uR,uv+uPx*vec2(1.,-3.)).rgb)*.2;
+  if(uVol>0.){ vec2 o=uPx*2.; c+=(texture(uV,uv+o*vec2(1.,.4)).rgb+texture(uV,uv+o*vec2(-.4,1.)).rgb+texture(uV,uv+o*vec2(-1.,-.4)).rgb+texture(uV,uv+o*vec2(.4,-1.)).rgb)*.25; }
+  c*=uExp;
   float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.12);
   c=c*(1.+c*.055)/(1.+c*.62)*1.02; l=dot(c,vec3(.2126,.7152,.0722)); c+=mix(vec3(-.006,.002,.014),vec3(.016,.006,-.012),smoothstep(0.,.7,l));
   vec2 q=vUv-.5; float v=1.-dot(q,q)*.62; c*=v; c=mix(c,vec3(.55,.03,.05)*(l+.15),uDano*smoothstep(.1,.55,length(q)));
@@ -456,6 +458,15 @@ void main(){ vec3 m=texture(uA,vUv).rgb; float a=l(texture(uA,vUv+vec2(-.5,-.5)*
   if(ma-mi<max(.035,ma*.11)){ cor=vec4(m,1.); return; } vec2 g=vec2(-((a+b)-(c+d)),(a+c)-(b+d)); g=clamp(g/(min(abs(g.x),abs(g.y))+max((a+b+c+d)*.03,.008)),-6.,6.)*uPx;
   vec3 A=.5*(texture(uA,vUv-g/6.).rgb+texture(uA,vUv+g/6.).rgb),B=A*.5+.25*(texture(uA,vUv-g*.5).rgb+texture(uA,vUv+g*.5).rgb); float k=l(B); cor=vec4(k<mi||k>ma?A:B,1.); }`,
 };
+// Luz no ar: caminha pelo raio de visão perguntando à sombra onde o sol chega.
+FRAG.volume = `in vec2 vUv; out vec4 cor; uniform sampler2D uZ; uniform sampler2DShadow uSombra; uniform float uForca; ${DOBRA}
+void main(){ float z=texture(uZ,vUv).r; vec4 p=uIPV*vec4(vUv*2.-1.,z*2.-1.,1.); vec3 v=p.xyz/p.w-uCam; float d=length(v); vec3 dir=v/max(d,1e-4);
+  float passo=min(d,64.)/float(PASSOS), j=ign(gl_FragCoord.xy), sol=0., ar=0.;
+  for(int i=0;i<PASSOS;i++){ vec3 q=uCam+dir*(passo*(float(i)+j)); vec3 c=dobra((uSM*vec4(q,1.)).xyz)*.5+.5;
+    float luz=all(greaterThan(c,vec3(0.)))&&all(lessThan(c,vec3(1.)))?texture(uSombra,vec3(c.xy,c.z-.002)):1.;
+    float dens=exp(-max(q.y-40.,0.)*.07); sol+=luz*dens*passo; ar+=dens*passo; }
+  float g=max(dot(dir,uLuz),0.), fase=.3+2.4*g*g*g;
+  cor=vec4((uLuzCor*sol*fase*.0062+uAmb*ar*.0006)*uForca,1.); }`;
 const VERT = {
   terreno: `${COMUM}${VT_TERRENO} void main(){ terreno(); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`,
   terrenoS: `${COMUM}${VT_TERRENO}${DOBRA} void main(){ terreno(); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); gl_Position.xyz=dobra(gl_Position.xyz); }`,
@@ -496,7 +507,8 @@ class Render {
       ceu: this.mat(VERT.fundo, FRAG.ceu, { m: { depthWrite: false, depthFunc: THREE.LessEqualDepth } }, { uNuv: { value: null }, uNPx: { value: new THREE.Vector2() } }), nuvem: this.mat(VERT.tela, FRAG.nuvem, { m: semProf }), copia: this.mat(VERT.tela, FRAG.copia, { m: semProf }, { uA: { value: null } }),
       desce: this.mat(VERT.tela, FRAG.desce, { m: semProf }, { uA: { value: null }, uPx: { value: new THREE.Vector2() }, uLim: { value: 0 } }), sobe: this.mat(VERT.tela, FRAG.sobe, { m: { ...semProf, blending: THREE.AdditiveBlending, transparent: true } }, A),
       raios: this.mat(VERT.tela, FRAG.raios, { m: semProf }, { uA: { value: null }, uZ: { value: null }, uTela: { value: v3() } }),
-      fim: this.mat(VERT.tela, FRAG.fim, { m: semProf }, { uA: { value: null }, uB: { value: null }, uR: { value: null }, uExp: { value: 1 }, uDano: { value: 0 }, uBrilho: { value: 1 }, uPx: { value: new THREE.Vector2() } }),
+      fim: this.mat(VERT.tela, FRAG.fim, { m: semProf }, { uV: { value: null }, uVol: { value: 0 }, uA: { value: null }, uB: { value: null }, uR: { value: null }, uExp: { value: 1 }, uDano: { value: 0 }, uBrilho: { value: 1 }, uPx: { value: new THREE.Vector2() } }),
+      volume: this.mat(VERT.tela, FRAG.volume, { m: semProf, defines: { PASSOS: Math.max(8, this.q.vel) } }, { uZ: { value: null }, uForca: { value: 1 } }),
       fxaa: this.mat(VERT.tela, FRAG.fxaa, { m: semProf }, { uA: { value: null }, uPx: { value: new THREE.Vector2() } }),
     };
     this.mPec.material = this.m.pec; this.sol.traverse(o => { if (o.isMesh) o.material = this.m.sol; }); this.lon.traverse(o => { if (o.isMesh) o.material = this.m.longe; }); this.pla.traverse(o => { if (o.isMesh) o.material = this.m.pla; }); for (const s of [this.agu, this.vid]) s.traverse(o => { if (o.isMesh) o.material = this.m.agua; });
@@ -505,20 +517,25 @@ class Render {
     this.sm = new THREE.WebGLRenderTarget(q.sombra, q.sombra, { depthTexture: dt, format: THREE.RedFormat }); U.uSombra.value = dt; U.uSombraTx.value = 1 / q.sombra;
     this.escala = q.escala; this.quadros = 0; this.tamanho();
   }
+  // 0 = a distância da qualidade escolhida. O relevo ao longe e o alcance da câmera acompanham.
+  distancia(d) {
+    const base = QUAL[this.nomeQ], dist = d || base.dist, longe = dist > base.dist ? Math.max(base.longe, dist * 16 + 220) : base.longe;
+    this.q = { ...base, dist, longe }; const far = Math.max(700, longe * 1.5); if (this.cam.far !== far) { this.cam.far = far; this.cam.updateProjectionMatrix(); }
+  }
   tamanho(L = innerWidth, A = innerHeight) {
     this.r.setSize(L, A, false); const w = Math.max(2, Math.round(L * this.escala)), h = Math.max(2, Math.round(A * this.escala)); this.w = w; this.h = h;
-    for (const t of [this.a, this.b, this.tv, this.ldr, this.ra, this.nu, ...(this.bl || [])]) { t?.depthTexture?.dispose(); t?.dispose(); }
+    for (const t of [this.a, this.b, this.tv, this.ldr, this.ra, this.nu, this.vo, ...(this.bl || [])]) { t?.depthTexture?.dispose(); t?.dispose(); }
     const hdr = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, z = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     this.a = new THREE.WebGLRenderTarget(w, h, { ...hdr, depthTexture: z }); this.b = new THREE.WebGLRenderTarget(w, h, hdr); this.tv = new THREE.WebGLRenderTarget(w, h, hdr); this.ldr = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false });
-    this.nu = new THREE.WebGLRenderTarget(Math.ceil(w / 3), Math.ceil(h / 3), { ...hdr, depthBuffer: false }); this.ra = new THREE.WebGLRenderTarget(w >> 2, h >> 2, { ...hdr, depthBuffer: false }); this.bl = [1, 2, 3, 4, 5].map(i => new THREE.WebGLRenderTarget(Math.max(1, w >> i), Math.max(1, h >> i), { ...hdr, depthBuffer: false }));
+    this.nu = new THREE.WebGLRenderTarget(Math.ceil(w / 3), Math.ceil(h / 3), { ...hdr, depthBuffer: false }); this.ra = new THREE.WebGLRenderTarget(w >> 2, h >> 2, { ...hdr, depthBuffer: false }); this.vo = new THREE.WebGLRenderTarget(w >> 1, h >> 1, { ...hdr, depthBuffer: false }); this.bl = [1, 2, 3, 4, 5].map(i => new THREE.WebGLRenderTarget(Math.max(1, w >> i), Math.max(1, h >> i), { ...hdr, depthBuffer: false }));
     U.uRes.value.set(w, h); U.uCena.value = this.a.texture; U.uProf.value = z; this.cam.aspect = L / A; this.cam.updateProjectionMatrix();
   }
   passe(m, alvo, u = {}) { for (const k in u) m.uniforms[k].value = u[k]; this.quad.material = m; this.r.setRenderTarget(alvo); this.r.render(this.cenaT, this.camT); }
   indice(n) { if (!this.idx || this.idx.count < n * 1.5) { const q = Math.ceil(Math.max(n / 4, 16384) * 1.5), a = new Uint32Array(q * 6); for (let i = 0; i < q; i++) a.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6); this.idx = new THREE.BufferAttribute(a, 1); } return this.idx; }
   malha(g, cx, cz, topo, tipo) {
     const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(g.p, 3)); b.setAttribute('aD', new THREE.BufferAttribute(g.d, 4)); b.setAttribute('aL', new THREE.BufferAttribute(g.l, 4, true));
-    b.setIndex(this.indice(g.n)); b.setDrawRange(0, g.n * 1.5); b.boundingSphere = new THREE.Sphere(v3(8, topo / 2, 8), Math.hypot(8, topo / 2, 8) + (tipo === 'pla' ? 8 : 1.5)); // as copas passam do bloco que as desenha
-    const m = new THREE.Mesh(b, tipo === 'agu' || tipo === 'vid' ? this.m.agua : this.m[tipo]); m.position.set(cx * 16, 0, cz * 16); m.updateMatrix(); m.matrixAutoUpdate = false; this[tipo].add(m); return m;
+    b.setIndex(this.indice(g.n)); b.setDrawRange(0, g.n * 1.5); b.boundingSphere = new THREE.Sphere(v3(8, topo / 2, 8), Math.hypot(8, topo / 2, 8) + (tipo === 'pla' || tipo === 'arv' || tipo === 'arvL' ? 8 : 1.5)); // as copas passam do bloco que as desenha
+    const onde = tipo === 'arv' || tipo === 'arvL' ? 'pla' : tipo, m = new THREE.Mesh(b, tipo === 'agu' || tipo === 'vid' ? this.m.agua : this.m[onde]); m.position.set(cx * 16, 0, cz * 16); m.updateMatrix(); m.matrixAutoUpdate = false; this[onde].add(m); return m;
   }
   // O relevo distante é uma malha só, trocada inteira quando o jogador anda.
   horizonte(h) {
@@ -545,7 +562,7 @@ class Render {
     U.uPor.value.set(1.15, .40, .16).multiplyScalar(por * .75); U.uSolCor.value.set(3.3, 2.75 - por * 1.1, 2.15 - por * 1.5).multiplyScalar(suave(-.1, .12, sol.y)); U.uNoite.value = noite;
     const deDia = sol.y > -.03; U.uLuz.value.copy(sol).multiplyScalar(deDia ? 1 : -1); if (!deDia) U.uLuz.value.y = Math.max(U.uLuz.value.y, .12); U.uLuz.value.normalize();
     if (deDia) U.uLuzCor.value.set(2.25, 1.95 - por * .7, 1.55 - por * 1.0).multiplyScalar(suave(-.03, .2, sol.y) * .95); else U.uLuzCor.value.set(.17, .24, .42).multiplyScalar(suave(-.05, -.2, sol.y));
-    U.uNev.value = this.malhaLonge && this.lon.visible ? 1.3 / this.q.longe : 1.12 / (dist * 16); U.uBruma.value = .1 + por * .4 + noite * .16; this.dia = dia; this.noite = noite;
+    U.uNev.value = this.malhaLonge && this.lon.visible ? 1.3 / this.q.longe : 1.12 / (dist * 16); U.uBruma.value = .1 + por * .4 + noite * .16; this.dia = dia; this.noite = noite; this.por = por;
   }
   desenhar(dt) {
     const { r, cam, camS, m, q } = this; r.info.reset(); this.quadros++;
@@ -570,6 +587,10 @@ class Render {
     this.passe(m.raios, this.ra, { uA: cena.texture, uZ: this.a.depthTexture, uTela: v3(s.x * .5 + .5, s.y * .5 + .5, vis) });
     let de = cena; this.bl.forEach((t, i) => { m.desce.uniforms.uPx.value.set(1 / de.width, 1 / de.height); this.passe(m.desce, t, { uA: de.texture, uLim: i ? 0 : .85 }); de = t; });
     for (let i = this.bl.length - 1; i > 0; i--) { m.sobe.uniforms.uPx.value.set(1 / this.bl[i].width, 1 / this.bl[i].height); this.passe(m.sobe, this.bl[i - 1], { uA: this.bl[i].texture }); }
+    // Luz volumétrica: mais forte ao amanhecer, ao entardecer e de noite; fora da qualidade Baixa e da água.
+    const vol = this.volume && this.q.mato && !U.uAgua.value ? U.uCeuCam.value * (.13 + (this.por || 0) * 1.5 + this.noite * .5) : 0;
+    if (vol > .01) this.passe(m.volume, this.vo, { uZ: this.a.depthTexture, uForca: vol });
+    m.fim.uniforms.uV.value = this.vo.texture; m.fim.uniforms.uVol.value = vol > .01 ? 1 : 0;
     this.exp += (this.expAlvo - this.exp) * Math.min(1, dt * 1.6); m.fim.uniforms.uPx.value.set(1 / this.w, 1 / this.h);
     this.passe(m.fim, q.fxaa ? this.ldr : null, { uA: cena.texture, uB: this.bl[0].texture, uR: this.ra.texture, uExp: this.exp, uDano: this.dano, uBrilho: this.brilho });
     if (q.fxaa) { m.fxaa.uniforms.uPx.value.set(1 / this.w, 1 / this.h); this.passe(m.fxaa, null, { uA: this.ldr.texture }); }

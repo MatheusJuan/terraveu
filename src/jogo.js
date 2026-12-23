@@ -6,7 +6,7 @@ const TESTE = new URLSearchParams(location.search).has('teste');
 const PREF = TESTE ? 'terraveu-teste:' : 'terraveu:';
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem(PREF + k)) ?? p; } catch { return p; } };
 const gravar = (k, v) => { try { localStorage.setItem(PREF + k, JSON.stringify(v)); return true; } catch { return false; } };
-const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo: 1, guia: 1, bussola: 1, qual: null, sens: 1, som: .7, musica: .5, fov: 74, brilho: 1, ...ler('opcoes', {}) };
+const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo: 1, guia: 1, bussola: 1, volume: 1, particulas: 1, dist: 0, qual: null, sens: 1, som: .7, musica: .5, fov: 74, brilho: 1, ...ler('opcoes', {}) };
 const sorte = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const pega = a => a[Math.random() * a.length | 0];
 const ESPACOS = 33, BARRA = 9, DIA = 840;
@@ -91,7 +91,7 @@ function abrirTrabalhadores() {
     if(d.t==='hor'){const h=Nucleo.horizonte(g,d.px,d.pz,d.raio,d.furo);postMessage({t:'hor',e:d.e,h},h.sol?Nucleo.buffers({sol:h.sol}):[]);return;}
     if(d.t==='ger'){const r=g.gerar(d.cx,d.cz);postMessage({...d,...r},[r.b.buffer]);}else{const m=Nucleo.malhar(d.p,d.mato);postMessage({t:'mal',e:d.e,cx:d.p.cx,cz:d.p.cz,topo:d.p.maxY,m},Nucleo.buffers(m));}}`;
   const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-  for (let i = 0; i < 3; i++) { const w = new Worker(url); w.onmessage = e => { if (e.data.e === J.epoca) fila.chegou.push(e.data); }; trabalhadores.push(w); }
+  for (let i = 0, n = Math.max(3, Math.min(6, (navigator.hardwareConcurrency || 4) - 2)); i < n; i++) { const w = new Worker(url); w.onmessage = e => { if (e.data.e === J.epoca) fila.chegou.push(e.data); }; trabalhadores.push(w); }
 }
 let vezT = 0; const mandar = (d, tr = []) => trabalhadores[vezT++ % trabalhadores.length].postMessage({ ...d, e: J.epoca }, tr);
 function abrirMundo(seed, gen = 2) {
@@ -100,8 +100,8 @@ function abrirMundo(seed, gen = 2) {
   Object.assign(J, { m: new Nucleo.Mundo(), seed, gen, g: Nucleo.gerador(seed, gen), epoca: (J.epoca || 0) + 1, mobs: [], solto: [], proj: [], part: [], quedas: [], raios: [], lz: novaArma(), tiro: null, bau: null, mapa: new Map(), cont: new Map(), ed: new Map(), cresce: new Map(), plantas: new Map(), solo: new Map(), fluxo: new Set(), fluxoLava: new Set(), peixes: [], barcos: [], rebanho: [], clima: novoClima(), pesca: null, chegada: null, chefeDia: 0, aveC: null, criativo: false, voa: false, pronto: false, lista: null, alvo: null, minera: null, livre: true });
   fila.ger.clear(); fila.mal = 0; fila.chegou.length = 0; J.hor = null; J.horPede = false; R.horizonte(null); for (const w of trabalhadores) w.postMessage({ t: 'ini', seed, gen });
 }
-const largarMalha = c => { for (const k of ['sol', 'pla', 'agu', 'vid']) { R.soltar(c.g?.[k]); } c.g = null; };
-function instalar(c, m, topo) { largarMalha(c); c.g = {}; for (const k of ['sol', 'pla', 'agu', 'vid']) if (m[k]) c.g[k] = R.malha(m[k], c.cx, c.cz, topo, k); }
+const largarMalha = c => { for (const k of ['sol', 'pla', 'arv', 'arvL', 'agu', 'vid']) { R.soltar(c.g?.[k]); } c.g = null; };
+function instalar(c, m, topo) { largarMalha(c); c.g = {}; for (const k of ['sol', 'pla', 'arv', 'arvL', 'agu', 'vid']) if (m[k]) c.g[k] = R.malha(m[k], c.cx, c.cz, topo, k); if (c.g.arvL) c.g.arvL.visible = false; }
 const vizinhos = (m, cx, cz) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (!m.chunk(cx + i, cz + j)) return false; return true; };
 function chunks(px, pz) {
   const m = J.m, cx = Math.floor(px / 16), cz = Math.floor(pz / 16), D = R.q.dist;
@@ -130,7 +130,14 @@ function chunks(px, pz) {
     if (!c) { const k = chave(x, z); if (fila.ger.size <= 8 && !fila.ger.has(k)) { fila.ger.add(k); mandar({ t: 'ger', cx: x, cz: z }); } }
     else if (c.sujo && !c.pend && fila.mal <= 6 && d <= D + .5 && vizinhos(m, x, z)) { c.sujo = false; c.pend = true; fila.mal++; const p = m.recorte(c); mandar({ t: 'mal', p, mato: R.q.mato }, [p.b.buffer, ...p.l.map(l => l.buffer)]); }
   }
-  for (const c of m.c.values()) if (c.g?.pla) c.g.pla.visible = Math.hypot(c.cx - cx, c.cz - cz) < Math.max(4, D * .62);
+  // Mato some mais cedo; as árvores vão até o fim, inteiras perto e leves longe.
+  const mato = Math.max(4, D * .62), inteira = Math.max(4, D * .42);
+  for (const c of m.c.values()) {
+    if (!c.g) continue; const d = Math.hypot(c.cx - cx, c.cz - cz);
+    if (c.g.pla) c.g.pla.visible = d < mato;
+    if (c.g.arv) c.g.arv.visible = d < inteira;
+    if (c.g.arvL) c.g.arvL.visible = d >= inteira && d <= D + .5;
+  }
   if (!J.pronto) { let n = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (m.chunk(cx + i, cz + j)?.g) n++; $('#carga i').style.width = n / 9 * 100 + '%'; if (n === 9) { J.pronto = true; $('#carga').hidden = true; } }
 }
 // Toda mudança de bloco passa por aqui: mundo, luz, registro para salvar, água e malha.
@@ -1554,12 +1561,13 @@ function listarMundos() {
 const FAIXAS = [['fov', 'Campo de visão', 60, 100, 1, v => `${v}°`], ['sens', 'Sensibilidade do mouse', .2, 3, .1, v => `${v.toFixed(1).replace('.', ',')}×`], ['brilho', 'Brilho', .7, 1.6, .05, v => `${Math.round(v * 100)}%`], ['som', 'Efeitos sonoros', 0, 1, .05, v => `${Math.round(v * 100)}%`], ['musica', 'Música', 0, 1, .05, v => `${Math.round(v * 100)}%`]];
 function opcoes() {
   $('#campos').innerHTML = `<fieldset><legend class="rotulo">Qualidade gráfica</legend><div class="seg">${Object.entries(QUAL).map(([k, q]) => `<label><input type="radio" name="qual" data-op="qual" value="${k}" ${k === R.nomeQ ? 'checked' : ''}><span>${q.nome}</span></label>`).join('')}</div></fieldset>`
-    + `<div class="chaves">${[['guia', 'Guia inicial'], ['relevo', 'Relevo 3D'], ['bussola', 'Bússola']].map(([k, n]) => `<label><input type="checkbox" data-op="${k}" ${OP[k] ? 'checked' : ''}><span><b>${n}</b><small></small></span></label>`).join('')}</div>`
+    + `<div class="chaves">${[['guia', 'Guia inicial'], ['relevo', 'Relevo 3D'], ['volume', 'Luz volumétrica'], ['particulas', 'Partículas no ar'], ['bussola', 'Bússola']].map(([k, n]) => `<label><input type="checkbox" data-op="${k}" ${OP[k] ? 'checked' : ''}><span><b>${n}</b><small></small></span></label>`).join('')}</div>`
+    + `<label class="faixa"><span>Distância de visão<b>${(OP.dist || R.q.dist) * 16} blocos</b></span><input type="range" data-op="dist" min="5" max="18" step="1" value="${OP.dist || R.q.dist}"></label>`
     + FAIXAS.map(([k, n, a, b, p, ver]) => `<label class="faixa"><span>${n}<b>${ver(+OP[k])}</b></span><input type="range" data-op="${k}" min="${a}" max="${b}" step="${p}" value="${OP[k]}"></label>`).join('');
 }
-$('#campos').addEventListener('input', e => { const el = e.target, k = el.dataset.op; OP[k] = k === 'qual' ? el.value : el.type === 'checkbox' ? +el.checked : +el.value; if (el.type === 'range') el.parentElement.querySelector('b').textContent = FAIXAS.find(f => f[0] === k)[5](OP[k]); if (k === 'qual') { R.qualidade(OP.qual); J.lista = null; for (const c of J.m.c.values()) c.sujo = true; } aplicarOpcoes(); gravar('opcoes', OP); });
+$('#campos').addEventListener('input', e => { const el = e.target, k = el.dataset.op; OP[k] = k === 'qual' ? el.value : el.type === 'checkbox' ? +el.checked : +el.value; if (el.type === 'range') el.parentElement.querySelector('b').textContent = k === 'dist' ? `${OP.dist * 16} blocos` : FAIXAS.find(f => f[0] === k)[5](OP[k]); if (k === 'qual') { OP.dist = 0; R.qualidade(OP.qual); J.lista = null; for (const c of J.m.c.values()) c.sujo = true; opcoes(); } aplicarOpcoes(); gravar('opcoes', OP); });
 $('#menu').addEventListener('change', e => { if (e.target.type === 'radio' || e.target.type === 'checkbox') { Som.iniciar(); Som.tom(420, 560, .06, .14, 'triangle'); } });
-function aplicarOpcoes() { R.cam.fov = OP.fov; R.cam.updateProjectionMatrix(); R.brilho = OP.brilho; U.uRelevo.value = OP.relevo; Som.volumes(); }
+function aplicarOpcoes() { R.distancia(OP.dist); R.volume = OP.volume; R.cam.fov = OP.fov; R.cam.updateProjectionMatrix(); R.brilho = OP.brilho; U.uRelevo.value = OP.relevo; Som.volumes(); }
 $('#menu').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; Som.iniciar(); Som.tom(420, 560, .06, .14, 'triangle'); const d = b.dataset;
   if (d.faz === 'dado') $('#semente').value = 1 + Math.floor(Math.random() * 999999); else if (d.ir) mostrar(d.ir); else if (d.abrir) carregar(d.abrir); else if (d.apagar) { if (b.classList.contains('certeza')) { gravar('mundos', ler('mundos', []).filter(w => w.id !== d.apagar)); localStorage.removeItem(PREF + 'm:' + d.apagar); listarMundos(); } else { b.classList.add('certeza'); b.textContent = 'Apagar de vez?'; } }
@@ -1693,7 +1701,7 @@ function camera(dt) {
 let ult = performance.now();
 function passoQuadro(dt) {
   if (J.j && (J.estado === 'jogo' || J.estado === 'tela' || J.estado === 'morto')) simular(dt); else if (!J.j) particulas(dt);
-  animarBau(dt); camera(dt); somChuva(); letreiros(); fumaca(); R.ceu(J.t, R.q.dist); arBiomas(); if (J.j) chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
+  animarBau(dt); camera(dt); somChuva(); letreiros(); fumaca(); R.ceu(J.t, R.q.dist); arBiomas(); arAmbiente(); if (J.j) chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
   if (J.estado === 'jogo' && J.pronto) mostrarFalta();
   const a = J.estado === 'jogo' && J.pronto && !J.alvoMob && J.alvo; R.mMarca.visible = !!a; if (a) { const c = a.cx, s = [c[3] - c[0], c[4] - c[1], c[5] - c[2]]; R.mMarca.position.set((c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2); R.mMarca.scale.set(...s.map(v => v + .006)); R.mMarca.material.uniforms.uTam.value.set(...s); R.mMarca.material.uniforms.uProg.value = J.minera?.p || 0; }
   const fo = $('#forca'); fo.hidden = !J.tiro; if (J.tiro) { fo.style.setProperty('--v', forcaTiro()); fo.classList.toggle('cheio', forcaTiro() >= 1); }
@@ -1774,4 +1782,53 @@ function criarAr() {
     for (const n of ['position', 'cor', 'tam']) geo.attributes[n].needsUpdate = true;
   };
   return () => { if (!J.g) return; if (!nuvem.parent) R.ext.add(nuvem); passo_(); };
+}
+
+/* ---------- vida no ar: pólen, vaga-lumes, pétalas, areia, flocos e poeira de caverna ---------- */
+var ambPronto;
+function arAmbiente() { (ambPronto ||= criarAmbiente())(); }
+function criarAmbiente() {
+  const N_ = 340, pos = new Float32Array(N_ * 3), cor = new Float32Array(N_ * 4), tam = new Float32Array(N_ * 2), gotas = [];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('cor', new THREE.BufferAttribute(cor, 4)); geo.setAttribute('tam', new THREE.BufferAttribute(tam, 2));
+  const pontos = new THREE.Points(geo, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, uniforms: { uTela: { value: 800 } },
+    vertexShader: 'in vec4 cor; in vec2 tam; uniform float uTela; out vec4 vC; void main(){ vec4 v=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*v; float d=max(.5,-v.z); gl_PointSize=min(40.,tam.x*uTela*projectionMatrix[1][1]*.5/d); vC=cor; vC.a*=smoothstep(.5,2.,d); }',
+    fragmentShader: 'precision highp float; in vec4 vC; out vec4 saida; void main(){ float a=smoothstep(.5,.15,length(gl_PointCoord-.5))*vC.a; if(a<.01) discard; saida=vec4(vC.rgb,a); }' }));
+  pontos.frustumCulled = false; pontos.renderOrder = 4;
+  const al = (a, b) => a + Math.random() * (b - a);
+  const nascer = p => {
+    const x = p.x + al(-22, 22), z = p.z + al(-22, 22);
+    if (U.uCeuCam.value < .4) return { x, y: p.y + al(-5, 5), z: z, vx: al(-.1, .1), vy: al(-.05, .08), vz: al(-.1, .1), vida: al(4, 9), t0: .05, c: [.55, .5, .45], a: .55 };
+    const c = J.g.coluna(Math.floor(x), Math.floor(z)), chao = Math.max(c.h, Nucleo.MAR) + 1, dia = R.dia, noite = R.noite;
+    if (c.bio === 0) {
+      if (noite > .5) return { x, y: chao + al(.3, 4), z, vx: al(-.5, .5), vy: al(-.2, .25), vz: al(-.5, .5), vida: al(4, 8), t0: .13, c: [1.6, 3.2, .7], a: 1, pisca: al(1.5, 3.5) };
+      return { x, y: chao + al(.3, 6), z, vx: al(.1, .45), vy: al(-.06, .14), vz: al(-.15, .2), vida: al(5, 9), t0: .075, c: [1.5 * dia, 1.35 * dia, .6 * dia], a: .85 };
+    }
+    if (c.bio === 1) return { x, y: chao + al(3, 10), z, vx: al(.2, .7), vy: al(-.9, -.4), vz: al(-.3, .3), vida: al(5, 9), t0: .15, c: [.95, .28 + al(0, .2), .52].map(v => v * Math.max(.25, dia)), a: .95, roda: al(1, 3) };
+    if (c.bio === 2 && c.h > Nucleo.MAR) return Math.random() < .35 ? { x, y: chao + al(0, .8), z, vx: al(3, 5.5), vy: al(-.05, .35), vz: al(.4, 1.4), vida: al(2, 4), t0: al(.7, 1.8), c: [.9, .66, .36].map(v => v * Math.max(.25, dia)), a: .14 }
+      : { x, y: chao + al(0, 1.6), z, vx: al(3, 6), vy: al(-.2, .3), vz: al(.4, 1.5), vida: al(1.5, 3), t0: .055, c: [1.3, .95, .55].map(v => v * Math.max(.25, dia)), a: .9 };
+    if (c.bio === 3 || c.bio === 4) return { x, y: chao + al(2, 11), z, vx: al(.1, .6), vy: al(-1.1, -.6), vz: al(-.3, .3), vida: al(5, 9), t0: al(.06, .12), c: [1.3, 1.45, 1.7].map(v => v * Math.max(.3, dia)), a: .9, roda: al(.5, 2) };
+    if (c.bio === 5 && c.h <= Nucleo.MAR) return { x, y: Nucleo.MAR + al(.9, 2), z, vx: al(.3, 1), vy: al(0, .15), vz: al(-.3, .3), vida: al(3, 6), t0: al(1, 2.6), c: [.85, .95, 1.05].map(v => v * Math.max(.25, dia)), a: .07 };
+    return null;
+  };
+  let antes = performance.now();
+  return () => {
+    const agora = performance.now(), dt = Math.min(.1, (agora - antes) / 1000); antes = agora;
+    if (!J.g) return; if (!pontos.parent) R.ext.add(pontos);
+    const p = R.cam.position, liga = OP.particulas && !U.uAgua.value; pontos.visible = liga; if (!liga) { gotas.length = 0; return; }
+    pontos.material.uniforms.uTela.value = R.r.domElement.height;
+    let novas = 6;
+    for (let i = 0; i < N_; i++) {
+      let g = gotas[i];
+      if (g && (g.t += dt) > g.vida) g = gotas[i] = null;
+      if (!g && novas && Math.random() < dt * 4) { novas--; g = gotas[i] = nascer(p); if (g) { g.t = 0; g.s = Math.random() * 9; } }
+      if (!g) { cor[i * 4 + 3] = 0; tam[i * 2] = 0; continue; }
+      const q = g.t / g.vida, r = g.roda || .2;
+      g.x += (g.vx + Math.sin(g.t * r * 2 + g.s) * .3) * dt; g.y += g.vy * dt; g.z += (g.vz + Math.cos(g.t * r * 1.7 + g.s) * .3) * dt;
+      pos[i * 3] = g.x; pos[i * 3 + 1] = g.y; pos[i * 3 + 2] = g.z; cor.set(g.c, i * 4);
+      cor[i * 4 + 3] = g.a * Math.min(1, q * 5) * Math.min(1, (1 - q) * 4) * (g.pisca ? Math.max(0, Math.sin(g.t * g.pisca + g.s)) : 1);
+      tam[i * 2] = g.t0;
+    }
+    for (const n of ['position', 'cor', 'tam']) geo.attributes[n].needsUpdate = true;
+  };
 }

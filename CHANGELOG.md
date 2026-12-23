@@ -4,6 +4,17 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.51.0 | 23/12/2026 | Horizonte mais longe e ar mais vivo
+
+### Novo
+- Controle de distância de visão nas Opções, de 80 a 288 blocos.
+- Luz volumétrica no ar, mais forte ao amanhecer e ao entardecer, com liga e desliga.
+- Vida no ar em cada lugar: pólen e vaga-lumes na Campina, pétalas no Bosque rubro, areia nas Dunas, flocos na Geada e poeira nas cavernas, com liga e desliga.
+
+### Ajustado
+- As árvores agora aparecem até o fim da distância de visão, com uma versão leve para as distantes.
+- O terreno é montado por mais núcleos do processador.
+
 ## 1.50.0 | 23/12/2026 | Biomas grandes, pântano tóxico e vulcão
 
 ### Novo

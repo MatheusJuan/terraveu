@@ -1049,7 +1049,7 @@ class Saida {
   fim() { return this.n ? { n: this.n, p: this.p.slice(0, this.n * 3), d: this.d.slice(0, this.n * 4), l: this.l.slice(0, this.n * 4) } : null; }
 }
 // Árvore inteira desenhada a partir do bloco da base, em triângulos (o material das plantas mostra os dois lados).
-function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f) {
+function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f, leve = false) {
   const sorte = k => acaso(k, X, Z);
   const gira = sorte(901) * 6.2832, esc = .86 + sorte(902) * .28, cg = Math.cos(gira), sg = Math.sin(gira);
   const P = p => [x + .5 + (p[0] * cg - p[2] * sg) * esc, y + p[1] * esc, z + .5 + (p[0] * sg + p[2] * cg) * esc];
@@ -1066,6 +1066,7 @@ function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f) {
   const anel = (c, r, n, giro) => Array.from({ length: n }, (_, k) => [c[0] + Math.cos(k / n * 6.2832 + giro) * r, c[1], c[2] + Math.sin(k / n * 6.2832 + giro) * r]);
   // Tubo facetado ao longo de pontos, com raio em cada um: tronco, galhos, raízes, cordões.
   const tubo = (pts, raios, tex, n = 6) => {
+    if (leve) { if (raios[0] < .05) return; n = 3; }
     for (let i = 0; i + 1 < pts.length; i++) {
       const a = anel(pts[i], raios[i], n, i * .25), b = anel(pts[i + 1], raios[i + 1], n, (i + 1) * .25), meio = pts[i].map((v, j) => (v + pts[i + 1][j]) / 2);
       for (let k = 0; k < n; k++) { const l = (k + 1) % n; tri(a[k], a[l], b[k], tex, meio); tri(b[k], a[l], b[l], tex, meio); }
@@ -1075,6 +1076,7 @@ function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f) {
   const FI = 1.618, VS = [[-1, FI, 0], [1, FI, 0], [-1, -FI, 0], [1, -FI, 0], [0, -1, FI], [0, 1, FI], [0, -1, -FI], [0, 1, -FI], [FI, 0, -1], [FI, 0, 1], [-FI, 0, -1], [-FI, 0, 1]];
   const FS = [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
   const bola = (c, rx, ry, rz, tex, semente, fino = true) => {
+    if (leve) { if (rx < .3) return; fino = false; }
     const un = v => { const m = Math.hypot(...v); return v.map(e => e / m); };
     const ponto = v => { const d = un(v), j = fino ? .86 + acaso(semente, Math.round(d[0] * 40), Math.round(d[1] * 40) * 97 + Math.round(d[2] * 40)) * .3 : 1; return [c[0] + d[0] * rx * j, c[1] + d[1] * ry * j, c[2] + d[2] * rz * j]; };
     for (const f of FS) {
@@ -1147,7 +1149,7 @@ function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f) {
 // nf: bits 0-2 = face (6 = planta), bits 3-4 = balanço (1 folha, 2 topo de planta), bit 5 = bloco de modelo.
 function malhar(P, mato = true) {
   const OP = VEDA; // na malha, só cubo inteiro esconde o vizinho; no resto do jogo os modelos que eram cubo seguem contando como opacos
-  const { b, l, maxY } = P, sol = new Saida(), pla = new Saida(), agu = new Saida(), vid = new Saida(), [LS, LQ, LF] = l;
+  const { b, l, maxY } = P, sol = new Saida(), pla = new Saida(), arv = new Saida(), arvL = new Saida(), agu = new Saida(), vid = new Saida(), [LS, LQ, LF] = l;
   const s4 = [0, 0, 0, 0], q4 = [0, 0, 0, 0], f4 = [0, 0, 0, 0], a4 = [0, 0, 0, 0], X0 = P.cx * 16, Z0 = P.cz * 16;
   const cruz = (x, y, z, tex, i, larg, alt, gira, bal) => {
     const s = LS[i] * 17, q = LQ[i] * 17, f = LF[i] * 17, cx = x + .5, cz = z + .5;
@@ -1178,7 +1180,10 @@ function malhar(P, mato = true) {
     const i = x + 1 + (z + 1) * 18 + (y + 1) * 324, id = b[i]; if (!id) continue;
     const tipo = TIPOS[id], def = blocos[id];
     if (def.oca) continue;
-    if (def.arvore) { desenharArvore(pla, def.arvore, x, y, z, X0 + x, Z0 + z, (LS[i] || LS[i + 324]) * 17, LQ[i] * 17, LF[i] * 17); continue; }
+    if (def.arvore) {
+      const a = [def.arvore, x, y, z, X0 + x, Z0 + z, (LS[i] || LS[i + 324]) * 17, LQ[i] * 17, LF[i] * 17];
+      desenharArvore(def.tronco ? arv : pla, ...a); if (def.tronco) desenharArvore(arvL, ...a, true); continue;
+    }
     if (tipo === 1) {
       let exposta = false;
       for (let d = 0; d < 6; d++) {
@@ -1244,9 +1249,9 @@ function malhar(P, mato = true) {
       }
     }
   }
-  return { sol: sol.fim(), pla: pla.fim(), agu: agu.fim(), vid: vid.fim() };
+  return { sol: sol.fim(), pla: pla.fim(), arv: arv.fim(), arvL: arvL.fim(), agu: agu.fim(), vid: vid.fim() };
 }
-const buffers = m => [m.sol, m.pla, m.agu, m.vid].filter(Boolean).flatMap(g => [g.p.buffer, g.d.buffer, g.l.buffer]);
+const buffers = m => [m.sol, m.pla, m.arv, m.arvL, m.agu, m.vid].filter(Boolean).flatMap(g => [g.p.buffer, g.d.buffer, g.l.buffer]);
 
 // Uma árvore solta, com a origem no meio da base: é o que tomba quando ela é derrubada.
 function malharArvore(tipo, X, Z, s, q, f) { const m = new Saida(); desenharArvore(m, tipo, -.5, 0, -.5, X, Z, s, q, f); return m.fim(); }
