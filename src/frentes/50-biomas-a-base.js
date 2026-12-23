@@ -6,6 +6,8 @@ const BI_ehBrejo = c => c.bio === BI_BIO.PRAIA && !!c.pesos && !c.mar && !c.frio
 const BI_ehPantano = c => c.bio === BI_BIO.TOXICO;
 // A cratera e a subida ficam para a Fênix: criatura ali entraria numa luta já medida.
 const BI_ehVulcao = c => c.bio === BI_BIO.VULCAO && !c.lava && c.vul > .42;
+// Em cima do terreno, e não de uma construção nem da arena da Fênix, que se ergue sobre ele.
+const BI_chaoNatural = l => l.fundo >= -1 && l.fundo <= 1;
 // O sumidouro é das Lúmias.
 const BI_fora = (x, z) => !J.g.sumidouro?.(x, z);
 // Algum ponto em volta, a até r blocos, que sirva. Anéis de dois em dois, do mais perto para o mais longe.
@@ -27,3 +29,5 @@ function BI_boiar(m, dt, tona, { vel, fundo, sai, gira = 5 }) {
 function BI_ileso(m, f) { const v = m.vida; m.vida = 99; f(); m.vida = v; m.fogo = 0; }
 // Fase que só cresce: o relógio da pose é o do jogo inteiro, e multiplicá-lo por algo que muda faz a peça saltar.
 const BI_fase = (e, n, dt, v) => e[n] = (e[n] || 0) + dt * v;
+// Lasca de cristal de a até b: seis faces, com a ponta mais clara.
+const BI_lasca = (a, b, w, m, escuro, claro, ref = [0, 0, 1]) => haste([[...a, w * .8, w * .8], [...a.map((v, i) => v + (b[i] - v) * .62), w, w], [...b, 0, 0]], (i, k) => i ? claro : k % 2 ? m : escuro, HEX6, ref);

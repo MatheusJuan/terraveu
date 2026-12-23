@@ -5,7 +5,7 @@
 //   node teste-biomas.mjs regras                blocos, texturas, limites de população, Calmo, relevo antigo e as onze aprovadas intactas
 import { jogo } from './laboratorio/fenix/nodo.mjs';
 const [parte, ...args] = process.argv.slice(2), falhas = [], confere = (nome, ok, info = '') => { console.log(ok ? 'ok    ' : 'FALHOU', nome, typeof info === 'string' ? info : JSON.stringify(info)); if (!ok) falhas.push(nome); };
-export const NOVAS = ['ra', 'salamandra'];
+export const NOVAS = ['ra', 'salamandra', 'eremita'];
 const T = await jogo(), { J, R, Nucleo: N, MOB } = T, { BIOMA, MAR, blocos, NIVEL, SOLIDO, B } = N; const hora = noite => { R.noite = noite ? 1 : 0; R.dia = noite ? 0 : 1; J.t = noite ? .72 : .2; };
 const acha = (f, passo = 8, max = 170, pula = 0) => { for (let r = 0; r < max; r++) for (let i = -r; i <= r; i++) for (const [a, b] of [[i, -r], [i, r], [-r, i], [r, i]]) { const x = a * passo, z = b * passo, c = J.g.coluna(x, z); if (f(c, x, z) && pula-- <= 0) return [x, z, c]; } return null; };
 const topo = (x, z) => { let y = N.H - 2; while (y > 1 && !SOLIDO[J.m.get(x, y, z)] && !NIVEL[J.m.get(x, y, z)]) y--; return y + 1; };
@@ -17,8 +17,12 @@ const brejo = c => c.bio === BIOMA.PRAIA && !c.mar && !c.frio && (c.pesos?.[1] |
 };
 const em = (x, z, r, f) => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.hypot(a, b) <= r + .5 && f(x + a, z + b)) return true; return false; };
 const noSumidouro = (x, z) => J.g.coluna(x, z).bio === BIOMA.SUMIDOURO;
+// Dentro de uma caverna grande, pela forma do salão e não pela regra do jogo.
+const noSalao = (x, y, z) => J.g.cavernasPerto(x, z).find(s => Math.hypot((x - s.x) / s.ax, (z - s.z) / s.az) < .97 && y >= s.y - 5 && y <= s.y + s.alto + 3), salas = (tipo, raio = 700) => { const v = new Map(); for (let x = -raio; x <= raio; x += 176) for (let z = -raio; z <= raio; z += 176) for (const s of J.g.cavernasPerto(x, z)) if (s.tipo === tipo) v.set(s.x + ',' + s.z, s); return [...v.values()].sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)); };
+const entra = (s, f = .4) => { const x = Math.round(s.x + s.ax * f), z = Math.round(s.z); T.perto(s.x, s.z, 4); let y = s.y + 7; while (y > 3 && !SOLIDO[J.m.get(x, y - 1, z)]) y--; return ir(x, z, y + .01); };
 const JUIZ = {
   ra: (x, y, z, c) => !noSumidouro(x, z) && (c.bio === BIOMA.TOXICO ? em(x, z, 5, (a, b) => J.m.get(a, J.g.coluna(a, b).h, b) === B.lodo_toxico) : em(x, z, 5, (a, b) => NIVEL[J.m.get(a, MAR, b)] && brejo(J.g.coluna(a, b)))),
+  eremita: (x, y, z) => { const s = noSalao(x, y, z); return s?.tipo === 'cristal'; },
   salamandra: (x, y, z, c) => c.bio === BIOMA.VULCAO && c.vul > .4 && !c.lava && y - c.h <= 2 && y - c.h >= 0,
 };
 const abre = (semente, o = {}) => T.mundo(N.sementeDe(semente), { gen: 4, ...o });
@@ -26,10 +30,11 @@ const abre = (semente, o = {}) => T.mundo(N.sementeDe(semente), { gen: 4, ...o }
 if (parte === 'nascer') {
   for (const s of args.length ? args : ['terra', '2024', '7', 'abc']) {
     abre(s); const visto = {}, ruins = []; let perto = 99;
+    const sorteia = nome => { for (const noite of [false, true]) { hora(noite); for (let i = 0; i < 260; i++) { J.mobs.length = 0; T.povoar(); for (const fr of T.FRENTES) if (fr.nome === 'biomas') fr.nascer?.(); for (const m of J.mobs) { if (!NOVAS.includes(m.t)) continue; const [x, y, z] = m.p.map(Math.floor), v = (visto[m.t] ??= {}); v[nome] = (v[nome] || 0) + 1; if (!JUIZ[m.t](x, y, z, J.g.coluna(x, z))) ruins.push([m.t, nome, x, y, z]); if (m.d.mau) perto = Math.min(perto, Math.hypot(...m.p.map((p, k) => p - J.j.p[k]))); } } } };
     for (const [nome, f] of Object.entries(LUGARES)) for (const pula of [0, 40]) {
-      const q = acha(f, 8, 170, pula); if (!q) { if (!pula) console.log(`       ${s}: ${nome} não existe até 1.300 blocos`); continue; } ir(q[0], q[1]);
-      for (const noite of [false, true]) { hora(noite); for (let i = 0; i < 260; i++) { J.mobs.length = 0; T.povoar(); for (const fr of T.FRENTES) if (fr.nome === 'biomas') fr.nascer?.(); for (const m of J.mobs) { if (!NOVAS.includes(m.t)) continue; const [x, y, z] = m.p.map(Math.floor), v = (visto[m.t] ??= {}); v[nome] = (v[nome] || 0) + 1; if (!JUIZ[m.t](x, y, z, J.g.coluna(x, z))) ruins.push([m.t, nome, x, y, z]); if (m.d.mau) perto = Math.min(perto, Math.hypot(...m.p.map((p, k) => p - J.j.p[k]))); } } }
+      const q = acha(f, 8, 170, pula); if (!q) { if (!pula) console.log(`       ${s}: ${nome} não existe até 1.300 blocos`); continue; } ir(q[0], q[1]); sorteia(nome);
     }
+    for (const tipo of ['cristal', 'vila', 'lago']) for (const q of salas(tipo).slice(0, 2)) { entra(q); sorteia('salão ' + tipo); }
     confere(`${s}: ninguém fora do lugar`, !ruins.length, ruins.length ? ruins.slice(0, 5) : Object.entries(visto).map(([k, v]) => k + ' ' + Object.entries(v).map(e => e.join(' ')).join(', ')).join(' | ')); confere(`${s}: todas nasceram`, NOVAS.every(k => visto[k]), NOVAS.filter(k => !visto[k]).join()); confere(`${s}: hostil a 15 blocos ou mais`, perto >= 14.9, perto.toFixed(1));
   }
 }
@@ -53,6 +58,11 @@ const JEITO = {
     confere('salamandra: toma banho de lava, sai dele e não perde vida', banhos >= 2 && saiu >= 2 && viva === 6 && presa < 8, { banhos, saiu, viva, presa });
     let fugiu = 0, baixou = 0; for (let k = 0; k < 10; k++) { const m = poe(); j.p = [m.p[0] + 1.8, m.p[1], m.p[2]]; let a = 0; roda(3.5, () => { a = Math.max(a, m.achata); }); baixou += a > .2; fugiu += m.boia || Math.hypot(m.p[0] - j.p[0], m.p[2] - j.p[2]) > 4.5; j.p = [q[0] + 45, 70, q[1] + 45]; } confere('salamandra: encolhe e foge de quem chega', fugiu >= 8 && baixou === 10, { fugiu, baixou });
     const a = acha(c => brejo(c) && c.h === MAR - 2); ir(a[0], a[1]); const m = T.criarMob('salamandra', [a[0] + .5, MAR + .3, a[1] + .5]); j.p = [a[0] + 30, 60, a[1] + 30]; let apagou = false, seca = null; roda(40, t => { apagou ||= m.apaga > 0; if (apagou && seca === null && m.chao && !NIVEL[J.m.get(...m.p.map(Math.floor))]) seca = +t.toFixed(1); }); confere('salamandra: a água a apaga, e ela sai', apagou && seca !== null && J.mobs.includes(m), { apagou, seca });
+  },
+  eremita() {
+    abre('terra'); const s = salas('cristal')[0], j = entra(s, .3), p0 = [...j.p]; let n = 0; const poe = () => { J.mobs.length = 0; for (let k = 0; k < 400; k++) { const X = Math.floor(s.x + (Math.random() - .5) * s.ax), Z = Math.floor(s.z + (Math.random() - .5) * s.az); let y = s.y + 7; while (y > 3 && !SOLIDO[J.m.get(X, y - 1, Z)]) y--; if (y < s.y + 4 && !J.m.get(X, y, Z) && !J.m.get(X, y + 1, Z)) return T.criarMob('eremita', [X + .5, y + .02, Z + .5]); } };
+    j.p = [s.x, 90, s.z]; let andou = 0, presa = 0; for (let k = 0; k < 5; k++) { const m = poe(), a = [...m.p]; let longe = 0; roda(40, () => { presa += dentro(m); longe = Math.max(longe, Math.hypot(m.p[0] - a[0], m.p[2] - a[2])); }); if (longe > 1.5) andou++; } confere('eremita: passeia pelo salão sem atravessar pedra', andou >= 4 && presa < 8, { andou, presa });
+    const m = poe(); J.j.v = [0, 0, 0]; j.p = [m.p[0] + 2.2, m.p[1], m.p[2]]; roda(.5); const fechou = m.fecha > 0, v0 = m.vida; T.ferirMob(m, 4, 0, 0); const leve = v0 - m.vida; let espiou = false; roda(6, () => { espiou ||= m.espia > 0; }); j.p = [m.p[0] + 12, m.p[1], m.p[2]]; roda(8); confere('eremita: fecha a porta, sofre um quarto do dano, espia e volta a andar', fechou && leve === 1 && espiou && !(m.fecha > 0), { fechou, leve, espiou, aberto: !(m.fecha > 0) });
   },
 };
 if (parte === 'jeito') for (const k of args.length ? args : NOVAS) JEITO[k]();
