@@ -1,12 +1,13 @@
 # Monta, testa e empacota o Terravéu para Windows. O ZIP fica 14 dias como artefato da execução.
+# Roda na main e nas branches alpha-*, para testar o EXE antes de juntar. O ZIP baixa direto: basta extrair uma vez.
 # Não cria Release: falta confirmar os direitos da música, da logo e dos ícones (desktop/LICENCAS.md).
 # A máquina do GitHub não tem placa de vídeo: o teste confirma que o jogo abre, joga e salva, não a imagem nem a velocidade.
 name: Windows
 on:
   push:
-    branches: [main]
+    branches: [main, 'alpha-*']
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
-    paths: [CHANGELOG.md]
+    paths: [CHANGELOG.md, .github/workflows/windows.yml]
   pull_request:
     paths: [CHANGELOG.md, 'desktop/**', .github/workflows/windows.yml]
   workflow_dispatch:
@@ -42,13 +43,18 @@ jobs:
           "pasta=$p" >> $env:GITHUB_OUTPUT
           "nome=Terraveu-$($m.versao)-windows" >> $env:GITHUB_OUTPUT
           "Terravéu $($m.versao), casca $($m.casca)`n`nSHA-256 do ZIP: ``$($m.zip.sha256)``" >> $env:GITHUB_STEP_SUMMARY
+      # archive: false entrega o próprio ZIP, sem embrulhar em outro. O artefato leva o nome do arquivo.
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ steps.exe.outputs.nome }}
+          path: ${{ steps.exe.outputs.pasta }}\*.zip
+          archive: false
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.exe.outputs.nome }}-notas
           path: |
-            ${{ steps.exe.outputs.pasta }}\*.zip
             ${{ steps.exe.outputs.pasta }}\manifesto.json
             ${{ steps.exe.outputs.pasta }}\NOVIDADES.md
-          compression-level: 0
           retention-days: 14
           if-no-files-found: error

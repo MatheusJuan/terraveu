@@ -54,9 +54,9 @@ Ele também espera quando o computador está na bateria, ocupado, com pouca mem�
 
 ## EXE pelo GitHub
 
-O [workflow do Windows](../.github/workflows/windows.yml) faz o mesmo numa máquina do GitHub, sem custo em repositório público e sem senha ou segredo. Roda quando uma versão nova entra na `main`, quando se cria uma tag `v1.2.3` e em PR que mude a versão, a casca ou o próprio workflow. Também dá para rodar à mão em **Actions → Windows → Run workflow**.
+O [workflow do Windows](../.github/workflows/windows.yml) faz o mesmo numa máquina do GitHub, sem custo em repositório público e sem senha ou segredo. Roda quando uma versão nova entra na `main` ou numa branch `alpha-*`, quando se cria uma tag `v1.2.3` e em PR que mude a versão, a casca ou o próprio workflow. Também dá para rodar à mão em **Actions → Windows → Run workflow**.
 
-O ZIP fica 14 dias em **Artifacts**, na página da execução. Não há Release público enquanto os direitos da música, da logo e dos ícones não estiverem confirmados: ver [LICENCAS.md](LICENCAS.md).
+O ZIP fica 14 dias em **Artifacts**, na página da execução, e baixa direto: é só extrair uma vez. O manifesto e as novidades vão num segundo artefato, `-notas`. Não há Release público enquanto os direitos da música, da logo e dos ícones não estiverem confirmados: ver [LICENCAS.md](LICENCAS.md).
 
 A máquina do GitHub não tem placa de vídeo. O teste confirma que o jogo abre, joga e salva, não que a imagem está certa nem a velocidade.
 
