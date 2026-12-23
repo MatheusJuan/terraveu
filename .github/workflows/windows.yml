@@ -1,0 +1,54 @@
+# Monta, testa e empacota o Terravéu para Windows. O ZIP fica 14 dias como artefato da execução.
+# Não cria Release: falta confirmar os direitos da música, da logo e dos ícones (desktop/LICENCAS.md).
+# A máquina do GitHub não tem placa de vídeo: o teste confirma que o jogo abre, joga e salva, não a imagem nem a velocidade.
+name: Windows
+on:
+  push:
+    branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    paths: [CHANGELOG.md]
+  pull_request:
+    paths: [CHANGELOG.md, 'desktop/**', .github/workflows/windows.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      TERRAVEU_BUILDS: ${{ github.workspace }}\..\builds
+    steps:
+      # O HTML é conferido byte a byte com o src: sem troca de fim de linha.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - run: npm ci
+        working-directory: desktop
+      - id: exe
+        name: Montar, testar e empacotar
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          npm run release -- --daqui
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $p = Get-ChildItem $env:TERRAVEU_BUILDS -Directory | Where-Object Name -NotLike '.*' | Select-Object -First 1 -ExpandProperty FullName
+          $m = Get-Content "$p\manifesto.json" -Raw | ConvertFrom-Json
+          "pasta=$p" >> $env:GITHUB_OUTPUT
+          "nome=Terraveu-$($m.versao)-windows" >> $env:GITHUB_OUTPUT
+          "Terravéu $($m.versao), casca $($m.casca)`n`nSHA-256 do ZIP: ``$($m.zip.sha256)``" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.exe.outputs.nome }}
+          path: |
+            ${{ steps.exe.outputs.pasta }}\*.zip
+            ${{ steps.exe.outputs.pasta }}\manifesto.json
+            ${{ steps.exe.outputs.pasta }}\NOVIDADES.md
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error

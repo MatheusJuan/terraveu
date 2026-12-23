@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Exportar mundos do Terravéu</title>
+<style>body{max-width:34rem;margin:12vh auto;padding:0 20px;background:#1a2330;color:#f4f8fc;font:16px/1.5 system-ui,sans-serif}button{font:inherit;font-weight:650;padding:12px 22px;border:0;border-radius:10px;background:#ffb648;color:#1a2330;cursor:pointer}button:disabled{opacity:.5;cursor:default}</style>
+<h1>Exportar mundos</h1>
+<p>Abra esta página com dois cliques, no mesmo navegador em que você joga o <code>terraveu.html</code>. Ela só lê os mundos e baixa uma cópia: nada é apagado nem alterado.</p>
+<ul id="lista"></ul>
+<button id="baixar" disabled>Baixar cópia</button>
+<p>Depois, no jogo para computador: Jogar › Importar mundos.</p>
+<script>
+// Só leitura: este arquivo nunca grava nem apaga no localStorage.
+const ler = k => JSON.parse(localStorage.getItem('terraveu:' + k));
+const mundos = (ler('mundos') || []).flatMap(info => { const dados = ler('m:' + info.id); return dados ? [{ info, dados }] : []; });
+lista.replaceChildren(...(mundos.length ? mundos.map(m => `${m.info.nome}, dia ${m.info.dia}`) : ['Nenhum mundo encontrado neste navegador.']).map(t => Object.assign(document.createElement('li'), { textContent: t })));
+baixar.disabled = !mundos.length;
+const pacote = () => JSON.stringify({ formato: 'terraveu-mundos', versao: 1, jogo: null, mundos });
+baixar.onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pacote()], { type: 'application/json' })); a.download = 'terraveu-mundos.json'; a.click(); };
+</script>
+</html>
