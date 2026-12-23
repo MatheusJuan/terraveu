@@ -31,7 +31,7 @@ function FA_poseFujao(e, m, t, por) {
     const q = passo(ph + (l > 0 ? 0 : .5), .42, e.passada * .42), py = q.y * .13 * corre + e.ar * .1, z = q.z * corre, vira = q.chao ? 0 : -Math.sin(q.k * Math.PI) * .7 * corre, H = y - .3, L = Math.hypot(H - py - .05, z); // a perna estica do torrão ao pé
     por('perna' + n, null, l * .1, H, 0, Math.atan2(-z, H - py - .05), 0, 0, [1, Math.max(.05, L / .19), 1]); por('pe' + n, null, l * .1, Math.min(py, y - .4), z, vira, l * -.12, 0, Math.max(.05, vivo));
   }
-  const fora = {}; if (vivo < .04) for (const j of ['olhos', 'boca', 'bracoD', 'bracoE', 'pernaD', 'pernaE', 'peD', 'peE']) fora[j] = 1; for (const c in FA_COGUS) if (c !== tipo) for (let q = 0; q < 3; q++) fora[c + q] = 1; return fora;
+  const fora = {}; if (vivo < .04) for (const j of ['torrao', 'olhos', 'boca', 'bracoD', 'bracoE', 'pernaD', 'pernaE', 'peD', 'peE']) fora[j] = 1; for (const c in FA_COGUS) if (c !== tipo) for (let q = 0; q < 3; q++) fora[c + q] = 1; return fora;
 }
 ESCULPIDOS.fujao = { malhas: FA_FUJAO, pose: FA_poseFujao, ritmo: v => 2.2 + v * .62, juntas: { torrao: 'torrao', olhos: 'olhos', boca: 'boca', ...FA_juntas(['D', 'E'], 'braco', 'perna', 'pe'), ...Object.fromEntries(Object.keys(FA_COGUS).flatMap(c => [0, 1, 2].map(q => [c + q, c + q]))) } };
 

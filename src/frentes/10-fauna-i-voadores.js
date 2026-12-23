@@ -71,8 +71,8 @@ function FA_pouso(m, longe = 16) { let melhor = null; for (let i = 0; i < 9; i++
 function FA_iaCoruja(m, dt, c) {
   const noite = R.noite > .4, j = J.j; m.alerta = noite ? 1 : 0; m.sono = !noite && !m.voando && c.dist > 9; m.prazo = (m.prazo ?? sorte(3, 10)) - dt * (noite ? 1 : .22);
   if (m.voando) {
-    const [x, y, z] = m.alvoP, dx = x - m.p[0], dz = z - m.p[2], dy = y - m.p[1], n = Math.hypot(dx, dz), v = n > 3 ? 5 : Math.max(1.2, n * 1.6), sobe = n > 5 ? trava(y + 2.5 - m.p[1], -2, 3) : trava(dy * 2, -2.6, 2.4); m.tempoV = (m.tempoV || 0) + dt; m.curva = voltas(Math.atan2(-dx, -dz) - m.yaw);
-    if (FA_voar(m, dt, [dx / (n || 1) * v, sobe, dz / (n || 1) * v], c, { ganho: 2.6, gira: 4 })) m.v[1] = Math.max(m.v[1], 2.4); if (n < .5 && Math.abs(dy) < .5) { m.voando = false; m.p = [x, y, z]; m.v = [0, 0, 0]; m.prazo = sorte(9, 18); } else if (m.tempoV > 9) { m.tempoV = 0; const q = FA_pouso(m); if (q) m.alvoP = q; } return true;
+    const [x, y, z] = m.alvoP, dx = x - m.p[0], dz = z - m.p[2], dy = y - m.p[1], n = Math.hypot(dx, dz), v = n > 3.5 ? 5 : Math.max(.8, n * 1.5), sobe = trava((y + (n > 5 ? 2.5 : n > .6 ? .9 : 0) - m.p[1]) * 2, -2.6, 3); m.tempoV = (m.tempoV || 0) + dt; m.curva = voltas(Math.atan2(-dx, -dz) - m.yaw);
+    if (FA_voar(m, dt, [dx / (n || 1) * v, sobe, dz / (n || 1) * v], c, { ganho: n < 3.5 ? 7 : 2.6, gira: 4 })) m.v[1] = Math.max(m.v[1], 2.4); if (n < .45 && Math.abs(dy) < .45) { m.voando = false; m.p = [x, y, z]; m.v = [0, 0, 0]; m.prazo = sorte(9, 18); } else if (m.tempoV > 9) { m.tempoV = 0; const q = FA_pouso(m); if (q) m.alvoP = q; } return true;
   }
   const susta = m.dor > 0 || c.dist < (j.agacha ? 1.6 : Math.hypot(j.v[0], j.v[2]) > 5 ? 6 : 3.6) || c.nada; if (susta || m.prazo <= 0) { const q = FA_pouso(m, susta ? 24 : 16); m.prazo = sorte(4, 9); if (q) { m.alvoP = q; m.voando = true; m.tempoV = 0; m.v[1] = 3.4; m.chao = false; return true; } }
   // Só a cabeça acompanha quem passa, até quase olhar para trás.

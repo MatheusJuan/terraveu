@@ -40,4 +40,4 @@ function FA_iaTatu(m, dt, c) {
   for (const a of [0, 2]) if (eixo(m, a, m.v[a] * dt)) { m.v[a] *= -.45; if (v > 2) Som.bloco(B.rocha, false); } m.chao = false; const cai = m.v[1]; if (eixo(m, 1, cai * dt)) { if (cai < 0) m.chao = true; m.v[1] = cai < -4 ? -cai * .3 : 0; } FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
 }
 FA_criar('tatu', { n: 'Tatu de pedra', vida: 12, l: .3, h: .56, vel: 1.2, xp: 3, voz: [240, 170], cai: [['pedra', 1, 3], ['couro', 0, 1]], ia: FA_iaTatu, come: ['cogu_amargo', 'bagas', 'racao'], pecas: FA_cores('#a8937c', '#d6c6a8', '#75645a'),
-  aoFerir: (m, d) => m.bola > 0 && m.vida > 0 ? d * .25 : Math.max(d, .01) }, 'Vira uma bola de pedra quando alguém chega perto, e aí quase nada o machuca. Uma pancada o manda rolando.', 'Encostas de rocha dos Picos');
+  aoFerir: (m, d) => m.bola > 0 ? d * .25 : d }, 'Vira uma bola de pedra quando alguém chega perto, e aí quase nada o machuca. Uma pancada o manda rolando.', 'Encostas de rocha dos Picos');
