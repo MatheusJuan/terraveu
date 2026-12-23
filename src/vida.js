@@ -304,7 +304,7 @@ function criacao(dt) {
 }
 
 /* ---------- o Guardião do Véu ---------- */
-MOB.guardiao = { n: 'Guardião do Véu', mau: true, chefe: true, ia: () => true, aoFerir: (m, d) => GU_fere(m, d), vida: 520, l: .9, h: 3.3, vel: 2.3, dano: 6, xp: 90, voz: [65, 35], cai: [['coroa_veu', 1, 1], ['essencia', 4, 7], ['prisma', 2, 3]], fumo: C.roxo, pecas: [
+MOB.guardiao = { n: 'Guardião do Véu', mau: true, chefe: true, ia: () => true, aoFerir: (m, d) => GU_fere(m, d), vida: 1900, l: .9, h: 3.3, vel: 2.3, dano: 6, xp: 90, voz: [65, 35], cai: [['coroa_veu', 1, 1], ['essencia', 4, 7], ['prisma', 2, 3]], fumo: C.roxo, pecas: [
   [0, 1.95, 0, 1.3, 1.3, .8, C.noite, .5], [0, 2.0, -.42, .46, .46, .12, C.roxo, .5, 2], [0, 2.95, -.05, .7, .6, .62, C.noitec, .6], [.17, 3.0, -.38, .14, .09, .06, C.brasa, .5, 2.8], [-.17, 3.0, -.38, .14, .09, .06, C.brasa, .5, 2.8],
   ...[1, -1].flatMap(s => [[s * .38, 3.45, 0, .14, .5, .14, C.osso, .5], [s * .56, 3.72, 0, .34, .12, .12, C.osso, .5], [s * .95, 2.3, 0, .46, .46, .56, C.noitec, .4], [s * 1.02, 1.5, -.05, .3, 1.1, .34, C.noite, .5], [s * 1.02, .85, -.1, .42, .4, .46, C.roxo, .4, .9]]),
   [.34, .65, 0, .42, 1.3, .46, C.noite, .4, 0, 'perna', 0], [-.34, .65, 0, .42, 1.3, .46, C.noite, .4, 0, 'perna', 1],

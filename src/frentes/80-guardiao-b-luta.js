@@ -28,6 +28,8 @@ function GU_fere(m, d) {
 }
 // Tira do ar o que ele conjurou e desfaz as criaturas que vieram pelos portais.
 function GU_limpa(m) { for (const q of MG.ativas) if (q.dono === m) MG_encerra(q); m.ch.coroa = null; J.mobs = J.mobs.filter(o => { if (o.invocada !== m) return true; for (let i = 0; i < 12; i++) part(o.p[0] + sorte(-.4, .4), o.p[1] + sorte(.8), o.p[2] + sorte(-.4, .4), C.roxo, { v: [sorte(-2, 2), sorte(1, 3), sorte(-2, 2)], vida: .8, tam: .12, brilho: .8 }); return false; }); }
+// Durante a luta, hostil comum que chega perto se desfaz, sem XP nem item: quem luta na arena é só o Guardião e o que ele invoca.
+const GU_intrusos = c => J.mobs.filter(o => o.d.mau && !o.d.chefe && !o.invocada && !o.de && Math.hypot(o.p[0] - c.meio[0], o.p[2] - c.meio[2]) < GU_RAIO + 8);
 const GU_maos = m => [m.p[0] - Math.sin(m.yaw) * .9, m.p[1] + 2.1, m.p[2] - Math.cos(m.yaw) * .9];
 // Lança as magias do golpe na hora de cada uma e diz quando a última acaba.
 function GU_lanca(m) {
@@ -64,6 +66,7 @@ function GU_pensa(m, dt) {
   else if (c.estado === 'morre') { // ergue a agulha uma última vez, a costura do peito se abre e ele vira luz
     m.golpeT = mistura(1, .12, trava(c.t / 2.4)); if (passou(2.6)) { CH_treme(1.2); Som.sopro(300, 2200, 1.6, .5); } if (c.t > 4.4) { const p = [...m.p]; GU_desfaz(m, 70); CH_some(m); CH_paga('guardiao', p, GU_DIAS); conta('chefes'); recado('O Guardião virou luz. O Véu o remenda de novo em cinco dias'); salvar(); return; }
   }
+  if ((c.varre = (c.varre || 0) - dt) <= 0) { c.varre = .5; for (const o of GU_intrusos(c)) { GU_desfaz(o, 14); J.mobs.splice(J.mobs.indexOf(o), 1); } }
   GU_move(m, anda, dt); m.alvoYaw = m.yaw;
 }
 // O primeiro intervalo de cada luta explica a regra; depois disso, os anéis partidos falam sozinhos.
