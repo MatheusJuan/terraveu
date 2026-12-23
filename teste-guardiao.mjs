@@ -1,7 +1,7 @@
 // Testes do Guardião do Véu.
 //   node teste-guardiao.mjs          no Node, sem navegador: lugar terreno pares
 //   node teste-guardiao.mjs jogo     no Edge, sem janela, portas 9681 a 9689 (uma parte por vez): selo luta salva antigo comuns
-import { createRequire } from 'node:module'; import { contas } from './laboratorio/magias/contas.mjs';
+import fs from 'node:fs'; import { createRequire } from 'node:module'; import { contas } from './laboratorio/magias/contas.mjs';
 const PARTES = {}, falhas = [], confere = (nome, ok, info = '') => { console.log(ok ? 'ok    ' : 'FALHOU', nome, typeof info === 'string' ? info : JSON.stringify(info)); if (!ok) falhas.push(nome); };
 const pede = createRequire(import.meta.url), N = pede('./src/nucleo.js'), FR = pede('./src/frentes.js'), F = FR.find(f => f.nome === 'guardiao'), CHF = FR.find(f => f.nome === 'chefes');
 const mundo = (seed, versao = 3, protege = []) => { const g = N.gerador(seed, versao, { guardiao: protege }), guarda = new Set(protege); return { ...g, seed, sorteio: N.sorteio, mistura: N.mistura, MAR: N.MAR, BIOMA: N.BIOMA, livre: (x, z, r) => { for (let a = x - r >> 4; a <= x + r >> 4; a++) for (let b = z - r >> 4; b <= z + r >> 4; b++) if (guarda.has(N.chave(a, b))) return false; return true; } }; };
@@ -24,7 +24,7 @@ PARTES.terreno = () => {
   confere('piso inteiro, sem árvore e com cinco blocos livres por cima', !buracos && !tetos && !troncos, { total, buracos, tetos, troncos }); confere('dezesseis cristais violeta ao pé do muro, e nenhum lume azulado no piso', cristais === 16 * total && !lumes, { cristais, lumes }); confere('a entrada se alcança a pé', entra === total, fora.length ? fora.slice(0, 4) : `${entra} de ${total}`);
   // Terreno já construído não muda: com os chunks protegidos, a ruína não nasce e o resto fica igual ao do jogo sem ela.
   { const o = F.perto(mundo(2024), 0, 0, 2)[0], P = []; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) P.push(N.chave((o.x >> 4) + a, (o.z >> 4) + b)); const g = N.gerador(2024, 3, { guardiao: P }), cx = o.x >> 4, cz = o.z >> 4, c = g.gerar(cx, cz), b = c.b || c; for (const id of b) if (N.blocos[id].k === 'basalto') mudou++; const outra = N.gerador(2024, 3, { chefes: P, robos: P }).gerar(cx, cz), tem = [...(outra.b || outra)].some(id => N.blocos[id].k === 'basalto'); confere('a lista de outra frente não vale para esta', tem); confere('onde já se construiu, nada nasce', mudou === 0 && !F.perto(mundo(2024, 3, P), o.x, o.z, 0).some(q => q.x === o.x), mudou); }
-  confere('nenhum bloco nem textura a mais', N.blocos.length === 251 && !F.texturas, N.blocos.length);
+  const fonte = fs.readdirSync('src/frentes').filter(f => /^(45-magias|80-guardiao)/.test(f)).map(f => fs.readFileSync('src/frentes/' + f, 'utf8')).join('\n'); confere('nenhum bloco, item nem textura de bloco a mais', !/\b(bloco|item)\('/.test(fonte) && !F.texturas && N.blocos.length <= 256, N.blocos.length); // conta pela fonte: o total do jogo muda a cada junção
 };
 
 /* ---------- pares: há sempre por onde sair? ---------- */
