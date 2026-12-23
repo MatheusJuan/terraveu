@@ -46,4 +46,4 @@ function FA_iaCabra(m, dt, c) {
 }
 FA_criar('cabra', { n: 'Cabra dos picos', teto: 6, bando: [2, 3], vida: 14, l: .38, h: 1.25, vel: 1.9, xp: 3, voz: [330, 250], cai: [['couro', 1, 2], ['carne_crua', 1, 2], ['felpa', 0, 1]], ia: FA_iaCabra, um: 'uma Cabra dos picos', come: ['espiga', 'maca', 'racao'], pecas: FA_cores('#e2d5c4', '#b9a9b4', '#5c5070'),
   golpes: { cabecada: { arma: .7, volta: .95, corre: .6, alcance: 1.3, dano: 2, empurra: 6.5, pausa: 1, som: [210, 150, .35, .2, 'sawtooth'] } }, aoFerir: m => { if (!(m.filhote > 0)) m.provoca = 9; } },
-  'Salta de pedra em pedra sem olhar para baixo. Mansa, a não ser que apanhe: aí baixa a cabeça, risca o chão e vem.', 'Topo dos Picos');
+  'Salta de pedra em pedra sem olhar para baixo. Mansa, a não ser que apanhe: aí baixa a cabeça, risca o chão e vem.', 'Topo dos Picos e da serra');
