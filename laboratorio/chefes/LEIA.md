@@ -1,0 +1,90 @@
+# Chefes: Sandworm e Urso-coruja
+
+Documento da frente `chefes`. Tudo mora em `src/frentes/20-chefes*`, em `laboratorio/chefes/` e em `teste-chefes.mjs`. Fora daí, só `chefe()`, em `src/vida.js`.
+
+| Arquivo | O que tem |
+|---|---|
+| `20-chefes.nucleo.js` | sete blocos, as duas recompensas, o sino das Dunas e a toca dos Picos |
+| `20-chefes.texturas.js` | cinco pinturas |
+| `20-chefes-a-comum.js` | estado (`CH`), areia, avisos no chão, tremor, sons, pedaços do corpo e recompensa |
+| `20-chefes-b-sandworm.js` | modelo, curvas do corpo e a Presa |
+| `20-chefes-c-sandworm-luta.js` | a luta do Sandworm e o sino |
+| `20-chefes-d-urso.js` | modelo, poses e o Manto |
+| `20-chefes-e-urso-luta.js` | a toca, o sono e a luta do Urso-coruja |
+| `20-chefes-z.js` | encaixe no jogo, salvamento e ícones |
+
+## Sandworm
+
+**Como aparece.** Nas Dunas, raramente, costelas de pedra guardam um sino. Três toques seguidos (botão direito, com até 12 s entre eles) acordam o chefe. O primeiro e o segundo só avisam. Andar, correr ou parar no deserto nunca o chama. O diário conta onde procurar antes de ele ser visto.
+
+**Luta.** 300 de vida. Fechado, recebe metade do dano; aberto, 1,25 vez.
+
+| Fase | Vida | Golpes |
+|---|---|---|
+| 1 | até 75% | investida em arco |
+| 2 | até 50% | engolida, anunciada por um círculo na areia, e arco |
+| 3 | até 25% | jorro de torrões, cada um com a sombra marcada, engolida e arco |
+| 4 | final | dois arcos emendados, jorro e engolida, 34% mais rápido |
+
+Depois de todo golpe ele tomba e abre as lajes por 3,5 a 4,6 s, com os flancos em brasa.
+
+**Areia.** Nenhum bloco é escrito. Rastro, montes, buracos e círculos são só desenho e somem sozinhos.
+
+**Onde pode sair.** Só em coluna natural de areia, a 3 blocos ou mais de qualquer edição do jogador, ruína, mina ou costela, com faixa livre para o corpo deitar. O lugar é conferido de novo na hora de abrir. Quem se fecha numa casa recebe o jorro, que bate nas paredes.
+
+**Clima.** Lê `CL.areia`, se existir: na tempestade, os avisos duram até 25% mais. Escreve `J.chefeAreia`: 0,15, 0,3, 0,6 e 1, uma por fase, e volta a 0.
+
+## Urso-coruja
+
+**A toca.** Dentro dos Picos, piso acima de y 50, salão de 32 por 28 blocos e 13 de altura, túnel reto até a encosta e dois dentes de gelo aceso na boca. Cerca de 15 por quadrado de 2.000 blocos.
+
+**Como acorda.** Dorme no ninho. Acorda com passos a 9 blocos, com alguém abaixado a 4, ou com um tiro.
+
+**Luta.** 260 de vida. De guarda fechada, recebe 60% do dano; aberto, 1,25 vez.
+
+| Fase | Vida | Golpes |
+|---|---|---|
+| 1 | até 66% | duas patadas; investida |
+| 2 | até 33% | três patadas; investida; rugido, que derruba gelo do teto |
+| 3 | final | tudo isso, o salto com onda no chão, 28% mais rápido |
+
+A investida só para na parede ou num pilar: quem desvia o deixa tonto por até 3,6 s. O gelo cai até o primeiro sólido, então um telhado protege. A onda do salto se pula.
+
+**Robôs.** `CH_arenaEm(x, y, z)` diz se o ponto é da toca, com o túnel, ou das costelas do sino.
+
+## Regras dos dois
+
+- **Um chefe por vez.** Com um vivo, o sino não responde, o Urso-coruja não acorda e o Guardião espera. O Guardião continua igual.
+- **Dificuldade.** No Calmo nenhum dos dois acorda. No Duro vale o acréscimo de dano que o jogo já tem. No Construtor o ovo do catálogo chama a luta, sem ferir ninguém.
+- **Fugir, morrer ou sair da área** encerra a luta sem castigo e sem prazo: dá para chamar de novo na hora.
+- **Vencer** paga uma vez, no lugar onde ele caiu, e só depois da animação. O chefe volta em cinco dias.
+- **Fechar o jogo no meio:** a luta recomeça com a mesma vida. Se o golpe final já tinha sido dado, a recompensa cai ao reabrir.
+- **A vitória não conta como vencer o Guardião do Véu**, nem na missão.
+
+| Recompensa | O que faz |
+|---|---|
+| Presa do Sandworm | lâmina com 12 de dano (a de prisma e a multiferramenta Mk V têm 10) e 1.600 de uso. Não libera módulo |
+| Manto do Urso-coruja | peitoral com 6,4 de defesa (o de prisma tem 5,1). Nenhuma queda tira mais de 3 de vida |
+| Os dois | 3 a 5 essências; o Sandworm, 3 a 4 prismas; o Urso-coruja, 1 a 2 adamantes |
+
+## Como funciona
+
+- **O corpo do Sandworm é uma função do tempo** (`CH_arco`, `CH_engolida`, `CH_jorro`). Uma curva é a inclinação ao longo do comprimento; dobrar é misturar duas inclinações, então ele nunca estica. Pose, colisão, laboratório e testes usam a mesma conta.
+- **Cada aro é um alvo.** Os pedaços entram em `J.mobs` com `de` apontando para o chefe, fora de `MOB`, e repassam o dano. A vida é uma só. Código que procura o chefe deve ignorar quem tem `de`.
+- **O corpo do Urso-coruja lê intenções.** A luta escreve `m.ch.pose` e a pose suaviza.
+- **O estado da luta mora no chefe** (`m.ch`), não no jogador nem na câmera.
+- **A derrota não passa por `ferirMob`,** que contaria como vitória sobre o Guardião.
+
+## Refazer
+
+```
+node laboratorio/chefes/montar.cjs lab <pasta>
+node laboratorio/chefes/montar.cjs previa <pasta>
+node laboratorio/chefes/folha.mjs <saida.jpg> arco "Q.lado(10,20,6,3)" "-0.7,0.8,2.4"
+node laboratorio/chefes/folha-urso.mjs <saida.jpg> rugido "0.6,1.5,2.4"
+node laboratorio/chefes/video.mjs sandworm <pasta>
+node teste-chefes.mjs
+node teste-chefes.mjs custo
+```
+
+O jogador automático de `bot.js` serve só a testes e vídeos.

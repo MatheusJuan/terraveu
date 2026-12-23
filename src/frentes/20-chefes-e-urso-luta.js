@@ -43,7 +43,7 @@ function CH_montaUrso(m, centro) {
   m.yaw = m.alvoYaw = casa ? Math.atan2(-casa.dx, -casa.dz) : sorte(6.28); visual.delete(m); const e = estadoVisual(m, 0, () => 1); e.qdorme = 1; return m;
 }
 function CH_fereUrso(m, d) {
-  const c = m.ch; if (c.fatal || c.estado === 'acorda' && c.t < 1) return; if (d > 0) { d *= c.aberto ? 1.25 : .6; m.vida -= d; m.dor = .25; c.aberto ? CH_som.carne() : Som.chiado(700, .14, .4, .8); Som.tom(120, 60, .22, .3, 'sawtooth'); CH_penas(m.p[0], m.p[1] + 2.4, m.p[2], c.aberto ? 7 : 3); }
+  const c = m.ch; if (c.fatal || c.estado === 'acorda' && c.t < 1) return; if (d > 0) { d *= c.aberto ? 1.25 : .6; m.vida -= d; m.dor = .13; c.aberto ? CH_som.carne() : Som.chiado(700, .14, .4, .8); Som.tom(120, 60, .22, .3, 'sawtooth'); CH_penas(m.p[0], m.p[1] + 2.4, m.p[2], c.aberto ? 7 : 3); }
   if (m.vida <= 0) { m.vida = 0; m.veneno = 0; c.fatal = true; c.estado = 'morre'; c.t = 0; c.antes = 0; m.v = [0, 0, 0]; CH.deve = { t: m.t, p: [...m.p] }; CH_som.pio(1); recado('O Urso-coruja caiu'); }
 }
 // Penas soltas: caem devagar, girando.
@@ -121,7 +121,7 @@ function CH_ursoToca(m) {
 // As penas devolvem mais luz que a pedra em volta: há um mínimo, e o chefe se lê em qualquer canto do salão.
 const CH_luzUrso = (x, y, z) => { const l = luzEm([x, y, z]); return [l[0], Math.max(l[1], 7), Math.max(l[2], 11)]; };
 function CH_desenhaUrso(m, t) {
-  monta(mA, ...m.p, 0, m.yaw, 0, 1, 1, 1); CH_modelo('urso'); CH.pinta = true; desenharModelo(m, mA, t, 1 / 60, CH_luzUrso(m.p[0], m.p[1] + 3, m.p[2]), m.dor > 0 && [1, .22, .18, .4]); CH.pinta = false;
+  monta(mA, ...m.p, 0, m.yaw, 0, 1, 1, 1); CH_modelo('urso'); CH.pinta = true; desenharModelo(m, mA, t, 1 / 60, CH_luzUrso(m.p[0], m.p[1] + 3, m.p[2]), m.dor > 0 && [.6, .1, .1, .05]); CH.pinta = false;
   const c = m.ch, v = CH_VEL_U[c.fase]; if (c.estado === 'salto' && c.t < .85 / v + .9) CH_mancha(c.alvo[0], c.alvo[1], 3.3, trava(c.t / (.85 / v + .5)), m.p[1]);
   if (c.estado === 'investida' && c.t < 1.2 / v) { const p = c.t / (1.2 / v); for (let f = 2.5; f < 2.5 + 13 * p; f += 1) CH_mancha(m.p[0] - Math.sin(m.yaw) * f, m.p[2] - Math.cos(m.yaw) * f, 1.1, .55 + p * .3, m.p[1]); }
   if (c.onda) { const r = 1.5 + c.onda.t * 9.5; for (let i = 0; i < 30; i++) { const a = i * VOLTA / 30; monta(mA, c.onda.x + Math.cos(a) * r, c.onda.y + .02, c.onda.z + Math.sin(a) * r, 0, a, 0, 1.5, .9 * (1 - r / 11), 1.5); porParte(CH_modelo('ch_neve').partes.neve, mA, luzEm([c.onda.x + Math.cos(a) * r, c.onda.y + .8, c.onda.z + Math.sin(a) * r])); } }
