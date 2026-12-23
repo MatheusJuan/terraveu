@@ -30,9 +30,13 @@ ok('objetos com frente: números antigos intactos, direção e item original', (
   }
 });
 
+ok('mundo antigo: as frentes não mudam o terreno de onde já se construiu', () => {
+  const visto = [], f = { gerar: c => { visto.push([c.cx, c.livre(c.x0 + 8, c.z0 + 8, 0), c.livre(c.x0 + 8, c.z0 + 8, 16)]); return 0; } }, F = require('./src/frentes.js'); F.push(f);
+  try { const g = N.gerador(5, [N.chave(2, 0)]); for (let cx = 0; cx < 5; cx++) g.gerar(cx, 0); assert.deepEqual(visto, [[0, true, true], [1, true, false], [2, false, false], [3, true, false], [4, true, true]]); } finally { F.splice(F.indexOf(f), 1); }
+});
 ok('toda textura tem pintura dentro do trecho que roda em Worker', () => {
-  const ler = c => require('node:fs').readFileSync(__dirname + '/src/' + c, 'utf8'), r = ler('render.js').replace('//@@OBJETOS_TEXTURAS@@', () => ler('objetos-texturas.js')).replace('//@@PLANTAS_TEXTURAS@@', () => ler('plantas-texturas.js')), corte = n => r.indexOf('/* ====================== ' + n);
-  const { P, D } = new Function(ler('objetos.js') + ler('plantas.js') + ler('nucleo.js').replace("typeof module !== 'undefined'", 'false').replace(/if \(typeof module.*$/m, '') + r.slice(corte('TEXTURAS'), corte('SHADERS')) + ';return { P, D };')();
+  const fs = require('node:fs'), ler = c => fs.readFileSync(__dirname + '/src/' + c, 'utf8'), frentes = fim => fs.readdirSync(__dirname + '/src/frentes').sort().filter(f => f.endsWith(fim)).map(f => ler('frentes/' + f)).join('\n'), r = ler('render.js').replace('//@@OBJETOS_TEXTURAS@@', () => ler('objetos-texturas.js')).replace('//@@PLANTAS_TEXTURAS@@', () => ler('plantas-texturas.js')).replace('//@@FRENTES_TEXTURAS@@', () => frentes('.texturas.js')), corte = n => r.indexOf('/* ====================== ' + n);
+  const { P, D } = new Function(ler('objetos.js') + ler('plantas.js') + ler('frentes.js').replace('//@@FRENTES_NUCLEO@@', () => frentes('.nucleo.js')) + ler('nucleo.js').replace("typeof module !== 'undefined'", 'false').replace(/if \(typeof module.*$/m, '') + r.slice(corte('TEXTURAS'), corte('SHADERS')) + ';return { P, D };')();
   assert.deepEqual(N.TEX.filter(k => !P[k] && !D[k]), []);
   for (const k of [...require('./src/objetos.js').TEX, 'bancada_topo', 'bancada_lado', 'forno_lado', 'forno_aceso', 'abobora_lado', 'abobora_topo', 'abobora_cara']) for (const u of [.05, .5, .77]) { const o = P[k](u, .4); assert.ok([...o.c, o.h, o.e, o.l || 0].every(Number.isFinite), k); }
 });
@@ -108,7 +112,7 @@ ok('hortas selvagens aparecem no mapa, sobre terra arada', () => {
 
 ok('todo item é alcançável a partir das mãos vazias', () => {
   const tem = new Set(['felpa', 'couro', 'carne_crua', 'essencia', 'semente', 'espiga', 'lasca', 'peixe_cru', 'coroa_veu', 'barro', 'rocha_musgo', 'lodo', 'casco', 'casco_luz', 'tabua_musgo', 'viga_musgo', 'tronco_mar_musgo', 'tronco_rubro_musgo', 'cenoura', 'batata', 'abobora', 'algodao', 'semente_abobora', 'semente_algodao', 'muda_fruta', 'maca', 'muda_lumeira', 'muda_chorao', 'muda_cristalino', 'muda_bulbeira']); let nv = 0;
-  for (const k in itens) if (itens[k].base) tem.add(k); // saem da colheita ou das versões comuns
+  for (const k in itens) { const o = itens[k].achado; if (o !== undefined) assert.ok(typeof o === 'string' && o.length > 3, `${k}: achado precisa dizer de onde o item vem`); if (itens[k].base || o) tem.add(k); } // saem da colheita ou das versões comuns
   const natural = 'relva relva_ouro terra rocha areia cascalho arv_lumeira arv_chorao arv_cristalino arv_bulbeira v_carvao v_cobre v_ferro v_prisma v_diamante flor_ambar flor_lilas cogumelo cogu_pao cogu_amargo trevo junco samambaia tufo_gelo capim_seco grama_praia musgo_lume arbusto espinheiro cristal corda viga basalto'.split(' ');
   const mod = N.modulosNovos(); let fab = 0; const paga = usa => Object.keys(usa).every(k => tem.has(k));
   for (let v = 0; v < 20; v++) {

@@ -158,6 +158,7 @@ for (let i = 0; i < 4; i++) {
 }
 //@@OBJETOS_TEXTURAS@@
 //@@PLANTAS_TEXTURAS@@
+//@@FRENTES_TEXTURAS@@
 D.folha_fruta = c => { c.drawImage(telas[Nucleo.T.folha_mar], 0, 0, 64, 64); for (const [x, y] of [[18, 20], [44, 30], [28, 48]]) { bola(c, x, y, 8, '#a8202c', '#ff7b72'); talo(c, x, y - 7, y - 12, '#4c7a35', 2, 2); } };
 D.muda = c => { talo(c, 32, 64, 26, '#8a5f42', 4, 3); for (const [x, y, rr] of [[24, 30, 9], [42, 28, 9], [33, 18, 11]]) bola(c, x, y, rr, '#2f8a62', '#8fe0a8'); bola(c, 40, 30, 3.5, '#a8202c', '#ff7b72'); };
 D.alga = c => { for (const [x, l, f, cor] of [[20, 5, 0, '#1f7a4c'], [34, 6, 2.2, '#2f9a5a'], [46, 4, 4.1, '#17603f']]) { c.strokeStyle = cor; c.lineWidth = l; c.lineCap = 'round'; c.beginPath(); for (let y = 66; y >= -2; y -= 4) c.lineTo(x + Math.sin(y / 11 + f) * 6, y); c.stroke(); for (let y = 8; y < 60; y += 12) { c.fillStyle = cor; c.beginPath(); c.ellipse(x + Math.sin(y / 11 + f) * 6 + (y % 24 ? 6 : -6), y, 6, 3, y % 24 ? -.6 : .6, 0, 7); c.fill(); } } };

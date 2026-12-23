@@ -87,18 +87,18 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { temaLi
 /* ====================== MUNDO: CHUNKS, EDIÇÕES E SALVAMENTO ====================== */
 let R; const trabalhadores = [], fila = { ger: new Set(), mal: 0, chegou: [] };
 function abrirTrabalhadores() {
-  const src = document.getElementById('nucleo').textContent + `;let g;onmessage=({data:d})=>{if(d.t==='ini'){g=Nucleo.gerador(d.seed);return;}
+  const src = document.getElementById('nucleo').textContent + `;let g;onmessage=({data:d})=>{if(d.t==='ini'){g=Nucleo.gerador(d.seed,d.protege);return;}
     if(d.t==='hor'){const h=Nucleo.horizonte(g,d.px,d.pz,d.raio,d.furo);postMessage({t:'hor',e:d.e,h},h.sol?Nucleo.buffers({sol:h.sol}):[]);return;}
     if(d.t==='ger'){const r=g.gerar(d.cx,d.cz);postMessage({...d,...r},[r.b.buffer]);}else{const m=Nucleo.malhar(d.p,d.mato);postMessage({t:'mal',e:d.e,cx:d.p.cx,cz:d.p.cz,topo:d.p.maxY,m},Nucleo.buffers(m));}}`;
   const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
   for (let i = 0; i < 3; i++) { const w = new Worker(url); w.onmessage = e => { if (e.data.e === J.epoca) fila.chegou.push(e.data); }; trabalhadores.push(w); }
 }
 let vezT = 0; const mandar = (d, tr = []) => trabalhadores[vezT++ % trabalhadores.length].postMessage({ ...d, e: J.epoca }, tr);
-function abrirMundo(seed) {
+function abrirMundo(seed, protege = []) {
   fecharCena();
   if (J.m) for (const c of J.m.c.values()) largarMalha(c);
-  Object.assign(J, { m: new Nucleo.Mundo(), seed, g: Nucleo.gerador(seed), epoca: (J.epoca || 0) + 1, mobs: [], solto: [], proj: [], part: [], quedas: [], raios: [], lz: novaArma(), tiro: null, bau: null, mapa: new Map(), cont: new Map(), ed: new Map(), cresce: new Map(), plantas: new Map(), solo: new Map(), fluxo: new Set(), fluxoLava: new Set(), peixes: [], barcos: [], rebanho: [], clima: novoClima(), pesca: null, chegada: null, chefeDia: 0, aveC: null, criativo: false, voa: false, pronto: false, lista: null, alvo: null, minera: null, livre: true });
-  fila.ger.clear(); fila.mal = 0; fila.chegou.length = 0; J.hor = null; J.horPede = false; R.horizonte(null); for (const w of trabalhadores) w.postMessage({ t: 'ini', seed });
+  Object.assign(J, { m: new Nucleo.Mundo(), seed, g: Nucleo.gerador(seed, protege), protege, frentes: {}, epoca: (J.epoca || 0) + 1, mobs: [], solto: [], proj: [], part: [], quedas: [], raios: [], lz: novaArma(), tiro: null, bau: null, mapa: new Map(), cont: new Map(), ed: new Map(), cresce: new Map(), plantas: new Map(), solo: new Map(), fluxo: new Set(), fluxoLava: new Set(), peixes: [], barcos: [], rebanho: [], clima: novoClima(), pesca: null, chegada: null, chefeDia: 0, aveC: null, criativo: false, voa: false, pronto: false, lista: null, alvo: null, minera: null, livre: true });
+  fila.ger.clear(); fila.mal = 0; fila.chegou.length = 0; J.hor = null; J.horPede = false; R.horizonte(null); for (const w of trabalhadores) w.postMessage({ t: 'ini', seed, protege });
 }
 const largarMalha = c => { for (const k of ['sol', 'pla', 'agu', 'vid']) { R.soltar(c.g?.[k]); } c.g = null; };
 function instalar(c, m, topo) { largarMalha(c); c.g = {}; for (const k of ['sol', 'pla', 'agu', 'vid']) if (m[k]) c.g[k] = R.malha(m[k], c.cx, c.cz, topo, k); }
@@ -135,7 +135,7 @@ function chunks(px, pz) {
 }
 // Toda mudança de bloco passa por aqui: mundo, luz, registro para salvar, água e malha.
 function por(x, y, z, id, sinc = true) {
-  const m = J.m, era = m.get(x, y, z); if (!m.mudar(x, y, z, id)) return false;
+  const m = J.m, era = m.get(x, y, z); if (!m.mudar(x, y, z, id)) return false; for (const f of FRENTES) f.aoMudar?.(x, y, z, era, id);
   const k = chave(x >> 4, z >> 4); if (!J.ed.has(k)) J.ed.set(k, new Map()); J.ed.get(k).set(x & 15 | (z & 15) << 4 | y << 8, id); J.mudou = true;
   const perto = new Set(); if (sinc) for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) perto.add(chave(x + a >> 4, z + b >> 4));
   for (const s of m.sujos) { const c = m.c.get(s); if (!c) continue; if (perto.has(s) && c.g && vizinhos(m, c.cx, c.cz)) { const p = m.recorte(c); instalar(c, Nucleo.malhar(p, R.q.mato), p.maxY); c.sujo = false; if (c.pend) c.pular = true; } else c.sujo = true; }
@@ -173,20 +173,22 @@ function lava() {
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 function salvar() {
   if (!J.id || !J.j) return; const ed = {}; for (const [k, m] of J.ed) { const u = new Uint8Array(m.size * 3); let i = 0; for (const [p, id] of m) { u[i++] = p & 255; u[i++] = p >> 8; u[i++] = id; } ed[k] = b64(u); }
-  const ok = gravar('m:' + J.id, { seed: J.seed, dif: J.dif, t: J.t, dia: J.dia, j: J.j, ed, cont: [...J.cont], mapa: [...J.mapa], barcos: J.barcos, clima: J.clima, criativo: J.criativo, voa: J.voa, chefeDia: J.mobs.some(m => m.d.chefe) ? 0 : J.chefeDia, rebanho: [...J.rebanho, ...J.mobs.filter(m => m.manso).map(guardaMob)], cresce: [...J.cresce], plantas: [...J.plantas], solo: [...J.solo], solto: [...J.solto, ...J.quedas.flatMap(madeiraNoChao)] });
+  for (const f of FRENTES) if (f.guardar) J.frentes[f.nome] = f.guardar();
+  const ok = gravar('m:' + J.id, { seed: J.seed, protege: J.protege, frentes: J.frentes, dif: J.dif, t: J.t, dia: J.dia, j: J.j, ed, cont: [...J.cont], mapa: [...J.mapa], barcos: J.barcos, clima: J.clima, criativo: J.criativo, voa: J.voa, chefeDia: J.mobs.some(m => m.d.chefe) ? 0 : J.chefeDia, rebanho: [...J.rebanho, ...J.mobs.filter(m => m.manso).map(guardaMob)], cresce: [...J.cresce], plantas: [...J.plantas], solo: [...J.solo], solto: [...J.solto, ...J.quedas.flatMap(madeiraNoChao)] });
   const l = ler('mundos', []), w = l.find(w => w.id === J.id); if (w) { w.dia = J.dia; w.nivel = J.j.nivel; w.em = Date.now(); gravar('mundos', l); }
   $('#aviso').hidden = ok; J.mudou = false; return ok;
 }
 function carregar(id) {
   const s = ler('m:' + id, null), w = ler('mundos', []).find(w => w.id === id); if (!s || !w) return aviso('Não foi possível ler este mundo.');
-  abrirMundo(s.seed); Object.assign(J, { id, dif: s.dif, t: s.t, dia: s.dia, cont: new Map(s.cont), mapa: new Map(s.mapa || []), cresce: new Map(s.cresce), plantas: new Map(s.plantas || []), solo: new Map(s.solo || []), solto: s.solto || [], barcos: s.barcos || [], rebanho: s.rebanho || [], clima: s.clima || novoClima(), chefeDia: s.chefeDia || 0, criativo: !!s.criativo, voa: !!s.voa }); J.j = { ...novoJogador([0, 60, 0]), ...s.j }; J.j.mod = { ...Nucleo.modulosNovos(), ...J.j.mod };
+  // Mundo de antes das frentes: o terreno em volta do que já foi construído fica como está, para sempre.
+  abrirMundo(s.seed, s.protege || Object.keys(s.ed).map(Number)); J.frentes = s.frentes || {}; Object.assign(J, { id, dif: s.dif, t: s.t, dia: s.dia, cont: new Map(s.cont), mapa: new Map(s.mapa || []), cresce: new Map(s.cresce), plantas: new Map(s.plantas || []), solo: new Map(s.solo || []), solto: s.solto || [], barcos: s.barcos || [], rebanho: s.rebanho || [], clima: s.clima || novoClima(), chefeDia: s.chefeDia || 0, criativo: !!s.criativo, voa: !!s.voa }); J.j = { ...novoJogador([0, 60, 0]), ...s.j }; J.j.mod = { ...Nucleo.modulosNovos(), ...J.j.mod };
   for (const k in s.ed) { const t = atob(s.ed[k]), m = new Map(); for (let i = 0; i < t.length; i += 3) m.set(t.charCodeAt(i) | t.charCodeAt(i + 1) << 8, t.charCodeAt(i + 2)); J.ed.set(+k, m); }
   preservarBaus();
   if (J.j.inv.length === 32) J.j.inv.splice(8, 0, null); // a barra ganhou o nono espaço sem empurrar a mochila
   const antigo = s.j.fab === undefined; if (antigo) atualizarTraje();
   darMulti();
   if (s.j.cama === undefined) { const ini = J.g.nascer(), n = J.j.nasce; if (Math.hypot(n[0] - ini[0], n[2] - ini[2]) > 2) J.j.cama = [Math.floor(n[0]), Math.floor(n[1] - 1), Math.floor(n[2])]; }
-  entrarJogo(w.nome, J.j.vida <= 0); if (antigo) recado('Suas ferramentas também liberaram módulos da multiferramenta');
+  abrirFrentes(); entrarJogo(w.nome, J.j.vida <= 0); if (antigo) recado('Suas ferramentas também liberaram módulos da multiferramenta');
 }
 // A multiferramenta faz parte do traje: quem não a tem recebe de novo.
 function darMulti() {
@@ -200,7 +202,7 @@ function atualizarTraje() {
 }
 function criarMundo(nome, semente, dif, criativo = 0, historia = false) {
   const seed = semente.trim() ? Nucleo.sementeDe(semente.trim()) : Math.random() * 2 ** 31 | 0, id = Date.now().toString(36), l = ler('mundos', []); abrirMundo(seed); l.unshift({ id, nome, seed, dif, criativo, dia: 1, nivel: 0, em: Date.now() }); gravar('mundos', l);
-  Object.assign(J, { id, dif, t: .045, dia: 1 }); J.j = novoJogador(J.g.nascer()); J.criativo = !!criativo; if (criativo) kitConstrutor(); if (historia) J.j.capPend = true; entrarJogo(nome, false, historia); salvar(); if (historia) abertura();
+  Object.assign(J, { id, dif, t: .045, dia: 1 }); J.j = novoJogador(J.g.nascer()); J.criativo = !!criativo; if (criativo) kitConstrutor(); if (historia) J.j.capPend = true; abrirFrentes(); entrarJogo(nome, false, historia); salvar(); if (historia) abertura();
 }
 
 /* ====================== FÍSICA E MIRA ====================== */
@@ -556,7 +558,7 @@ function atacar() {
 }
 function usar() {
   const j = J.j, a = J.alvo, s = mao(), it = s && itens[s.k]; if (J.usou > 0 || J.bau?.alvo) return; J.usou = .24;
-  if (usarVida()) return;
+  if (usarVida() || emFrentes('usar', a, s)) return;
   if (a && !j.agacha) {
     const k = a.x + ',' + a.y + ',' + a.z, b = blocos[a.id].vira?.k || blocos[a.id].k;
     if (b === 'fabricador') { Som.bancada(); faiscas(a.x, a.y, a.z, 8); return abrirTela('fab', k); }
@@ -752,10 +754,10 @@ const MOB = {
 };
 function criarMob(t, p) { const d = MOB[t], m = { t, d, p: [...p], v: [0, 0, 0], l: d.l, h: d.h, vida: d.vida, yaw: sorte(6.28), alvoYaw: sorte(6.28), pensa: 0, anda: 0, fase: sorte(9), dor: 0, espera: 0, medo: 0, chao: false }; J.mobs.push(m); return m; }
 function ferirMob(m, d, kx, kz) {
-  if (m.d.chefe) { kx *= .12; kz *= .12; }
+  if (m.d.aoFerir && m.vida > 0) { d = m.d.aoFerir(m, d, kx, kz) ?? d; if (d <= 0) return; } if (m.d.chefe) { kx *= .12; kz *= .12; }
   m.vida -= d; m.dor = .3; m.v[0] += kx; m.v[2] += kz; if (!m.d.voa) m.v[1] = Math.max(m.v[1], 3.6); m.medo = 6; m.bravo = true; Som.tom(m.d.voz[0] * 1.3, m.d.voz[1], .18, .35, 'sawtooth');
   for (let i = 0; i < 6; i++) part(m.p[0], m.p[1] + m.h * .6, m.p[2], m.d.pecas[0][6], { v: [sorte(-3, 3), sorte(1, 4), sorte(-3, 3)], vida: .6, tam: .09 });
-  if (m.vida > 0) return; for (const [k, a, b] of m.d.cai) { const n = a + (Math.random() * (b - a + 1) | 0); if (n) soltar(novo(k, n), [m.p[0], m.p[1] + .5, m.p[2]]); }
+  if (m.vida > 0) return; m.d.aoMorrer?.(m); for (const [k, a, b] of m.d.cai) { const n = a + (Math.random() * (b - a + 1) | 0); if (n) soltar(novo(k, n), [m.p[0], m.p[1] + .5, m.p[2]]); }
   for (let i = 0; i < 18; i++) part(m.p[0] + sorte(-.4, .4), m.p[1] + sorte(m.h), m.p[2] + sorte(-.4, .4), pega(m.d.pecas)[6], { v: [sorte(-2, 2), sorte(1, 4), sorte(-2, 2)], vida: 1, tam: .13, brilho: m.d.mau ? .6 : 0 });
   J.j.abates++; registrar(m.t).vencidos++; if (m.d.chefe) conta('chefes'); ganhar(m.d.xp); J.mobs.splice(J.mobs.indexOf(m), 1);
 }
@@ -770,6 +772,7 @@ function mobs(dt) {
       }
     }
     m.dor = Math.max(0, m.dor - dt); m.espera -= dt; m.pensa -= dt; m.medo = Math.max(0, m.medo - dt); let vel = 0, cx = Math.floor(m.p[0]), cy = Math.floor(m.p[1] + .3), cz = Math.floor(m.p[2]); const la = J.m.get(cx, cy, cz), nada = !!NIVEL[la] || !!LAVA[la];
+    if (D.ia?.(m, dt, { dx, dy, dz, dh, dist, cx, cy, cz, nada })) continue;
     const cacando = D.mau && !J.criativo && J.estado !== 'morto' && dist < (m.bravo ? 30 : j.agacha ? 9 : 19);
     if (cacando) {
       m.alvoYaw = Math.atan2(-dx, -dz); vel = D.vel;
@@ -800,7 +803,7 @@ function mobs(dt) {
     if (!cacando && m.chao && vel) { let q = 0; const X = Math.floor(m.p[0] - Math.sin(m.yaw)), Z = Math.floor(m.p[2] - Math.cos(m.yaw)); while (q < 5 && !SOLIDO[J.m.get(X, cy - q, Z)]) q++; if (q > 3) { m.alvoYaw += 2.4; m.pensa = 1; } }
     const and = Math.hypot(m.v[0], m.v[2]); m.fase += dt * (1 + and * 1.6); m.anda = and; m.bote = Math.max(0, (m.bote || 0) - dt * 4);
     const brasa = !!LAVA[la]; if (brasa) m.fogo = 4; else if (NIVEL[la]) m.fogo = 0; else if (m.fogo > 0) m.fogo -= dt;
-    const sol = D.mau && !D.chefe && !J.criativo && R.dia > .55 && J.m.luz(cx, cy + 1, cz, 0) > 13; if (brasa || sol || m.fogo > 0) { if (Math.random() < .5) part(m.p[0] + sorte(-.4, .4), m.p[1] + sorte(m.h), m.p[2] + sorte(-.4, .4), brasa || m.fogo > 0 ? C.brasa : C.roxo, { v: [0, 1.6, 0], g: 0, brilho: 1.2, vida: .8 }); m.vida -= dt * (brasa ? 10 : sol ? 3 : 1.5); if (m.vida <= 0) J.mobs.splice(J.mobs.indexOf(m), 1); }
+    const sol = D.mau && !D.chefe && !D.aguentaSol && !J.criativo && R.dia > .55 && J.m.luz(cx, cy + 1, cz, 0) > 13; if (brasa || sol || m.fogo > 0) { if (Math.random() < .5) part(m.p[0] + sorte(-.4, .4), m.p[1] + sorte(m.h), m.p[2] + sorte(-.4, .4), brasa || m.fogo > 0 ? C.brasa : C.roxo, { v: [0, 1.6, 0], g: 0, brilho: 1.2, vida: .8 }); m.vida -= dt * (brasa ? 10 : sol ? 3 : 1.5); if (m.vida <= 0) J.mobs.splice(J.mobs.indexOf(m), 1); }
     if (D.fumo && Math.random() < .25) part(m.p[0] + sorte(-.3, .3), m.p[1] + sorte(.2, .7), m.p[2] + sorte(-.3, .3), D.fumo, { v: [0, .5, 0], g: 0, vida: .9, tam: .16 });
   }
 }
@@ -1102,7 +1105,7 @@ const aceitaEm = (l, i) => l === 'mao2' ? k => k === 'lanterna' : l === 'veste' 
 const espacos = (l, a, b, c = '') => `<div class="grade ${c}">${Array.from({ length: b - a }, (_, i) => `<button class="esp" data-l="${l}" data-i="${a + i}"></button>`).join('')}</div>`;
 function abrirTela(t, k) {
   document.body.classList.remove('emDialogo');
-  J.tela = { t, k }; estado('tela'); document.exitPointerLock?.(); grupo = 'Básico'; busca = ''; soPosso = false;
+  J.tela = { t, k }; estado('tela'); document.exitPointerLock?.(); grupo = 'Básico'; busca = ''; soPosso = false; if (emFrentes('tela', t, k)) return;
   if (t === 'diario') return telaDiario(); if (t === 'mapa') return telaMapa(); if (t === 'placa') return telaPlaca(k); if (t === 'criativo') return telaConstrutor(); if (t === 'troca') return telaTroca(k);
   const vagas = t === 'bau' ? J.cont.get(k).slots.length : 0;
   const fogueira = t === 'forno' && J.cont.get(k).fogueira;
@@ -1355,7 +1358,7 @@ const volta = g => ((g % 360) + 540) % 360 - 180;
 const PERIGO = 18;
 function hostisPerto() {
   const j = J.j, rumo = -j.yaw * 180 / Math.PI;
-  return J.mobs.filter(m => m.d.mau).map(m => { const dx = m.p[0] - j.p[0], dy = m.p[1] - j.p[1], dz = m.p[2] - j.p[2]; return { d: Math.hypot(dx, dz), dy, r: volta(Math.atan2(dx, -dz) * 180 / Math.PI - rumo) }; })
+  return J.mobs.filter(m => m.d.mau && !m.oculto).map(m => { const dx = m.p[0] - j.p[0], dy = m.p[1] - j.p[1], dz = m.p[2] - j.p[2]; return { d: Math.hypot(dx, dz), dy, r: volta(Math.atan2(dx, -dz) * 180 / Math.PI - rumo) }; })
     .filter(h => h.d < PERIGO && Math.abs(h.dy) < 9).sort((a, b) => a.d - b.d).slice(0, 4);
 }
 function perigo() {
@@ -1516,7 +1519,7 @@ function registrar(t) {
 function observar() {
   const o = olho();
   for (const m of J.mobs) {
-    if (J.j.diario[m.t]) continue; const d = [m.p[0] - o[0], m.p[1] + m.h * .6 - o[1], m.p[2] - o[2]], n = Math.hypot(...d); if (n > 9) continue;
+    if (J.j.diario[m.t] || m.oculto) continue; const d = [m.p[0] - o[0], m.p[1] + m.h * .6 - o[1], m.p[2] - o[2]], n = Math.hypot(...d); if (n > 9) continue;
     let tapado = false; for (let s = .4; s < n - .4 && !tapado; s += .3) tapado = !!Nucleo.OP[J.m.get(...o.map((v, i) => Math.floor(v + d[i] / n * s)))];
     if (!tapado) registrar(m.t);
   }
@@ -1654,6 +1657,10 @@ document.addEventListener('pointerlockchange', () => { if (document.pointerLockE
 addEventListener('blur', () => { fecharRoda(false); J.tecla = {}; J.rato = [false, false, false]; }); addEventListener('pagehide', () => { if (!J.id) return; if (J.tela) fecharTela(); salvar(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && J.id) salvar(); });
 addEventListener('resize', () => R.tamanho());
 
+/* ---------- frentes: conteúdo feito em separado, em src/frentes/ ---------- */
+// Cada uma chama novaFrente({ nome, ... }) com o que usar: tick(dt), desenhar(t), usar(alvo, item), tela(t, k), aoMudar(x, y, z, era, id), guardar() e abrir(dados).
+const FRENTES = [], novaFrente = f => FRENTES.push(f), emFrentes = (gancho, ...a) => FRENTES.some(f => f[gancho]?.(...a)), abrirFrentes = () => { for (const f of FRENTES) f.abrir?.(J.frentes[f.nome]); };
+//@@FRENTES@@
 //@@VIDA@@
 //@@FAZENDA@@
 //@@MERCADO@@

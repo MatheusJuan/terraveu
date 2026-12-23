@@ -4,6 +4,7 @@ const Nucleo = (() => {
 'use strict';
 const OB = typeof module !== 'undefined' ? require('./objetos.js') : Objetos;
 const PL = typeof module !== 'undefined' ? require('./plantas.js') : Plantas;
+const FR = typeof module !== 'undefined' ? require('./frentes.js') : Frentes;
 const H = 96, MAR = 36;
 
 /* ---------- blocos ---------- */
@@ -15,7 +16,7 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
   'barro','musgo_topo','musgo_lado','espinho','espinho_ponta',
   'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2',
-  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX, ...PL.TEX];
+  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX, ...PL.TEX, ...FR.flatMap(f => f.texturas || [])];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -192,6 +193,8 @@ for (const [k, caule, nome, copa, casca, madeira, alto] of [
 }
 for (const [k, nome] of [['lumeira', 'Muda de lumeira'], ['chorao', 'Muda de chorão'], ['cristalino', 'Muda de cristalino'], ['bulbeira', 'Muda de bulbeira']]) bloco('muda_' + k, nome, 'muda', { ...CRUZ, muda: 'arv_' + k });
 
+for (const f of FR) f.blocos?.({ bloco, blocos, B, T, girar, CRUZ }); // blocos das frentes: sempre depois de todos os do jogo
+
 PL.montar({ blocos, B, T }); // volume das plantações e dos veios: só o desenho
 
 const N = blocos.length, tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
@@ -332,6 +335,7 @@ function tirarExato(inv, k, n) {
   return n;
 }
 // Estágio do fabricador que libera cada receita.
+for (const f of FR) f.itens?.({ item, itens, receita, receitas, blocos, B });
 for (const r of receitas) if (r.em === 'bancada') r.estagio = r.k === 'lume' || r.k === 'ger_veu' || /_prisma$/.test(r.k) ? 3 : r.grupo === 'Proteção' || r.k === 'ger_carvite' || r.k === 'celula' || r.k === 'refinador' ? 2 : 1;
 
 /* ---------- multiferramenta e fabricador ---------- */
@@ -452,7 +456,9 @@ function ruido(seed) {
 /* ---------- geração do mundo ---------- */
 const BIOMA = { CAMPINA: 0, RUBRO: 1, DUNAS: 2, GEADA: 3, PICO: 4, PRAIA: 5 };
 const NOME_BIOMA = ['Campina', 'Bosque rubro', 'Dunas', 'Geada', 'Picos', 'Praia'];
-function gerador(seed) {
+// protege: colunas de chunks já construídas num mundo antigo. Ali as frentes não mudam o terreno.
+function gerador(seed, protege = []) {
+  const guardados = new Set(protege), livre = (x, z, raio) => { for (let a = x - raio >> 4; a <= x + raio >> 4; a++) for (let b = z - raio >> 4; b <= z + raio >> 4; b++) if (guardados.has(chave(a, b))) return false; return true; };
   const R = ruido(seed), REG = 112, minas = new Map();
   function coluna(x, z) {
     const cont = R.fbm(x / 330, z / 330, 4), ero = R.n2(x / 270 + 40, z / 270 - 80), crista = 1 - Math.abs(R.fbm(x / 150 - 7, z / 150 + 31, 4)) * 2.6;
@@ -696,6 +702,7 @@ function gerador(seed) {
       }
       for (let y = H - 1; y > topo; y--) if (b[i | y << 8]) { topo = y; break; }
     }
+    for (const f of FR) if (f.gerar) topo = Math.max(topo, f.gerar({ b, cx, cz, x0, z0, seed, por, livre, coluna, cavado, minasPerto, estruturasPerto, acaso, sorteio, mistura, ruido: R, B, H, MAR, BIOMA }) || 0);
     return { b, topo: Math.max(topo, copas) };
   }
   function nascer() {
