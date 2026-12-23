@@ -8,7 +8,7 @@ const FX = { pinta: false, ...FX_novo() };
 /* ---------- o lugar ---------- */
 // As mesmas contas da geração, com a mesma lista de lugares protegidos do mundo: jogo e terreno nunca discordam.
 let FX_ctx = null;
-const FX_contexto = () => FX_ctx?.coluna === J.g.coluna ? FX_ctx : FX_ctx = { ...J.g, seed: J.seed, acaso, MAR: Nucleo.MAR, BIOMA: Nucleo.BIOMA, livre: (guarda => (x, z, raio) => { for (let a = x - raio >> 4; a <= x + raio >> 4; a++) for (let b = z - raio >> 4; b <= z + raio >> 4; b++) if (guarda.has(chave(a, b))) return false; return true; })(new Set([...J.protege, ...J.protegeDe?.fenix || []])) };
+const FX_contexto = () => FX_ctx?.coluna === J.g.coluna ? FX_ctx : FX_ctx = { ...J.g, seed: J.seed, acaso, MAR: Nucleo.MAR, BIOMA: Nucleo.BIOMA, livre: (guarda => (x, z, raio) => { for (let a = x - raio >> 4; a <= x + raio >> 4; a++) for (let b = z - raio >> 4; b <= z + raio >> 4; b++) if (guarda.has(chave(a, b))) return false; return true; })(new Set(J.protege.fenix)) };
 // Arena da luta em volta de um ponto. Cratera sem anel (já havia obra) e ovo chamado longe do vulcão usam o chão que houver.
 function FX_lugar([x, y, z]) {
   const l = FX_FR.crateraEm(FX_contexto(), x, z), MAR = Nucleo.MAR, L = l?.tem ? { k: l.k, x: l.x + .5, z: l.z + .5, y: l.anel ? l.y : MAR + 40, ninho: l.anel ? l.y - 1 : MAR + 39, giro: l.giro, raio: FX_FR.POUSO.r } : { k: `s${Math.floor(x)},${Math.floor(z)}`, solto: true, x, z, y: Math.floor(y), ninho: Math.floor(y), giro: 0, raio: 12 };
