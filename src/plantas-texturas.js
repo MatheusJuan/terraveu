@@ -40,6 +40,8 @@ for (const [a, c, pa, pc] of [[0,1,"relva_topo","ouro_topo"],[0,2,"relva_topo","
   const manchas = (a, b, s, e = .08, l = 0, f = 4) => (u, v) => { const n = vfbm(u, v, f, s), g = suave(.35, .65, n); return { c: mescla(hex(a), hex(b), g), h: g, e, l }; };
   P.limo = manchas('#1f5220', '#57a02a', 911, .08, 0, 5); P.rocha_toxica = manchas('#08090a', '#1c211e', 913, .03);
   P.musgo_toxico_lado = (u, v) => v > .72 + vn(u * 8, 0, 8, 915) * .2 ? P.limo(u, v) : P.rocha_toxica(u, v);
+  P.cx_ciano = manchas('#35c8e0', '#e8ffff', 951, .35, .5, 4); P.cx_violeta = manchas('#8a4ee8', '#f2dcff', 953, .35, .5, 4); P.cx_ambar = manchas('#e89a26', '#fff2c0', 955, .35, .5, 4);
+  P.cx_caixote = manchas('#7a5532', '#a57c4a', 957, .15, .2, 5); P.cx_ferro = manchas('#4a4f5c', '#8b93a3', 959, .2, .3, 4); P.cx_madeira = manchas('#4a3524', '#6e5136', 961, .15, .2, 4);
   P.lodo_toxico = manchas('#4fae12', '#d6ff4a', 917, .2, .85, 3); P.escoria = manchas('#17141a', '#3a3138', 919, .05, 0, 5); P.cinza = manchas('#201d22', '#38333a', 921, .03, 0, 8);
   P.tox_pele = manchas('#12584a', '#3fae72', 923, .25, .05, 6); P.tox_pele2 = manchas('#1c7a5a', '#7fd68a', 925, .25, .08, 6); P.tox_amarelo = manchas('#6f8f16', '#d5e24a', 927, .2, .1, 5);
   P.tox_furo = manchas('#05080a', '#132017', 929, .02); P.tox_dedo = manchas('#8fc4bc', '#effff8', 931, .3, .2, 4); P.tox_ampola = manchas('#8a3ad0', '#f0b8ff', 933, .3, .8, 4); P.tox_haste = manchas('#261b33', '#4c3560', 935, .1);

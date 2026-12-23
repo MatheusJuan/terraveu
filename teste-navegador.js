@@ -396,7 +396,7 @@ export default async function () {
   { if (J.tela) T.fecharTela(); T.criarMundo('chao', '5', 1); J.semTrava = true; await espera(); const k = J.j, X = Math.floor(k.p[0]) + 4, Z = Math.floor(k.p[2]), Y = 70;
     T.por(X, Y - 1, Z, B.terra); T.por(X, Y, Z, B.arv_lumeira); for (let y = 1; y < 4; y++) T.por(X, Y + y, Z, B.caule_mar); J.quedas.length = 0; T.quebrar(X, Y - 1, Z);
     confere('árvore tomba sem o chão', !J.m.get(X, Y, Z) && !J.m.get(X, Y + 3, Z) && J.quedas.length === 1, [J.m.get(X, Y, Z), J.quedas.length]);
-    const id = J.id, lido = () => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(c => c.endsWith('m:' + id)))); T.salvar(); confere('mundo novo grava o relevo 2', J.gen === 2 && lido().gen === 2, lido().gen);
+    const id = J.id, lido = () => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(c => c.endsWith('m:' + id)))); T.salvar(); confere('mundo novo grava o relevo 3', J.gen === 3 && lido().gen === 3, lido().gen);
     const chave = Object.keys(localStorage).find(c => c.endsWith('m:' + id)), s = lido(); delete s.gen; localStorage.setItem(chave, JSON.stringify(s)); T.carregar(id); J.semTrava = true; await espera();
     confere('mundo antigo continua no relevo 1', J.gen === 1, J.gen); }
 
@@ -404,6 +404,11 @@ export default async function () {
   { T.criarMundo('graficos', '5', 1); J.semTrava = true; for (let i = 0; i < 40 && ![...J.m.c.values()].some(c => c.g?.arv); i++) await espera();
     const c = [...J.m.c.values()].find(c => c.g?.arv); confere('árvores têm malha inteira e leve', !!c?.g.arvL && c.g.arv.visible !== c.g.arvL.visible);
     const antes = T.R.q.dist; T.R.distancia(12); confere('distância de visão muda', T.R.q.dist === 12 && T.R.cam.far >= 700, T.R.q.dist); T.R.distancia(0); confere('distância volta à da qualidade', T.R.q.dist === antes, T.R.q.dist); }
+
+  // Relevo novo: caverna grande aberta, com entrada, e mundo mais alto.
+  { T.criarMundo('caverna', '5', 1); J.semTrava = true; await espera(); const s = J.g.cavernasPerto(0, 0).find(s => s.tipo === 'cristal');
+    confere('mundo tem caverna grande', !!s && s.alto >= 18, s?.alto); confere('mundo mais alto', T.Nucleo.H === 144, T.Nucleo.H);
+    T.por(3, 120, 3, B.cristalao_c); passa(3); confere('bloco acima do teto antigo', J.m.get(3, 120, 3) === B.cristalao_c); T.quebrar(3, 120, 3); confere('cristal gigante quebra', !J.m.get(3, 120, 3)); }
 
   // Atualizações: versão na tela inicial e histórico completo.
   { const botao = document.querySelector('#versao'), primeira = document.querySelector('#historico details b').textContent; confere('versão atual na home', /^Alpha \d+\.\d+\.\d+$/.test(primeira) && botao.textContent.includes('Versão ' + primeira), botao.textContent);

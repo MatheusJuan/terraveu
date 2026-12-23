@@ -4,6 +4,17 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.52.0 | 23/12/2026 | Montanhas, cavernas grandes e minas
+
+### Novo
+- Cordilheiras com paredões em camadas, neve no topo e mais minério no alto. O mundo subiu de 96 para 144 blocos.
+- Cavernas grandes, de pé direito alto, com entrada na superfície: cristais gigantes, vila abandonada e lago subterrâneo.
+- Cristais gigantes em ciano, violeta e âmbar, no chão e no teto.
+- Minas com dois andares, salão com depósito, trilhos, vagonetes, caixotes e veios à mostra nas paredes.
+
+### Ajustado
+- O relevo novo vale para mundos criados a partir desta versão; os antigos continuam iguais.
+
 ## 1.51.0 | 23/12/2026 | Horizonte mais longe e ar mais vivo
 
 ### Novo

@@ -109,7 +109,7 @@ ok('hortas selvagens aparecem no mapa, sobre terra arada', () => {
 ok('todo item é alcançável a partir das mãos vazias', () => {
   const tem = new Set(['felpa', 'couro', 'carne_crua', 'essencia', 'semente', 'espiga', 'lasca', 'peixe_cru', 'coroa_veu', 'barro', 'rocha_musgo', 'lodo', 'casco', 'casco_luz', 'tabua_musgo', 'viga_musgo', 'tronco_mar_musgo', 'tronco_rubro_musgo', 'cenoura', 'batata', 'abobora', 'algodao', 'semente_abobora', 'semente_algodao', 'muda_fruta', 'maca', 'muda_lumeira', 'muda_chorao', 'muda_cristalino', 'muda_bulbeira']); let nv = 0;
   for (const k in itens) if (itens[k].base) tem.add(k); // saem da colheita ou das versões comuns
-  const natural = 'relva relva_ouro terra rocha areia cascalho arv_lumeira arv_chorao arv_cristalino arv_bulbeira v_carvao v_cobre v_ferro v_prisma v_diamante flor_ambar flor_lilas cogumelo cogu_pao cogu_amargo trevo junco samambaia tufo_gelo capim_seco grama_praia musgo_lume arbusto espinheiro cristal corda viga basalto limo rocha_toxica musgo_toxico lodo_toxico escoria cinza'.split(' ');
+  const natural = 'relva relva_ouro terra rocha areia cascalho arv_lumeira arv_chorao arv_cristalino arv_bulbeira v_carvao v_cobre v_ferro v_prisma v_diamante flor_ambar flor_lilas cogumelo cogu_pao cogu_amargo trevo junco samambaia tufo_gelo capim_seco grama_praia musgo_lume arbusto espinheiro cristal corda viga basalto limo rocha_toxica musgo_toxico lodo_toxico escoria cristalao_c pendente_c cristalao_v pendente_v cristalao_a pendente_a trilho_x trilho_z vagonete caixote cinza'.split(' ');
   const mod = N.modulosNovos(); let fab = 0; const paga = usa => Object.keys(usa).every(k => tem.has(k));
   for (let v = 0; v < 20; v++) {
     const pic = N.ferramenta(mod, 'pic').nivel;
@@ -169,7 +169,7 @@ ok('árvores e plantas grandes sempre nascem sobre bloco firme', () => {
   let total = 0;
   for (const seed of [5, 9]) { const g = N.gerador(seed);
     for (let cx = -30; cx <= 30; cx += 3) for (let cz = -30; cz <= 30; cz += 3) { const { b } = g.gerar(cx, cz);
-      for (let i = 256; i < b.length; i++) if (N.blocos[b[i]].arvore) { total++; const s = N.blocos[b[i - 256]]; assert.ok(b[i - 256] && s.tipo === 1 && !s.arvore, seed + ': ' + N.blocos[b[i]].k + ' sobre ' + s.k); } } }
+      for (let i = 256; i < b.length; i++) if (N.blocos[b[i]].arvore) { total++; const j = String(N.blocos[b[i]].arvore).startsWith('teto_') ? i + 256 : i - 256, s = N.blocos[b[j]]; assert.ok(b[j] && s.tipo === 1 && !s.arvore, seed + ': ' + N.blocos[b[i]].k + ' sobre ' + s.k); } } }
   assert.ok(total > 100);
 });
 {
