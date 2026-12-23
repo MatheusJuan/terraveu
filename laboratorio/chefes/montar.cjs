@@ -6,7 +6,7 @@ fs.mkdirSync(path.join(pasta, 'musica'), { recursive: true }); const saida = pat
 let html = fs.readFileSync(saida, 'utf8'); const troca = (de, para) => { if (html.split(de).length !== 2) throw new Error('esperava uma só vez: ' + de); html = html.replace(de, () => para); };
 const cola = arq => { const i = html.lastIndexOf('</script>'); html = html.slice(0, i) + fs.readFileSync(path.join(__dirname, arq), 'utf8') + '\n' + html.slice(i); };
 // Cada página tem o próprio salvamento: nenhuma enxerga os mundos de verdade.
-troca("const PREF = TESTE ? 'terraveu-teste:' : 'terraveu:';", `const PREF = 'terraveu-${tipo === 'teste' ? 'teste' : tipo + '-chefes'}:';`); if (tipo !== 'lab') troca('if (TESTE) window.T = {', 'if (true) window.T = {');
+troca("const PREF = TESTE ? 'terraveu-teste:' : 'terraveu:';", `const PREF = 'terraveu-${tipo === 'teste' ? 'teste' : tipo + '-chefes-153'}:';`); if (tipo !== 'lab') troca('if (TESTE) window.T = {', 'if (true) window.T = {');
 if (tipo === 'lab') cola('lab.js'); if (tipo === 'previa') cola('painel.js');
 fs.writeFileSync(saida, html); fs.copyFileSync(path.join(RAIZ, 'musica/tema.mp3'), path.join(pasta, 'musica/tema.mp3'));
 const i = html.indexOf('<script type="module" id="fonte">') + 33; execFileSync(process.execPath, ['--input-type=module', '--check', '-'], { input: html.slice(i, html.indexOf('</script', i)), stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true }); // nome repetido impede a página de abrir

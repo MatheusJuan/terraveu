@@ -20,10 +20,10 @@ const CH_treme = (v, p) => { CH.tremor = Math.max(CH.tremor, p ? v * CH_alto(p, 
 
 /* ---------- o chão ---------- */
 // Topo natural da coluna. limpo: sem obra do jogador, ruína, costela nem teto por cima; ok: além disso, é areia, e ele pode sair por ali.
-// Cacto não conta: o chefe passa por ele sem quebrar.
+// Cacto não conta: o chefe passa por ele sem quebrar. Bulbeira natural também não: ele a derruba (CH_derruba). A plantada é obra, e lugar esvaziado acima do chão não é.
 function CH_solo(x, z) {
   x = Math.floor(x); z = Math.floor(z); const k = x + ',' + z; let c = CH.solo.get(k); if (c) return c; const { h } = J.g.coluna(x, z), pronto = J.m.chunk(x >> 4, z >> 4); let limpo = !!pronto && h > Nucleo.MAR;
-  for (let y = h - 7; limpo && y <= h + 10; y++) { const v = J.m.get(x, y, z); if (posto(x, y, z) || y > h && (SOLIDO[v] && v !== B.espinheiro || NIVEL[v])) limpo = false; }
+  for (let y = h - 7; limpo && y <= h + 10; y++) { const v = J.m.get(x, y, z); if (posto(x, y, z) && (v || y <= h) || y > h && (SOLIDO[v] && v !== B.espinheiro && !blocos[v].tronco || NIVEL[v])) limpo = false; }
   c = { y: h + 1, limpo, ok: limpo && J.m.get(x, h, z) === B.areia }; if (pronto) CH.solo.set(k, c); return c;
 }
 const CH_chao = (x, z) => CH_solo(x, z).y;
@@ -33,6 +33,13 @@ function CH_faixa(o, f0, f1, larg = 2) {
   const dx = -Math.sin(o.yaw), dz = -Math.cos(o.yaw); let ant = null, lo = 1e9, hi = 0;
   for (let f = f0; f <= f1; f++) { for (let l = -larg; l <= larg; l += larg / 2) if (!CH_solo(o.x + dx * f - dz * l, o.z + dz * f + dx * l).limpo) return false; const y = CH_chao(o.x + dx * f, o.z + dz * f); if (ant !== null && Math.abs(y - ant) > 3) return false; ant = y; lo = Math.min(lo, y); hi = Math.max(hi, y); }
   return hi - lo < 7;
+}
+
+// Toda árvore natural na faixa do golpe tomba para longe do buraco. É a única coisa que ele tira do mundo, e nada cai no chão.
+function CH_derruba(o, f1) {
+  const dx = -Math.sin(o.yaw), dz = -Math.cos(o.yaw); for (let f = -3; f <= f1; f += .7) for (let l = -3.5; l <= 3.5; l += .7) {
+    const x = Math.floor(o.x + dx * f - dz * l), z = Math.floor(o.z + dz * f + dx * l), y = CH_chao(x, z); if (!blocos[J.m.get(x, y, z)].tronco || posto(x, y, z)) continue; const a = arvoreDoVeu(x, y, z); if (a) tombarDoVeu(a, [o.x, y, o.z], 0);
+  }
 }
 
 // O corpo inteiro cabe em p? livreEm olha só os quatro cantos, e um corpo de três blocos engole um pilar entre eles.
