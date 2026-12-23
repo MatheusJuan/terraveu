@@ -12,7 +12,7 @@
       // Túneis até as cavernas vizinhas: sem uma passagem ela não seria encontrada.
       const chao = Math.round(y - ry * .62), tuneis = [], g0 = r() * 6.28; let achou = null;
       // Procura em anéis, do mais perto para o mais longe, e para assim que tem uma passagem e outra do lado oposto: cavado() é a conta cara daqui.
-      const oposto = t => Math.cos(t.a - tuneis[0].a) < -.2; for (let d = R; d < R + 24 && !(tuneis.length && (tuneis.some(oposto) || d > tuneis[0].d + 6)); d += 2) for (let i = 0; i < 12; i++) { const a = g0 + i * .5236, X = Math.round(x + Math.cos(a) * d), Z = Math.round(z + Math.sin(a) * d); if (tuneis.some(t => t.a === a)) continue; for (const k of [0, 3, -3, 6, 10]) { const Y = chao + k; if (Y > 8 && Y < 32 && Math.abs(k) < d - R + 5 && cavado(X, Y, Z) && cavado(X, Y + 1, Z) && coluna(X, Z).bio !== BIOMA.PICO) { tuneis.push({ a, d, x: X, y: Y, z: Z }); break; } } }
+      const oposto = t => Math.cos(t.a - tuneis[0].a) < -.2; for (let d = R; d < R + 24 && !(tuneis.length && (tuneis.some(oposto) || d > tuneis[0].d + 6)); d += 2) for (let i = 0; i < 12; i++) { const a = g0 + i * .5236, X = Math.round(x + Math.cos(a) * d), Z = Math.round(z + Math.sin(a) * d); if (tuneis.some(t => t.a === a)) continue; for (const k of [0, 3, -3, 6, 10]) { const Y = chao + k; if (Y > 8 && Y < 28 && Math.abs(k) < d - R + 5 && cavado(X, Y, Z) && cavado(X, Y + 1, Z) && coluna(X, Z).bio !== BIOMA.PICO) { tuneis.push({ a, d, x: X, y: Y, z: Z }); break; } } }
       if (!tuneis.length) continue; achou = [tuneis[0]]; const outro = tuneis.find(oposto); if (outro) achou.push(outro);
       // Cristais gigantes: do chão para cima e do teto para baixo, sempre tortos, um deles no meio.
       const cristais = [], n = 11 + (r() * 5 | 0); for (let i = 0; i < n; i++) {
@@ -46,7 +46,7 @@
         // Salão: um ovo de paredes onduladas e chão quase plano, forrado de basalto e cristal.
         if (Math.abs(x - x0 - 8) < R + 12 && Math.abs(z - z0 - 8) < R + 12) for (let k = 0; k < 256; k++) {
           const X = x0 + (k & 15), Z = z0 + (k >> 4), d = ((X - x) / R) ** 2 + ((Z - z) / R) ** 2; if (d > 1.7) continue; const nivel = chao + (ruido.n2(X / 6 + 3, Z / 6) > .28 ? 1 : 0);
-          for (let Y = Math.max(8, chao - 2); Y <= Math.min(31, y + ry + 3); Y++) {
+          for (let Y = Math.max(8, chao - 2); Y <= Math.min(30, y + ry + 3); Y++) {
             const n = d + ((Y - y) / ry) ** 2 + ruido.n3(X / 6, Y / 6, Z / 6) * .42, i = k | Y << 8; if (n >= 1.42) continue;
             if (n < 1 && Y >= nivel) { b[i] = 0; if (Y === nivel) { const s = acaso(seed + 61, X, Z); if (s < .07 && c.b[i - 256]) b[i] = B.cristal; } }
             else if (b[i] && b[i] !== B.matriz) { const s = acaso(seed + 63 + Y, X, Z), v = ruido.n3(X / 5 + 30, Y / 5, Z / 5); b[i] = v > .3 ? (s < .5 ? B.fa_cristal : B.fa_cristal_lilas) : s < .006 ? B.v_prisma : s < .62 ? B.basalto : B.rocha; }
@@ -56,11 +56,11 @@
           const dx = t.x - x, dz = t.z - z, n = Math.hypot(dx, dz), ux = dx / n, uz = dz / n, a0 = R * .8; if (Math.max(x, t.x) < x0 - 3 || Math.min(x, t.x) > x0 + 18 || Math.max(z, t.z) < z0 - 3 || Math.min(z, t.z) > z0 + 18) continue;
           for (let q = a0; q <= n + 1.5; q += .5) { const cx = x + ux * q, cz = z + uz * q, f = (q - a0) / Math.max(1, n - a0), piso = Math.round(chao + (t.y - chao) * Math.min(1, f));
             for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const X = Math.round(cx) + i, Z = Math.round(cz) + j, D = Math.hypot(X - cx, Z - cz); if (D > 1.9) continue; for (let Y = piso; Y < piso + (D < 1.2 ? 4 : 3); Y++) { const p = no(X, Y, Z); if (p >= 0 && !ehCristal(b[p])) b[p] = 0; } const p = no(X, piso - 1, Z); if (p >= 0 && !b[p]) b[p] = B.basalto; } }
-          for (let q = a0 + 2; q < n; q += 3) { const lado = acaso(seed + 66, q * 2 | 0, t.x) < .5 ? 1 : -1, X = Math.round(x + ux * q - uz * lado * 1.6), Z = Math.round(z + uz * q + ux * lado * 1.6); for (let Y = 32; Y > 7; Y--) { const p = no(X, Y, Z); if (p >= 0 && !b[p] && b[p - 256] && b[p - 256] !== B.cristal && Math.abs(Y - chao - (t.y - chao) * (q - a0) / Math.max(1, n - a0)) < 2) { b[p] = B.cristal; break; } } }
+          for (let q = a0 + 2; q < n; q += 3) { const lado = acaso(seed + 66, q * 2 | 0, t.x) < .5 ? 1 : -1, X = Math.round(x + ux * q - uz * lado * 1.6), Z = Math.round(z + uz * q + ux * lado * 1.6); for (let Y = 30; Y > 7; Y--) { const p = no(X, Y, Z); if (p >= 0 && !b[p] && b[p - 256] && b[p - 256] !== B.cristal && Math.abs(Y - chao - (t.y - chao) * (q - a0) / Math.max(1, n - a0)) < 2) { b[p] = B.cristal; break; } } }
         }
         for (const { p, v, L, rad, lilas } of g.cristais) {
           const id = lilas ? B.fa_cristal_lilas : B.fa_cristal, f = p.map((q, i) => q + v[i] * L), lim = i => [Math.floor(Math.min(p[i], f[i]) - rad), Math.ceil(Math.max(p[i], f[i]) + rad)], [ax, bx] = lim(0), [ay, by] = lim(1), [az, bz] = lim(2); if (bx < x0 || ax > x0 + 15 || bz < z0 || az > z0 + 15) continue;
-          for (let X = Math.max(ax, x0); X <= Math.min(bx, x0 + 15); X++) for (let Z = Math.max(az, z0); Z <= Math.min(bz, z0 + 15); Z++) for (let Y = Math.max(8, ay); Y <= Math.min(31, by); Y++) {
+          for (let X = Math.max(ax, x0); X <= Math.min(bx, x0 + 15); X++) for (let Z = Math.max(az, z0); Z <= Math.min(bz, z0 + 15); Z++) for (let Y = Math.max(8, ay); Y <= Math.min(30, by); Y++) {
             const d = [X - p[0], Y - p[1], Z - p[2]], s = d[0] * v[0] + d[1] * v[1] + d[2] * v[2]; if (s < 0 || s > L) continue; const raio = rad * (s < L * .6 ? 1 : 1 - (s / L - .6) * 1.9); if (Math.hypot(d[0] - v[0] * s, d[1] - v[1] * s, d[2] - v[2] * s) <= Math.max(.45, raio)) { const i = no(X, Y, Z); if (b[i] !== B.matriz) b[i] = id; } }
           // A ponta fecha em bico quando há cristal logo antes dela.
           const X = Math.round(f[0] - v[0] * .3), Z = Math.round(f[2] - v[2] * .3), passo = v[1] > 0 ? 1 : -1; if (X >= x0 && X < x0 + 16 && Z >= z0 && Z < z0 + 16) for (let k = 0, Y = Math.round(f[1]) - 3 * passo; k < 7; k++, Y += passo) { const i = no(X, Y, Z), a = no(X, Y - passo, Z); if (i >= 0 && a >= 0 && !b[i] && ehCristal(b[a])) { b[i] = passo > 0 ? B.fa_ponta : B.fa_ponta_teto; break; } }

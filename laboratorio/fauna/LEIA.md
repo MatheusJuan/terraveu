@@ -32,7 +32,7 @@ O **Lascado** agora só nasce em caverna, a mais de dois blocos do chão natural
 
 ## A caverna de cristal
 
-Um salão de 22 a 28 blocos de largura entre y 8 e 30, com cristais de até oito blocos, luz própria e um pouco de prisma na parede. Há uma a cada 220 blocos, em média.
+Um salão de 22 a 28 blocos de largura, com os túneis, entre y 8 e 30, com cristais de até oito blocos, luz própria e um pouco de prisma na parede. Há uma a cada 220 blocos, em média.
 
 - **Como se acha:** um afloramento de cristal na superfície, bem em cima, e um ou dois túneis até as cavernas vizinhas, com cristais no caminho.
 - **Onde não nasce:** Picos, perto de galerias de mineiro e terreno já construído em mundo antigo (`livre`).
