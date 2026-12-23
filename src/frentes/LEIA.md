@@ -15,7 +15,7 @@ Conteúdo feito em separado, sem mexer nas mesmas linhas do jogo. Todo arquivo d
 ```js
 frente({
   nome: 'fauna', texturas: ['toca'],
-  blocos({ bloco, blocos, B, T, girar, CRUZ }) {}, // sempre no fim da lista: o número é dado salvo
+  lote: 1, blocos({ bloco, blocos, B, T, girar, CRUZ }) {}, // o número é dado salvo: veja abaixo
   itens({ item, itens, receita, receitas, blocos, B }) {},
   gerar({ b, cx, cz, x0, z0, seed, versao, por, livre, coluna, cavado, minasPerto, cavernasPerto, estruturasPerto, acaso, sorteio, mistura, ruido, B, H, MAR, BIOMA }) { return topo; }, // maior y escrito, ou nada
   relevo(c, x, z, { seed, versao, livre, coluna, minasPerto, cavernasPerto, estruturasPerto, acaso, sorteio, mistura, MAR, BIOMA }) { return { ...c, h }; }, // o que se vê de longe, ou nada
@@ -24,7 +24,9 @@ frente({
 
 Item que não vem de receita (cai de criatura, de chefe ou de bloco do terreno) leva `achado: 'de onde vem'`, por exemplo `achado: 'Sandworm'`. Sem isso, o `teste.cjs` reprova por não ser alcançável. Quem prova que ele cai mesmo é o teste da própria frente.
 
-**Número de bloco é o recurso mais escasso do jogo.** O mundo salvo guarda um byte por bloco, e a 1.53 usa 246 dos 256. O núcleo para com erro se passar. Antes de criar um bloco, veja se um existente serve ou se dá para desenhar sem bloco.
+**O número do bloco é dado salvo.** Os de 0 a 255 estão em mundos de gente e não mudam nunca mais: o `teste.cjs` trava a lista. Bloco novo, seu ou do jogo base, entra por uma frente com `lote: 1`, `lote: 2` e assim por diante, sempre maior que o último publicado; publicou, não muda mais de lote nem de ordem. Frente que já tem bloco publicado e quer outro registra uma segunda `frente({ nome, lote, blocos })` no mesmo arquivo.
+
+Cabem 65536. Até 256, cada bloco ocupa um byte na memória; do 257º em diante, dois, e o jogo troca sozinho (cerca de 30 KB a mais por chunk carregado). No mundo salvo, os de 0 a 255 continuam em `ed`, igual a sempre, e só os acima vão em `edAlto`. **Textura ainda tem limite de 256**, porque vai em um byte na malha: já são 230.
 
 `versao` é a geração do relevo: 1 até a 1.49, 2 na 1.50 e na 1.51, 3 desde a 1.52 (144 de altura, serras e cavernas grandes). Mundo antigo mantém a dele.
 

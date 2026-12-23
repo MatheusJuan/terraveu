@@ -220,12 +220,14 @@ for (const [k, nome, luz] of [['brasa_flor', 'Flor-brasa'], ['sol_seco', 'Sol-se
 { const o = { dureza: 1.8, ferr: 'mac', op: false, opac: 1, drop: 'cogumelo', luz: [0, 10] }, t = ['talo_cogu', 'talo_cogu', 'talo_cogu'];
   bloco('arv_lume', 'Lume-gigante', t, { ...o, arvore: 'lume', tronco: 'lume', alto: 4 }); bloco('caule_lume', 'Lume-gigante', t, { ...o, oca: true, tronco: 'lume' }); }
 
-for (const f of FR) f.blocos?.({ bloco, blocos, B, T, girar, CRUZ }); // blocos das frentes: sempre depois de todos os do jogo
+// O número do bloco está nos mundos salvos: os de 0 a 255 não mudam nunca mais. Bloco novo, de quem for, entra por uma frente com `lote`, e cada lote publicado vem depois do anterior.
+for (const f of [...FR].sort((a, b) => (a.lote || 0) - (b.lote || 0))) f.blocos?.({ bloco, blocos, B, T, girar, CRUZ });
 
 PL.montar({ blocos, B, T }); // volume das plantações e dos veios: só o desenho
 
-const N = blocos.length; if (N > 256) throw new Error(`${N} blocos: o mundo salvo só guarda números de 0 a 255`);
-const tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
+const N = blocos.length; if (N > 65536) throw new Error(`${N} blocos: o mundo salvo guarda números de 0 a 65535`);
+const Celulas = N > 256 ? Uint16Array : Uint8Array; // os blocos de um chunk: um byte cada enquanto couber
+const tab = f => Uint8Array.from({ length: Math.max(256, N) }, (_, i) => i < N ? f(blocos[i], i) : 0);
 const TIPOS = tab(b => b.tipo), OP = tab(b => +!!b.op), VEDA = tab(b => +!!(b.op && b.tipo === 1)), OPAC = tab(b => b.opac), SOLIDO = tab(b => +!!b.solido);
 const FOLHA = tab(b => +!!b.folha), LUZ1 = tab(b => b.luz?.[0] || 0), LUZ2 = tab(b => b.luz?.[1] || 0);
 const AGUA = B.agua, nivel = id => id >= AGUA && id <= AGUA + 7 ? 8 - (id - AGUA) : 0;
@@ -830,7 +832,7 @@ function gerador(seed, versao = 3, protege = {}) {
     }
   }
   function gerar(cx, cz) {
-    const b = new Uint8Array(256 * H), x0 = cx * 16, z0 = cz * 16, cols = [], r = sorteio(mistura(seed, cx, cz));
+    const b = new Celulas(256 * H), x0 = cx * 16, z0 = cz * 16, cols = [], r = sorteio(mistura(seed, cx, cz));
     const por = (x, y, z, id, so) => { x -= x0; z -= z0; if (x < 0 || x > 15 || z < 0 || z > 15 || y < 1 || y >= H) return; const i = x | z << 4 | y << 8; if (!so || so(b[i])) b[i] = id; };
     const G = new Float32Array(5 * 5 * 37 * 3), o = [0, 0, 0];
     for (let y = 0; y < 37; y++) for (let z = 0; z < 5; z++) for (let x = 0; x < 5; x++) { bruto(x0 + x * 4, y * 4, z0 + z * 4, o); const i = (x + z * 5 + y * 25) * 3; G[i] = o[0]; G[i + 1] = o[1]; G[i + 2] = o[2]; }
@@ -1152,7 +1154,7 @@ function horizonte(g, px, pz, raio, furo) {
 /* ---------- mundo em memória: blocos, luz e água ---------- */
 const chave = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 const DIR = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-const EMITE = [new Uint8Array(256), LUZ1, LUZ2];
+const EMITE = [new Uint8Array(LUZ1.length), LUZ1, LUZ2];
 const QM = (1 << 18) - 1, QX = new Int32Array(QM + 1), QY = new Int32Array(QM + 1), QZ = new Int32Array(QM + 1);
 class Mundo {
   constructor() { this.c = new Map(); this.ult = null; this.sujos = new Set(); this.qi = 0; this.qf = 0; }
@@ -1255,7 +1257,7 @@ class Mundo {
   }
   // Cópia de 18x98x18 (o chunk e uma borda de 1) para montar a malha fora daqui.
   recorte(c) {
-    const maxY = Math.min(H - 1, c.topo + 1), n = 324 * (maxY + 3), p = { cx: c.cx, cz: c.cz, maxY, b: new Uint8Array(n), l: [new Uint8Array(n), new Uint8Array(n), new Uint8Array(n)] };
+    const maxY = Math.min(H - 1, c.topo + 1), n = 324 * (maxY + 3), p = { cx: c.cx, cz: c.cz, maxY, b: new Celulas(n), l: [new Uint8Array(n), new Uint8Array(n), new Uint8Array(n)] };
     p.b.fill(B.matriz, 0, 324); p.l[0].fill(15, 324 * (maxY + 2));
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
       const v = this.chunk(c.cx + i, c.cz + j), xa = i < 0 ? 15 : 0, xb = i > 0 ? 1 : 16, za = j < 0 ? 15 : 0, zb = j > 0 ? 1 : 16;
@@ -1267,6 +1269,22 @@ class Mundo {
     }
     return p;
   }
+}
+
+/* ---------- trocas de bloco no mundo salvo ---------- */
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+// `ed` leva 3 bytes por troca, dois do lugar e um do bloco, desde a primeira versão. Bloco acima de 255 vai em `edAlto`, com 4 bytes: sem nenhum, o campo não existe e o mundo sai idêntico ao de sempre.
+// Todo chunk mexido aparece em `ed`, mesmo vazio: é por ali que se sabe onde alguém construiu.
+function guardarEd(ed) {
+  const s = { ed: {} }; for (const [k, m] of ed) {
+    const baixo = [], alto = []; for (const [p, id] of m) id < 256 ? baixo.push(p & 255, p >> 8, id) : alto.push(p & 255, p >> 8, id & 255, id >> 8);
+    s.ed[k] = b64(Uint8Array.from(baixo)); if (alto.length) (s.edAlto ??= {})[k] = b64(Uint8Array.from(alto));
+  } return s;
+}
+function abrirEd(s) {
+  const ed = new Map(); for (const [campo, passo] of [['ed', 3], ['edAlto', 4]]) for (const k in s[campo]) {
+    const t = atob(s[campo][k]), c = i => t.charCodeAt(i), m = ed.get(+k) || new Map(); ed.set(+k, m); for (let i = 0; i < t.length; i += passo) m.set(c(i) | c(i + 1) << 8, passo > 3 ? c(i + 2) | c(i + 3) << 8 : c(i + 2));
+  } return ed;
 }
 
 /* ---------- malha ---------- */
@@ -1541,7 +1559,7 @@ const buffers = m => [m.sol, m.pla, m.arv, m.arvL, m.agu, m.vid].filter(Boolean)
 // Uma árvore solta, com a origem no meio da base: é o que tomba quando ela é derrubada.
 function malharArvore(tipo, X, Z, s, q, f) { const m = new Saida(); desenharArvore(m, tipo, -.5, 0, -.5, X, Z, s, q, f); return m.fim(); }
 
-return { malharArvore, CAMA, H, MAR, TEX, T, TIPO, blocos, B, TIPOS, OP, OPAC, SOLIDO, FOLHA, AGUA, NIVEL, LAVA, horizonte, colisao, itens, receitas, GERADOR, CAP_GERADOR, SAIDA, novoGerador, tickGerador, REFINO, VEL_MK2, MODULOS, ARMA, MK, MELHORIA, BLINDAGEM, defesaDe, REPAROS, modulosNovos, ferramenta, converter, aceitaForno, FUSAO, QUEIMA, T_FUSAO, MATERIAIS, PILHA,
+return { b64, guardarEd, abrirEd, malharArvore, CAMA, H, MAR, TEX, T, TIPO, blocos, B, TIPOS, OP, OPAC, SOLIDO, FOLHA, AGUA, NIVEL, LAVA, horizonte, colisao, itens, receitas, GERADOR, CAP_GERADOR, SAIDA, novoGerador, tickGerador, REFINO, VEL_MK2, MODULOS, ARMA, MK, MELHORIA, BLINDAGEM, defesaDe, REPAROS, modulosNovos, ferramenta, converter, aceitaForno, FUSAO, QUEIMA, T_FUSAO, MATERIAIS, PILHA,
   novo, contar, guardar, tirar, podeFazer, clicar, tickFornalha, sorteio, mistura, acaso, sementeDe, ruido, gerador, saque, BIOMA, NOME_BIOMA, Mundo, chave, DIR, FACES, malhar, buffers };
 })();
 if (typeof module !== 'undefined') module.exports = Nucleo;
