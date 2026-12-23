@@ -1,0 +1,28 @@
+// Números de bloco além de 255, no jogo de verdade: o mundo antigo sai igual byte a byte, o bloco novo volta depois de salvar, e a versão anterior abre o mundo sem ele.
+//   node teste-ids.mjs [html da versão anterior]   sem argumento, usa a af15bad (1.55.0) do histórico do Git
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import { abrir } from './laboratorio/robos/edge.mjs';
+const AQUI = path.dirname(fileURLToPath(import.meta.url)), d = fs.mkdtempSync(path.join(os.tmpdir(), 'terraveu-ids-')), arq = n => path.join(d, n + '.html');
+const falhas = [], confere = (nome, ok, info = '') => { console.log(ok ? 'ok    ' : 'FALHOU', nome, ok ? '' : JSON.stringify(info).slice(0, 600)); if (!ok) falhas.push(nome); };
+if (process.argv[2]) fs.copyFileSync(process.argv[2], arq('antes')); else fs.writeFileSync(arq('antes'), execFileSync('git', ['show', 'af15bad:terraveu.html'], { cwd: AQUI, maxBuffer: 1 << 28 }));
+createRequire(import.meta.url)('./laboratorio/robos/conferir.cjs').montar(arq('agora'));
+// O mesmo jogo com 40 blocos a mais, para passar de 256.
+{ const t = fs.readFileSync(arq('agora'), 'utf8'), a = 'const lista = [], frente = f => lista.push(f);'; if (t.split(a).length !== 2) throw new Error('não achei onde pôr a frente de prova'); fs.writeFileSync(arq('largo'), t.replace(a, a + " frente({ nome: 'prova', lote: 1, blocos: ({ bloco }) => { for (let i = 0; i < 40; i++) bloco('prova' + i, 'Prova', 'tijolo', { luz: [0, 12] }); } });")); }
+const cena = async v => { const n = await abrir(arq(v), { largura: 480, altura: 270, porta: +process.env.PORTA || 9599 }); await n.espera(`window.T?.criarMundo && document.body.classList.contains('ok')`, 90); await n.js(`T.OP.qual='baixa'; T.R.qualidade('baixa'); T.R.ajustar=()=>{}; T.aplicarOpcoes(); 1`); return n; };
+const PRONTO = `(async()=>{ for(let i=0;i<2400&&!T.J.pronto;i++){ T.quadro(1); await new Promise(f=>setTimeout(f,8)); } return T.J.pronto; })()`, abre = id => `(async()=>{ if(T.J.id) T.menuInicial(); T.J.id=null; T.carregar('${id}'); T.J.semTrava=true; return ${PRONTO}; })()`;
+const LER = id => `localStorage.getItem('terraveu-teste:m:${id}')`, CHAVES = `Object.entries(localStorage).filter(([k])=>k.startsWith('terraveu-teste:'))`, por = l => `(()=>{ for(const [k,v] of ${JSON.stringify(l)}) localStorage.setItem(k,v); return 1; })()`;
+let id, dados, bruto; const usa = async (v, f) => { const n = await cena(v); try { await f(n); confere(`${v}: sem erro na página`, !n.erros.length, n.erros.slice(0, 3)); } finally { await n.fechar(); } };
+await usa('antes', async n => {
+  id = await n.js(`(async()=>{ T.criarMundo('Antigo','2024',1,0); T.J.semTrava=true; await ${PRONTO}; const {J}=T,B=T.Nucleo.B,[x,y,z]=J.j.p.map(Math.floor); for(let a=0;a<6;a++) for(let h=0;h<4;h++) T.por(x+3+a,y+h,z+3,[B.tabua,B.tijolo,B.costela,B.robo_estacao,B.vidro,B.lume][a]??B.rocha); T.por(x+40,y+20,z,B.tijolo); T.salvar(); return J.id; })()`); dados = await n.js(CHAVES); bruto = JSON.parse(await n.js(LER(id)));
+});
+const conta = `(()=>{ const {J}=T, r={}; for(const [k,m] of J.ed) for(const [p,v] of m){ const n=T.Nucleo.blocos[v].k, a=J.m.chunk(Math.floor(k/65536)-32768,k%65536-32768); if(a&&a.b[p]!==v) r.errado=(r.errado||0)+1; r[n]=(r[n]||0)+1; } return r; })()`;
+const antigo = {}; for (const [v] of [['agora'], ['largo']]) await usa(v, async n => {
+  await n.js(por(dados)); confere(`${v}: mundo da versão anterior abre`, await n.js(abre(id))); antigo[v] = await n.js(conta); confere(`${v}: os blocos do jogador estão no lugar`, antigo[v].tijolo === 5 && antigo[v].costela === 4 && antigo[v].robo_estacao === 4 && !antigo[v].errado, antigo[v]);
+  await n.js('T.salvar(); 1'); const s = JSON.parse(await n.js(LER(id))); confere(`${v}: regravado sem bloco novo, sai igual byte a byte`, JSON.stringify(s.ed) === JSON.stringify(bruto.ed) && !('edAlto' in s) && Object.keys(s).join() === Object.keys(bruto).join(), [Object.keys(s), Object.keys(bruto)]);
+  if (v !== 'largo') return;
+  const onde = await n.js(`(()=>{ const {J}=T,B=T.Nucleo.B,[x,y,z]=J.j.p.map(Math.floor),q=[x+3,y+4,z+3]; T.por(...q,B.prova39); T.por(x+4,y+4,z+3,B.prova0); T.salvar(); return q; })()`), t = JSON.parse(await n.js(LER(id)));
+  confere('largo: bloco acima de 255 vai em edAlto, e ed não muda', JSON.stringify(t.ed) === JSON.stringify(bruto.ed) && Object.keys(t.edAlto || {}).length >= 1, t.edAlto);
+  await n.js(abre(id)); const r = await n.js(`(()=>{ const {J}=T,N=T.Nucleo,q=${JSON.stringify(onde)}; for(let i=0;i<30;i++) T.quadro(1); return [N.B.prova39, N.blocos[J.m.get(...q)].k, N.blocos[J.m.get(q[0]+1,q[1],q[2])].k, J.m.luz(q[0],q[1]+1,q[2],2), J.m.chunk(q[0]>>4,q[2]>>4).b.BYTES_PER_ELEMENT]; })()`);
+  confere('largo: depois de salvar e abrir, o bloco novo está lá, aceso', r[0] > 255 && r[1] === 'prova39' && r[2] === 'prova0' && r[3] === 11 && r[4] === 2, r); await n.js('T.salvar(); 1'); dados = await n.js(CHAVES); confere('largo: a mochila e o resto do mundo seguem', JSON.stringify(JSON.parse(await n.js(LER(id))).j.inv) === JSON.stringify(bruto.j.inv));
+});
+await usa('antes', async n => { await n.js(por(dados)); confere('a versão anterior abre o mundo com bloco novo, só sem ele', await n.js(abre(id)) && JSON.stringify(await n.js(conta)) === JSON.stringify(antigo.largo), antigo.largo); });
+fs.rmSync(d, { recursive: true, force: true, maxRetries: 5 }); console.log(falhas.length ? falhas.length + ' falha(s)' : 'tudo certo'); process.exitCode = falhas.length ? 1 : 0;
