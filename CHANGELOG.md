@@ -4,6 +4,19 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.47.0 | 23/12/2026 | Cogumelos e carga tóxica
+
+### Novo
+- Cogumelo-pão, à sombra das árvores da Campina: vira Cogumelo assado na fogueira ou Pão recheado.
+- Amargoso, o cogumelo venenoso, no Bosque rubro e no fundo das minas. Comer envenena por alguns segundos, sem matar.
+- Frasco de veneno e Carga tóxica: com a carga, os próximos 30 tiros do laser envenenam o alvo.
+
+### Ajustado
+- Os três cogumelos têm modelo em 3D, no chão e na mão.
+
+### Corrigido
+- No programa de Windows, **Sair do jogo** grava o mundo antes de fechar.
+
 ## 1.46.0 | 23/12/2026 | Cristal, bagas e vigas
 
 ### Ajustado

@@ -4,6 +4,10 @@ Só o que muda na versão para computador. O histórico do jogo continua no `CHA
 
 A versão do programa é a do jogo mais a da casca: `1.38.0+desktop.0.1.0` é o jogo 1.38.0 na casca 0.1.0.
 
+## 0.1.3 | 23/12/2026 | Sair do jogo grava antes de fechar
+
+- O botão **Sair do jogo** salva o mundo antes de pedir o fechamento da janela. O teste do EXE no GitHub falhava porque a gravação não terminava a tempo.
+
 ## 0.1.2 | 23/12/2026 | EXE pelo GitHub
 
 - O GitHub monta, testa e empacota o EXE de cada versão nova. O ZIP fica como artefato da execução, sem Release público.

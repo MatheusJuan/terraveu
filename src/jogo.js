@@ -273,6 +273,9 @@ function jogador(dt) {
   if (j.fogo > 0) { j.fogo -= dt; ferir(1, 'queimou'); if (Math.random() < .4) part(j.p[0] + sorte(-.3, .3), j.p[1] + sorte(1.2), j.p[2] + sorte(-.3, .3), [3, .9, .2], { v: [0, 1.4, 0], g: 0, brilho: 1, vida: .6 }); }
   for (const [a, b] of [[.36, 0], [-.36, 0], [0, .36], [0, -.36]]) if (J.m.get(Math.floor(x + a), Math.floor(y + .5), Math.floor(z + b)) === B.espinheiro) ferir(1, 'se espetou num espinheiro');
   if (j.exa > 4) { j.exa -= 4; if (j.sac > 0) j.sac = Math.max(0, j.sac - 1); else if (J.dif) j.fome = Math.max(0, j.fome - 1); }
+  if (j.envenenado > 0) { // tira um pouco de vida, mas nunca mata
+    j.envenenado -= dt; if ((j.tickVeneno = (j.tickVeneno || 0) + dt) >= 1.5) { j.tickVeneno = 0; if (j.vida > 2) ferir(1, 'se envenenou', 0, 0, true); }
+  }
   if (j.tick > 3.4) { j.tick = 0; if (j.vida < vidaMax() && (j.fome >= 16 || !J.dif)) { j.vida = Math.min(vidaMax(), j.vida + 1); gastar(1.6); } else if (j.fome <= 0 && j.vida > (J.dif === 2 ? 0 : 2)) ferir(1, 'passou fome', 0, 0, true); }
   if (j.p[1] < -20) ferir(99, 'caiu para fora do mundo', 0, 0, true);
 }
@@ -287,7 +290,7 @@ function morrer(motivo) {
   const j = J.j; j.vida = 0; if (J.tela) fecharTela(); for (const l of [j.inv, j.veste, j.mao2]) l.forEach((s, i) => { if (s?.k === 'multi') return; if (s) soltar(s, [j.p[0], j.p[1] + .8, j.p[2]], [sorte(-3, 3), sorte(3, 6), sorte(-3, 3)]); l[i] = null; });
   j.barco = null; j.jato = false; J.pesca = null; estado('morto'); document.exitPointerLock?.(); $('#morte p').textContent = `Você ${motivo}. Seus itens ficam no local por 5 minutos, e o nível caiu pela metade.`; j.xp = 0; j.nivel = Math.floor(j.nivel / 2); j.pontos = Math.min(j.pontos, j.nivel); Som.tom(180, 40, 1.4, .5, 'triangle');
 }
-function renascer() { const j = J.j, p = j.nasce; J.lista = null; J.pronto = false; $('#carga').hidden = false; Object.assign(j, { p: [...p], v: [0, 0, 0], vida: vidaMax(), fome: 20, sac: 6, ar: 12, fogo: 0, pico: p[1], inv0: 2 }); estado('jogo'); travar(); salvar(); }
+function renascer() { const j = J.j, p = j.nasce; J.lista = null; J.pronto = false; $('#carga').hidden = false; Object.assign(j, { p: [...p], v: [0, 0, 0], vida: vidaMax(), fome: 20, sac: 6, ar: 12, fogo: 0, envenenado: 0, pico: p[1], inv0: 2 }); estado('jogo'); travar(); salvar(); }
 function ganhar(n) { if (J.criativo) return; const j = J.j; j.xp += n; Som.tom(620 + sorte(200), 1200, .09, .12); while (j.xp >= xpPara(j.nivel)) { j.xp -= xpPara(j.nivel); j.nivel++; j.pontos++; [523, 659, 880].forEach((f, i) => Som.tom(f, f, .35, .2, 'triangle', i * .1)); recado(`Nível ${j.nivel}: você ganhou 1 ponto de talento (tecla E)`); } }
 
 /* ---------- blocos na mão ---------- */
@@ -534,6 +537,10 @@ function usar() {
   }
   if (s?.k === 'celula') return usarCelula(s);
   if (usarFazenda()) return;
+  if (it?.carga) {
+    if (preso('las')) return recado('A carga tóxica é para o laser, liberado no segundo reparo do fabricador');
+    j.toxico = (j.toxico || 0) + it.carga; gastarMao(); Som.tom(300, 620, .2, .2, 'triangle'); J.mudou = true; return recado(`Laser carregado: ${j.toxico} tiros tóxicos`);
+  }
   if (it?.come && (j.fome < 20 || it.cura)) { J.comendo = { k: s.k, t: 0 }; return; }
   if (it?.tiro) { if (J.tiro) return; if (!J.criativo && !contar(j.inv, 'lasca')) return recado('O estilingue usa lascas'); J.tiro = { t: 0, cheio: false }; Som.tom(110, 230, TEMPO_TIRO, .14, 'sawtooth'); return; }
   if (it?.veste !== undefined) { const v = j.veste[it.veste]; j.veste[it.veste] = s; j.inv[j.sel] = v; Som.tom(300, 420, .1, .2); return; }
@@ -572,8 +579,10 @@ function atirarLaser() {
   const o = olho(), f = frente(), h = mirar(o, f, 30); let dist = h?.t ?? 30, alvo = null;
   for (const m of J.mobs) { const c = raioCaixa(o, f, [m.p[0] - m.l, m.p[1], m.p[2] - m.l, m.p[0] + m.l, m.p[1] + m.h, m.p[2] + m.l]); if (c && c.t < dist) { dist = c.t; alvo = m; } }
   const ate = o.map((v, n) => v + f[n] * dist), dir = [Math.cos(j.yaw), 0, -Math.sin(j.yaw)], de = o.map((v, n) => v + f[n] * .95 + dir[n] * .42 - (n === 1 ? .27 : 0));
-  J.raios.push({ de, ate, v: .09 }); for (let n = 0; n < 5; n++) part(...ate, [3, .5, .7], { v: [sorte(-2, 2), sorte(3), sorte(-2, 2)], vida: .35, tam: .06, brilho: 1.4 });
+  const tox = j.toxico > 0; J.raios.push({ de, ate, v: .09, tox }); for (let n = 0; n < 5; n++) part(...ate, tox ? [.9, 3, .3] : [3, .5, .7], { v: [sorte(-2, 2), sorte(3), sorte(-2, 2)], vida: .35, tam: .06, brilho: 1.4 });
   if (alvo) ferirMob(alvo, J.criativo ? 999 : Nucleo.ARMA.dano[i] * (alvo.t === 'cascudo' ? .6 : 1), f[0] * 4, f[2] * 4);
+  if (tox && alvo && J.mobs.includes(alvo)) alvo.veneno = 5.2;
+  if (tox && !J.criativo && !--j.toxico) recado('A carga tóxica acabou');
   Som.tom(1500, 340, .11, .22, 'sawtooth'); Som.chiado(3200, .05, .2);
   if (J.criativo) return; j.bat -= CUSTO_TIRO; z.calor += 1 / Nucleo.ARMA.tiros[i];
   if (z.calor >= .999) { z.calor = 1; z.travado = z.tot = Nucleo.ARMA.trava[i]; z.tentou = false; Som.chiado(1800, .7, .35); Som.tom(330, 110, .5, .25, 'square'); recado('Superaqueceu! Aperte R na faixa verde para ventilar'); }
@@ -642,7 +651,7 @@ const gastarMao = () => { const s = mao(); if (!J.criativo && !--s.n) J.j.inv[J.
 function comer(dt) {
   const c = J.comendo; if (!c) return; if (!J.rato[2] || mao()?.k !== c.k || J.estado !== 'jogo') { J.comendo = null; return; }
   c.t += dt; c.s = (c.s || 0) - dt; if (c.s <= 0) { c.s = .22; Som.chiado(900, .07, .3, 2); } if (c.t < 1.3) return;
-  const it = itens[c.k], j = J.j; j.fome = Math.min(20, j.fome + it.come); j.sac = Math.min(j.fome, j.sac + it.sac); if (it.cura) j.vida = Math.min(vidaMax(), j.vida + it.cura); gastarMao(); Som.tom(260, 420, .16, .25); J.comendo = null;
+  const it = itens[c.k], j = J.j; j.fome = Math.min(20, j.fome + it.come); j.sac = Math.min(j.fome, j.sac + it.sac); if (it.cura) j.vida = Math.min(vidaMax(), j.vida + it.cura); if (it.venenoso && !J.criativo) { j.envenenado = 8; recado('Você se envenenou. O Amargoso serve para fazer veneno, não para comer'); } gastarMao(); Som.tom(260, 420, .16, .25); J.comendo = null;
 }
 // Abrigado: partindo da cabeça, o ar livre é todo fechado por paredes e teto (portas contam como parede).
 function abrigo() {
@@ -715,6 +724,12 @@ function mobs(dt) {
   const j = J.j;
   for (const m of [...J.mobs]) {
     const D = m.d, dx = j.p[0] - m.p[0], dy = j.p[1] - m.p[1], dz = j.p[2] - m.p[2], dh = Math.hypot(dx, dz), dist = Math.hypot(dh, dy); if (dist > 78 || !J.m.chunk(Math.floor(m.p[0]) >> 4, Math.floor(m.p[2]) >> 4)) { if (m.manso) J.rebanho.push(guardaMob(m)); J.mobs.splice(J.mobs.indexOf(m), 1); continue; }
+    if (m.veneno > 0) { // veneno: dano a cada segundo, sem empurrar o bicho
+      m.veneno -= dt; if ((m.tickVeneno = (m.tickVeneno || 0) + dt) >= 1) {
+        m.tickVeneno = 0; m.vida -= 2; m.dor = .2; for (let i = 0; i < 5; i++) part(m.p[0] + sorte(-.3, .3), m.p[1] + sorte(.3, m.h), m.p[2] + sorte(-.3, .3), [.6, 2.4, .2], { v: [0, 1.2, 0], g: 0, brilho: 1, vida: .7 });
+        if (m.vida <= 0) { ferirMob(m, 0, 0, 0); continue; }
+      }
+    }
     m.dor = Math.max(0, m.dor - dt); m.espera -= dt; m.pensa -= dt; m.medo = Math.max(0, m.medo - dt); let vel = 0, cx = Math.floor(m.p[0]), cy = Math.floor(m.p[1] + .3), cz = Math.floor(m.p[2]); const la = J.m.get(cx, cy, cz), nada = !!NIVEL[la] || !!LAVA[la];
     const cacando = D.mau && !J.criativo && J.estado !== 'morto' && dist < (m.bravo ? 30 : j.agacha ? 9 : 19);
     if (cacando) {
@@ -802,7 +817,7 @@ const M = () => new THREE.Matrix4(), mA = M(), mB = M(), mC = M(), qA = new THRE
 const monta = (alvo, x, y, z, rx, ry, rz, sx, sy, sz) => alvo.compose(vA.set(x, y, z), qA.setFromEuler(eA.set(rx, ry, rz, 'YXZ')), vB.set(sx, sy, sz));
 const luzEm = p => { const c = p.map(Math.floor); return [0, 1, 2].map(k => J.m.luz(c[0], c[1], c[2], k)); };
 const COR_MAT = Object.fromEntries(Object.entries({ madeira: '#c08a58', pedra: '#8d93a8', cobre: '#e88a55', ferro: '#e6ebf2', prisma: '#72f0dc', couro: '#a4674a' }).map(([k, v]) => [k, hex(v).map(x => x * x)]));
-const COR_ITEM = Object.fromEntries(Object.entries({ celula: '#35d6ff', graveto: '#b98a5c', carvao: '#24252f', cobre_bruto: '#d0703f', ferro_bruto: '#cbb4a6', cobre: '#e88a55', ferro: '#e6ebf2', prisma: '#72f0dc', diamante: '#d9f6ff', lasca: '#a8c8e8', felpa: '#f4ead2', couro: '#a4674a', essencia: '#a46cff', semente: '#d9b56a', espiga: '#f2c55c', carne_crua: '#e0606a', carne_assada: '#8f4e34', bagas: '#c93a7e', pao: '#d99a52', ensopado: '#b0704a', elixir: '#ff6f9f', cenoura: '#f08a2c', batata: '#b9854e', batata_assada: '#8f5a32', semente_abobora: '#f4e3b0', abobora: '#e07a22', semente_algodao: '#5a4636', algodao: '#f4f0fa', sopa_abobora: '#f59a2e', torta: '#c9842e', adubo: '#6b4f34', regador: '#d0713f', racao: '#b98a4a', maca: '#d02c38' }).map(([k, v]) => [k, hex(v).map(x => x * x)]));
+const COR_ITEM = Object.fromEntries(Object.entries({ celula: '#35d6ff', graveto: '#b98a5c', carvao: '#24252f', cobre_bruto: '#d0703f', ferro_bruto: '#cbb4a6', cobre: '#e88a55', ferro: '#e6ebf2', prisma: '#72f0dc', diamante: '#d9f6ff', lasca: '#a8c8e8', felpa: '#f4ead2', couro: '#a4674a', essencia: '#a46cff', semente: '#d9b56a', espiga: '#f2c55c', carne_crua: '#e0606a', carne_assada: '#8f4e34', bagas: '#c93a7e', cogu_assado: '#a8682f', pao_recheado: '#d99a52', veneno: '#8fd12f', carga_toxica: '#6fae1c', pao: '#d99a52', ensopado: '#b0704a', elixir: '#ff6f9f', cenoura: '#f08a2c', batata: '#b9854e', batata_assada: '#8f5a32', semente_abobora: '#f4e3b0', abobora: '#e07a22', semente_algodao: '#5a4636', algodao: '#f4f0fa', sopa_abobora: '#f59a2e', torta: '#c9842e', adubo: '#6b4f34', regador: '#d0713f', racao: '#b98a4a', maca: '#d02c38' }).map(([k, v]) => [k, hex(v).map(x => x * x)]));
 for (const k in itens) if (itens[k].base) COR_ITEM[k] = COR_ITEM[itens[k].base];
 const CABO = hex('#8a5f42').map(x => x * x);
 // Ponta da lâmina (e um ponto do meio) de cada ferramenta, para o rastro do golpe.
@@ -828,11 +843,16 @@ const MODELOS = (() => {
     ...Array.from({ length: n }, (_, i) => { const g = i / n * 6.283; return [Math.cos(g) * .17, .18 + Math.sin(g) * .17, i % 2 * .03, .25, .12, .08, g, i % 2 ? a : b, .85]; }), [0, .18, .09, .16, .16, .12, 0, miolo, .9, brilho], [-.02, .2, .155, .06, .06, .03, 0, '#fff2d0', 1, brilho + .2]]);
   const cogu = (x, y, z, t) => [[x, y - .1 * t, z, .1 * t, .26 * t, .1 * t, 0, '#e8dcf0', .7], [x, y + .05 * t, z, .36 * t, .07 * t, .36 * t, 0, '#178a9c', .4], [x, y + .11 * t, z, .32 * t, .14 * t, .32 * t, 0, '#2bb7c9', .9, .35], [x, y + .18 * t, z, .18 * t, .07 * t, .18 * t, 0, '#3fd0e0', 1, .45],
     ...[[-.09, .13, .13], [.08, .15, .11], [.01, .21, .02], [.13, .1, -.02]].map(([a, b, c]) => [x + a * t, y + b * t, z + c * t, .055 * t, .045 * t, .055 * t, 0, '#c8fbff', 1, .9])];
+  const paoM = (x, y, z, t) => [[x, y - .08 * t, z, .12 * t, .24 * t, .12 * t, 0, '#efe0c0', .7], [x, y + .06 * t, z, .3 * t, .05 * t, .3 * t, 0, '#eed9ad', .5], [x, y + .11 * t, z, .42 * t, .09 * t, .42 * t, 0, '#a8682f', .8], [x, y + .17 * t, z, .28 * t, .07 * t, .28 * t, 0, '#c8894a', .9]];
+  const amargoM = (x, y, z, t) => [[x, y - .08 * t, z, .07 * t, .28 * t, .07 * t, 0, '#e8dcf0', .7], [x, y + .08 * t, z, .3 * t, .08 * t, .3 * t, 0, '#6a2f96', .5], [x, y + .16 * t, z, .2 * t, .09 * t, .2 * t, 0, '#8b47b8', .6], [x, y + .24 * t, z, .1 * t, .1 * t, .1 * t, 0, '#8b47b8', .7],
+    ...[[-.12, .1, .1], [.11, .11, .09], [.05, .2, -.06]].map(([a, b, c]) => [x + a * t, y + b * t, z + c * t, .05 * t, .05 * t, .05 * t, 0, '#cdf25a', 1, .5])];
   // Corda enrolada: voltas de gomos, amarradas embaixo.
   const rolo = () => [...[[-.09, .26], [0, .29], [.09, .25]].flatMap(([z, raio], v) => Array.from({ length: 14 }, (_, i) => { const g = (i + v * .5) / 14 * 6.283; return [Math.cos(g) * raio, Math.sin(g) * raio, z, .085, raio * .5, .085, g + .22, i % 2 ? '#c79a63' : '#e4c08c', .6]; })), [0, -.27, 0, .17, .11, .3, 0, '#8a5f42', .35], [.07, -.39, .1, .06, .18, .06, .25, '#c79a63', .5], [.085, -.5, .1, .09, .06, .09, .25, '#e4c08c', .6]];
   return {
     flor_ambar: flor('#ff9f3a', '#ffc861', '#8a3b1c', 8), flor_lilas: flor('#9a7bff', '#d0b6ff', '#5fe8ff', 5, .5),
     cogumelo: de('#2bb7c9', [...cogu(-.02, .03, 0, 1), ...cogu(.2, -.1, .08, .55), ...cogu(-.2, -.14, .06, .45)]),
+    cogu_pao: de('#a8682f', [...paoM(-.02, .03, 0, 1), ...paoM(.2, -.1, .08, .55)]),
+    cogu_amargo: de('#6a2f96', [...amargoM(-.02, .03, 0, 1), ...amargoM(.18, -.09, .08, .6)]),
     corda: de('#c79a63', rolo()),
     muda_fruta: de('#5cae4e', [[0, -.23, 0, .26, .13, .26, 0, '#6b4636', .6], [0, -.2, 0, .3, .05, .3, 0, '#4a3022', .5], [0, -.05, 0, .06, .32, .06, .08, '#8a5f42', .4], [-.05, .02, .03, .04, .16, .04, .9, '#8a5f42'], [.02, .17, 0, .26, .22, .24, 0, '#5cae4e', .9], [-.14, .09, .04, .18, .14, .16, .3, '#3f8f45', .9], [.15, .1, -.03, .17, .14, .16, -.3, '#79c862', .9], [.02, .31, .02, .12, .12, .12, 0, '#79c862', .9], [-.07, .14, .13, .06, .06, .05, 0, '#e0453a', 1], [.1, .2, .12, .05, .05, .04, 0, '#e0453a', 1]]),
     espinheiro: de('#4f8f45', [[0, 0, 0, .22, .7, .22, 0, '#4f8f45', .6], [0, .02, 0, .1, .68, .25, 0, '#6fae4e', .5], [-.17, -.02, 0, .18, .12, .14, 0, '#3f7a3c', .5], [-.23, .09, 0, .13, .26, .13, 0, '#4f8f45', .7], [.17, .1, 0, .18, .12, .14, 0, '#3f7a3c', .5], [.23, .2, 0, .13, .24, .13, 0, '#4f8f45', .7], [0, .38, 0, .12, .09, .12, 0, '#e0668a', 1],
@@ -842,7 +862,7 @@ const MODELOS = (() => {
   };
 })();
 // Onde a mão fecha em cada coisa, no espaço do próprio item.
-const PEGA = { flor_ambar: [0, -.26, 0], flor_lilas: [0, -.26, 0], cogumelo: [0, -.18, .03], corda: [0, -.27, .03], muda_fruta: [0, -.2, .06], espinheiro: [0, -.25, .03], porta: [.2, -.34, .05], placa_vidro: [.3, -.36, .05] };
+const PEGA = { flor_ambar: [0, -.26, 0], flor_lilas: [0, -.26, 0], cogumelo: [0, -.18, .03], cogu_pao: [0, -.17, .03], cogu_amargo: [0, -.18, .03], corda: [0, -.27, .03], muda_fruta: [0, -.2, .06], espinheiro: [0, -.25, .03], porta: [.2, -.34, .05], placa_vidro: [.3, -.36, .05] };
 
 // alvo: para onde vai o fio da vara ou a bolsa do estilingue, em pontos do mundo.
 function pecaItem(k, base, luz, naMao, alvo) {
@@ -865,6 +885,7 @@ function pecaItem(k, base, luz, naMao, alvo) {
 /* ---------- multiferramenta ---------- */
 const COR_MK = [, '#dfe4f0', '#6fe0a0', '#ffad5c', '#6fc4ff', '#c99bff'].map(c => c && hex(c).map(v => v * v));
 const COR_LASER = hex('#ff4d6d').map(v => v * v);
+const COR_TOXICO = hex('#9dff3d').map(v => v * v);
 const corModo = () => COR_MK[J.j?.mod?.[J.modo || 'pic'] || 1];
 // Corpo do aparelho e a cabeça do módulo em uso. A frente é -z; a cor acesa é o Mk.
 function multiferramenta(p, base, luz, naMao) {
@@ -926,7 +947,7 @@ function desenharPecas(dt) {
   }
   for (const o of J.solto) { monta(mA, o.p[0], o.p[1] + .24 + Math.sin(t * 2.6 + o.p[0] * 3) * .05, o.p[2], 0, t * 1.5 + o.p[2], 0, .36, .36, .36); pecaItem(o.s.k, mA.clone(), luzEm([o.p[0], o.p[1] + .3, o.p[2]])); }
   desenharQuedas(); desenharBau(); desenharFogos(t); desenharVida(t);
-  for (const r of J.raios) { const de = v3(...r.de), d = v3(...r.ate).sub(de), L = d.length(); if (L < .05) continue; const e = .012 + r.v * .25; mC.compose(de.addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L, e, e)); R.peca(mC, COR_LASER, [15, 15, 15], { redondo: .6, brilho: 2.2 }); }
+  for (const r of J.raios) { const de = v3(...r.de), d = v3(...r.ate).sub(de), L = d.length(); if (L < .05) continue; const e = .012 + r.v * .25; mC.compose(de.addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L, e, e)); R.peca(mC, r.tox ? COR_TOXICO : COR_LASER, [15, 15, 15], { redondo: .6, brilho: 2.2 }); }
   for (const p of J.proj) { monta(mA, ...p.p, t * 9, t * 7, 0, .1, .1, .34); R.peca(mA, C.gelo, [15, 0, 8], { redondo: .2, brilho: 1 }); }
   for (const p of J.part) { const s = p.tam * (1 - (p.t / p.vida) ** 2); monta(mA, ...p.p, 0, p.t * 3, 0, s, s, s); R.peca(mA, p.c, p.brilho ? [8, 4, 4] : luzEm(p.p), { redondo: .5, brilho: p.brilho }); }
   if (!j) desenharPrevia(t, dt);
@@ -1011,6 +1032,9 @@ function icone(k) {
     else if (k.startsWith('carne')) { el2(es, 33, 38, 25, 17, -.3); el2(m, 32, 34, 25, 17, -.3); el2(k === 'carne_crua' ? '#ffc4bd' : '#c98a5e', 26, 32, 11, 7, -.3); el2('#f4ead2', 25, 33, 4.5, 3, -.3); }
     else if (k === 'bagas') { tr('#3f9c7e', 4, [32, 28], [38, 10]); el2('#5cb98a', 46, 14, 10, 5, -.4); for (const [x, y] of [[22, 34], [42, 34], [32, 48]]) { el2('#8c1f5e', x, y, 11, 11); el2('#ff86b4', x - 3, y - 4, 4, 3); } }
     else if (k === 'pao') { el2('#9a6230', 32, 38, 27, 16); el2(m, 32, 35, 26, 15); for (const x of [20, 32, 44]) tr('#fbe0a8', 4, [x - 4, 40], [x + 3, 28]); }
+    else if (k === 'cogu_assado') { tr('#8a5f42', 4, [12, 58], [44, 22]); el2('#eed9ad', 40, 34, 9, 8); el2('#7a4520', 36, 26, 20, 13, -.6); el2(m, 34, 24, 17, 10, -.6); }
+    else if (k === 'pao_recheado') { el2('#9a6230', 32, 40, 27, 15); el2(m, 32, 37, 26, 14); el2('#5a3418', 32, 32, 19, 7); for (const x of [22, 34, 44]) el2('#c8894a', x, 30, 7, 5); }
+    else if (k === 'carga_toxica') { f('#8a5a3c', [22, 8], [42, 8], [42, 18], [22, 18]); f('#c67b4a', [20, 18], [44, 18], [44, 54], [20, 54]); f(m, [25, 24], [39, 24], [39, 48], [25, 48]); el2('#e8ffb0', 29, 30, 3, 5); f('#8a5a3c', [22, 54], [42, 54], [38, 60], [26, 60]); }
     else if (k === 'ensopado') { el2('#5a3a2e', 32, 30, 26, 9); c.fillStyle = '#8a5a3c'; c.beginPath(); c.arc(32, 30, 26, 0, Math.PI); c.fill(); el2(m, 32, 30, 21, 6); el2('#2bb7c9', 26, 28, 6, 3); el2('#c93a7e', 40, 30, 4, 3); }
     else { f('#d7ecff', [26, 8], [38, 8], [38, 22], [52, 46], [46, 58], [18, 58], [12, 46], [26, 22]); f(m, [21, 34], [43, 34], [49, 47], [44, 55], [20, 55], [15, 47]); el2('#ffd0e0', 26, 44, 4, 5); f('#8a5a3c', [24, 4], [40, 4], [40, 11], [24, 11]); }
   }
@@ -1255,9 +1279,9 @@ function telaManual() {
     ['Sem a multiferramenta', [`Na bancada de criação dá para fazer picareta, machado, pá, lâmina e enxada de madeira, pedra, cuprel, ferrite e prisma.`, `O processador (${receitaDe('fornalha')}) funde as barras: coloque o minério, o combustível e espere.`, `O Refinador Mk II (${receitaDe('refinador')}) funde dois materiais ao mesmo tempo, 20% mais rápido, com o mesmo fogo.`, `A refinaria do fabricador também vira Mk II na aba Traje: ${custo(Nucleo.REFINO.usa)}.`]],
     ['Minérios', ['Carvite e cuprel: Broca Mk I ou picareta de madeira.', 'Ferrite: Broca Mk II ou picareta de cuprel. Prisma: Mk III ou picareta de ferrite, abaixo do nível 15.', 'Adamante: Mk IV ou picareta de prisma, entre os níveis 2 e 12.']],
     ['Energia do traje', ['A bateria move o laser e o jetpack (dois toques no Espaço). Sozinha, só volta até 30%.', `Geradores carregam quem está a até 4 blocos: solar (${receitaDe('ger_solar')}), de carvite (${receitaDe('ger_carvite')}) e do Véu (${receitaDe('ger_veu')}).`, `Célula reserva (${receitaDe('celula')}): carregue no gerador e clique com o botão direito longe da base.`]],
-    ['Combate e proteção', ['O laser acerta de longe e superaquece: aperte R na faixa verde para ventilar.', 'Cascudos pedem a Broca; a lâmina mal os arranha.', 'Armaduras vestidas podem ser reforçadas no fabricador, com essência de sombra e adamante.', `Estilingue (${receitaDe('estilingue')}) usa lascas como munição.`]],
+    ['Combate e proteção', ['O laser acerta de longe e superaquece: aperte R na faixa verde para ventilar.', `Veneno: o Amargoso cresce no Bosque rubro e no fundo das minas. Frasco (${receitaDe('veneno')}) e Carga tóxica (${receitaDe('carga_toxica')}); use a carga com o botão direito e o laser envenena.`, 'Cascudos pedem a Broca; a lâmina mal os arranha.', 'Armaduras vestidas podem ser reforçadas no fabricador, com essência de sombra e adamante.', `Estilingue (${receitaDe('estilingue')}) usa lascas como munição.`]],
     ['Noite, casa e viagem', [`O catre (${receitaDe('catre')}) marca onde você renasce e deixa dormir à noite. Dormir recupera toda a vida e a fome, mas não a bateria. Numa casa fechada dá para dormir mesmo com criaturas do lado de fora.`, `Fogueira (${receitaDe('fogueira')}) ilumina, cozinha e faz carvite. Chuva apaga se não houver teto.`, 'Perto de uma fogueira, o mapa permite viajar até outra, por pontos de talento.']],
-    ['Comida e plantio', ['Are relva ou terra com o Arador (ou enxada) e plante. Sementes caem do capim.', `Canteiro molhado rende melhor: o regador (${receitaDe('regador')}) enche na água.`, `Adubo (${receitaDe('adubo')}) vai antes de a planta brotar. Colher planta madura replanta.`]],
+    ['Comida e plantio', ['Are relva ou terra com o Arador (ou enxada) e plante. Sementes caem do capim.', `Canteiro molhado rende melhor: o regador (${receitaDe('regador')}) enche na água.`, `Adubo (${receitaDe('adubo')}) vai antes de a planta brotar. Colher planta madura replanta.`, `Cogumelos: o Lume cresce nas cavernas; o Cogumelo-pão, à sombra das árvores da Campina, vai à fogueira ou vira Pão recheado (${receitaDe('pao_recheado')}); o roxo de pintas verdes é o Amargoso, venenoso.`]],
     ['Pesca e animais', [`Vara (${receitaDe('vara')}): botão direito na água e siga o minijogo.`, 'Bolins dão felpa, Galhudos dão couro. Cada bicho visto aparece neste diário.']],
     ['Mercadores', ['Fazendeiro e minerador atendem de dia, em postos espalhados. Vistos uma vez, ficam no mapa.', 'Três trocas viram amizade: 25% de desconto nas ofertas maiores e novos assuntos.']]];
   return `<h3>Manual do sobrevivente <small>clique num tema</small></h3><div class="manual">${temas.map(([t, l]) => `<details><summary>${t}</summary><ul>${l.map(x => x === null ? reparos : `<li>${x}</li>`).join('')}</ul></details>`).join('')}</div>`;

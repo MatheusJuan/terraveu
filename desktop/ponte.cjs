@@ -16,7 +16,9 @@ contextBridge.executeInMainWorld({
       const mundos = document.querySelector('#mundos'), voltar = mundos.querySelector('[data-ir=inicio]');
       const dizer = t => { document.querySelector('[data-ir=mundos]').click(); aviso.textContent = t; };
       voltar.before(botao('Importar mundos', 'importar', dizer), botao('Exportar mundos', 'exportar', dizer), aviso);
-      document.querySelector('#versao').before(botao('Sair do jogo', 'sair'));
+      // Grava antes de fechar: numa máquina lenta, o pagehide do fechamento pode não terminar a tempo (falhou no CI).
+      const sair = botao('Sair do jogo', 'sair'), fechar = sair.onclick; sair.onclick = () => { dispatchEvent(new Event('pagehide')); return fechar(); };
+      document.querySelector('#versao').before(sair);
       // Sem navegador nem internet: os links viram texto.
       const css = document.createElement('style'); css.textContent = '#github{display:none!important}.creditos a{pointer-events:none}'; document.head.append(css);
     });

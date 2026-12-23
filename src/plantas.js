@@ -3,7 +3,7 @@
 var Plantas = (() => {
 'use strict';
 // Texturas novas: sempre no fim da lista do núcleo.
-const TEX = ['pl_folha', 'pl_folha_clara', 'pl_caule', 'pl_palha', 'pl_grao', 'pl_laranja', 'pl_tuberculo', 'pl_branco', 'mi_carvite', 'mi_cuprel', 'mi_ferrite', 'mi_prisma', 'mi_adamante', 'pl_cristal', 'pl_cristal_lilas', 'pl_baga', 'pl_madeira', 'pl_ferro'];
+const TEX = ['pl_folha', 'pl_folha_clara', 'pl_caule', 'pl_palha', 'pl_grao', 'pl_laranja', 'pl_tuberculo', 'pl_branco', 'mi_carvite', 'mi_cuprel', 'mi_ferrite', 'mi_prisma', 'mi_adamante', 'pl_cristal', 'pl_cristal_lilas', 'pl_baga', 'pl_madeira', 'pl_ferro', 'cg_lume', 'cg_lume_ponto', 'cg_pao', 'cg_pao_base', 'cg_amargo', 'cg_amargo_ponto', 'cogu_pao', 'cogu_amargo'];
 
 /* ---------- plantações ---------- */
 // Caixa na grade de 16: [x0,y0,z0,x1,y1,z1,textura]. Frente e fundo não importam: a malha gira o canteiro ao acaso.
@@ -63,6 +63,19 @@ const CRISTAL = [
 const baga = ([x, y, z]) => [caixa(x, y + .4, z, 2.1, 1.2, 1.2, 'pl_baga'), caixa(x, y + .4, z, 1.2, 1.2, 2.1, 'pl_baga'), caixa(x, y, z, 1.3, 2, 1.3, 'pl_baga')];
 const BAGAS = [[4.4, 7, 5.6], [11.6, 6, 10.4], [11, 9, 4.2], [5, 8, 11.8], [5.8, 3.6, 10.4], [10.6, 3, 4.8], [8.8, 10.4, 7.6], [7.2, 5.6, 8.8], [12.2, 4.6, 12.6]].flatMap(baga);
 
+/* ---------- cogumelos ---------- */
+// Lume: três chapéus redondos com pintas que brilham. Pão: chapéu largo e baixo. Amargoso: haste fina e chapéu em cone, com pintas.
+const lume = (x, z, h, r, pintas) => [caixa(x, 0, z, r * .5, h, r * .5, 'pl_branco'), caixa(x, h, z, r * 2, r * .45, r * 2, 'cg_lume'), caixa(x, h + r * .45, z, r * 1.45, r * .4, r * 1.45, 'cg_lume'), caixa(x, h + r * .85, z, r * .75, r * .25, r * .75, 'cg_lume'),
+  ...(pintas ? [[-.45, .45, .73], [.73, .45, -.3], [-.73, .45, -.35], [.3, .45, -.73], [.1, 1.1, .1]].map(([a, b, c]) => caixa(x + a * r, h + b * r, z + c * r, r * .28, r * .22, r * .28, 'cg_lume_ponto')) : [])];
+const paozinho = (x, z, h, r) => [caixa(x, 0, z, r * .7, h, r * .7, 'pl_branco'), caixa(x, h, z, r * 1.7, r * .2, r * 1.7, 'cg_pao_base'), caixa(x, h + r * .2, z, r * 2.3, r * .45, r * 2.3, 'cg_pao'), caixa(x, h + r * .65, z, r * 1.7, r * .3, r * 1.7, 'cg_pao'), caixa(x, h + r * .95, z, r * .9, r * .18, r * .9, 'cg_pao')];
+const amargo = (x, z, h, r) => [caixa(x, 0, z, r * .45, h, r * .45, 'pl_branco'), caixa(x, h * .55, z, r * .8, r * .2, r * .8, 'pl_branco'), caixa(x, h, z, r * 2, r * .5, r * 2, 'cg_amargo'), caixa(x, h + r * .5, z, r * 1.45, r * .55, r * 1.45, 'cg_amargo'), caixa(x, h + r * 1.05, z, r * .85, r * .55, r * .85, 'cg_amargo'), caixa(x, h + r * 1.6, z, r * .4, r * .45, r * .4, 'cg_amargo'),
+  ...[[.72, .75, .3], [-.3, .75, .72], [-.72, .7, -.2], [.2, .7, -.72], [.43, 1.3, -.1], [-.15, 1.3, .43]].map(([a, b, c]) => caixa(x + a * r, h + b * r, z + c * r, r * .3, r * .3, r * .3, 'cg_amargo_ponto'))];
+const COGUMELOS = {
+  cogumelo: [...lume(7, 7.4, 6, 3.4, true), ...lume(11.8, 10.4, 3.6, 2.2, true), ...lume(5, 11.8, 2.4, 1.7, false)],
+  cogu_pao: [...paozinho(7.2, 7.6, 3.6, 3.6), ...paozinho(11.8, 11, 2, 2.2), ...paozinho(11.4, 4.4, 1.2, 1.5)],
+  cogu_amargo: [...amargo(7.4, 8, 7, 2.6), ...amargo(11.4, 5.4, 4.4, 1.9), ...amargo(10.6, 11.6, 2.4, 1.4)],
+};
+
 /* ---------- vigas ---------- */
 // Cintas em baixo e em cima, montantes nas bordas e um rebite em cada canto, só nos quatro lados.
 function moldura(d, T) {
@@ -97,6 +110,7 @@ function montar({ blocos, B, T }) {
   const cristal = blocos[B.cristal]; let volta = CRISTAL.map(textura); cristal.firme = true; cristal.malha = [volta];
   for (let q = 1; q < 4; q++) cristal.malha.push(volta = volta.map(girado));
   blocos[B.arbusto].frutos = BAGAS.map(textura);
+  for (const k in COGUMELOS) { const def = blocos[B[k]]; let v = COGUMELOS[k].map(textura); def.firme = true; def.malha = [v]; for (let q = 1; q < 4; q++) def.malha.push(v = v.map(girado)); }
   for (const k of ['viga', 'viga_musgo']) blocos[B[k]].relevo = [0, 1, 2, 3, 4, 5].map(d => [moldura(d, T)]);
   // relevo[d]: dois feitios, cada um em quatro giros na própria face.
   for (const [k, [t, feitios]] of Object.entries(VEIOS)) blocos[B[k]].relevo = [0, 1, 2, 3, 4, 5].map(d => feitios.flatMap(f => {

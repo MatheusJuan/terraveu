@@ -170,6 +170,9 @@ bloco('refinador', 'Refinador Mk II', ['forno_topo', 'ref2_lado', 'forno_topo'],
 bloco('refinador_on', 'Refinador Mk II ligado', ['forno_topo', 'ref2_aceso', 'forno_topo'], { dureza: 2.8, ferr: 'pic', nivel: 1, drop: 'refinador', luz: [13, 0] });
 
 OB.montar({ blocos, B, T, girar }); // direções de bancada, processador, baú e lanterna: números novos, sempre no fim
+// Cogumelos novos entram no fim: o número do bloco é dado salvo.
+bloco('cogu_pao', 'Cogumelo-pão', 'cogu_pao', { ...CRUZ });
+bloco('cogu_amargo', 'Amargoso', 'cogu_amargo', { ...CRUZ });
 
 PL.montar({ blocos, B, T }); // volume das plantações e dos veios: só o desenho
 
@@ -225,6 +228,10 @@ item('sopa_abobora', 'Sopa de abobrilha', { come: 9, sac: 10 }); item('torta', '
 item('adubo', 'Adubo', { aduba: true, info: 'Use no canteiro antes de a planta brotar' }); item('regador', 'Regador', { max: 1, regador: true, dur: 12, info: 'Encha na água e regue os canteiros' });
 item('racao', 'Ração', { info: 'Qualquer animal aceita' }); item('muda_fruta', 'Muda de macieira', { bloco: B.muda_fruta }); item('maca', 'Pomalva', { come: 4, sac: 3 });
 item('elixir', 'Elixir de vigor', { come: 1, sac: 4, cura: 10, max: 10 });
+item('cogu_assado', 'Cogumelo assado', { come: 5, sac: 4 }); item('pao_recheado', 'Pão recheado', { come: 10, sac: 11 });
+item('veneno', 'Frasco de veneno', { info: 'Base para preparados tóxicos' });
+item('carga_toxica', 'Carga tóxica', { carga: 30, info: 'Use com o botão direito: os próximos 30 tiros do laser envenenam' });
+Object.assign(itens.cogu_amargo, { come: 1, sac: 0, venenoso: true, info: 'Venenoso. Não coma: serve para fazer veneno' });
 const MATERIAIS = {
   madeira: { n: 'madeira', nivel: 1, vel: 2, dano: 0, dur: 60, base: 'tabua' },
   pedra: { n: 'pedra', nivel: 2, vel: 3.6, dano: 1, dur: 130, base: 'pedra' },
@@ -245,6 +252,7 @@ receita('lanterna', 4, { graveto: 1, carvao: 1 });
 receita('corda', 3, { felpa: 1 }); receita('lasca', 4, { pedra: 1 });
 receita('elixir', 1, { essencia: 1, bagas: 3 }, 'bancada', 'Comida');
 receita('pao', 1, { espiga: 3 }, 'mao', 'Comida'); receita('ensopado', 1, { cogumelo: 2, bagas: 1 }, 'bancada', 'Comida');
+receita('pao_recheado', 1, { pao: 1, cogu_pao: 2 }, 'bancada', 'Comida'); receita('veneno', 1, { cogu_amargo: 3, vidro: 1 }, 'bancada', 'Ferramentas'); receita('carga_toxica', 1, { veneno: 1, cobre: 1 }, 'bancada', 'Ferramentas');
 receita('fornalha', 1, { pedra: 8 }, 'bancada', 'Casa'); receita('bau', 1, { tabua: 8 }, 'bancada', 'Casa'); receita('refinador', 1, { fornalha: 1, ferro: 4, cobre: 4 }, 'bancada', 'Casa');
 receita('catre', 1, { felpa: 3, tabua: 3 }, 'bancada', 'Casa'); receita('porta', 2, { tabua: 4 }, 'bancada', 'Casa');
 receita('ger_solar', 1, { cobre: 4, placa_vidro: 2, pedra: 4 }, 'bancada', 'Casa'); receita('ger_carvite', 1, { ferro: 4, cobre: 2, pedra: 6 }, 'bancada', 'Casa'); receita('ger_veu', 1, { prisma: 2, diamante: 1, ferro: 4 }, 'bancada', 'Casa'); receita('celula', 1, { cobre: 3, ferro: 2 }, 'bancada', 'Ferramentas');
@@ -270,7 +278,7 @@ receita('corda', 3, { algodao: 3 }); receita('lanterna_abobora', 1, { abobora: 1
 receita('sopa_abobora', 1, { abobora: 1, cenoura: 1 }, 'bancada', 'Comida'); receita('torta', 1, { abobora: 1, espiga: 2 }, 'bancada', 'Comida');
 itens.fabricador.info = 'Fabrica e refina. Comece consertando.';
 item('multi', 'Multiferramenta do traje', { max: 1, info: 'Troca de módulo sozinha. Melhore no fabricador.' });
-const FUSAO = { batata: ['batata_assada', 1], cobre_bruto: ['cobre', 1], ferro_bruto: ['ferro', 2], areia: ['vidro', .3], pedra: ['rocha', .2], carne_crua: ['carne_assada', 1], peixe_cru: ['peixe_assado', 1],
+const FUSAO = { cogu_pao: ['cogu_assado', 1], batata: ['batata_assada', 1], cobre_bruto: ['cobre', 1], ferro_bruto: ['ferro', 2], areia: ['vidro', .3], pedra: ['rocha', .2], carne_crua: ['carne_assada', 1], peixe_cru: ['peixe_assado', 1],
   tronco_mar: ['carvao', .3], tronco_rubro: ['carvao', .3], tronco_gelo: ['carvao', .3] };
 const QUEIMA = { carvao: 64, tronco_mar: 12, tronco_rubro: 12, tronco_gelo: 12, tabua: 10, graveto: 4, viga: 10 };
 const T_FUSAO = 8;
@@ -654,6 +662,12 @@ function gerador(seed) {
         else if (chao === B.relva_ouro) p = a < .08 ? B.capim : a > .985 ? B.flor_lilas : a > .976 ? B.arbusto : 0;
         else if (chao === B.areia && bio === 2 && a > .991) { const n = 1 + (a * 1e4 % 3 | 0); for (let y = 1; y <= n; y++) if (!b[i | h + y << 8]) b[i | h + y << 8] = B.espinheiro; }
         if (p) b[i | h + 1 << 8] = p;
+        else if (!b[i | h + 1 << 8]) {
+          // Cogumelo-pão na sombra das árvores da Campina; Amargoso no chão do Bosque rubro.
+          const c = acaso(seed + 5, x0 + x, z0 + z); let sombra = false;
+          if (bio === 0 && chao === B.relva && c < .07) for (let y = h + 3; y < Math.min(H, h + 16) && !sombra; y++) sombra = !!b[i | y << 8];
+          if (sombra) b[i | h + 1 << 8] = B.cogu_pao; else if (bio === 1 && (chao === B.relva || chao === B.relva_ouro) && c < .014) b[i | h + 1 << 8] = B.cogu_amargo;
+        }
       }
       if (h < MAR - 1 && b[i | h + 1 << 8] === AGUA) {
         const d = MAR - h, v = acaso(seed + 41, x0 + x, z0 + z), moita = R.n2((x0 + x) / 17 + 60, (z0 + z) / 17 - 9);
@@ -662,7 +676,7 @@ function gerador(seed) {
         else if (v > .86) b[i | h + 1 << 8] = B.capim_mar;
       }
       for (let y = 8; y < Math.min(h - 6, 50); y++) if (!b[i | y << 8] && b[i | y - 1 << 8] === B.rocha) {
-        const c = acaso(seed + 3 + y, x0 + x, z0 + z); if (c > .985) b[i | y << 8] = y < 26 && c > .993 ? B.cristal : B.cogumelo;
+        const c = acaso(seed + 3 + y, x0 + x, z0 + z); if (c > .985) b[i | y << 8] = y < 26 && c > .993 ? B.cristal : y < 22 && c < .987 ? B.cogu_amargo : B.cogumelo;
       }
       for (let y = H - 1; y > topo; y--) if (b[i | y << 8]) { topo = y; break; }
     }

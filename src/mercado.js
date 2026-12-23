@@ -28,9 +28,9 @@ const PROPRIAS = {
 };
 // Informações úteis, uma por vez.
 const DICAS = {
-  fazendeiro: ['Semente cai do capim. Are a relva com o arador ou a enxada e plante.', 'O regador enche quando você o usa na água. Canteiro molhado rende melhor.', 'Adubo é semente com carne crua. Vai no canteiro antes de a planta brotar.',
+  fazendeiro: ['Semente cai do capim. Are a relva com o arador ou a enxada e plante.', 'Cogumelo marrom e gordo à sombra é Cogumelo-pão: assado é bom, dentro do pão é melhor. O roxo de pintas verdes, deixe na terra.', 'O regador enche quando você o usa na água. Canteiro molhado rende melhor.', 'Adubo é semente com carne crua. Vai no canteiro antes de a planta brotar.',
     'Colha a planta madura e o canteiro já fica replantado.', 'Três trigálios fazem um pão, sem precisar de bancada.', 'Carne e peixe assados enchem muito mais. Uma fogueira resolve.', 'Essência de sombra com três bagas vira elixir de vigor.', 'Quer macieira? A muda eu troco por felpa.'],
-  minerador: ['Carvite e cuprel saem com a broca Mk I. Ferrite pede a Mk II, prisma a Mk III e adamante a Mk IV.', 'Prisma só abaixo do nível 15. Olhe o Y no canto da tela.', 'Adamante fica quase no fundo do mundo, entre os níveis 2 e 12.',
+  minerador: ['Amargoso nasce lá no fundo e no Bosque rubro. Com vidro vira veneno, e veneno com cuprel vira carga para o laser.', 'Carvite e cuprel saem com a broca Mk I. Ferrite pede a Mk II, prisma a Mk III e adamante a Mk IV.', 'Prisma só abaixo do nível 15. Olhe o Y no canto da tela.', 'Adamante fica quase no fundo do mundo, entre os níveis 2 e 12.',
     'Cascudo tem casca grossa: a broca resolve, a lâmina mal arranha.', 'Se o laser travar, aperte R quando o risco passar no verde.', 'Painel solar dorme à noite. Para descer fundo, leve uma célula reserva.', 'Marque a entrada da mina com uma fogueira: o mapa deixa viajar entre elas.', 'Lanterna na mão esquerda, com F, ilumina e deixa a outra mão livre.'],
 };
 const SAUDACOES = {

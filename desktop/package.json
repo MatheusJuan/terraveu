@@ -1,7 +1,7 @@
 {
   "name": "terraveu-desktop",
   "productName": "Terraveu",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "description": "Casca desktop do Terravéu: abre o mesmo terraveu.html da versão web, sem internet.",
   "main": "principal.cjs",
