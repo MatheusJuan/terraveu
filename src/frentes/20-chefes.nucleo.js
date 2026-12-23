@@ -19,10 +19,10 @@
   // Costelas de um verme antigo, meio enterradas, com a espinha por cima e o sino pendurado no meio. Na ponta, a boca redonda, já sem carne.
   function erguerSino({ x, z, h }, { por, B, acaso, seed }) {
     const falta = (a, b, c) => acaso(seed + 61, a, b) < c, nada = () => true;
-    for (let a = -4; a <= 4; a++) for (let b = -6; b <= 9; b++) { for (let y = 1; y <= 9; y++) por(x + a, h + y, z + b, 0, nada); for (let y = -3; y <= 0; y++) por(x + a, h + y, z + b, B.areia, id => !id || id === B.espinheiro); }
-    for (let b = -5; b <= 5; b++) if (!falta(x, z + b, .12) || Math.abs(b) < 2) por(x, h + 6, z + b, B.costela);
-    for (const b of [-5, -3, -1, 1, 3, 5]) for (const l of [-1, 1]) {
-      const quebra = Math.abs(b) > 1 && falta(x + l * 7, z + b, .3) ? 2 + (acaso(seed + 62, x + l, z + b) * 2 | 0) : 9;
+    for (let a = -4; a <= 4; a++) for (let b = -8; b <= 9; b++) { for (let y = 1; y <= 9; y++) por(x + a, h + y, z + b, 0, nada); for (let y = -3; y <= 0; y++) por(x + a, h + y, z + b, B.areia, id => !id || id === B.espinheiro); }
+    for (let b = -7; b <= 6; b++) if (!falta(x, z + b, .12) || b % 3 === 0) por(x, h + 6, z + b, B.costela);
+    for (const b of [-6, -3, 0, 3, 6]) for (const l of [-1, 1]) {
+      const quebra = b && falta(x + l * 7, z + b, .3) ? 2 + (acaso(seed + 62, x + l, z + b) * 2 | 0) : 9;
       [[4, 0], [4, 1], [4, 2], [4, 3], [3, 4], [3, 5], [2, 5], [1, 6]].forEach(([a, y], i) => { if (i < quebra) por(x + l * a, h + y, z + b, B.costela); });
     }
     por(x, h + 5, z, B.corda); por(x, h + 4, z, B.corda); por(x, h + 3, z, B.corda); por(x, h + 2, z, B.sino_areia); por(x, h, z, B.arenito); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]]) por(x + a, h, z + b, B.arenito);
@@ -35,7 +35,7 @@
       bloco('arenito', 'Arenito', 'arenito', { dureza: 1.6, ferr: 'pic', nivel: 1 });
       bloco('costela', 'Osso antigo', 'costela', { dureza: 1.8, ferr: 'pic', nivel: 1 });
       // Não quebra na sobrevivência: é por ele que o Sandworm volta.
-      bloco('sino_areia', 'Sino das Dunas', 'cobre_liso', { tipo: 4, dureza: Infinity, drop: null, luz: [5, 0], caixas: [[7, 14, 7, 9, 16, 9, T.costela], [5, 12, 5, 11, 14, 11], [4, 6, 4, 12, 12, 12], [3, 3, 3, 13, 6, 13], [2, 1, 2, 14, 3, 14], [7, 0, 7, 9, 1, 9, T.brasa]] });
+      bloco('sino_areia', 'Sino das Dunas', 'cobre_liso', { tipo: 4, dureza: Infinity, drop: null, luz: [5, 0], caixas: [[7, 14, 7, 9, 16, 9, T.costela], [6, 12, 6, 10, 14, 10], [5, 9, 5, 11, 12, 11], [4, 5, 4, 12, 9, 12], [3, 3, 3, 13, 5, 13], [2, 2, 2, 14, 3, 14], [7, 0, 7, 9, 2, 9, T.brasa]] });
     },
     itens({ item, itens }) {
       delete itens.sino_areia; for (const k of ['arenito', 'costela']) itens[k].achado = true; // achado: não vem de receita

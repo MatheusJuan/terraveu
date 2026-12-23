@@ -122,7 +122,7 @@ function CH_jorro(o, chao, v = 1, pausa = 3.6, tiros = 3, entrada = false) {
       const u = suave(0, sobe, t), w = entrada ? 0 : trava((t - tomba) / .8) ** 2.2, e = trava((t - fecha) / (fim - fecha)), h = t < fecha ? mistura(-3.4, alto, u) : mistura(alto, -4.5, e * e * (1.6 - .6 * e)), folga = t > cai && t < fecha ? 1 : 0, vivo = (1 - w) * u;
       // Antes de cada rajada a cabeça recua; no disparo, vai para a frente.
       let puxa = 0; for (const s of entrada ? [] : saem) puxa += suave(s - .5, s - .06, t) * (1 - suave(s - .06, s + .06, t)) * .3 - suave(s - .05, s + .04, t) * (1 - suave(s + .04, s + .4, t)) * .25; const ruge = entrada ? suave(1.2, 1.5, t) * (1 - suave(2.7, 3.1, t)) : 0;
-      CH_traca(corpo, s => mistura(A.ang(a0 + s), B.ang(b0 + s), w) + (Math.sin(t * 1.7 - s * .35) * .07 + puxa + ruge * (.22 + Math.sin(t * 40) * .02)) * vivo * suave(2, 9, s) + Math.sin(t * 2.6) * .03 * folga * suave(3, 9, s) + ergue * suave(2, 8, s) + agita * Math.sin(s * .9 + t * 21) * .2 * suave(0, 8, s), 0, 0, y0 - 2.2, h, o, i => Math.sin(t * 1.3 - i * .5) * .35 * vivo * suave(7, 0, i));
+      CH_traca(corpo, s => mistura(A.ang(a0 + s), B.ang(b0 + s), w) + (Math.sin(t * 1.7 - s * .35) * .07 + puxa + ruge * (Math.sin(t * 40) * .025 - .03)) * vivo * suave(2, 9, s) + Math.sin(t * 2.6) * .03 * folga * suave(3, 9, s) + ergue * suave(2, 8, s) + agita * Math.sin(s * .9 + t * 21) * .2 * suave(0, 8, s), 0, 0, y0 - 2.2, h, o, i => Math.sin(t * 1.3 - i * .5) * .35 * vivo * suave(7, 0, i));
       let boca = 0; for (const s of entrada ? [] : saem) boca = Math.max(boca, suave(s - .45, s - .1, t) * (1 - suave(s + .15, s + .4, t))); corpo.boca = Math.max(boca, ruge, folga * (.34 + Math.sin(t * 2.6) * .1), agita, vivo * .14);
       corpo.abre = entrada ? ruge * .5 : suave(aberto - .3, aberto, t) * (1 - suave(fecha - .15, fecha + .1, t)); corpo.nado = folga ? .12 + agita : .5;
       return { bate: t < sobe * .8 || !entrada && t > tomba + .2 && t < cai + .05, aberto: !entrada && t >= aberto - .15 && t < fecha };
@@ -142,8 +142,8 @@ BICHOS.sandworm = ['Nada na areia e sente cada passo. Entre um golpe e outro ele
 
 /* ---------- derrota ---------- */
 // Parte da pose em que ele caiu: estremece, ergue a cabeça num último urro, tomba e vira areia, da cauda para a boca.
-const CH_MORTE = { tomba: 1.9, desfaz: 2.5, passo: .12, fim: 2.5 + .12 * CH_NA + .5 };
-const CH_morrer = t => ({ agita: suave(0, .25, t) * (1 - suave(1.6, 2.3, t)), ergue: .16 * suave(.2, .9, t) * (1 - suave(CH_MORTE.tomba - .1, CH_MORTE.tomba + .25, t)) });
+const CH_MORTE = { tomba: 1.9, desfaz: 2.2, passo: .09, fim: 2.2 + .09 * CH_NA + .5 };
+const CH_morrer = t => ({ agita: suave(0, .25, t) * (1 - suave(1.6, 2.3, t)), ergue: .3 * suave(.2, .9, t) * (1 - suave(CH_MORTE.tomba - .1, CH_MORTE.tomba + .25, t)) });
 const CH_desfezEm = i => CH_MORTE.desfaz + (CH_NA - 1 - i) * CH_MORTE.passo; // quando cada aro começa a virar areia
 const CH_desfaz = (corpo, t) => { corpo.a.forEach((s, i) => { const k = suave(0, .45, t - CH_desfezEm(i)); s.e = CH_ESC[i] * (1 - k * .999); s.y -= k * 1.1; }); corpo.abre = Math.max(corpo.abre, 1); };
 

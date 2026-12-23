@@ -7,5 +7,5 @@ P.arenito = (u, v) => {
 // Osso antigo: liso, com veios compridos e poros gastos pela areia.
 P.costela = (u, v) => {
   const n = vfbm(u, v, 4, 711), veio = vn(u * 14, v * 3, 14, 713), k = voro(u, v, 4, 715), poro = suave(.16, .05, k.d) * (k.id > .6 ? 1 : 0);
-  return { c: mescla(mescla(hex('#d3c096'), hex('#f3e8cc'), n * .6 + veio * .4), hex('#8f7850'), Math.max(poro * .7, suave(.78, .95, veio) * .3)), h: n * .3 + veio * .25 - poro * .5, e: .2 };
+  return { c: mescla(mescla(hex('#e0bd7c'), hex('#ffedbd'), n * .6 + veio * .4), hex('#96733f'), Math.max(poro * .7, suave(.78, .95, veio) * .3)), h: n * .3 + veio * .25 - poro * .5, e: .2 };
 };
