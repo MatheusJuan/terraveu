@@ -35,6 +35,12 @@ function CH_faixa(o, f0, f1, larg = 2) {
   return hi - lo < 7;
 }
 
+// O corpo inteiro cabe em p? livreEm olha só os quatro cantos, e um corpo de três blocos engole um pilar entre eles.
+function CH_cabe(p, l, h) {
+  for (let y = Math.floor(p[1]) - 1; y <= Math.floor(p[1] + h); y++) for (let x = Math.floor(p[0] - l); x <= Math.floor(p[0] + l); x++) for (let z = Math.floor(p[2] - l); z <= Math.floor(p[2] + l); z++) for (const b of colisao[J.m.get(x, y, z)]) if (p[0] - l < x + b[3] && p[0] + l > x + b[0] && p[1] < y + b[4] && p[1] + h > y + b[1] && p[2] - l < z + b[5] && p[2] + l > z + b[2]) return false;
+  return true;
+}
+
 /* ---------- areia, poeira e marcas: só visual, nenhum bloco muda ---------- */
 const CH_seixo = (secoes, n, s) => tubo(secoes.map(([y, r, g]) => Array.from({ length: n }, (_, i) => { const a = i * VOLTA / n + g, q = r * (.82 + acaso(s, i, y * 10 + 20 | 0) * .36); return [Math.sin(a) * q, y, Math.cos(a) * q]; })), materia('#dfbd86', 'areia', { varia: .16, topo: .12 }));
 ESCULPIDOS.ch_solto = { malhas: () => ({ torrao: CH_seixo([[-.5, .28, .1], [-.18, .5, 0], [.2, .46, .5], [.5, .2, .2]], 5, 931), monte: CH_seixo([[-.12, .56, 0], [.1, .5, .2], [.42, .34, .1], [.72, .17, .4], [.86, .05, .2]], 8, 937) }), pose() {}, ritmo: () => 1, max: 320, juntas: { torrao: 'torrao', monte: 'monte' } };
