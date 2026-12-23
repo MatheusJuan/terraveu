@@ -17,7 +17,7 @@ frente({
   nome: 'fauna', texturas: ['toca'],
   blocos({ bloco, blocos, B, T, girar, CRUZ }) {}, // sempre no fim da lista: o número é dado salvo
   itens({ item, itens, receita, receitas, blocos, B }) {},
-  gerar({ b, cx, cz, x0, z0, seed, por, livre, coluna, cavado, acaso, sorteio, mistura, ruido, B, H, MAR, BIOMA }) { return topo; }, // maior y escrito, ou nada
+  gerar({ b, cx, cz, x0, z0, seed, por, livre, coluna, cavado, minasPerto, estruturasPerto, acaso, sorteio, mistura, ruido, B, H, MAR, BIOMA }) { return topo; }, // maior y escrito, ou nada
 });
 ```
 
@@ -39,8 +39,10 @@ novaFrente({
 Criatura nova: `MOB.nome = {...}`, `BICHOS.nome = [texto, onde]` e `ESCULPIDOS.nome = {...}`. Em `MOB` há quatro campos opcionais:
 
 - `ia(m, dt, { dx, dy, dz, dh, dist, cx, cy, cz, nada })`: devolve `true` se cuidou de tudo neste quadro.
-- `aoFerir(m, dano, kx, kz)`: devolve o dano que vale. Zero anula.
-- `aoMorrer(m)`: antes de soltar os itens.
+- `aoFerir(m, dano, kx, kz)`: devolve o dano que vale. Zero anula. Não é chamada na morte por veneno.
+- `aoMorrer(m)`: antes de soltar os itens. Sol, fogo e lava removem a criatura sem chamá-la, a menos que a `ia` cuide do quadro (`return true`).
 - `aguentaSol: true`: hostil que não queima de dia.
+
+Na criatura em si, `m.oculto = true` é camuflagem: o diário não a anuncia, e a seta de perigo e a bússola não a apontam. Ela continua existindo e pode ser atacada. Volte para `false` quando se revelar.
 
 Nomes no topo de qualquer arquivo são globais entre si: use um prefixo da frente.
