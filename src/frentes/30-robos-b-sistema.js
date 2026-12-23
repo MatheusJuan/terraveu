@@ -100,7 +100,7 @@ function RO_ir(r, f, dt) {
   if (v.rk !== k || !v.rota) {
     const alc = A.alc || 1.5, cima = A.cima && RO_TIPOS[r.t].voa, longeDaCasa = (x, y, z) => x !== r.e[0] || z !== r.e[2] || y !== r.e[1] || RO_naDoca(r); v.rk = k; v.i = 0;
     // Quem voa trabalha bem em cima do alvo; se houver um teto ali, serve o lado.
-    v.rota = A.casa ? RO_rota(r, alvo, (x, y, z) => x === alvo[0] && y === alvo[1] && z === alvo[2]) : cima && !SOLIDO[J.m.get(alvo[0], alvo[1] + 1, alvo[2])] && RO_rota(r, alvo, (x, y, z) => x === alvo[0] && z === alvo[2] && y === alvo[1] + 1) || RO_rota(r, alvo, (x, y, z) => RO_dist(x, y, z, alvo) <= alc && y >= alvo[1] - (cima ? 0 : 1) && longeDaCasa(x, y, z));
+    v.rota = A.casa ? RO_rota(r, alvo, (x, y, z) => x === alvo[0] && y === alvo[1] && z === alvo[2]) : cima && !SOLIDO[J.m.get(alvo[0], alvo[1] + 1, alvo[2])] && RO_rota(r, alvo, (x, y, z) => x === alvo[0] && z === alvo[2] && y === alvo[1] + 1) || [f.folga || 0, 0].reduce((q, folga, i) => q || (i && !f.folga ? null : RO_rota(r, alvo, (x, y, z) => { const d = RO_dist(x, y, z, alvo); return d <= alc && d >= folga && y >= alvo[1] - (cima ? 0 : 1) && longeDaCasa(x, y, z); })), null); // folga: distância mínima preferida, para alvo largo
     if (!v.rota) return 'bloqueado';
   }
   return RO_andar(r, dt) ? 'chegou' : 'indo';
@@ -226,12 +226,13 @@ novaFrente({
   },
   desenhar(t) { const dt = trava(t - RO.tD, 0, .1); RO.tD = t; for (const r of RO.lista) RO_desenhar(r, t, dt); RO_desenharTiros(); RO_desenharMarcas(t); },
   usar(a, s) {
-    if (RO.mira) { RO_marcou(a); J.golpe = 1; return true; } if (J.j.agacha) return false; const it = s && itens[s.k], r = RO_naMira() || (a?.id === B.robo_estacao && RO_em(chaveDe(a.x, a.y, a.z)));
+    if (RO.mira) { RO_marcou(a); J.golpe = 1; J.usou = 9; return true; } // um clique, uma marca: segurar o botão não repete (o próximo clique zera J.usou)
+    if (J.j.agacha) return false; const it = s && itens[s.k], r = RO_naMira() || (a?.id === B.robo_estacao && RO_em(chaveDe(a.x, a.y, a.z)));
     if (r) {
       if (s?.k === 'celula' && s.c >= 1 && r.bat < RO_BAT - 1) { const q = Math.min(s.c, RO_BAT - r.bat); s.c -= q; r.bat += q; J.golpe = 1; J.mudou = true; Som.tom(300, 900, .25, .25, 'triangle'); recado(`${RO_TIPOS[r.t].n}: bateria em ${Math.floor(r.bat)}%`); } else abrirTela('robo', r.k);
       return true;
     }
-    if (a?.id === B.robo_estacao) { if (it?.robo) { RO_colocar(it.robo, [a.x, a.y, a.z], s); gastarMao(); J.golpe = 1; } else recado('Estação livre: use um robô nela'); return true; }
+    if (a?.id === B.robo_estacao) { if (it?.robo) { RO_colocar(it.robo, [a.x, a.y, a.z], s); gastarMao(); J.golpe = 1; J.usou = 9; } else recado('Estação livre: use um robô nela'); return true; }
     if (it?.robo) { recado('Use o robô numa estação de robô'); return true; } return false;
   },
   tela(tipo, k) { if (tipo !== 'robo') return false; RO_tela(k); return true; },

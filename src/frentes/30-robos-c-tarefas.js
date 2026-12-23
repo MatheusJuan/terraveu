@@ -87,7 +87,7 @@ RO_TIPOS.lenhador = {
     RO_varrer(r, 6, 6, (x, y, z, id) => { if (!blocos[id].arvore && (FOLHAS_DE[madeiraDe(id)] === undefined || FOLHAS_DE[madeiraDe(J.m.get(x, y - 1, z))] !== undefined)) return false; const p = [x, y, z]; if ((v.nao.get(String(p)) || 0) > RO.t) return true; RO_foge(r, p) ? foge = true : bases.push(p); return true; });
     while (bases.length) {
       const p = RO_perto(r, bases), a = RO_arvore(...p); bases.splice(bases.indexOf(p), 1); if (!a) { v.nao.set(String(p), RO.t + 30); continue; }
-      if (!RO_cabe(r.slots, [[blocos[a.id].drop, a.troncos.length], ['graveto', 6], ['bagas', 3], [a.muda, 3], ...(a.veu ? [['muda_fruta', 1], ['tronco_mar_musgo', 1]] : [])])) return RO_descarregar(r) || 'bau_cheio'; return { a: 'cortar', p, dur: 2 + a.troncos.length * .9, gasto: 2 + a.troncos.length * .5 };
+      if (!RO_cabe(r.slots, [[blocos[a.id].drop, a.troncos.length], ['graveto', 6], ['bagas', 3], [a.muda, 3], ...(a.veu ? [['muda_fruta', 1], ['tronco_mar_musgo', 1]] : [])])) return RO_descarregar(r) || 'bau_cheio'; return { a: 'cortar', p, dur: 2 + a.troncos.length * .9, gasto: 2 + a.troncos.length * .5, ...(a.veu === 'bulbeira' && { folga: 1.3 }) }; // o tronco da Bulbeira passa do bloco: ele corta pela quina
     }
     return RO_descarregar(r) || (r.op.replanta && r.falta.length ? 'sem_muda' : foge ? 'bloqueado' : 'esperando');
   },
@@ -118,6 +118,7 @@ RO_TIPOS.sentinela = {
   passo(r, dt, doca) {
     const v = r._, j = RO_dono(r); v.dor = Math.max(0, (v.dor || 0) - dt); r.dor = v.dor;
     if (v.salto) { const s = v.salto; s.t += dt / s.dur; const k = Math.min(1, s.t); r.p = s.de.map((q, i) => q + (s.ate[i] - q) * k + (i === 1 ? Math.sin(k * Math.PI) * s.alto : 0)); r.anda = 0; RO_virar(r, s.ate[0], s.ate[2], dt); if (Math.random() < dt * 40) part(r.p[0] + sorte(-.1, .1), r.p[1], r.p[2] + sorte(-.1, .1), [.5, 1.6, 2.4], { v: [0, -2, 0], g: 0, vida: .3, tam: .09, brilho: 1.2 }); if (k >= 1) { v.salto = null; r.chao = true; } else r.chao = false; return true; }
+    if (r.bat <= 0 && !doca) return false; // sem força ela para onde está, como os outros
     if (doca && r.vida < this.vida) { const q = Math.min(dt * .5, this.vida - r.vida, r.bat); r.vida += q; r.bat -= q * .6; if (r.vida >= this.vida * .7) v.caida = false; else v.caida = true; }
     if (v.caida && doca) { r.tarefa = null; if (r.bat >= RO_reserva(r)) { RO_estado(r, 'reparando'); return true; } v.recarga = true; return false; }
     if (v.recarga || !r.lig) return !doca && RO_recuar(r, dt);
