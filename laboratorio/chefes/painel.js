@@ -6,9 +6,10 @@
     <header><span>Revisão dos chefes</span><button data-r="painel"><kbd>P</kbd></button></header>
     <h4>Ir para</h4><div class="l">${b('sino', '', 'Sino das Dunas')}${typeof CH_acordaUrso === 'function' ? b('toca', '', 'Entrada da caverna') + b('salao', '', 'Salão do Urso-coruja') : ''}</div>
     <h4>Sandworm (nas Dunas)</h4><div class="l">${b('verme', '', 'Chamar aqui')}${[1, 2, 3, 4].map(f => b('fase', f, 'Fase ' + f)).join('')}</div><div class="l" style="margin-top:5px">${b('golpe', 'arco', 'Investida')}${b('golpe', 'engolida', 'Engolida')}${b('golpe', 'jorro', 'Jorro')}</div>
-    ${typeof CH_acordaUrso === 'function' ? `<h4>Urso-coruja (no salão)</h4><div class="l">${b('urso', '', 'Acordar')}${[1, 2, 3].map(f => b('fase', f, 'Fase ' + f)).join('')}</div><div class="l" style="margin-top:5px">${b('golpeu', 'rugido', 'Rugido')}${b('golpeu', 'investida', 'Investida')}${b('golpeu', 'patada', 'Patada')}</div>` : ''}
+    ${typeof CH_acordaUrso === 'function' ? `<h4>Urso-coruja (no salão)</h4><div class="l">${b('urso', '', 'Acordar')}${[1, 2, 3].map(f => b('fase', f, 'Fase ' + f)).join('')}</div><div class="l" style="margin-top:5px">${b('golpeu', 'rugido', 'Rugido')}${b('golpeu', 'investida', 'Investida')}${b('golpeu', 'patada', 'Patada')}${b('golpeu', 'salto', 'Salto')}</div>` : ''}
     <h4>Luta</h4><div class="l">${b('mata', '', 'Derrotar')}${b('some', '', 'Mandar embora')}${b('imune', '', 'Não me ferir')}${b('kit', '', 'Equipar')}</div>
-    <h4>Hora</h4><div class="l">${b('hora', .2, 'Dia')}${b('hora', .45, 'Tarde')}${b('hora', .72, 'Noite')}</div><p></p>`; document.body.append(caixa);
+    <h4>Hora</h4><div class="l">${b('hora', .2, 'Dia')}${b('hora', .45, 'Tarde')}${b('hora', .72, 'Noite')}</div>
+    <h4>Tempo</h4><div class="l">${b('tempo', 0, 'Limpo')}${b('tempo', 1, 'Força 1')}${b('tempo', 3, 'Força 3')}</div><p></p>`; document.body.append(caixa);
   const fala = t => { caixa.querySelector('p').textContent = t; };
   function mundo() { if (J.j) return true; const s = ler('mundos', []).find(w => w.nome === NOME); if (s) carregar(s.id); else criarMundo(NOME, '2024', 1); J.t = .2; OP.guia = 0; return true; }
   const contexto = () => ({ ...J.g, seed: J.seed, sorteio: Nucleo.sorteio, mistura: Nucleo.mistura, MAR: Nucleo.MAR, BIOMA: Nucleo.BIOMA, livre: () => true }), F = Frentes.find(f => f.nome === 'chefes');
@@ -24,7 +25,7 @@
     golpeu(k) { if (CH.m?.t !== 'urso') return fala('Acorde o Urso-coruja primeiro.'); viva().manda(k); },
     mata() { if (!viva()) return; CH.m.vida = 1; viva().ferir(9, 0); }, some() { if (CH.m) CH_some(CH.m); }, imune() { imune = !imune; },
     kit() { mundo(); const l = ['esp_ferro', 'presa_sandworm', 'estilingue', 'lasca', 'carne_assada', 'elixir']; l.forEach((k, i) => { J.j.inv[i + 1] = novo(k, itens[k].max > 1 ? 20 > itens[k].max ? itens[k].max : 20 : 1); }); J.j.veste = ['elmo_ferro', 'peito_ferro', 'bota_ferro'].map(k => novo(k)); fala('Lâmina de ferrite, Presa, estilingue, comida e armadura de ferrite.'); },
-    hora(v) { mundo(); J.t = +v; },
+    hora(v) { mundo(); J.t = +v; }, tempo(v) { mundo(); Object.assign(J.clima, { chove: +v > 0, n: +v || 1, i: +v > 0 ? 1 : 0, t: 900 }); },
   };
   caixa.addEventListener('click', e => { const q = e.target.closest('[data-r]'); if (!q) return; FAZ[q.dataset.r](q.dataset.v); if (q.dataset.r !== 'painel' && J.estado === 'pausa') $('[data-faz=seguir]').click(); });
   addEventListener('keydown', e => { if (e.code === 'Escape') fixo = null; if (!e.repeat && e.code === 'KeyP' && !e.target.matches?.('input')) FAZ.painel(); });

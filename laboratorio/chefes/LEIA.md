@@ -4,18 +4,20 @@ Documento da frente `chefes`. Tudo mora em `src/frentes/20-chefes*`, em `laborat
 
 | Arquivo | O que tem |
 |---|---|
-| `20-chefes.nucleo.js` | sete blocos, as duas recompensas, o sino das Dunas e a toca dos Picos |
-| `20-chefes.texturas.js` | cinco pinturas |
+| `20-chefes.nucleo.js` | quatro blocos, as duas recompensas, o sino das Dunas e a toca dos Picos |
+| `20-chefes.texturas.js` | três pinturas |
 | `20-chefes-a-comum.js` | estado (`CH`), areia, avisos no chão, tremor, sons, pedaços do corpo e recompensa |
 | `20-chefes-b-sandworm.js` | modelo, curvas do corpo e a Presa |
 | `20-chefes-c-sandworm-luta.js` | a luta do Sandworm e o sino |
 | `20-chefes-d-urso.js` | modelo, poses e o Manto |
-| `20-chefes-e-urso-luta.js` | a toca, o sono e a luta do Urso-coruja |
+| `20-chefes-e-urso-luta.js` | a toca, o ninho, o sono e a luta do Urso-coruja |
 | `20-chefes-z.js` | encaixe no jogo, salvamento e ícones |
 
 ## Sandworm
 
 **Como aparece.** Nas Dunas, raramente, costelas de pedra guardam um sino. Três toques seguidos (botão direito, com até 12 s entre eles) acordam o chefe. O primeiro e o segundo só avisam. Andar, correr ou parar no deserto nunca o chama. O diário conta onde procurar antes de ele ser visto.
+
+**Onde fica o sino.** Um lugar possível a cada 160 blocos. Fica de fora o que estiver em mesa ou oásis, com pântano tóxico a até 36 blocos, com entrada de caverna grande a menos de 30 ou túnel dela a menos de 16, e perto de mina ou estrutura. As árvores do Véu saem inteiras da área, com 3 blocos de folga para a copa.
 
 **Luta.** 300 de vida. Fechado, recebe metade do dano; aberto, 1,25 vez.
 
@@ -28,15 +30,17 @@ Documento da frente `chefes`. Tudo mora em `src/frentes/20-chefes*`, em `laborat
 
 Depois de todo golpe ele tomba e abre as lajes por 3,5 a 4,6 s, com os flancos em brasa.
 
-**Areia.** Nenhum bloco é escrito. Rastro, montes, buracos e círculos são só desenho e somem sozinhos.
+**Areia.** Rastro, montes, buracos e círculos são só desenho e somem sozinhos. A única coisa que ele tira do mundo é Bulbeira natural na faixa do golpe: ela tomba inteira e não solta nada. Desviar faria de toda árvore um abrigo. A plantada é edição do mundo, conta como obra e fica de pé.
 
 **Onde pode sair.** Só em coluna natural de areia, a 3 blocos ou mais de qualquer edição do jogador, ruína, mina ou costela, com faixa livre para o corpo deitar. O lugar é conferido de novo na hora de abrir. Quem se fecha numa casa recebe o jorro, que bate nas paredes.
 
-**Clima.** Lê `CL.areia`, se existir: na tempestade, os avisos duram até 25% mais. Escreve `J.chefeAreia`: 0,15, 0,3, 0,6 e 1, uma por fase, e volta a 0.
+**Clima.** Lê a tempestade de areia do jogo, sem mudar `J.clima`: na força 3, os avisos duram 25% mais. Escreve `J.chefeAreia`: 0,15, 0,3, 0,6 e 1, uma por fase, e volta a 0.
 
 ## Urso-coruja
 
-**A toca.** Dentro dos Picos, piso acima de y 50, salão de 32 por 28 blocos e 13 de altura, túnel reto até a encosta e dois dentes de gelo aceso na boca. Cerca de 15 por quadrado de 2.000 blocos.
+**A toca.** Dentro dos Picos, piso acima de y 50, salão de 32 por 28 blocos e 13 de altura, túnel reto até a encosta e dois dentes de gelo aceso na boca. O centro e a boca ficam na neve (`coluna().neve`), longe de salão, túnel, mina e estrutura. Cerca de 5 por quadrado de 2.000 blocos. Nos relevos antigos, que não informam neve, vale a altura do chão nevado, e só no centro.
+
+As paredes são de gelo comum. Do teto pendem cristais ciano, os mesmos das cavernas grandes. O ninho é desenho: não gasta número de bloco nem barra ninguém.
 
 **Como acorda.** Dorme no ninho. Acorda com passos a 9 blocos, com alguém abaixado a 4, ou com um tiro.
 
@@ -75,6 +79,24 @@ A investida só para na parede ou num pilar: quem desvia o deixa tonto por até 
 - **O estado da luta mora no chefe** (`m.ch`), não no jogador nem na câmera.
 - **A derrota não passa por `ferirMob`,** que contaria como vitória sobre o Guardião.
 
+## Um chefe novo neste sistema
+
+1. **Criatura:** `MOB.nome` com `chefe: true`, `BICHOS.nome` e `ESCULPIDOS.nome`, como qualquer outra.
+2. **Luta:** um item em `CH_LUTA`, em `20-chefes-z.js`, com seis campos.
+
+| Campo | O que é |
+|---|---|
+| `fases` | frações de vida em que cada fase começa, por exemplo `[1, .66, .33]` |
+| `monta(m, centro)` | põe o chefe em `CH.m` e cria `m.ch` com `CH_chefe(m, {...})`. Precisa de `estado`, `t`, `fase`, `centro`, `ferir(dano, parte)` e de `pos` ou `toca`, o lugar onde a recompensa cai |
+| `acorda(centro, vida)` | devolve `null` se `CH_outro()`; senão `criarMob`, `monta` e o chefe. É por aqui que a luta volta ao reabrir o jogo |
+| `pensa(m, dt)` | a decisão de cada quadro |
+| `toca(m, dt)` | o contato com o jogador |
+| `desenha(m, t)` | o corpo e os avisos no chão |
+
+3. **Vida a zero:** `ferir` põe `c.fatal = true` e segura a vida em `CH_QUASE`; a animação termina em `CH_some(m)` e `CH_paga(nome, lugar, dias)`. Assim a derrota não conta como a do Guardião.
+4. **Recompensa:** em `MOB.nome.cai`, com `[item, de, até]`, e o item no núcleo com `achado: 'nome do chefe'`.
+5. **De graça:** um chefe por vez, barra com o nome, salvar e reabrir no meio, recompensa que não se perde nem se paga duas vezes, veneno e ovo do Construtor.
+
 ## Refazer
 
 ```
@@ -83,7 +105,8 @@ node laboratorio/chefes/montar.cjs previa <pasta>
 node laboratorio/chefes/folha.mjs <saida.jpg> arco "Q.lado(10,20,6,3)" "-0.7,0.8,2.4"
 node laboratorio/chefes/folha-urso.mjs <saida.jpg> rugido "0.6,1.5,2.4"
 node laboratorio/chefes/video.mjs sandworm <pasta>
-node teste-chefes.mjs
+node teste-chefes.mjs                 (uma parte por vez)
+node teste-chefes.mjs geracao toca    (só Node, sem navegador)
 node teste-chefes.mjs custo
 ```
 
