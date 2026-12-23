@@ -36,7 +36,7 @@ function FA_golpear(m, dt, { dx, dy, dz, dh }) {
   const g = m.d.golpes[m.golpe]; if (!g) return false; m.golpeT += dt;
   if (!m.acertou && m.golpeT >= g.arma) { m.acertou = true; m.bote = 1; g.solta?.(m, dx, dz, dh); const frente = dh < .6 || (-Math.sin(m.yaw) * dx - Math.cos(m.yaw) * dz) / dh > (g.cone ?? .3); if (!g.corre && dh < g.alcance && Math.abs(dy) < (g.alto ?? 1.8) && frente) FA_acertar(m, g, dx, dz, dh); }
   // Golpe de corrida ou salto: vale encostar enquanto dura.
-  if (g.corre && m.acertou && !m.pegou && m.golpeT < g.arma + g.corre && dh < g.alcance && Math.abs(dy) < 1.7) { m.pegou = true; FA_acertar(m, g, dx, dz, dh); }
+  if (g.corre && m.acertou && !m.pegou && m.golpeT < g.arma + g.corre && dh < g.alcance && Math.abs(dy) < 1.7) { m.pegou = true; FA_acertar(m, g, dx, dz, dh); m.v[0] *= -.35; m.v[2] *= -.35; } // bate e volta, sem atravessar a presa
   if (m.golpeT > g.arma + g.volta) { m.golpe = null; m.pegou = false; m.espera = g.pausa ?? .5; } return true;
 }
 function FA_acertar(m, g, dx, dz, dh) { const n = dh || 1, k = g.empurra ?? 6; ferir(g.dano, `foi vencido por ${m.d.um}`, dx / n * k, dz / n * k); g.efeito?.(m); }
@@ -65,7 +65,8 @@ function FA_pernas(e, M, por, o) {
     const z = mistura((r ? pt : pf) + q.z + (1 - anda) * l * (r ? -.03 : .04) + abre * (r ? 1 : -1), r ? pt + .2 : pf - .2, ar), rot = (q.chao ? 0 : -Math.sin(q.k * Math.PI) * vira * anda) - ar * .6;
     // A ponta da pata desce quando ela vira: o tornozelo sobe o mesmo tanto.
     const sy = mistura(q.y * mistura(alto, alto * 1.8, foge) * anda, y * .3, ar) + Math.max(0, extra) + Math.abs(Math.sin(rot)) * (o.ponta || .07);
-    const H = vA.set(l * (r ? xt : x), r ? yt : y, r ? zt : zf).applyMatrix4(M[corpo]), hx = H.x, hy = H.y, hz = H.z, [a1, a2] = dobrar(hy, hz, sy + pata, z, l1, l2, r ? dobraT : 1);
+    const H = vA.set(l * (r ? xt : x), r ? yt : y, r ? zt : zf).applyMatrix4(M[corpo]), hx = H.x, hy = H.y, hz = H.z, dobra = r ? dobraT : 1; let ay = sy + pata, az = z; if (!o.pes) for (let i = 0; i < 3; i++) { const q2 = dobrar(hy, hz, ay, az, l1, l2, dobra)[1]; ay = sy + pata * Math.cos(q2); az = z + pata * Math.sin(q2); } // casco: quem para no chão é a ponta dele, não o tornozelo
+    const [a1, a2] = dobrar(hy, hz, ay, az, l1, l2, dobra);
     por('u' + n, null, hx, hy, hz, a1, 0, 0); por('c' + n, 'u' + n, 0, -l1, 0, a2 - a1, 0, 0); if (o.pes) por('p' + n, null, hx, hy - Math.cos(a1) * l1 - Math.cos(a2) * l2 - pata * Math.cos(rot), hz - Math.sin(a1) * l1 - Math.sin(a2) * l2 - pata * Math.sin(rot), rot, 0, 0); // presa ao tornozelo, mesmo com a perna esticada
   }
 }

@@ -21,6 +21,6 @@ export async function mundo({ semente = '2024', dif = 1, criativo = 0, qual = 'a
   const b = await abrir(pathToFileURL(path.join(SAIDA, 'fauna.html')).href + '?teste', { porta, L, A });
   try {
     await b.espera(`document.body?.classList.contains('ok') && window.T && window.FA_T`); await b.js(`T.OP.qual = '${qual}'; T.R.qualidade('${qual}'); T.R.ajustar = () => {}; 0`); await b.js(FT);
-    await b.js(`(async () => { T.criarMundo('Fauna', '${semente}', ${dif}, ${criativo}); T.J.semTrava = true; window.requestAnimationFrame = () => 0; await FT.pronto(); T.J.t = .2; document.querySelector('#dica')?.remove(); })()`); return b;
+    await b.js(`(async () => { T.criarMundo('Fauna', '${semente}', ${dif}, ${criativo}); T.J.semTrava = true; window.requestAnimationFrame = () => 0; await FT.pronto(); T.J.t = .2; })()`); return b;
   } catch (e) { console.log(b.erros); await b.fechar(); throw e; }
 }

@@ -21,7 +21,7 @@ const FA_CIPO = () => {
 function FA_cipoCurva(w, k, i, t, s, arma, bate, alcance) {
   const u = i / FA_CIPO_N, a = w * 2.094 + u * 5.2 + .4, r = .15 + (1 - u) * .03, y0 = .12 + u * .92, lado = (w - 1), b = w * 2.094 + .5, onda = Math.sin(t * 2.1 + s + w * 2 - u * 3) * .16 * u;
   let x = Math.sin(b) * (.1 + u * (.95 + .2 * Math.sin(t * .8 + w))) + onda, y = 1.0 + Math.sin(u * 2.5 + .2) * (.85 + .1 * Math.sin(t * 1.3 + w)) - u * .75, z = Math.cos(b) * (.1 + u * .95) + onda * .5; // desperto
-  if (w < 2) { const l = w ? 1 : -1, ax = l * (.16 + u * .5 * (1 - u * .4)), ay = 1.0 + u * 1.75 - u * u * .3, az = .1 + Math.sin(u * 2.4) * .75; x = mistura(x, ax, arma); y = mistura(y, ay, arma); z = mistura(z, az, arma); const bx = l * .16 * (1 - u) + Math.sin(u * 3.1) * .16 * l, by = 1.05 + Math.sin(u * 3) * .55 - u * .35, bz = -u * alcance; x = mistura(x, bx, bate); y = mistura(y, by, bate); z = mistura(z, bz, bate); }
+  if (w < 2) { const l = w ? 1 : -1, ax = l * (.16 + u * .5 * (1 - u * .4)), ay = 1.0 + u * 1.75 - u * u * .3, az = .1 + Math.sin(u * 2.4) * .75; x = mistura(x, ax, arma); y = mistura(y, ay, arma); z = mistura(z, az, arma); const bx = l * (.16 - u * .02) + Math.sin(u * 3.1) * .14 * l, by = 1.05 + Math.sin(u * 3) * .55 - u * .35, bz = -u * alcance; x = mistura(x, bx, bate); y = mistura(y, by, bate); z = mistura(z, bz, bate); }
   return [mistura(Math.sin(a) * r, x, k), mistura(y0, y, k), mistura(Math.cos(a) * r, z, k)];
 }
 function FA_poseCipo(e, m, t, por, M) {
