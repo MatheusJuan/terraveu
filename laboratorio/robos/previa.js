@@ -60,4 +60,5 @@ addEventListener('keydown', e => { if (e.code === 'KeyP' && !e.repeat && !e.targ
 { const base = simular; simular = dt => { for (let i = 0; i < PV.vel; i++) base(dt); }; } // acelerar o mundo inteiro, sem mudar as regras
 { const b = el('button', '', 'Base dos robôs'); b.type = 'button'; b.className = $('#inicio button').className; b.id = 'abrirPrevia'; b.addEventListener('click', e => { e.stopPropagation(); Som.iniciar(); pvAbrir(); }); $('#inicio button').before(b); }
 { const mao_ = desenharMaos; desenharMaos = (...a) => window.semMao || mao_(...a); const aves_ = desenharAves; desenharAves = t => window.semMao || aves_(t); } // fotos sem a mão nem as aves na frente
+{ const p = passoQuadro; passoQuadro = dt => { if (!window.soFilme || window.filmando) p(dt); }; } // na gravação só andam os quadros pedidos
 if (TESTE) Object.assign(window, { PV, PATIOS, PROVAS, COMUNS, pvAbrir, pvVai, pvDe, pvHostil, pvBase });

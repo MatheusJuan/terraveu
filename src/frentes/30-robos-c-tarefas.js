@@ -127,7 +127,7 @@ RO_TIPOS.sentinela = {
       return RO_seguir(r, m.p, RO_TIRO - 2.5, dt, true), true;
     }
     RO_estado(r, guarda ? 'guarda' : 'seguindo'); if (guarda) { if (doca) { r.anda = 0; return true; } return RO_seguir(r, RO_doca(r), 0, dt), true; }
-    RO_seguir(r, j.p, 2.4, dt); return true;
+    const [onde, longe] = RO_aoLado(r, j); RO_seguir(r, onde, longe, dt); return true;
   },
   ficha: r => [['Carcaça', r.vida / RO_TIPOS.sentinela.vida, `${Math.ceil(r.vida)} de ${RO_TIPOS.sentinela.vida}`]],
   opcoes: () => [['modo', 'Tarefa', [['seguir', 'Acompanhar'], ['guardar', 'Guardar a estação']]]],
@@ -164,7 +164,12 @@ function RO_seguir(r, p, longe, dt, luta) {
     v.rota = d < 16 ? RO_rota(r, a, longe ? (x, y, z) => RO_dist(x, y, z, a) <= longe && (x !== a[0] || z !== a[2]) : (x, y, z) => x === a[0] && y === a[1] && z === a[2]) : null;
     if (!v.rota && !luta) { v.semCaminho = (v.semCaminho || 0) + 1; if (d > 5 && v.semCaminho > 1) { const q = RO_pouso(p); if (q) { v.semCaminho = 0; return RO_saltar(r, q); } } } else v.semCaminho = 0;
   }
-  if (v.rota) RO_andar(r, dt, RO_TIPOS[r.t].vel * (d > 7 ? 1.35 : 1)); else r.anda = 0;
+  if (v.rota) RO_andar(r, dt, RO_TIPOS[r.t].vel * (d > 3.5 ? 1.45 : 1)); else r.anda = 0;
+}
+// Lugar ao lado do dono, pelo rumo em que ele anda: atrás ela ficaria escondida. Olhar em volta parado não a faz correr.
+function RO_aoLado(r, j) {
+  const v = r._, n = Math.hypot(j.v?.[0] || 0, j.v?.[2] || 0); if (n > 1) v.rumo = [j.v[0] / n, j.v[2] / n]; if (!v.rumo) return [j.p, 2.4];
+  for (const s of [v.lado || 1, -(v.lado || 1)]) { const q = [j.p[0] - v.rumo[1] * s * 1.7 + v.rumo[0] * .4, j.p[1], j.p[2] + v.rumo[0] * s * 1.7 + v.rumo[1] * .4], c = q.map((k, i) => Math.floor(k + (i === 1 ? .1 : 0))); if (RO_livre(r, ...c) && RO_pisa(...c)) { v.lado = s; return [q, 0]; } } return [j.p, 2.4];
 }
 // Chão livre perto de um ponto, para pousar o pulo.
 function RO_pouso(p) { const [X, Y, Z] = p.map(Math.floor); for (let R_ = 2; R_ <= 4; R_++) for (let a = 0; a < 8; a++) for (const dy of [0, 1, -1, 2, -2]) { const x = X + Math.round(Math.cos(a * .785) * R_), z = Z + Math.round(Math.sin(a * .785) * R_), y = Y + dy, id = J.m.get(x, y, z); if (!SOLIDO[id] && !NIVEL[id] && !LAVA[id] && !SOLIDO[J.m.get(x, y + 1, z)] && RO_pisa(x, y, z)) return [x + .5, y - 1 + RO_topo(x, y - 1, z), z + .5]; } return null; }
