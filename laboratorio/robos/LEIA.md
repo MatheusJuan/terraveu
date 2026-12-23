@@ -48,6 +48,7 @@ node laboratorio/robos/montar.cjs <pasta>            laboratorio.html e robos.ht
 node laboratorio/robos/vistas.mjs [pasta] [robô]     vistas múltiplas, trabalho, rostos e escala
 node laboratorio/robos/capturas.mjs <pasta> [grupo]  fotos reais na base de demonstração (um grupo por robô, `base`, `tela`, `telas2`)
 node laboratorio/robos/video.mjs <cena> <pasta>      quadros do vídeo
+node laboratorio/robos/mundos.mjs <prévia da 1ª leva>  mundos de verdade da 1.43.0 e da 1ª leva, abertos nesta versão
 ```
 
 A saída padrão fica em `laboratorio/robos/saida/`, fora do git. Portas 9621 a 9629.
