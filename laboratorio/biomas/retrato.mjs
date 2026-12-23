@@ -1,0 +1,23 @@
+// Retratos sem navegador, no Node, com o desenhista da Fênix. Servem para julgar forma e pose; luz, brilho e névoa só no jogo.
+//   node laboratorio/biomas/retrato.mjs <saida.png> vistas <criatura> [estado] [t]   frente, 3/4, lado e costas, com o bloco do jogador ao lado
+//   node laboratorio/biomas/retrato.mjs <saida.png> estados <criatura>              todos os estados, de 3/4, em três instantes
+//   node laboratorio/biomas/retrato.mjs <saida.png> parentes <criatura>             ao lado dos parentes já aprovados, na mesma escala
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { jogo } from '../fenix/nodo.mjs'; import { Tela, folha, parteNa, pecasNa } from '../fenix/retrato.mjs';
+const AQUI = path.dirname(fileURLToPath(import.meta.url)); export const BI_CAT = new Function(fs.readFileSync(path.join(AQUI, 'estados.js'), 'utf8') + ';return BI_CAT;')();
+// Põe a criatura no estado, com o tempo correndo de verdade desde t0, e devolve as peças. t0 alto pega conta que multiplica o relógio.
+export function posar(T, k, estado, t, t0 = 900, ver) {
+  const D = T.MOB[k], F = T.prepararModelo(T.ESCULPIDOS[k]), m = { t: k, d: D, p: [0, 0, 0], v: [0, 0, 0], l: D.l, h: D.h, yaw: 0, fase: 1.3, anda: 0, chao: true, bote: 0, espera: 0, dor: 0, medo: 0 }, f = BI_CAT[k]?.estados.find(e => e[0] === estado)?.[2] || (() => 0); let fora;
+  for (let c = 0; c <= t + 1e-6; c += 1 / 60) { Object.assign(m, { chao: true, golpe: null, bote: Math.max(0, m.bote - 1 / 15) }); m.v[1] = 0; m.p[1] = 0; const v = f(m, c, 1 / 60) || 0; m.anda = Math.abs(v); m.v[0] = 0; m.v[2] = -v; m.p[2] -= v / 60; m.fase += (1 + m.anda * 1.6) / 60; fora = F.pose(T.estadoVisual(m, 1 / 60, F.ritmo), m, t0 + c, F.por, F.M); ver?.({ F, m, fora }, c); }
+  return { F, m, fora };
+}
+const desenha = (T, tela, { F, m, fora }, x = 0, giro = 0) => { const B = new T.THREE.Matrix4(), M = new T.THREE.Matrix4(); T.monta(B, x, m.p[1], 0, 0, giro, 0, 1, 1, 1); for (const j in F.juntas) if (!fora?.[j]) parteNa(T, tela, F.partes[F.juntas[j]], M.multiplyMatrices(B, F.M[j]).clone()); };
+function mesa(T, tela, raio, tex) { const p = [], M = new T.THREE.Matrix4(), cor = T.corMedia[T.Nucleo.T[tex]] || [.3, .3, .3]; for (let x = -raio; x <= raio; x++) for (let z = -raio; z <= raio; z++) { T.monta(M, x, -.5, z, 0, 0, 0, 1, 1, 1); p.push({ M: M.clone(), cor: cor.map(v => v * ((x + z) % 2 ? .92 : 1)) }); } pecasNa(T, tela, p); }
+const jogador = (T, tela, x) => { const M = new T.THREE.Matrix4(), p = []; for (const [y, w, h, d, cor] of [[.35, .42, .7, .26, [.12, .1, .2]], [1.0, .5, .62, .3, [.6, .64, .75]], [1.55, .52, .5, .5, [.7, .38, .22]]]) { T.monta(M, x, y, 0, 0, 0, 0, w, h, d); p.push({ M: M.clone(), cor }); } pecasNa(T, tela, p); };
+const camera = (tela, giro, alto, dist, alvo, fov = 34) => tela.camera([alvo[0] + Math.sin(giro) * Math.cos(alto) * dist, alvo[1] + Math.sin(alto) * dist, alvo[2] + Math.cos(giro) * Math.cos(alto) * dist], alvo, fov);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [saida, oque, k, estado, tempo] = process.argv.slice(2), T = await jogo(), c = BI_CAT[k], F0 = [.62, .68, .74], nova = (w, h) => new Tela(w, h, F0); if (!c) throw new Error('criatura desconhecida: ' + k);
+  if (oque === 'vistas') { const p = posar(T, k, estado || c.estados[0][0], +(tempo ?? 1.2)), alto = c.olho; folha(saida, [[Math.PI, .1], [Math.PI * .76, .28], [Math.PI / 2, .08], [.35, .4]].map(([g, a], i) => { const tela = nova(1000, 800); camera(tela, g, a, c.longe * .95, [i ? 0 : .1, alto * .8, 0]); mesa(T, tela, 3, c.chao); desenha(T, tela, p); return tela.rgb(); }), 2); }
+  else if (oque === 'estados') { const q = c.estados.flatMap(([n]) => (c.t?.[n] || [.45, .95, 1.6]).map(t => { const tela = nova(760, 600); camera(tela, Math.PI * .74, .2, c.longe * 1.1, [0, c.olho * .9, 0]); mesa(T, tela, 3, c.chao); desenha(T, tela, posar(T, k, n, t)); return tela.rgb(); })); folha(saida, q, 3); }
+  else if (oque === 'parentes') { const l = [k, ...c.parentes], larg = i => Math.max(1.1, T.MOB[l[i]].l * 2 + .8); let x = 0; const xs = l.map((_, i) => { x += larg(i) / 2; const q = x; x += larg(i) / 2; return q; }), meio = (x - 1) / 2; folha(saida, [Math.PI, Math.PI * .8].map(g => { const tela = nova(1900, 700); tela.camera([0, 1.1, -(x + 1) * .98], [0, .5, 0], 30); mesa(T, tela, Math.ceil(x / 2) + 2, c.chao); jogador(T, tela, meio + 1.1); l.forEach((n, i) => desenha(T, tela, posar(T, n, 'parado', 1.2), meio - xs[i], Math.PI - g)); return tela.rgb(); }), 1); }
+  else throw new Error('uso: vistas, estados ou parentes');
+}

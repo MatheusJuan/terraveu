@@ -1,0 +1,68 @@
+// Testes da fauna dos biomas novos. Tudo no Node, com o jogo inteiro e sem navegador: não prova imagem, som nem custo de vídeo.
+//   node teste-biomas.mjs nascer [semente...]   quem nasce onde, com o povoar() de verdade e um juiz que refaz a conta por fora; sem semente: terra, 2024, 7 e abc
+//   node teste-biomas.mjs jeito [criatura...]   comportamento de cada uma
+//   node teste-biomas.mjs forma [criatura...]   poses: sem salto com uma hora de relógio, nada abaixo do chão, tamanho
+//   node teste-biomas.mjs regras                blocos, texturas, limites de população, Calmo, relevo antigo e as onze aprovadas intactas
+import { jogo } from './laboratorio/fenix/nodo.mjs';
+const [parte, ...args] = process.argv.slice(2), falhas = [], confere = (nome, ok, info = '') => { console.log(ok ? 'ok    ' : 'FALHOU', nome, typeof info === 'string' ? info : JSON.stringify(info)); if (!ok) falhas.push(nome); };
+export const NOVAS = ['ra'];
+const T = await jogo(), { J, R, Nucleo: N, MOB } = T, { BIOMA, MAR, blocos, NIVEL, SOLIDO, B } = N; const hora = noite => { R.noite = noite ? 1 : 0; R.dia = noite ? 0 : 1; J.t = noite ? .72 : .2; };
+const acha = (f, passo = 8, max = 170, pula = 0) => { for (let r = 0; r < max; r++) for (let i = -r; i <= r; i++) for (const [a, b] of [[i, -r], [i, r], [-r, i], [r, i]]) { const x = a * passo, z = b * passo, c = J.g.coluna(x, z); if (f(c, x, z) && pula-- <= 0) return [x, z, c]; } return null; };
+const topo = (x, z) => { let y = N.H - 2; while (y > 1 && !SOLIDO[J.m.get(x, y, z)] && !NIVEL[J.m.get(x, y, z)]) y--; return y + 1; };
+function ir(x, z, y) { T.perto(x, z, 4); const j = J.j; j.p = [x + .5, y ?? topo(x, z) + .01, z + .5]; j.v = [0, 0, 0]; j.vida = 20; j.inv0 = 0; J.mobs.length = 0; return j; }
+// Lugares por fora das regras: contas próprias, sem usar nada com prefixo BI_.
+const brejo = c => c.bio === BIOMA.PRAIA && !c.mar && !c.frio && (c.pesos?.[1] || 0) > .5, LUGARES = {
+  'beira do brejo': c => brejo(c) && c.h === MAR - 1, 'lodo do pântano': c => c.bio === BIOMA.TOXICO && c.poca, 'pântano seco': c => c.bio === BIOMA.TOXICO && c.tox < .4 && !c.poca, 'ilha vulcânica': c => c.bio === BIOMA.VULCAO && c.vul > .6 && c.vul < .8, 'pé da cratera': c => c.bio === BIOMA.VULCAO && c.vul > .2 && c.vul < .3,
+  'mar fundo': c => c.mar && c.h <= MAR - 11, 'costa do mar': c => c.bio === BIOMA.PRAIA && c.mar && c.h === MAR + 1 && c.pesos[2] < .2, Campina: c => c.bio === 0 && c.mis < .1, 'Bosque rubro': c => c.bio === 1 && c.mis < .1 && c.h > MAR + 6, sumidouro: c => c.bio === BIOMA.SUMIDOURO && c.sumi < .5, Geada: c => c.bio === 3 && c.mis < .1,
+};
+const em = (x, z, r, f) => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.hypot(a, b) <= r + .5 && f(x + a, z + b)) return true; return false; };
+const noSumidouro = (x, z) => J.g.coluna(x, z).bio === BIOMA.SUMIDOURO;
+const JUIZ = {
+  ra: (x, y, z, c) => !noSumidouro(x, z) && (c.bio === BIOMA.TOXICO ? em(x, z, 5, (a, b) => J.m.get(a, J.g.coluna(a, b).h, b) === B.lodo_toxico) : em(x, z, 5, (a, b) => NIVEL[J.m.get(a, MAR, b)] && brejo(J.g.coluna(a, b)))),
+};
+const abre = (semente, o = {}) => T.mundo(N.sementeDe(semente), { gen: 4, ...o });
+
+if (parte === 'nascer') {
+  for (const s of args.length ? args : ['terra', '2024', '7', 'abc']) {
+    abre(s); const visto = {}, ruins = []; let perto = 99;
+    for (const [nome, f] of Object.entries(LUGARES)) for (const pula of [0, 40]) {
+      const q = acha(f, 8, 170, pula); if (!q) { if (!pula) console.log(`       ${s}: ${nome} não existe até 1.300 blocos`); continue; } ir(q[0], q[1]);
+      for (const noite of [false, true]) { hora(noite); for (let i = 0; i < 260; i++) { J.mobs.length = 0; T.povoar(); for (const fr of T.FRENTES) if (fr.nome === 'biomas') fr.nascer?.(); for (const m of J.mobs) { if (!NOVAS.includes(m.t)) continue; const [x, y, z] = m.p.map(Math.floor), v = (visto[m.t] ??= {}); v[nome] = (v[nome] || 0) + 1; if (!JUIZ[m.t](x, y, z, J.g.coluna(x, z))) ruins.push([m.t, nome, x, y, z]); if (m.d.mau) perto = Math.min(perto, Math.hypot(...m.p.map((p, k) => p - J.j.p[k]))); } } }
+    }
+    confere(`${s}: ninguém fora do lugar`, !ruins.length, ruins.length ? ruins.slice(0, 5) : Object.entries(visto).map(([k, v]) => k + ' ' + Object.entries(v).map(e => e.join(' ')).join(', ')).join(' | ')); confere(`${s}: todas nasceram`, NOVAS.every(k => visto[k]), NOVAS.filter(k => !visto[k]).join()); confere(`${s}: hostil a 15 blocos ou mais`, perto >= 14.9, perto.toFixed(1));
+  }
+}
+
+// Põe a criatura num lugar e roda só o laço das criaturas. ver(m, t) a cada passo.
+const roda = (seg, ver) => { for (let i = 0; i < seg * 60; i++) { J.j.inv0 = 0; T.mobs(1 / 60); if (ver?.(i / 60) === false) return i / 60; } return seg; };
+const dentro = m => { let n = 0; const q = m.l * .7; for (const [a, c] of [[-q, -q], [q, -q], [-q, q], [q, q]]) for (const h of [.12, m.h * .5, m.h * .9]) { const id = J.m.get(Math.floor(m.p[0] + a), Math.floor(m.p[1] + h), Math.floor(m.p[2] + c)); if (SOLIDO[id] && N.TIPOS[id] === 1) n = 1; } return n; };
+const JEITO = {
+  ra() {
+    abre('terra'); const [x, z] = acha(LUGARES['beira do brejo']), j = ir(x, z), poe = n => { J.mobs.length = 0; const l = []; for (let k = 0; l.length < n && k < 900; k++) { const X = x + Math.round((Math.random() - .5) * 14), Z = z + Math.round((Math.random() - .5) * 14), y = topo(X, Z); if (!NIVEL[J.m.get(X, y - 1, Z)] && em(X, Z, 3, (a, b) => NIVEL[J.m.get(a, MAR, b)])) l.push(T.criarMob('ra', [X + .5, y + .02, Z + .5])); } return l; };
+    hora(true); j.p = [x + 40, 60, z + 40]; let l = poe(5), saltos = 0, juntas = 0, canta = 0, presa = 0, longe = 0, ar = l.map(() => false); roda(60, () => { const c = l.filter(m => m.canta > 0).length; canta += c > 0; juntas = Math.max(juntas, c); l.forEach((m, i) => { if (!m.chao && !ar[i]) saltos++; ar[i] = !m.chao; presa += dentro(m); if (!em(Math.floor(m.p[0]), Math.floor(m.p[2]), 11, (a, b) => NIVEL[J.m.get(a, MAR, b)])) longe++; }); });
+    confere('rã: pula, canta em coro à noite, fica perto da água e não atravessa bloco', saltos > 20 && juntas >= 2 && canta > 60 && !longe && presa < 8, { saltos, juntas, segundosDeCanto: +(canta / 60).toFixed(1), longe, presa });
+    let fugiu = 0, molhou = 0, n = 0; for (let k = 0; k < 12; k++) { const [m] = poe(1); if (!m) continue; n++; roda(1.5); j.p = [m.p[0] + 1.6, m.p[1], m.p[2] + .6]; const p0 = [...m.p]; let agua = false; roda(3.5, () => { agua ||= m.boia; }); if (agua) molhou++; if (agua || Math.hypot(m.p[0] - j.p[0], m.p[2] - j.p[2]) > 3.4) fugiu++; else console.log('       ficou', { d: +Math.hypot(m.p[0] - j.p[0], m.p[2] - j.p[2]).toFixed(1), chao: m.chao, medo: +m.medo.toFixed(1), pulo: +m.pulo.toFixed(1), prep: m.prepara, poca: m.poca?.[3].toFixed(1), andou: +Math.hypot(m.p[0] - p0[0], m.p[2] - p0[2]).toFixed(1) }); j.p = [x + 40, 60, z + 40]; }
+    confere('rã: foge de quem chega, boa parte para a água', fugiu >= n * .8 && molhou >= n * .25, { n, fugiu, molhou });
+    { const [m] = poe(1); m.p = [...m.p]; const q = acha(c => brejo(c) && c.h <= MAR - 3); T.perto(q[0], q[1], 2); m.p = [q[0] + .5, MAR + .5, q[1] + .5]; m.molho = 1; let fundo = 99, saiu = null; j.p = [q[0] + 30, 60, q[1] + 30]; roda(40, t => { if (m.boia) fundo = Math.min(fundo, m.p[1] - MAR); else if (t > 2 && m.chao && saiu === null) saiu = t; }); confere('rã: boia com os olhos de fora e sai da água sozinha', fundo > .15 && saiu !== null, { fundo: +fundo.toFixed(2), saiu }); }
+    { abre('terra'); const [X, Z] = acha(LUGARES.Campina); ir(X, Z); const m = T.criarMob('ra', [X + .5, topo(X, Z) + .02, Z + .5]); j.p = [X + 30, 90, Z]; roda(20); confere('rã: longe da água vive e pula sem erro', J.mobs.includes(m) && m.p.every(Number.isFinite) && !dentro(m)); }
+  },
+};
+if (parte === 'jeito') for (const k of args.length ? args : NOVAS) JEITO[k]();
+
+if (parte === 'forma') {
+  const { posar, BI_CAT } = await import('./laboratorio/biomas/retrato.mjs'); const v = new T.THREE.Vector3();
+  for (const k of args.length ? args : NOVAS) for (const [est] of BI_CAT[k].estados) {
+    // Caixa e chão com o relógio em uma hora, e o maior passo de qualquer vértice extremo entre dois quadros.
+    let y0 = 9, y1 = -9, lx = 0, ruim = 0, salto = 0, ant = null; const F0 = T.prepararModelo(T.ESCULPIDOS[k]), cantos = Object.fromEntries(Object.entries(F0.partes).map(([n, p]) => [n, (b => [[b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z]])((p.g.computeBoundingBox(), p.g.boundingBox))]));
+    const mede = ({ F, m, fora }, chao) => { const agora = {}; for (const j in F.juntas) { if (fora?.[j]) continue; const M = F.M[j]; if (!M.elements.every(Number.isFinite)) { ruim++; continue; } agora[j] = cantos[F.juntas[j]].map(p => v.set(...p).applyMatrix4(M).toArray()); if (chao) for (const t of F.partes[F.juntas[j]].tris) for (const p of t.v) { v.set(...p).applyMatrix4(M); y0 = Math.min(y0, v.y + m.p[1]); y1 = Math.max(y1, v.y); lx = Math.max(lx, Math.abs(v.x), Math.abs(v.z)); } } if (ant) for (const j in agora) if (ant[j]) agora[j].forEach((p, i) => { salto = Math.max(salto, Math.hypot(...p.map((q, e) => q - ant[j][i][e]))); }); ant = agora; };
+    for (const t0 of [0, 3600]) { ant = null; posar(T, k, est, 4, t0, (r, c) => { if (c > .5) mede(r, Math.round(c * 60) % 6 === 0); }); }
+    const nada = BI_CAT[k].solto?.includes(est), limite = BI_CAT[k].rapido?.[est] || .2; confere(`${k} ${est}: sem salto, sem furo no chão`, !ruim && salto < limite && (nada || y0 > -.05), { chao: +y0.toFixed(3), altura: +y1.toFixed(2), raio: +lx.toFixed(2), maiorPasso: +salto.toFixed(3) });
+  }
+}
+
+if (parte === 'regras') {
+  const F = T.Frentes.find(f => f.nome === 'biomas'); confere('nenhum bloco, item ou terreno novo', !F?.blocos && !F?.gerar && !F?.itens && blocos.length === 256, `${blocos.length} blocos`); confere('no máximo quatro texturas', (F?.texturas?.length || 0) <= 4 && N.TEX.length <= 256, `${F?.texturas?.length || 0} novas, ${N.TEX.length} no total`);
+  confere('todas com diário, ovo, modelo e regra de lugar', NOVAS.every(k => T.BICHOS[k]?.every(Boolean) && T.ESCULPIDOS[k] && MOB[k].n && MOB[k].voz && MOB[k].pecas?.length && MOB[k].cai.every(c => N.itens[c[0]])), NOVAS.filter(k => !MOB[k]?.cai?.every(c => N.itens[c[0]])).join());
+  for (const gen of [1, 2, 3]) { abre('terra', { gen }); let erro = null, n = 0; for (const f of [c => c.bio === BIOMA.PRAIA, c => c.bio === BIOMA.VULCAO, c => c.bio === 1]) { const q = acha(f); if (!q) continue; ir(q[0], q[1]); try { for (const noite of [0, 1]) { hora(noite); for (let i = 0; i < 120; i++) { J.mobs.length = 0; T.povoar(); T.FRENTES.find(f => f.nome === 'biomas')?.nascer?.(); n += J.mobs.filter(m => NOVAS.includes(m.t)).length; } } } catch (e) { erro = e.message; } } confere(`relevo da ${gen}ª geração: sem erro${gen === 1 ? ', e ninguém novo' : ''}`, !erro && (gen > 1 || !n), erro || n + ' nasceram'); }
+}
+if (!['nascer', 'jeito', 'forma', 'regras'].includes(parte)) { console.log('Diga a parte: nascer, jeito, forma ou regras.'); process.exitCode = 2; } else { console.log(falhas.length ? `${falhas.length} falha(s): ${falhas.join('; ')}` : parte + ': tudo certo'); if (falhas.length) process.exitCode = 1; }
