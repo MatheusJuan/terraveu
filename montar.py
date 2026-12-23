@@ -23,6 +23,7 @@ partes = {
     "@@LOGO@@": imagem("img/logo.webp", "webp"),
     "@@ICONE@@": imagem("img/favicon.png", "png"),
 }
+partes["@@JOGO@@"] = partes["@@JOGO@@"].replace("//@@MODELOS@@", "\n".join(ler(f"src/{n}.js") for n in ("modelos", "hostis", "bichos", "gente", "itens3d", "armaduras", "maos")))  # a ordem importa
 html = ler("src/pagina.html")
 for marca, texto in partes.items():
     assert html.count(marca) == 1 and "</script" not in texto, marca

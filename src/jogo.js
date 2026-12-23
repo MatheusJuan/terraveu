@@ -805,15 +805,6 @@ const COR_MAT = Object.fromEntries(Object.entries({ madeira: '#c08a58', pedra: '
 const COR_ITEM = Object.fromEntries(Object.entries({ celula: '#35d6ff', graveto: '#b98a5c', carvao: '#24252f', cobre_bruto: '#d0703f', ferro_bruto: '#cbb4a6', cobre: '#e88a55', ferro: '#e6ebf2', prisma: '#72f0dc', diamante: '#d9f6ff', lasca: '#a8c8e8', felpa: '#f4ead2', couro: '#a4674a', essencia: '#a46cff', semente: '#d9b56a', espiga: '#f2c55c', carne_crua: '#e0606a', carne_assada: '#8f4e34', bagas: '#c93a7e', pao: '#d99a52', ensopado: '#b0704a', elixir: '#ff6f9f', cenoura: '#f08a2c', batata: '#b9854e', batata_assada: '#8f5a32', semente_abobora: '#f4e3b0', abobora: '#e07a22', semente_algodao: '#5a4636', algodao: '#f4f0fa', sopa_abobora: '#f59a2e', torta: '#c9842e', adubo: '#6b4f34', regador: '#d0713f', racao: '#b98a4a', maca: '#d02c38' }).map(([k, v]) => [k, hex(v).map(x => x * x)]));
 for (const k in itens) if (itens[k].base) COR_ITEM[k] = COR_ITEM[itens[k].base];
 const CABO = hex('#8a5f42').map(x => x * x);
-const CABECA = {
-  pic: [[0, .4, 0, .13, .16, .12, 0, .72], [-.13, .4, 0, .18, .105, .085, .2], [.13, .4, 0, .18, .105, .085, -.2], [-.27, .355, 0, .15, .08, .062, .5, 1.1], [.27, .355, 0, .15, .08, .062, -.5, 1.1], [-.365, .29, 0, .09, .045, .04, .8, 1.45], [.365, .29, 0, .09, .045, .04, -.8, 1.45], [0, .485, 0, .07, .04, .07, 0, 1.3]],
-  mac: [[0, .31, 0, .12, .2, .11, 0, .7], [.09, .31, 0, .09, .17, .08, 0, .9], [.175, .31, 0, .1, .25, .06, 0], [.245, .31, 0, .06, .33, .042, 0, 1.15], [.285, .31, 0, .028, .37, .022, 0, 1.55], [-.085, .31, 0, .07, .12, .095, 0, .8], [0, .425, 0, .05, .035, .05, 0, 1.3]],
-  pa: [[0, .27, 0, .095, .13, .095, 0, .7], [0, .43, 0, .23, .22, .045, 0], [0, .555, 0, .18, .06, .036, 0, 1.15], [0, .6, 0, .11, .04, .028, 0, 1.4], [0, .41, 0, .045, .23, .07, 0, .82], [-.122, .43, 0, .022, .22, .055, 0, 1.3], [.122, .43, 0, .022, .22, .055, 0, 1.3]],
-  esp: [[0, -.04, 0, .26, .055, .095, 0, .68], [-.14, -.025, 0, .05, .08, .08, -.3, 1.2], [.14, -.025, 0, .05, .08, .08, .3, 1.2], [0, .27, 0, .115, .57, .03, 0], [0, .25, 0, .03, .53, .058, 0, 1.35], [-.056, .27, 0, .016, .57, .018, 0, 1.6], [.056, .27, 0, .016, .57, .018, 0, 1.6], [0, .575, 0, .082, .082, .028, .785, 1.15]],
-  enx: [[0, .41, 0, .11, .13, .11, 0, .7], [.11, .42, 0, .18, .07, .08, 0], [.205, .38, 0, .065, .12, .15, -.15, 1.05], [.225, .3, 0, .045, .07, .2, -.15, 1.3], [.235, .262, 0, .025, .025, .21, -.15, 1.6], [-.075, .42, 0, .05, .08, .08, 0, .85]],
-};
-// Machado e enxada têm a lâmina do lado de dentro, virada para onde o golpe vai.
-for (const k of ['mac', 'enx']) CABECA[k] = CABECA[k].map(([x, y, z, a, b, d, r, tom = 1]) => [-x, y, z, a, b, d, -r, tom]);
 // Ponta da lâmina (e um ponto do meio) de cada ferramenta, para o rastro do golpe.
 const PONTA = { esp: [[0, .6, 0], [0, .4, 0]], mac: [[-.28, .48, 0], [-.28, .2, 0]], pic: [[-.39, .29, 0], [-.22, .39, 0]], pa: [[0, .62, 0], [0, .42, 0]], enx: [[-.24, .26, .1], [-.24, .3, -.05]] };
 // Golpe em três tempos: arma, desce com força e volta. p vai de 0 a 1.
@@ -827,26 +818,11 @@ function poseGolpe(f, p) {
   for (const e of ['x', 'y', 'z', 'rx', 'rz']) { const A = a[e] || 0, B_ = b[e] || 0; o[e] = p <= 0 || p >= 1 ? 0 : p < .25 ? A * suave(p / .25) : p < .55 ? A + (B_ - A) * ((p - .25) / .3) ** 1.6 : B_ * (1 - suave((p - .55) / .45)); }
   return o;
 }
-// Cabo com couro enrolado e ponteira.
-function cabo(p, espada) {
-  const escuro = CABO.map(v => v * .45);
-  if (espada) { p(0, -.19, 0, .068, .25, .068, 0, escuro, { redondo: .35 }); for (const y of [-.25, -.18, -.11]) p(0, y, 0, .082, .025, .082, 0, COR_MAT.couro, { redondo: .2 }); p(0, -.345, 0, .1, .075, .09, 0, CABO, { redondo: .55 }); return; }
-  p(0, -.06, 0, .068, .92, .068, 0, CABO, { redondo: .35 });
-  for (const y of [-.43, -.37, -.31, -.25]) p(0, y, 0, .086, .035, .086, 0, y === -.43 ? escuro : COR_MAT.couro, { redondo: .25 });
-  p(0, -.54, 0, .09, .05, .09, 0, escuro, { redondo: .3 });
-}
 /* Modelos dos itens: x, y, z, largura, altura, fundo, giro, cor, redondo, brilho. */
 const tinta = h => hex(h).map(v => v * v);
 const MODELOS = (() => {
   const de = (h, lista) => lista.map(([x, y, z, a, b, c, g = 0, cor = h, r = .25, br = 0]) => [x, y, z, a, b, c, g, tinta(cor), r, br]);
   const folha = '#5cae4e', creme = '#f4ead2';
-  const pedraco = (h, veio) => de(h, [[-.06, -.06, 0, .42, .34, .34, .3], [.14, .04, -.03, .3, .3, .28, -.5], [-.08, .15, .02, .24, .22, .24, .8], [.12, -.14, .08, .2, .18, .2, .2], ...(veio ? [[-.16, -.01, .17, .11, .1, .05, .4, veio, .3, .25], [.08, .1, .14, .1, .09, .05, -.3, veio, .3, .25], [.02, -.13, .18, .08, .08, .05, .1, veio, .3, .25]] : [[-.1, .02, .18, .07, .07, .03, .5, '#8b8fa8', .2, .3]])]);
-  const barra = h => de(h, [[0, -.07, 0, .66, .13, .34, 0, h, .08], [0, .05, 0, .54, .12, .26, 0, h, .1], [-.08, .115, .02, .26, .015, .07, 0, '#ffffff', .2, .25]]);
-  const cristal = (h, br) => de(h, [[0, 0, 0, .2, .52, .2, .12, h, .1, br], [-.025, .31, 0, .12, .12, .12, .9, h, .05, br], [-.19, -.12, .03, .13, .32, .13, .55, h, .1, br], [.18, -.15, -.02, .12, .26, .12, -.5, h, .1, br], [.03, .02, .11, .035, .34, .02, .12, '#ffffff', .2, br + .4]]);
-  const tigela = caldo => de('#8a5f42', [[0, -.14, 0, .34, .08, .34, 0, '#8a5f42', .35], [0, -.04, 0, .52, .16, .52, 0, '#a5764e', .45], [0, .04, 0, .44, .03, .44, 0, caldo, .5], [-.1, .07, .08, .12, .07, .12, .4, '#f08a2c', .6], [.11, .07, -.02, .1, .06, .1, -.3, '#f2d27a', .6], [.02, .07, .13, .08, .05, .08, .2, folha, .6], [.17, .16, 0, .05, .34, .05, -.7, '#c08a58', .4]]);
-  const saco = (h, grao) => de(h, [[0, -.08, 0, .4, .38, .3, 0, h, .5], [0, .15, 0, .24, .1, .2, 0, h, .35], [0, .11, 0, .27, .035, .23, 0, '#6b4636', .3], [-.05, .22, 0, .1, .1, .12, .5, h, .4], [.06, .22, 0, .1, .1, .12, -.5, h, .4], [-.07, -.06, .16, .08, .1, .03, .5, grao, .9], [.06, -.1, .16, .08, .1, .03, -.4, grao, .9], [.02, .02, .16, .07, .09, .03, .1, grao, .9]]);
-  const carne = (h, gordura, marca) => de(h, [[-.04, 0, 0, .46, .3, .16, .15, h, .55], [.14, .05, 0, .24, .26, .15, -.3, h, .7], [-.05, .15, 0, .42, .07, .17, .15, gordura, .5], [.3, -.1, 0, .24, .07, .07, -.6, creme, .5], [.4, -.17, 0, .1, .12, .1, 0, creme, .9], ...(marca ? [[-.12, -.01, .085, .04, .24, .01, -.5, marca, .2], [.04, .01, .085, .04, .24, .01, -.5, marca, .2]] : [[-.08, -.02, .085, .2, .05, .01, .3, gordura, .5]])]);
-  const tuber = (h, pinta) => de(h, [[-.05, 0, 0, .44, .32, .3, .25, h, .85], [.13, .04, 0, .28, .28, .27, -.2, h, .9], ...[[-.15, .04, .15], [.02, -.08, .15], [.14, .1, .13], [-.04, .12, .14]].map(([x, y, z]) => [x, y, z, .04, .035, .02, 0, pinta, .8])]);
   // Flor: talo, folhas e pétalas em volta de um miolo saliente, inclinadas para quem segura.
   const flor = (a, b, miolo, n, brilho = 0) => de(a, [[0, -.14, 0, .06, .42, .06, 0, '#2f8a72', .5], [-.11, -.12, .02, .2, .08, .1, .5, '#5cb98a', .8], [.11, -.2, -.02, .2, .08, .1, -.6, '#5cb98a', .8], [0, .14, -.04, .2, .14, .14, 0, '#2f8a72', .7],
     ...Array.from({ length: n }, (_, i) => { const g = i / n * 6.283; return [Math.cos(g) * .17, .18 + Math.sin(g) * .17, i % 2 * .03, .25, .12, .08, g, i % 2 ? a : b, .85]; }), [0, .18, .09, .16, .16, .12, 0, miolo, .9, brilho], [-.02, .2, .155, .06, .06, .03, 0, '#fff2d0', 1, brilho + .2]]);
@@ -863,65 +839,16 @@ const MODELOS = (() => {
       ...[[-.12, -.22, .06, .9], [.12, -.14, .08, -.9], [-.1, .2, .1, .9], [.11, .29, .05, -.8], [0, -.06, .13, 0], [.02, .16, .13, .3], [-.3, .14, .03, 1.4], [.3, .25, .03, -1.4], [.1, -.28, .06, -1.2]].map(([x, y, z, g]) => [x, y, z, .025, .09, .025, g, '#f2e8c0', .1])]),
     porta: de('#8a4a6a', [[0, 0, 0, .5, .92, .1, 0, '#7a3f5c', .08], ...[.055, -.055].flatMap(z => [[0, .2, z, .34, .32, .035, 0, '#9a5478', .12], [0, -.21, z, .34, .34, .035, 0, '#9a5478', .12], [-.21, 0, z, .05, .86, .02, 0, '#5c2c46', .1], [.21, 0, z, .05, .86, .02, 0, '#5c2c46', .1], [.15, 0, z * 1.6, .07, .07, .06, 0, '#f2c55c', 1, .3]])]),
     placa_vidro: de('#bfe8ff', [[0, 0, 0, .66, .7, .03, 0, '#a9dcf5', .05, .25], [-.36, 0, 0, .08, .86, .11, 0, '#8a5f42', .2], [.36, 0, 0, .08, .86, .11, 0, '#8a5f42', .2], [0, .39, 0, .66, .08, .11, 0, '#a5764e', .2], [0, -.39, 0, .66, .08, .11, 0, '#a5764e', .2], [-.1, .12, .022, .04, .36, .006, -.7, '#ffffff', .2, .5], [.06, .02, .022, .025, .24, .006, -.7, '#ffffff', .2, .5]]),
-    carvao: pedraco('#2b2c38'), cobre_bruto: pedraco('#8d93a8', '#e88a55'), ferro_bruto: pedraco('#8d93a8', '#f0d9c8'),
-    cobre: barra('#e88a55'), ferro: barra('#dfe4ee'), prisma: cristal('#72f0dc', .5), diamante: cristal('#cfeeff', .45), lasca: cristal('#a8c8e8', .25),
-    graveto: de('#a5764e', [[0, 0, 0, .09, .82, .09, .6], [.04, .16, 0, .06, .24, .06, -.35], [-.1, -.04, 0, .05, .16, .05, 1.5], [-.22, .34, 0, .1, .07, .03, .9, '#c9a074']]),
-    semente: saco('#c9a86a', '#7a5230'), semente_abobora: saco('#c9a86a', '#f8edc0'), semente_algodao: saco('#c9a86a', '#ffffff'), racao: saco('#a5764e', '#f2c55c'), adubo: saco('#6b5a4a', '#8fd06a'),
-    espiga: de('#f2c55c', [...[-.13, 0, .13].flatMap((x, i) => [[x * .6, -.12, 0, .035, .5, .035, -x * 1.4, '#d9b56a'], [x * 1.4, .2, 0, .12, .34, .12, -x * 1.4, '#f2c55c', .7], [x * 1.75, .41, 0, .02, .14, .02, -x * 1.6, '#fbe08a']]), [0, -.2, 0, .2, .06, .1, 0, '#c4566f', .3]]),
-    pao: de('#c8863f', [[0, -.04, 0, .66, .24, .34, 0, '#c8863f', .7], [0, .06, 0, .58, .16, .3, 0, '#e0a455', .8], ...[-.17, 0, .17].map(x => [x, .145, 0, .05, .025, .24, .5, '#f6d59a', .4]), [0, -.14, 0, .6, .05, .32, 0, '#9a5f2c', .4]]),
-    cenoura: de('#f08a2c', [[0, -.24, 0, .08, .16, .08, -.35, '#d9741f', .8], [.05, -.12, 0, .14, .2, .14, -.35, '#f08a2c', .7], [.11, .04, 0, .2, .22, .2, -.35, '#f79a3a', .7], [.16, .18, 0, .23, .14, .23, -.35, '#f08a2c', .75], ...[[.14, .34, .25], [.23, .36, -.35], [.31, .3, -.95]].map(([x, y, g]) => [x, y, 0, .06, .24, .04, g, folha, .6]), [.03, -.08, .075, .08, .015, .01, -.35, '#b85c14']]),
-    batata: tuber('#c99a60', '#7a5230'), batata_assada: [...tuber('#9a6434', '#4a2c18'), ...de('#f6d27a', [[.02, .14, .06, .26, .07, .14, .2, '#f6d27a', .6]])],
-    abobora: de('#e07a22', [[0, -.03, 0, .4, .38, .4, 0, '#e8862a', .75], [-.18, -.04, 0, .2, .33, .34, 0, '#d46c18', .85], [.18, -.04, 0, .2, .33, .34, 0, '#d46c18', .85], [0, -.04, .17, .16, .34, .12, 0, '#f09636', .85], [.02, .21, 0, .08, .14, .08, -.3, '#5c7a3a', .3], [.11, .2, 0, .14, .04, .09, .3, folha, .6]]),
-    algodao: de('#ffffff', [[0, 0, 0, .3, .28, .28, 0, '#ffffff', 1], [-.17, -.05, .02, .22, .2, .22, 0, '#eef1f8', 1], [.17, -.03, -.02, .23, .22, .22, 0, '#f7f8fc', 1], [-.02, .15, .01, .22, .2, .2, 0, '#ffffff', 1], [-.08, -.19, 0, .12, .14, .08, .6, '#8a6a3a', .3], [.1, -.19, 0, .12, .14, .08, -.6, '#8a6a3a', .3]]),
-    felpa: de(creme, [[-.08, -.02, 0, .34, .24, .28, .2, creme, .9], [.15, .03, 0, .24, .22, .22, -.3, '#fbf4e2', .9], ...[[-.24, .09, .6], [-.05, .15, .1], [.14, .18, -.4], [.28, -.07, -1.1], [-.27, -.1, 1]].map(([x, y, g]) => [x, y, .03, .05, .16, .05, g, '#e4d6b6', .8])]),
-    couro: de('#a4674a', [[0, 0, 0, .46, .5, .06, .12, '#a4674a', .2], ...[[-.25, .2, .7], [.2, .27, -.5], [-.19, -.29, -.6], [.27, -.21, .6]].map(([x, y, g]) => [x, y, 0, .17, .14, .055, g, '#a4674a', .3]), [0, 0, .035, .3, .34, .012, .12, '#bd8060', .3], [0, .08, .045, .04, .2, .01, .12, '#7a4630', .2]]),
-    essencia: de('#a46cff', [[0, 0, 0, .28, .28, .28, 0, '#a46cff', 1, 1.2], [0, 0, 0, .14, .14, .3, .785, '#e6d0ff', 1, 1.8], [0, -.01, 0, .54, .035, .14, .35, '#6b4ab8', .6, .6], [.22, .19, 0, .07, .07, .07, .5, '#d9b8ff', 1, 1.2], [-.23, -.17, .04, .05, .05, .05, 0, '#d9b8ff', 1, 1.2]]),
-    carne_crua: carne('#e0606a', '#f6c9c4'), carne_assada: carne('#8f4e34', '#c98a52', '#4a2414'),
-    bagas: de('#c93a7e', [...[[-.12, -.04, .05], [.08, -.08, .08], [.14, .1, -.02], [-.04, .1, .08], [-.02, -.2, .02]].flatMap(([x, y, z]) => [[x, y, z, .19, .19, .19, 0, '#c93a7e', 1], [x - .035, y + .04, z + .09, .045, .045, .02, 0, '#ffb8d8', 1, .2]]), [.02, .23, 0, .05, .14, .05, -.3, '#5c7a3a'], [.14, .27, 0, .2, .09, .03, .35, folha, .7]]),
-    ensopado: tigela('#9a5430'), sopa_abobora: tigela('#e8862a'),
-    torta: de('#c8863f', [[0, -.08, 0, .62, .14, .5, 0, '#b97a38', .35], [0, .005, 0, .52, .05, .42, 0, '#d9592e', .5], ...[-.13, .03, .19].map(x => [x - .02, .035, 0, .06, .025, .42, 0, '#e9b463', .3]), ...[-.1, .1].map(z => [0, .045, z, .52, .025, .06, 0, '#e9b463', .3])]),
-    elixir: de('#ff6f9f', [[0, -.1, 0, .34, .34, .34, 0, '#ff6f9f', .9, .7], [0, .12, 0, .14, .16, .14, 0, '#d9f0ff', .35, .2], [0, .21, 0, .2, .04, .2, 0, '#d9f0ff', .4], [0, .28, 0, .11, .1, .11, 0, '#a5764e', .3], [-.09, -.03, .165, .06, .14, .02, .2, '#ffffff', .9, .6]]),
-    maca: de('#e0453a', [[-.07, -.03, 0, .3, .38, .34, .12, '#e0453a', .9], [.09, -.03, 0, .3, .38, .34, -.12, '#d2352e', .9], [.01, .2, 0, .045, .14, .045, -.3, '#6b4636'], [.12, .24, 0, .18, .08, .03, .45, folha, .8], [-.12, .06, .165, .07, .1, .02, .4, '#ffb0a0', 1, .2]]),
   };
 })();
-// Elmo, peitoral e botas, na cor do material.
-const VESTES = [
-  c => [[0, .06, 0, .46, .34, .42, c, .75], [0, -.11, 0, .52, .07, .48, c, .3], [0, -.02, .2, .3, .11, .05, TRAJE_ESCURO, .4], [0, .25, 0, .08, .08, .3, c, .4]],
-  c => [[0, -.04, 0, .42, .46, .24, c, .3], [-.27, .15, 0, .2, .18, .26, c, .6], [.27, .15, 0, .2, .18, .26, c, .6], [0, .24, 0, .2, .06, .25, TRAJE_ESCURO, .3], [0, .03, .13, .16, .16, .03, TRAJE_CINZA, .4], [0, -.25, 0, .44, .07, .26, TRAJE_ESCURO, .2]],
-  c => [-.16, .16].flatMap(x => [[x, .06, -.03, .2, .34, .2, c, .3], [x, -.14, .04, .22, .15, .34, c, .4], [x, -.23, .04, .24, .05, .36, TRAJE_ESCURO, .15], [x, .24, -.03, .23, .06, .23, TRAJE_CINZA, .3]]),
-];
 // Onde a mão fecha em cada coisa, no espaço do próprio item.
 const PEGA = { flor_ambar: [0, -.26, 0], flor_lilas: [0, -.26, 0], cogumelo: [0, -.18, .03], corda: [0, -.27, .03], muda_fruta: [0, -.2, .06], espinheiro: [0, -.25, .03], porta: [.2, -.34, .05], placa_vidro: [.3, -.36, .05] };
-function pegaDe(k) {
-  const it = itens[k];
-  if (it.ferr) return [0, it.ferr === 'esp' ? -.19 : -.27, 0];
-  if (k === 'multi') return [0, -.16, .17];
-  if (k === 'vara') return [-.11, -.3, 0]; if (k === 'estilingue') return [0, -.28, 0]; if (k === 'tesoura') return [0, -.24, 0];
-  if (k === 'lanterna') return [0, -.28, .2]; if (k === 'graveto') return [.12, -.18, 0];
-  if (it.bloco) return MODELOS[k] ? PEGA[k] : [.1, -.36, .4];
-  return [0, -.17, .06];
-}
-// Braço em primeira pessoa: o ângulo nunca muda, ele só se desloca. A mão fecha em volta do ponto recebido.
-const BRACO_DIR = [.6, -.62, .5];
-function bracoEm(ponto, lado, luz) {
-  const camera = R.cam.quaternion.clone(), eixo = v3(lado * BRACO_DIR[0], BRACO_DIR[1], BRACO_DIR[2]).normalize(), giro = camera.clone().multiply(qA.setFromUnitVectors(v3(0, 0, 1), eixo).clone());
-  const peca = (p, q, l, a, f, cor, redondo, brilho) => { mC.compose(p, q, vB.set(l, a, f)); R.peca(mC, cor, luz, { mao: true, redondo, brilho }); };
-  const mao = (x, y, z, l, a, f, redondo) => peca(v3(lado * x, y, z).applyQuaternion(camera).add(ponto), camera, l, a, f, PELE_JOG, redondo);
-  // Palma por fora e atrás, três dedos passando pela frente e o polegar por dentro.
-  mao(.04, -.008, -.004, .055, .105, .085, .45); mao(.004, -.028, -.042, .095, .075, .045, .45);
-  for (const y of [.026, -.008, -.042]) mao(-.008, y, .038, .092, .03, .042, .6);
-  mao(-.046, .03, .004, .038, .06, .052, .6);
-  const inicio = v3(lado * .03, -.038, -.004).applyQuaternion(camera).add(ponto), ao = d => v3(0, 0, d).applyQuaternion(giro).add(inicio);
-  peca(ao(.055), giro, .085, .082, .09, PELE_JOG, .45); peca(ao(.115), giro, .122, .116, .05, TRAJE_CINZA, .3); peca(ao(.52), giro, .115, .11, .76, TRAJE_CLARO, .4); peca(ao(.34), giro, .128, .122, .05, C.ambar, .35);
-  // Pulseira do traje, com um visor aceso.
-  const cima = v3(0, .064, 0).applyQuaternion(giro); peca(ao(.2).add(cima), giro, .06, .022, .08, TRAJE_ESCURO, .3); peca(ao(.2).addScaledVector(cima, 1.22), giro, .036, .008, .052, C.gelo, .25, .7);
-}
-const segurar = (k, pose, lado, luz) => bracoEm(v3(...pegaDe(k)).applyMatrix4(pose), lado, luz);
 
-function pecaItem(k, base, luz, naMao) {
+// alvo: para onde vai o fio da vara ou a bolsa do estilingue, em pontos do mundo.
+function pecaItem(k, base, luz, naMao, alvo) {
   const it = itens[k], p = (x, y, z, sx, sy, sz, rz, cor, o) => { monta(mC, x, y, z, 0, 0, rz || 0, sx, sy, sz); mC.premultiply(base); R.peca(mC, cor, luz, { mao: naMao, ...o }); };
-  if (k === 'multi') return multiferramenta(p, naMao);
-  if (k === 'celula') { p(0, 0, 0, .34, .52, .34, 0, TRAJE_CLARO, { redondo: .5 }); p(0, 0, 0, .36, .26, .36, 0, hex('#35d6ff').map(v => v * v), { redondo: .5, brilho: .8 }); p(0, .32, 0, .14, .1, .14, 0, TRAJE_ESCURO, { redondo: .3 }); return; }
+  if (k === 'multi') return multiferramenta(p, base, luz, naMao);
+  if (desenharItem(k, base, luz, naMao)) { if (k === 'estilingue') naMao ? elastico(base, luz) : alvo ? elastico(base, luz, alvo) : p(0, .33, 0, .4, .03, .03, 0, C.osso); else if (k === 'vara') fioDaVara(base, luz, naMao, alvo); return; }
   if (k === 'fogueira') { for (const [x, z] of [[-.3, 0], [.3, 0], [0, -.3], [0, .3]]) p(x, -.24, z, .24, .18, .24, 0, COR_MAT.pedra, { redondo: .5 }); p(0, -.16, .09, .66, .12, .12, 0, CABO, {}); p(0, -.16, -.09, .66, .12, .12, 0, CABO, {}); p(0, .08, 0, .26, .4, .26, 0, [2.2, .6, .1], { redondo: .7, brilho: .5 }); p(0, .03, .07, .14, .24, .14, 0, [2.6, 1.6, .3], { redondo: .7, brilho: .6 }); return; }
   if (k === 'bau_grande') { p(0, -.06, 0, 1, .34, .46, 0, [1, 1, 1], { lado: Nucleo.T.bau_topo, redondo: .04 }); p(0, .16, 0, 1, .14, .46, 0, [1, 1, 1], { lado: Nucleo.T.bau_topo, redondo: .1 }); p(0, .05, .24, .12, .14, .04, 0, COR_MAT.madeira, { brilho: .3 }); return; }
   if (k === 'catre') { p(0, -.14, 0, .9, .12, .55, 0, CABO, {}); p(-.06, -.02, 0, .74, .14, .5, 0, C.creme, {}); p(-.16, .07, 0, .52, .08, .52, 0, hex('#c4566f').map(v => v * v), {}); p(.24, .1, 0, .2, .12, .4, 0, C.creme, { redondo: .5 }); p(.44, .02, 0, .07, .45, .58, 0, CABO, {}); return; }
@@ -929,19 +856,9 @@ function pecaItem(k, base, luz, naMao) {
   if (k === 'cerca') { for (const x of [-.28, .28]) p(x, 0, 0, .16, .8, .16, 0, CABO); for (const y of [.18, -.1]) p(0, y, 0, .62, .1, .08, 0, CABO); return; }
   if (k === 'letreiro') { p(0, -.25, 0, .1, .4, .1, 0, CABO); p(0, .12, 0, .8, .46, .1, 0, [1, 1, 1], { lado: Nucleo.T.tabua, redondo: .03 }); return; }
   if (k === 'barco') { for (const [x, y, z, a, b, c, cor] of CASCO) p(x * .5, y * .5, z * .5, a * .5, b * .5, c * .5, 0, cor); return; }
-  if (k === 'vara') { p(0, .05, 0, .05, 1.1, .05, -.35, CABO); p(-.1, -.3, 0, .1, .2, .1, -.35, C.coral); p(.2, .36, 0, .012, .5, .012, 0, C.creme); p(.2, .1, 0, .08, .1, .08, 0, C.coral, { redondo: .8 }); return; }
-  if (k === 'tesoura') { const c = COR_MAT.ferro; p(0, .12, 0, .07, .52, .05, .35, c); p(0, .12, .03, .07, .52, .05, -.35, c); for (const x of [-.14, .14]) p(x, -.24, 0, .2, .2, .07, 0, COR_MAT.cobre, { redondo: .9 }); return; }
-  if (k.startsWith('peixe_')) { const c = hex(k === 'peixe_cru' ? '#6fb8d8' : '#c07a3e').map(v => v * v); p(0, 0, 0, .55, .26, .16, 0, c, { redondo: .8 }); p(-.34, 0, 0, .18, .3, .07, 0, c, { redondo: .3 }); p(.18, .04, .09, .05, .05, .03, 0, C.preto); return; }
-  if (it.ovo) { p(0, 0, 0, .34, .46, .34, 0, MOB[it.ovo].pecas[0][6], { redondo: 1 }); p(.04, .06, .16, .1, .1, .05, 0, C.creme, { redondo: 1 }); return; }
-  if (k === 'coroa_veu') { const c = hex('#ffc94d').map(v => v * v); p(0, -.08, 0, .6, .16, .5, 0, c, { brilho: .25 }); for (const x of [-.22, 0, .22]) p(x, .12, .1, .12, x ? .24 : .34, .12, 0, c, { brilho: .25 }); p(0, -.07, .26, .12, .12, .06, 0, C.roxo, { brilho: 1.6 }); return; }
   if (it.bloco && MODELOS[k]) { for (const [x, y, z, a, b, d, g, cor, redondo, brilho] of MODELOS[k]) p(x, y, z, a, b, d, g, cor, { redondo, brilho }); return; }
   if (it.bloco && blocos[it.bloco].vira) { const b = blocos[naMao ? B[Objetos.nome(k, 1)] : it.bloco]; return pecaObjeto(b.caixas, p, .8 / 16, b.tex); } // na mão, a frente fica à vista
-  if (it.bloco) { const b = blocos[it.bloco], [t, l] = b.tex; if (b.tipo === 2 || k === 'porta' || k === 'placa_vidro') p(0, 0, 0, .9, .9, .05, 0, [1, 1, 1], { lado: l, redondo: 0 }); else if (k === 'lanterna') { p(0, 0, 0, .34, .5, .34, 0, naMao ? [1, .55, .18] : [2.2, 1, .3], { redondo: .4, brilho: naMao ? .55 : 1.2 }); if (naMao) p(0, .46, 0, .24, .04, .04, 0, CABO, {}); p(0, .3, 0, .42, .1, .42, 0, CABO, {}); p(0, -.3, 0, .42, .1, .42, 0, CABO, {}); } else p(0, 0, 0, .8, k === 'catre' ? .34 : .8, .8, 0, [1, 1, 1], { lado: l, topo: t, redondo: .05 }); return; }
-  if (it.ferr) { const c = COR_MAT[it.mat]; cabo(p, it.ferr === 'esp'); for (const [x, y, z, a, b, d, r, tom = 1] of CABECA[it.ferr]) p(x, y, z, a, b, d * 1.45, r, c.map(v => Math.min(1, v * tom * .72)), { redondo: .1, brilho: it.mat === 'prisma' ? .3 : 0 }); return; }
-  if (k === 'estilingue') { p(0, -.2, 0, .08, .5, .08, 0, CABO); p(-.13, .17, 0, .07, .36, .07, .5, CABO); p(.13, .17, 0, .07, .36, .07, -.5, CABO); if (!naMao) p(0, .32, 0, .4, .03, .03, 0, C.osso); else elastico(base, luz); return; }
-  if (it.veste !== undefined) { for (const [x, y, z, a, b, c, cor, redondo] of VESTES[it.veste](COR_MAT[it.mat])) p(x, y, z, a, b, c, 0, cor, { redondo }); return; }
-  if (k === 'regador') { const c = COR_ITEM.regador, claro = c.map(v => Math.min(1, v * 1.4)); p(0, -.08, 0, .44, .38, .34, 0, c, { redondo: .35 }); p(.32, .04, 0, .4, .09, .09, .6, c); p(.49, .18, 0, .09, .16, .18, .6, claro); p(0, .22, 0, .34, .06, .07, 0, claro); for (const x of [-.16, .14]) p(x, .15, 0, .06, .14, .07, 0, claro); return; }
-  const modelo = MODELOS[k] || MODELOS[baseDe(k)]; if (modelo) { for (const [x, y, z, a, b, d, g, cor, redondo, brilho] of modelo) p(x, y, z, a, b, d, g, cor, { redondo, brilho }); return; }
+  if (it.bloco) { const b = blocos[it.bloco], [t, l] = b.tex; if (b.tipo === 2) p(0, 0, 0, .9, .9, .05, 0, [1, 1, 1], { lado: l, redondo: 0 }); else p(0, 0, 0, .8, k === 'catre' ? .34 : .8, .8, 0, [1, 1, 1], { lado: l, topo: t, redondo: .05 }); return; }
   const c = COR_ITEM[k] || COR_ITEM.graveto; k = baseDe(k); if (/^(cobre|ferro)$/.test(k)) p(0, 0, 0, .6, .16, .3, 0, c, { redondo: .3 }); else if (k === 'graveto') p(0, 0, 0, .08, .8, .08, .6, c); else if (k === 'prisma' || k === 'lasca' || k === 'diamante') p(0, 0, 0, .26, .6, .26, .3, c, { redondo: .15, brilho: .4 });
   else { p(-.08, -.04, 0, .42, .36, .36, 0, c, { redondo: .9, brilho: k === 'essencia' ? 1 : 0 }); p(.14, .08, .04, .28, .26, .26, 0, c.map(v => Math.min(1, v * 1.35)), { redondo: .9 }); }
 }
@@ -950,42 +867,29 @@ const COR_MK = [, '#dfe4f0', '#6fe0a0', '#ffad5c', '#6fc4ff', '#c99bff'].map(c =
 const COR_LASER = hex('#ff4d6d').map(v => v * v);
 const corModo = () => COR_MK[J.j?.mod?.[J.modo || 'pic'] || 1];
 // Corpo do aparelho e a cabeça do módulo em uso. A frente é -z; a cor acesa é o Mk.
-function multiferramenta(p, naMao) {
-  const modo = J.modo || 'pic', cor = corModo(), ativo = J.golpe > 0 || !!J.minera, gira = ativo ? U.uTempo.value * 22 : 0;
-  p(0, 0, .08, .2, .19, .4, 0, TRAJE_CLARO, { redondo: .35 }); p(0, 0, -.04, .225, .215, .06, 0, C.ambar, { redondo: .3 });
-  p(0, -.16, .17, .09, .18, .11, 0, TRAJE_ESCURO, { redondo: .3 }); p(0, .11, .12, .09, .035, .17, 0, cor, { redondo: .3, brilho: .8 });
-  p(0, 0, -.17, .15, .15, .12, 0, TRAJE_CINZA, { redondo: .4 });
-  if (modo === 'pic') [[-.27, .12], [-.35, .085], [-.42, .05]].forEach(([z, s], i) => p(0, 0, z, s, s, .09, gira + i * .8, i === 2 ? cor : TRAJE_CINZA, { redondo: .15, brilho: i === 2 ? .7 : 0 }));
-  else if (modo === 'mac') { for (const a of [0, .785]) p(0, 0, -.27, .27, .27, .025, gira + a, cor, { redondo: .25, brilho: .4 }); p(0, 0, -.29, .08, .08, .05, 0, TRAJE_ESCURO, { redondo: .8 }); }
-  else if (modo === 'pa') { p(0, 0, -.26, .2, .2, .07, 0, TRAJE_CINZA, { redondo: .4 }); p(0, 0, -.32, .27, .27, .05, 0, cor, { redondo: .5, brilho: .35 }); p(0, 0, -.35, .15, .15, .02, gira * .3, TRAJE_ESCURO, { redondo: .5 }); }
-  else if (modo === 'las') { p(0, 0, -.33, .1, .1, .26, 0, TRAJE_ESCURO, { redondo: .5 }); for (const z of [-.26, -.34, -.42]) p(0, 0, z, .14, .14, .025, 0, cor, { redondo: .6, brilho: .5 }); p(0, 0, -.48, .06, .06, .05, 0, COR_LASER, { redondo: .8, brilho: 1.8 }); }
-  else if (modo === 'esp') { p(0, 0, -.25, .18, .06, .05, 0, TRAJE_ESCURO, { redondo: .3 }); p(0, 0, -.53, .035, .1, .52, 0, cor, { redondo: .5, brilho: 1.6 }); }
-  else for (const x of [-.08, 0, .08]) { p(x, 0, -.29, .03, .04, .16, 0, TRAJE_CINZA); p(x, -.05, -.37, .03, .12, .03, 0, cor, { brilho: .6 }); }
-}
-// Na primeira pessoa ela fica apontada para a frente; ao trabalhar, treme e solta um feixe até o alvo.
-function desenharMulti(lado, bx, by, co, g, luz) {
-  const t = U.uTempo.value, a = J.alvo, feixe = !!J.minera && a && J.modo !== 'esp' && J.modo !== 'las', tr = feixe ? Math.sin(t * 61) * .005 : 0, corte = J.modo === 'esp' ? g : 0;
-  monta(mA, lado * .56 + bx - co * .22 + tr - corte * .18, -.27 + by - (1 - J.troca) * .4 + tr, -.66 - g * .05, .05 - corte * .7, .2 + corte * 1.1, -corte * .5, .68, .68, .68);
-  const pose = mA.clone().premultiply(R.cam.matrixWorld); pecaItem('multi', pose, luz, true); segurar('multi', pose, lado, luz);
-  if (!feixe) return;
-  const de = v3(0, 0, -.46).applyMatrix4(pose), ate = v3(a.x + .5 + a.n[0] * .5, a.y + .5 + a.n[1] * .5, a.z + .5 + a.n[2] * .5), d = ate.sub(de), L = d.length();
-  if (L < .05) return; const e = .016 + Math.abs(Math.sin(t * 47)) * .012;
-  mC.compose(de.clone().addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L, e, e)); R.peca(mC, corModo(), [15, 15, 15], { mao: true, redondo: .6, brilho: 1.5 });
+function multiferramenta(p, base, luz, naMao) {
+  const modo = J.modo || 'pic', cor = corModo(), ativo = J.golpe > 0 || !!J.minera, gira = ativo ? U.uTempo.value * 22 : 0, jeito = naMao ? NA_MAO : NO_MUNDO, parte = k => esculturaDe('multi_' + k, MULTI[k]);
+  porParte(parte('corpo'), base, luz, jeito); mB.makeRotationZ(modo === 'pic' || modo === 'mac' ? gira : 0).premultiply(base); porParte(parte(modo), mB, luz, jeito);
+  // O que acende na cor do Mk.
+  p(0, .1, .12, .09, .035, .17, 0, cor, { redondo: .3, brilho: .8 });
+  if (modo === 'pic') p(0, 0, -.445, .045, .045, .05, gira, cor, { redondo: .3, brilho: .9 }); else if (modo === 'mac') p(0, 0, -.274, .2, .2, .03, gira, cor, { redondo: .9, brilho: .5 }); else if (modo === 'pa') { p(0, 0, -.335, .2, .2, .02, 0, cor, { redondo: .8, brilho: .6 }); }
+  else if (modo === 'las') { for (const z of [-.27, -.34, -.41]) p(0, 0, z, .125, .125, .022, 0, cor, { redondo: .6, brilho: .5 }); p(0, 0, -.485, .055, .055, .04, 0, COR_LASER, { redondo: .8, brilho: 1.8 }); }
+  else if (modo === 'esp') p(0, 0, -.53, .035, .1, .52, 0, cor, { redondo: .5, brilho: 1.6 }); else for (const x of [-.08, 0, .08]) p(x, -.07, -.39, .026, .1, .026, 0, cor, { brilho: .7 });
 }
 // Elástico na mão: duas tiras das pontas até a bolsa, que recua ao carregar e passa do ponto ao soltar.
-function elastico(base, luz) {
-  const f = forcaTiro(), s = J.solta || 0, treme = f >= 1 ? Math.sin(U.uTempo.value * 60) * .008 : 0;
-  const z = f * .55 - Math.sin(s * 16) * s * .3, y = .32 - f * .1, bolsa = v3(treme, y, z);
-  for (const lado of [-1, 1]) { const ponta = v3(lado * .216, .33, 0), d = bolsa.clone().sub(ponta), L = d.length(); mC.compose(ponta.addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L, .028, .028)); mC.premultiply(base); R.peca(mC, C.osso, luz, { mao: true, redondo: .3 }); }
-  monta(mC, bolsa.x, bolsa.y, bolsa.z, 0, 0, 0, .09, .07, .05); mC.premultiply(base); R.peca(mC, COR_MAT.couro, luz, { mao: true, redondo: .5 });
-  if (contar(J.j.inv, 'lasca') && s < .3) { monta(mC, bolsa.x, bolsa.y, bolsa.z - .05, 0, 0, .5, .08, .13, .08); mC.premultiply(base); R.peca(mC, COR_ITEM.lasca, luz, { mao: true, redondo: .2, brilho: .1 + f * .25 }); }
+// maoE: em terceira pessoa a bolsa vai até a outra mão, num ponto do mundo.
+function elastico(base, luz, maoE) {
+  const f = forcaTiro(), s = J.solta || 0, naMao = !maoE, treme = f >= 1 ? Math.sin(U.uTempo.value * 60) * .008 : 0;
+  const z = f * .55 - Math.sin(s * 16) * s * .3, y = .32 - f * .1, bolsa = maoE ? maoE.clone().applyMatrix4(mB.copy(base).invert()) : v3(treme, y, z);
+  for (const lado of [-1, 1]) { const ponta = v3(lado * .216, .33, 0), d = bolsa.clone().sub(ponta), L = d.length(); mC.compose(ponta.addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L, .028, .028)); mC.premultiply(base); R.peca(mC, C.osso, luz, { mao: naMao, redondo: .3 }); }
+  monta(mC, bolsa.x, bolsa.y, bolsa.z, 0, 0, 0, .09, .07, .05); mC.premultiply(base); R.peca(mC, COR_MAT.couro, luz, { mao: naMao, redondo: .5 });
+  if (contar(J.j.inv, 'lasca') && s < .3) { monta(mC, bolsa.x, bolsa.y, bolsa.z - .05, 0, 0, .5, .08, .13, .08); mC.premultiply(base); R.peca(mC, COR_ITEM.lasca, luz, { mao: naMao, redondo: .2, brilho: .1 + f * .25 }); }
 }
 // Línguas de fogo em volta do corpo, subindo e sumindo.
 function labaredas([x, y, z], l, h, t) {
   for (let i = 0; i < 7; i++) { const a = i * 2.4 + t * .7, k = (t * 1.6 + i * .37) % 1, s = (1 - k) * .2 + .04; monta(mA, x + Math.cos(a) * (l + .08), y + k * (h + .3), z + Math.sin(a) * (l + .08), 0, a, Math.sin(t * 9 + i) * .25, s, s * 2.2, s); R.peca(mA, k < .45 ? [3.2, 1.5, .25] : [2.6, .6, .08], [15, 15, 15], { brilho: 1.4, redondo: .8 }); }
 }
-/* ---------- o viajante: traje de astronauta, sem capacete ---------- */
-const PELE_JOG = hex('#d99a72').map(v => v * v), TRAJE_CLARO = hex('#dfe4f0').map(v => v * v), TRAJE_CINZA = hex('#8c93ab').map(v => v * v), TRAJE_ESCURO = hex('#3a3552').map(v => v * v), CABELO = hex('#4a2f22').map(v => v * v);
+/* ---------- câmera em terceira pessoa ---------- */
 // 0 = primeira pessoa, 1 = de costas, 2 = de frente. A conversa e a morte são sempre em primeira.
 const vistaAtual = () => !J.j || J.estado === 'morto' || J.tela?.t === 'troca' ? 0 : J.vista || 0;
 function trocarVista() { J.vista = ((J.vista || 0) + 1) % 3; recado(['Primeira pessoa', 'Terceira pessoa', 'Vendo de frente'][J.vista]); }
@@ -1004,62 +908,15 @@ function cameraTerceira(c, vista) {
   const x = alvo[0] - c.position.x, y = alvo[1] - c.position.y, z = alvo[2] - c.position.z;
   c.rotation.set(Math.atan2(y, Math.hypot(x, z)), Math.atan2(-x, -z), 0); J.recuo = longe;
 }
-// Corpo com articulações: quadril > tronco > cabeça e ombro > cotovelo; quadril > joelho. Frente = -z.
 const voltas = a => Math.atan2(Math.sin(a), Math.cos(a));
-function junta(pai, x, y, z, rx = 0, ry = 0, rz = 0) { const m = new mA.constructor(); monta(m, x, y, z, rx, ry, rz, 1, 1, 1); return pai ? m.premultiply(pai) : m; }
-function desenharViajante(t, item, g, dt) {
-  const j = J.j; if ((J.recuo ?? 4) < .8) return;
-  const barco = j.barco != null, anda = Math.hypot(j.v[0], j.v[2]) > .5, p = J.pose?.de === j ? J.pose : (J.pose = { de: j, yaw: j.yaw, ag: 0, ar: 0, ch: 0 });
-  // O corpo se vira aos poucos para onde anda; parado, só quando a cabeça já não alcança.
-  let rel = anda ? voltas(Math.atan2(-j.v[0], -j.v[2]) - j.yaw) : 0, sentido = 1; if (Math.abs(rel) > 1.7) { rel = voltas(rel - Math.PI); sentido = -1; }
-  const d = voltas(p.yaw - j.yaw), alvo = g > 0 || J.comendo || barco ? j.yaw : anda ? j.yaw + rel * .8 : j.yaw + Math.max(-.8, Math.min(.8, d));
-  p.yaw += voltas(alvo - p.yaw) * Math.min(1, dt * 11);
-  const rumo = (k, v, vel) => p[k] += (v - p[k]) * Math.min(1, dt * vel);
-  rumo('ag', j.agacha && !barco ? 1 : 0, 12); rumo('ar', !j.chao && !barco && !J.voa ? 1 : 0, 9); rumo('ch', j.corre && anda ? 1 : 0, 6);
-  const { ag, ar, ch } = p, r = (j.ritmo || 0) * (1 - ar), f = j.anda * 2.4, s = Math.sin(f) * sentido, c = Math.cos(f) * sentido, folego = Math.sin(t * 1.8), luz = luzEm([j.p[0], j.p[1] + 1, j.p[2]]);
-  const peca = (m, x, y, z, sx, sy, sz, cor, redondo = .6, brilho) => { monta(mB, x, y, z, 0, 0, 0, sx, sy, sz); mB.premultiply(m); R.peca(mB, cor, luz, { redondo, brilho }); };
-  const raiz = junta(null, j.p[0], j.p[1], j.p[2], 0, p.yaw, 0);
-  const quadril = junta(raiz, 0, .66 + (barco ? -.3 : -.17 * ag) + Math.abs(c) * .055 * r, 0, 0, s * .1 * r, s * .04 * r);
-  peca(quadril, 0, .02, 0, .48, .15, .32, TRAJE_ESCURO, .55);
-  // Pernas: o joelho dobra quando a perna vem para a frente.
-  for (const [lado, fase, dobra] of [[-1, s, c], [1, -s, -c]]) {
-    const coxa = barco ? 1.45 : fase * (.65 + ch * .25) * r + ag * .9 + ar * (lado < 0 ? .6 : -.1), joelho = barco ? -.3 : -Math.max(0, dobra) * (1 + ch * .5) * r - ag * 1.5 - ar * (lado < 0 ? .9 : .5) - .04;
-    const perna = junta(quadril, lado * .14, 0, 0, coxa), canela = junta(perna, 0, -.29, 0, joelho);
-    peca(perna, 0, -.14, 0, .23, .36, .26, TRAJE_CLARO, .65); peca(canela, 0, 0, 0, .215, .14, .25, TRAJE_CINZA, .8); peca(canela, 0, -.12, 0, .2, .31, .23, TRAJE_CLARO, .65); peca(canela, 0, -.27, -.035, .24, .19, .34, TRAJE_ESCURO, .65);
-  }
-  const tronco = junta(quadril, 0, 0, 0, -(.06 + ch * .16) * r - ag * .42 + ar * .08, -s * .18 * r - g * .3, 0);
-  peca(tronco, 0, .15, 0, .47, .34, .32, TRAJE_CLARO, .6); peca(tronco, 0, .35 + folego * .006, 0, .56, .38 + folego * .008, .36 + folego * .01, TRAJE_CLARO, .55); peca(tronco, 0, .54, 0, .4, .11, .37, TRAJE_CINZA, .85);
-  peca(tronco, 0, .34, -.175, .27, .19, .06, TRAJE_ESCURO, .5); peca(tronco, -.062, .36, -.207, .055, .055, .025, C.gelo, .8, .9); peca(tronco, .062, .36, -.207, .055, .055, .025, C.ambar, .8, .9);
-  // Mochila com dois cilindros.
-  peca(tronco, 0, .32, .24, .42, .45, .19, TRAJE_CINZA, .55); for (const x of [-.11, .11]) peca(tronco, x, .34, .36, .15, .44, .15, TRAJE_CLARO, .95); peca(tronco, 0, .17, .37, .4, .06, .1, C.ambar, .6);
-  if (j.jato) for (const x of [-.11, .11]) { const h = .24 + Math.sin(t * 43 + x * 40) * .06; peca(tronco, x, .12 - h / 2, .36, .12, h, .12, [3.2, 1.6, .3], .95, 1.4); peca(tronco, x, .08 - h, .36, .085, h * 1.2, .085, [2.6, .6, .08], 1, 1.2); }
-  // A cabeça segue o olhar, com o cabelo balançando um pouco.
-  const cabeca = junta(tronco, 0, .57, 0, j.pit * .6 + ag * .35 + folego * .012, Math.max(-1, Math.min(1, voltas(j.yaw - p.yaw))) + s * .12 * r, 0), mola = Math.abs(s) * .018 * r;
-  peca(cabeca, 0, .21, 0, .47, .44, .43, PELE_JOG, .45); peca(cabeca, 0, .15, -.222, .085, .075, .07, PELE_JOG.map(v => v * .82), .8);
-  const pisca = (t % 4.3) < .12 ? .015 : .095; for (const x of [-.103, .103]) peca(cabeca, x, .235, -.206, .075, pisca, .035, C.preto, .6);
-  peca(cabeca, 0, .425 + mola, .015, .52, .18, .49, CABELO, .7); peca(cabeca, 0, .3 + mola, .18, .48, .33, .14, CABELO, .65); peca(cabeca, .04, .39 + mola, -.18, .42, .1, .12, CABELO, .8);
-  for (const lado of [-1, 1]) peca(cabeca, lado * .225, .3 + mola, .06, .09, .25, .29, CABELO, .75);
-  // Braços: balançam ao contrário das pernas, com o cotovelo solto.
-  for (const [lado, fase] of [[-1, -s], [1, s]]) {
-    const direito = lado > 0, comer = direito && J.comendo, bate = direito && g > 0;
-    const ombro = bate ? .35 + g * 1.7 : comer ? .9 : barco ? .6 : fase * (.7 + ch * .35) * r + ag * .25 + folego * .035 + (direito && item ? .2 : 0);
-    const cotovelo = bate ? .2 + (1 - g) * .7 : comer ? 1.6 + Math.sin(t * 20) * .12 : .22 + (.3 + ch * .8) * r + Math.max(0, fase) * .35 * r + (direito && item ? .15 : 0);
-    const braco = junta(tronco, lado * .345, .46, 0, ombro, 0, lado * (.13 + folego * .03 + ar * .6 + s * lado * .02 * r)), ante = junta(braco, 0, -.25, 0, cotovelo);
-    peca(braco, 0, 0, 0, .22, .2, .23, TRAJE_CINZA, .9); peca(braco, 0, -.11, 0, .18, .31, .2, TRAJE_CLARO, .7); peca(braco, 0, -.09, 0, .195, .065, .215, C.ambar, .65);
-    peca(ante, 0, -.1, 0, .17, .27, .19, TRAJE_CLARO, .7); peca(ante, 0, -.22, 0, .185, .07, .2, TRAJE_CINZA, .7); peca(ante, 0, -.31, -.005, .16, .17, .17, PELE_JOG, .7);
-    // O que está nas mãos acompanha o antebraço.
-    const k = direito ? item?.k : naEsquerda() ? 'lanterna' : null; if (!k) continue;
-    const ferr = itens[k].ferr, e = ferr || k === 'multi' ? .7 : .36, m = junta(ante, 0, -.32, -.03, ferr ? -1.35 : -(ombro + cotovelo) * .7, ferr ? -Math.PI / 2 : .5, 0);
-    m.multiply(new mA.constructor().makeScale(e, e, e)).multiply(new mA.constructor().makeTranslation(...pegaDe(k).map(v => -v)));
-    pecaItem(k, m, luz);
-  }
-  if (j.fogo > 0) labaredas(j.p, .3, 1.75, t);
-}
+//@@MODELOS@@
+if (typeof TESTE !== 'undefined' && TESTE) queueMicrotask(() => Object.assign(window.T, { usarAparencia, aparenciaValida, soltarPessoa, desenharPessoa, APARENCIA, CORTES, SKINS })); // para os testes do laboratório
 function desenharPecas(dt) {
-  R.zerar(); const t = U.uTempo.value, j = J.j;
+  R.zerar(); abrirModelos(); const t = U.uTempo.value, j = J.j;
   for (const m of J.mobs) {
     if (m.fogo > 0) labaredas(m.p, m.l, m.h, t + m.fase);
     const luz = luzEm([m.p[0], m.p[1] + m.h * .6, m.p[2]]), g = m.dor > 0, e = escalaDe(m); monta(mA, m.p[0], m.p[1] + (m.d.voa ? Math.sin(t * 2 + m.fase) * .06 : 0), m.p[2], m.bote ? m.bote * .3 : 0, m.yaw, 0, e, e, e); const q = Math.min(1, m.anda / 2.2);
+    if (ESCULPIDOS[m.t]) { monta(mA, ...m.p, 0, m.yaw, 0, e, e, e); desenharModelo(m, mA, t, dt, luz, g && [1, .22, .18, .4]); continue; }
     for (const [x, y, z, sx, sy, sz, c, red, br, an, fa, eixo] of m.d.pecas) {
       let X = x, Y = y, Z = z, rx = 0, ry = 0, rz = 0;
       if (an === 'perna') { const a = Math.sin(m.fase * 4 + fa * Math.PI) * .75 * q; rx = a; const d = eixo === undefined ? sy * .5 : eixo - y; Z += -Math.sin(a) * d; Y += (1 - Math.cos(a)) * d; } else if (an === 'orelha') rz = -fa * (.25 + Math.sin(t * 2.4 + m.fase) * .08 + q * .18); else if (an === 'asa') rz = fa * (m.chao ? .1 : .9 + Math.sin(t * 30) * .5); else if (an === 'cauda') { ry = Math.sin(t * 3 + m.fase) * .3; X += Math.sin(ry) * (z - .5); }
@@ -1078,26 +935,7 @@ function desenharPecas(dt) {
   if (J.golpe > (J.golpeAnt || 0) + .01) Som.golpe(ferrMao); J.golpeAnt = J.golpe;
   J.troca = Math.min(1, (J.troca ?? 1) + dt * 5); if (J.kMao !== (s?.k || '')) { J.kMao = s?.k || ''; J.troca = 0; }
   if (vistaAtual()) return desenharViajante(t, s === naEsquerda() ? null : s, J.golpe > 0 ? Math.sin((1 - J.golpe) * Math.PI) : 0, dt);
-  const g = Math.sin((1 - Math.max(0, J.golpe)) * Math.PI) * (J.golpe > 0 ? 1 : 0), bx = Math.sin(j.anda * 1.5) * .018 * j.ritmo, by = -Math.abs(Math.cos(j.anda * 1.5)) * .022 * j.ritmo, co = J.comendo ? 1 : 0, luz = luzEm(olho());
-  const bas = (x, y, z, rx, ry, rz, e) => { monta(mA, x + bx - g * .16 - co * .22, y + by - g * .06 - (1 - J.troca) * .4 + co * (.1 + Math.sin(t * 22) * .02), z - g * .16, rx - g * 1.0, ry + g * .35, rz, e, e, e); return mA.clone().premultiply(R.cam.matrixWorld); };
-  const esq = naEsquerda(), dir = s === esq ? null : s, al = forcaTiro(), mix = (a, b) => a + (b - a) * al;
-  // Posição na tela: acompanha a proporção, para o item ficar sempre no canto de baixo.
-  const lado = Math.tan(R.cam.fov * Math.PI / 360) * .6 * Math.min(R.cam.aspect, 2.4);
-  if (esq) { const m = bas(-lado * .62, -.3 + Math.sin(t * 2.1) * .006, -.64, .05, .5, .04, .34); pecaItem('lanterna', m, luz, true); segurar('lanterna', m, -lado, luz); }
-  if (dir) {
-    const it = itens[dir.k], coice = Math.sin((J.solta || 0) * Math.PI) * (dir.k === 'estilingue' ? .06 : 0);
-    if (dir.k === 'multi') desenharMulti(lado, bx, by, co, g, luz);
-    else if (it.ferr) {
-      // O golpe das ferramentas tem pose própria, sem o balanço genérico da mão.
-      const pose = p => { const o = poseGolpe(it.ferr, p); monta(mA, lado * .58 + o.x + bx - co * .22, -.2 + o.y + by - (1 - J.troca) * .4, -.6 + o.z, -.42 + o.rx, it.ferr === 'esp' ? -.5 : -.85, .3 + o.rz, .66, .66, .66); return mA.clone().premultiply(R.cam.matrixWorld); };
-      const p = J.golpe > 0 ? 1 - J.golpe : 0, agora = pose(p); pecaItem(dir.k, agora, luz, true); segurar(dir.k, agora, lado, luz);
-      // Rastro: liga as posições anteriores da ponta, afinando.
-      if (p > .28 && p < .8) { const cor = COR_MAT[it.mat].map(v => Math.min(1, v * .8 + .25));
-        const [p0, p1] = PONTA[it.ferr]; for (let n = 0; n < 4; n++) { const ponto = p0.map((v, i) => v + (p1[i] - v) * n / 4); let de = v3(...ponto).applyMatrix4(pose(p));
-          for (let k = 1; k <= 9 && p - k * .03 > .22; k++) { const ate = v3(...ponto).applyMatrix4(pose(p - k * .03)), d = ate.clone().sub(de), L = d.length(); if (L > .001) { const e = (.034 - n * .006) * (1 - k / 10); mC.compose(de.clone().addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L * 1.1, e, e)); R.peca(mC, cor, luz, { mao: true, redondo: .6, brilho: (1 - k / 10) * .5 }); } de = ate; } } }
-    } else { const m = dir.k === 'estilingue' ? bas(mix(lado * .58, .13), mix(-.27, -.2), mix(-.62, -.66) - coice, mix(-.25, 0), mix(-.75, -.12), mix(.1, 0), .56) : bas(lado * .56, it.bloco && !MODELOS[dir.k] ? -.2 : -.25, -.62, .1, .55, 0, it.bloco && !MODELOS[dir.k] ? .26 : .34); pecaItem(dir.k, m, luz, true); segurar(dir.k, m, lado, luz); }
-  }
-  else bracoEm(v3().setFromMatrixPosition(bas(lado * .6, -.33, -.66, 0, 0, 0, 1)), lado, luz);
+  desenharMaos(t, s);
 }
 
 /* ====================== ÍCONES ====================== */
@@ -1583,6 +1421,7 @@ const retratos = {};
 function retrato(t, oculto) {
   const chaveR = t + (oculto ? '?' : ''); if (retratos[chaveR]) return retratos[chaveR];
   const ga = .65, el3 = .32, ver = (x, y, z) => { const X = x * Math.cos(ga) - z * Math.sin(ga), Z = x * Math.sin(ga) + z * Math.cos(ga); return [-X, -(y * Math.cos(el3) + Z * Math.sin(el3)), Z * Math.cos(el3) - y * Math.sin(el3)]; };
+  if (ESCULPIDOS[t]) return retratos[chaveR] = retratoModelo(t, ver, oculto);
   const pecas = MOB[t].pecas.map(([x, y, z, sx, sy, sz, cor, red, brilho, an, fa]) => {
     if (an === 'orbita') { x = Math.cos(fa * 1.2566) * .52; z = Math.sin(fa * 1.2566) * .52; }
     const q = i => ver(x + (i & 1 ? sx : -sx) / 2, y + (i & 2 ? sy : -sy) / 2, z + (i & 4 ? sz : -sz) / 2);
@@ -1790,6 +1629,7 @@ function passoQuadro(dt) {
   if (J.estado === 'jogo' && J.pronto) mostrarFalta();
   const a = J.estado === 'jogo' && J.pronto && !J.alvoMob && J.alvo; R.mMarca.visible = !!a; if (a) { const c = a.cx, s = [c[3] - c[0], c[4] - c[1], c[5] - c[2]]; R.mMarca.position.set((c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2); R.mMarca.scale.set(...s.map(v => v + .006)); R.mMarca.material.uniforms.uTam.value.set(...s); R.mMarca.material.uniforms.uProg.value = J.minera?.p || 0; }
   const fo = $('#forca'); fo.hidden = !J.tiro; if (J.tiro) { fo.style.setProperty('--v', forcaTiro()); fo.classList.toggle('cheio', forcaTiro() >= 1); }
+  if (!J.j) aquecer(); fecharModelos(); // modelos da arte: preparo no menu e fim do quadro
   bussola(); perigo(); minimapa(); R.desenhar(dt); if ((relHud += dt) > .08) { relHud = 0; hud(); }
 }
 function quadro(agora) { requestAnimationFrame(quadro); const ms = agora - ult; ult = agora; R.fps = 1000 / R.ms; R.ajustar(ms); passoQuadro(Math.min(.1, ms / 1000)); }

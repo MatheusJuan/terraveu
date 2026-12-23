@@ -1,0 +1,168 @@
+{
+ "lote-1-veu": [
+  [
+   "espreita-dia",
+   "Espreita, de dia"
+  ],
+  [
+   "espreita-noite",
+   "Espreita, à noite"
+  ],
+  [
+   "espreita-bando-noite",
+   "Bando perseguindo"
+  ],
+  [
+   "guardiao-dia",
+   "Guardião, de dia"
+  ],
+  [
+   "guardiao-noite",
+   "Guardião, à noite"
+  ],
+  [
+   "confronto-noite",
+   "Confronto"
+  ]
+ ],
+ "lote-2-animais": [
+  [
+   "pasto",
+   "No pasto"
+  ],
+  [
+   "bolim",
+   "Bolim"
+  ],
+  [
+   "galhudo",
+   "Galhudo"
+  ],
+  [
+   "pipoco",
+   "Pipoco"
+  ],
+  [
+   "revoada",
+   "Revoada"
+  ],
+  [
+   "peixes",
+   "Debaixo d'água"
+  ]
+ ],
+ "lote-3-player": [
+  [
+   "costas",
+   "Terceira pessoa"
+  ],
+  [
+   "frente",
+   "Vendo de frente"
+  ],
+  [
+   "correndo",
+   "Correndo"
+  ],
+  [
+   "golpe",
+   "Usando a picareta"
+  ],
+  [
+   "noite",
+   "À noite, com lanterna"
+  ],
+  [
+   "primeira",
+   "Primeira pessoa, mão vazia"
+  ],
+  [
+   "escuro",
+   "Em sala fechada, sem luz"
+  ]
+ ],
+ "lote-4-mercadores": [
+  [
+   "fazendeiro",
+   "Fazendeiro no posto"
+  ],
+  [
+   "minerador",
+   "Minerador no posto"
+  ],
+  [
+   "conversa-fazendeiro",
+   "Conversa com o fazendeiro"
+  ],
+  [
+   "conversa-minerador",
+   "Conversa com o minerador"
+  ]
+ ],
+ "lote-5-ferramentas": [
+  [
+   "picaretas",
+   "Picaretas, primeira pessoa"
+  ],
+  [
+   "machados-pas",
+   "Machados e pás"
+  ],
+  [
+   "laminas-enxadas",
+   "Lâminas e enxadas"
+  ],
+  [
+   "multi",
+   "Multiferramenta, seis módulos"
+  ],
+  [
+   "outras",
+   "Estilingue, vara, tesoura, regador, célula e lanterna"
+  ],
+  [
+   "chao",
+   "No chão"
+  ]
+ ],
+ "lote-6-itens": [
+  [
+   "protecao",
+   "Proteção"
+  ],
+  [
+   "minerios",
+   "Minérios e materiais"
+  ],
+  [
+   "comida",
+   "Colheita e comida"
+  ],
+  [
+   "mao",
+   "Na mão"
+  ]
+ ],
+ "lote-8-hostis": [
+  [
+   "lascado-dia",
+   "Lascado, de dia"
+  ],
+  [
+   "lascado-noite",
+   "Lascado, à noite"
+  ],
+  [
+   "cascudo-dia",
+   "Cascudo, de dia"
+  ],
+  [
+   "cascudo-noite",
+   "Cascudo, à noite"
+  ],
+  [
+   "caverna",
+   "Caverna, com lanterna"
+  ]
+ ]
+}

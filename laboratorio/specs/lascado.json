@@ -1,0 +1,15 @@
+{
+  "id": "lascado", "kind": "creature",
+  "style": "Terraveu, familia do Veu: facetas duras, mascara de osso rachada, basalto; aqui o cristal de gelo domina e a brasa fica so no olho",
+  "unit": "block", "bounds": [1.2, 1.3, 1.2], "facing": "-Z", "origin": "ground",
+  "parts": [
+    {"id":"nucleo","parent":null,"size":[0.7,1.25,0.6],"position":[0,0.75,0],"material":"cristal de gelo, mascara de osso quebrada"},
+    {"id":"casca","parent":"nucleo","size":[0.6,0.44,0.6],"position":[0,0,0],"material":"basalto lascado, em duas metades que abrem"},
+    {"id":"olho","parent":"nucleo","size":[0.13,0.22,0.08],"position":[0,0.03,-0.27],"material":"brasa"},
+    {"id":"lasca","parent":null,"size":[0.11,0.06,0.48],"position":[0.5,0.75,0],"material":"cristal de gelo, seis em orbita"}
+  ],
+  "sockets": [{"id":"tiro","parent":"nucleo","position":[0,0,0]}],
+  "clips": [{"name":"flutua","duration":3.1,"loop":true},{"name":"mira","duration":0.75,"loop":false},{"name":"tiro","duration":0.5,"loop":false},{"name":"dor","duration":0.3,"loop":false}],
+  "budget": {"triangles": 1200, "drawCalls": 6},
+  "acceptance": ["Le como cristal vivo, nao como pedra parada","A frente se reconhece pelo olho nas quatro vistas que o mostram","O tiro e anunciado pelas lascas alinhadas","Cabe na caixa de colisao original com a mesma folga","Brasa so no olho"]
+}

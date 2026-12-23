@@ -1,0 +1,21 @@
+{
+  "id": "espreita", "kind": "creature",
+  "style": "Terraveu: volumes angulares facetados, texturas de bloco do proprio mundo na mesma densidade, luz violeta so em rasgos finos; familia do Veu = mascara de osso rachada + placas de basalto",
+  "unit": "block", "bounds": [0.72, 1.12, 2.3], "facing": "-Z", "origin": "ground",
+  "parts": [
+    {"id":"peito","parent":null,"size":[0.48,0.52,0.76],"position":[0,0.6,0.02],"material":"couro, ventre claro, crista de basalto"},
+    {"id":"quadril","parent":null,"size":[0.36,0.4,0.55],"position":[0,0.58,0.12],"material":"couro, crista de basalto"},
+    {"id":"cabeca","parent":"peito","size":[0.4,0.45,0.7],"position":[0,0.08,-0.52],"material":"couro, mascara de osso, tres olhos do veu"},
+    {"id":"mandibula","parent":"cabeca","size":[0.18,0.12,0.36],"position":[0,-0.09,-0.08],"material":"couro, presas de osso"},
+    {"id":"perna-frente","parent":"peito","size":[0.18,0.62,0.26],"position":[0.2,-0.02,-0.32],"material":"couro, omoplata de basalto"},
+    {"id":"perna-tras","parent":"quadril","size":[0.18,0.6,0.32],"position":[0.17,-0.02,0.26],"material":"couro, placa na anca"},
+    {"id":"cauda","parent":"quadril","size":[0.12,0.12,0.75],"position":[0,0.08,0.38],"material":"couro, isca de cristal na ponta"}
+  ],
+  "sockets": [],
+  "clips": [
+    {"name":"parado","duration":4.0,"loop":true},{"name":"trote","duration":0.45,"loop":true},{"name":"galope","duration":0.34,"loop":true},
+    {"name":"bote","duration":0.7,"loop":false},{"name":"mordida","duration":0.3,"loop":false},{"name":"dor","duration":0.3,"loop":false}
+  ],
+  "budget": {"triangles": 1800, "drawCalls": 16},
+  "acceptance": ["Reconhecivel so pela silhueta de frente, lado, costas e 3/4","Le como predador a noite, sem virar mancha preta","Patas apoiadas nao deslizam no trote nem no galope","Cabe na caixa de colisao original com a mesma folga","Tres olhos violeta sem estourar para branco"]
+}

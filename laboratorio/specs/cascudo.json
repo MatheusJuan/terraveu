@@ -1,0 +1,17 @@
+{
+  "id": "cascudo", "kind": "creature",
+  "style": "Terraveu, bicho de caverna: placas de pedra facetadas com a textura de rocha do mundo, brasa so nos vaos, ariete de osso",
+  "unit": "block", "bounds": [1.7, 1.2, 2.0], "facing": "-Z", "origin": "ground",
+  "parts": [
+    {"id":"miolo","parent":null,"size":[1.2,0.6,1.4],"position":[0,0.62,0],"material":"corpo escuro com faixas de brasa"},
+    {"id":"placa-frente","parent":"miolo","size":[1.46,0.7,0.65],"position":[0,0.15,-0.45],"material":"rocha, quinas claras"},
+    {"id":"placa-meio","parent":"miolo","size":[1.54,0.72,0.55],"position":[0,0.16,0.05],"material":"rocha com musgo"},
+    {"id":"placa-tras","parent":"miolo","size":[1.42,0.66,0.6],"position":[0,0.1,0.5],"material":"rocha"},
+    {"id":"cabeca","parent":"miolo","size":[0.9,0.7,0.7],"position":[0,-0.18,-0.62],"material":"pedra escura, ariete de osso, olhos de brasa"},
+    {"id":"perna","parent":"miolo","size":[0.24,0.8,0.24],"position":[0.38,-0.28,0],"material":"pedra e garra de osso, seis em tripe"}
+  ],
+  "sockets": [],
+  "clips": [{"name":"parado","duration":3.0,"loop":true},{"name":"anda","duration":0.4,"loop":true},{"name":"ameaca","duration":0.7,"loop":false},{"name":"investida","duration":1.1,"loop":false},{"name":"chifrada","duration":0.3,"loop":false},{"name":"dor","duration":0.3,"loop":false}],
+  "budget": {"triangles": 3000, "drawCalls": 12},
+  "acceptance": ["Silhueta de tanque baixo, distinta da Espreita","Tripe com patas firmes no chao","A investida e anunciada","Brasa so nos vaos e nos olhos","Cabe na caixa de colisao original com a mesma folga"]
+}

@@ -126,10 +126,7 @@ function desenharAves(t) {
       const lado = i % 2 ? 1 : -1, atras = Math.ceil(i / 2) * 1.3;
       const x = cx + Math.cos(yaw) * lado * atras + Math.sin(yaw) * atras, z = cz - Math.sin(yaw) * lado * atras + Math.cos(yaw) * atras, y = cy + Math.sin(t * 1.7 + i * 2 + b) * .35;
       if (Math.hypot(x - cam.x, z - cam.z) > 70) continue;
-      monta(mA, x, y, z, 0, yaw, 0, 1.4, 1.4, 1.4); const bate = Math.sin(t * 8 + i * 1.9 + b) * .7, luz = [14, 0, 0];
-      for (const [px, py, pz, sx, sy, sz, rz, cor] of [[0, 0, 0, .2, .18, .52, 0, AVES[b]], [0, .08, -.32, .16, .15, .18, 0, AVES[b]], [0, .06, -.45, .05, .05, .12, 0, C.ambar], [.34, Math.sin(bate) * .2, 0, .5, .045, .24, bate, AVES[b]], [-.34, Math.sin(bate) * .2, 0, .5, .045, .24, -bate, AVES[b]], [0, .02, .34, .14, .05, .22, 0, AVES[b]]]) {
-        monta(mB, px, py, pz, 0, 0, rz, sx, sy, sz); mB.premultiply(mA); R.peca(mB, cor, luz, { redondo: .5 });
-      }
+      desenharAve(b, x, y, z, yaw, t, i);
     }
   }
   if (j && J.estado === 'jogo' && Math.random() < .002) { const f = sorte(2200, 3200); Som.tom(f, f * 1.3, .09, .05); Som.tom(f * 1.2, f, .1, .04, 'sine', .12); }
@@ -173,18 +170,6 @@ function peixes(dt) {
     if (naAgua(nx - Math.sin(f.yaw) * .4, y, nz - Math.cos(f.yaw) * .4)) { f.p[0] = nx; f.p[2] = nz; } else { f.alvo = f.yaw + Math.PI + sorte(-.6, .6); f.vira = 1.5; }
     f.fase += dt * (3 + vel * 3); return true;
   });
-}
-function desenharPeixes() {
-  for (const f of J.peixes) {
-    const e = f.e, [lx, ly, lz] = e.t, luz = luzEm(f.p); monta(mA, ...f.p, 0, f.yaw, 0, f.tam, f.tam, f.tam); const r = Math.sin(f.fase) * .35;
-    const p = [[0, 0, 0, lx, ly, lz, 0, e.cor], [Math.sin(r) * .08, 0, lz / 2 + lz * .2, e.chao ? .05 : .04, e.chao ? .04 : ly, e.chao ? lz : lz * .42, r, e.rabo]];
-    if (e.chao) for (const s of [1, -1]) p.push([s * lx * .55, Math.sin(f.fase) * .09, .04, lx * .35, .04, lz * .5, 0, e.cor]);
-    else p.push([0, ly * .62, .02, .03, ly * .4, lz * .42, 0, e.rabo]);
-    if (e.faixa) for (const z of [-.12, .2]) p.push([0, 0, z * lz, lx * 1.08, ly * 1.04, lz * .13, 0, e.faixa]);
-    if (e.espinhos) for (const [a, b, c] of [[0, 1, 0], [1, .3, .2], [-1, .3, .2], [0, -1, .1]]) p.push([a * lx * .6, b * ly * .6, c * lz, .04, .04, .04, 0, C.creme]);
-    for (const s of [1, -1]) p.push([s * lx * (e.chao ? .2 : .52), e.chao ? ly * .7 : ly * .15, -lz * .32, .025, .045, .045, 0, C.preto]);
-    for (const [x, y, z, sx, sy, sz, ry, cor] of p) { monta(mB, x, y, z, 0, ry, 0, sx, sy, sz); mB.premultiply(mA); R.peca(mB, cor, luz, { redondo: .7, brilho: .16 }); }
-  }
 }
 
 /* ---------- pesca ---------- */
@@ -247,10 +232,9 @@ function pegar(p) {
   recado(`Você pescou: ${itens[k].n}`);
 }
 function desenharLinha(t) {
-  const p = J.pesca; if (!p) return; const j = J.j, y = p.p[1] + (p.janela > 0 ? -.18 + Math.sin(t * 30) * .06 : Math.sin(t * 2.5) * .025), luz = luzEm([p.p[0], p.p[1] + .5, p.p[2]]);
+  const p = J.pesca; if (!p) return; const y = p.p[1] + (p.janela > 0 ? -.18 + Math.sin(t * 30) * .06 : Math.sin(t * 2.5) * .025), luz = luzEm([p.p[0], p.p[1] + .5, p.p[2]]);
   for (const [dy, a, cor] of [[.02, .16, C.coral], [.13, .1, C.creme]]) { monta(mA, p.p[0], y + dy, p.p[2], 0, 0, 0, a, a * .8, a); R.peca(mA, cor, luz, { redondo: .8, brilho: .2 }); }
-  const o = olho(), f = frente(), de = v3(o[0] + f[0] * .8 + Math.cos(j.yaw) * .3, o[1] + f[1] * .8 - .05, o[2] + f[2] * .8 - Math.sin(j.yaw) * .3), ate = v3(p.p[0], y + .14, p.p[2]), d = ate.sub(de), L = d.length();
-  mC.compose(de.addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L, .008, .008)); R.peca(mC, C.creme, luz, { redondo: .2, brilho: .2 });
+  // O fio sai da ponta da vara: fioDaVara.
 }
 
 /* ---------- barco ---------- */

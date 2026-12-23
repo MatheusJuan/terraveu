@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terravéu · Laboratório de modelos</title>
+<style>
+:root{--noite:#1a2330;--vidro:rgba(26,35,48,.86);--linha:rgba(205,222,240,.2);--veu:#b98cff;--texto:#f4f8fc;--fraco:#b9c8d8}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:var(--noite);color:var(--texto);font:500 15px/1.45 Bahnschrift,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+.nome{position:fixed;top:18px;width:50%;text-align:center;pointer-events:none;font-size:19px;text-shadow:0 1px 8px #000a}.nome small{display:block;font-size:13px;color:var(--fraco)}#nA{left:0}#nB{right:0}
+nav{position:fixed;left:12px;right:12px;bottom:14px;margin:auto;width:fit-content;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;max-width:1180px;padding:8px 16px;background:var(--vidro);border:1px solid var(--linha);border-radius:10px}
+nav div{display:flex;align-items:center;gap:4px}nav span{font-size:13px;color:var(--fraco);margin-right:4px}
+button,nav a{font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:6px;padding:6px 11px;min-height:36px;cursor:pointer;text-decoration:none}
+select{font:inherit;color:inherit;background:#223044;border:1px solid var(--linha);border-radius:6px;padding:6px 8px;min-height:36px}button:disabled{opacity:.45;cursor:default}button:hover,nav a:hover{border-color:var(--linha)}button[aria-pressed=true]{background:var(--veu);color:#1b1030}:focus-visible{outline:2px solid var(--veu);outline-offset:2px}
+dialog{position:fixed;inset:0;margin:auto;width:min(1500px,96vw);max-height:94vh;overflow:auto;background:var(--noite);color:inherit;border:1px solid var(--linha);border-radius:10px;padding:18px}dialog::backdrop{background:#000b}
+dialog header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}dialog h2{font-size:20px}dialog h3{margin:18px 0 6px;font-size:16px}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:10px}.par figcaption{color:var(--fraco);font-size:13px;padding-top:4px}.par img{width:100%;display:block;border-radius:6px}@media(max-width:760px){.par{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="tela" aria-label="Modelo original à esquerda e novo à direita. Arraste para girar."></canvas>
+<p class="nome" id="nA">Original<small>Alpha 1.39.0</small></p><p class="nome" id="nB">Novo<small>teste</small></p>
+<nav aria-label="Controles">
+  <div id="grupos"><span>Grupo</span></div><div id="modelos"><span>Modelo</span></div><div id="estados"><span>Estado</span></div><div id="opcoes"></div>
+  <div><span>Vista</span><button data-vista="0">Frente</button><button data-vista="0.7">3/4</button><button data-vista="1.5708">Lado</button><button data-vista="3.1416">Costas</button><button data-liga="gira">Girar</button></div>
+  <div><span>Luz</span><button data-luz="dia">Dia</button><button data-luz="noite">Noite</button></div>
+  <div><button id="abreFotos">Fotos no jogo</button><a href="jogo-teste.html">Jogar o teste</a></div>
+</nav>
+<dialog id="fotos" aria-labelledby="tFotos"><header><h2 id="tFotos">No jogo: mesmo mundo, câmera e hora</h2><button id="fechaFotos">Fechar</button></header><div id="pares"></div></dialog>
+<script type="importmap">{"imports":{"three":"@@THREE@@","three-nucleo":"@@THREE_NUCLEO@@"}}</script>
+<script>
+@@NUCLEO@@
+</script>
+<script type="module">
+import * as THREE from 'three';
+@@RENDER@@
+const { B, blocos, itens, NIVEL, LAVA, SOLIDO, novo, acaso } = Nucleo; let REAL; const nada = () => {}, $ = s => document.querySelector(s), sorte = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), tal = () => 0;
+// Cada lado é uma versão inteira do código de desenho do jogo, com um estado de mentira e o mesmo renderizador.
+const cenario = () => ({ estado: 'menu', mobs: [], solto: [], proj: [], part: [], raios: [], peixes: [], barcos: [], postos: [], j: null, m: { luz: (x, y, z, k) => k ? 0 : 15, get: () => 0, chunk: () => true }, tela: null, golpe: 0, troca: 1, cont: new Map() });
+const espelhoR = () => ({ zerar: nada, peca: (...a) => REAL.peca(...a), get cam() { return REAL.cam; }, get pec() { return REAL.pec; }, get m() { return REAL.m; }, get q() { return REAL.q; }, get dia() { return REAL.dia; }, get noite() { return REAL.noite; } });
+const falsos = J => ({ mao: () => J.mao || null, naEsquerda: () => J.esq || null, forcaTiro: () => J.tiro || 0, contar: () => 1, olho: () => [0, 1.6, 0], postos: () => J.postos, lugarDe: e => [e.x, e.h, e.z], atendem: () => true, baseDe: k => itens[k]?.base || k, Som: new Proxy({}, { get: () => nada }) });
+const antes = (() => {
+  const J = cenario(), R = espelhoR(), { mao, naEsquerda, forcaTiro, contar, olho, postos, lugarDe, atendem, baseDe, Som } = falsos(J), encarar = nada, fecharPosto = nada, desenharQuedas = nada, desenharBau = nada, desenharFogos = nada, desenharVida = nada;
+@@ANTES@@
+  return { J, MOB, PEIXES, desenharPecas, desenharPeixes, desenharAve, desenharMercadores, pecaItem, monta, M };
+})();
+const depois = (() => {
+  const J = cenario(), R = espelhoR(), { mao, naEsquerda, forcaTiro, contar, olho, postos, lugarDe, atendem, baseDe, Som } = falsos(J), encarar = nada, fecharPosto = nada, desenharQuedas = nada, desenharBau = nada, desenharFogos = nada, desenharVida = nada;
+@@DEPOIS@@
+  return { J, MOB, PEIXES, desenharPecas, desenharPeixes, desenharAve: typeof desenharAve === 'function' ? desenharAve : nada, desenharMercadores, pecaItem, monta, M, ESCULPIDOS, prepararModelo, visual, fecharModelos, criadas, temEscultura: k => { for (const o of criadas) o.count = 0; return desenharItem(k, M(), [15, 0, 0], false); }, SKINS: typeof SKINS === 'undefined' ? {} : SKINS, eu: typeof EU === 'undefined' ? null : EU, pessoaLocal, usarAparencia, aparenciaValida, APARENCIA, CORTES, armaduraDe, seguraDe, soltarPessoa, desenharPessoa: typeof desenharPessoa === 'function' ? desenharPessoa : null };
+})();
+/* ---------- catálogo da galeria ---------- */
+const FOTOS = @@FOTOS@@;
+const LAB = window.LAB = { grupo: 'player', modelo: 'viajante', estado: 'parado', opcao: null, luz: 'dia', giro: .7, alto: .16, zoom: 1, gira: false, auto: true, erro: null };
+const ANDAR = [['parado', 'Parado'], ['anda', 'Andando']], bicho = (n, x, longe, olho, piso, estados) => ({ n, tipo: 'mob', x, longe, olho, piso, estados });
+const MATS = ['madeira', 'pedra', 'cobre', 'ferro', 'prisma'], item = (n, k, o = {}) => ({ n, tipo: 'item', k, x: .85, longe: 3.6, olho: .55, piso: 0, estados: [['solto', 'Sozinho'], ['mao', 'Na mão'], ['golpe', 'Usando']], ...o });
+const GRUPOS = {
+  veu: { n: 'Véu (aprovados)', lote: 'lote-1-veu', modelos: {
+    espreita: bicho('Espreita', 1.55, 5.6, .5, 1.6, [...ANDAR, ['persegue', 'Perseguindo'], ['bote', 'Bote'], ['mordida', 'Mordida']]),
+    guardiao: bicho('Guardião do Véu', 2.4, 11.5, 1.85, 2.35, [...ANDAR, ['persegue', 'Perseguindo'], ['soco', 'Golpe'], ['rajada', 'Rajada']]) } },
+  hostis: { n: 'Hostis de caverna', lote: 'lote-8-hostis', modelos: {
+    lascado: bicho('Lascado', .95, 4.4, .75, 0, [...ANDAR, ['recua', 'Recuando'], ['tiro', 'Tiro'], ['dor', 'Ferido']]),
+    cascudo: bicho('Cascudo', 1.35, 6, .6, 1.9, [...ANDAR, ['investida', 'Investida'], ['chifrada', 'Chifrada'], ['dor', 'Ferido']]) } },
+  passivos: { n: 'Animais', lote: 'lote-2-animais', modelos: {
+    bolim: bicho('Bolim', .95, 4, .5, 1.5, [...ANDAR, ['foge', 'Fugindo'], ['tosado', 'Tosado'], ['filhote', 'Filhote']]), galhudo: bicho('Galhudo', 1.6, 8, 1.3, 1.7, [...ANDAR, ['foge', 'Fugindo'], ['filhote', 'Filhote']]), pipoco: bicho('Pipoco', .7, 3, .32, 1.4, [['parado', 'Parado'], ['pulo', 'Pulando'], ['filhote', 'Filhote']]),
+    peixe: { n: 'Peixes', tipo: 'peixe', x: .75, longe: 2.4, olho: 0, piso: 0, estados: antes.PEIXES.map((e, i) => ['e' + i, e.nome[0].toUpperCase() + e.nome.slice(1)]) }, ave: { n: 'Aves', tipo: 'ave', x: 1.3, longe: 4, olho: 0, piso: 0, estados: [['c0', 'Creme'], ['c1', 'Coral'], ['c2', 'Anil']] } } },
+  player: { n: 'Player', lote: 'lote-3-player', modelos: { viajante: { n: 'Viajante', tipo: 'player', x: 1.15, longe: 5.8, olho: .95, piso: 1.2, estados: [['parado', 'Parado'], ['anda', 'Andando'], ['corre', 'Correndo'], ['re', 'De costas'], ['agacha', 'Agachado'], ['pulo', 'Salto'], ['jato', 'Jetpack'], ['golpe', 'Ferramenta'], ['interage', 'Interagir'], ['come', 'Comendo'], ['multi', 'Laser'], ['barco', 'No barco'], ['turma', 'Turma']] } } },
+
+  npc: { n: 'Mercadores', lote: 'lote-4-mercadores', modelos: { fazendeiro: { n: 'Fazendeiro', tipo: 'npc', x: 1.15, longe: 5.8, olho: 1, piso: 1.2, estados: [['parado', 'Esperando'], ['fala', 'Conversando'], ['rosto', 'De perto']] }, minerador: { n: 'Minerador', tipo: 'npc', x: 1.15, longe: 5.8, olho: 1, piso: 1.2, estados: [['parado', 'Esperando'], ['fala', 'Conversando'], ['rosto', 'De perto']] } } },
+  ferramentas: { n: 'Ferramentas', lote: 'lote-5-ferramentas', modelos: {
+    ...Object.fromEntries([['pic', 'Picareta'], ['mac', 'Machado'], ['pa', 'Pá'], ['esp', 'Lâmina'], ['enx', 'Enxada']].map(([k, n]) => [k, item(n, null, { ferr: k, opcoes: MATS.map(m => [m, Nucleo.itens[k + '_' + m].n.split(' de ')[1]]) })])),
+    multi: item('Multiferramenta', 'multi', { opcoes: [['pic', 'Broca'], ['mac', 'Serra'], ['pa', 'Coletor'], ['esp', 'Lâmina'], ['enx', 'Arador'], ['las', 'Laser']] }),
+    ...Object.fromEntries([['estilingue', 'Estilingue'], ['vara', 'Vara'], ['tesoura', 'Tesoura'], ['regador', 'Regador'], ['celula', 'Célula']].map(([k, n]) => [k, item(n, k)])) } },
+  itens: { n: 'Itens', lote: 'lote-6-itens', modelos: Object.fromEntries([
+    ['protecao', 'Proteção', ['elmo', 'peito', 'bota'].flatMap(p => ['couro', 'cobre', 'ferro', 'prisma'].map(m => p + '_' + m)).concat('coroa_veu')], ['minerios', 'Minérios', ['carvao', 'cobre_bruto', 'ferro_bruto', 'cobre', 'ferro', 'prisma', 'diamante', 'lasca']],
+    ['materiais', 'Materiais', ['graveto', 'felpa', 'couro', 'essencia', 'semente', 'semente_abobora', 'semente_algodao', 'adubo', 'racao', 'algodao']], ['colheita', 'Colheita', ['espiga', 'cenoura', 'batata', 'abobora', 'maca', 'bagas']], ['comida', 'Comida', ['pao', 'batata_assada', 'carne_crua', 'carne_assada', 'peixe_cru', 'peixe_assado', 'ensopado', 'sopa_abobora', 'torta', 'elixir']],
+  ].map(([k, n, l]) => [k, { n, tipo: 'item', x: .85, longe: 3.6, olho: .55, piso: 0, opcoes: l.map(i => [i, itens[i].n]), estados: [['solto', 'Sozinho'], ['mao', 'Na mão'], ['todos', 'Todos']] }])) },
+};
+{ const P = GRUPOS.player.modelos, NM = { couro: 'Couro', cobre: 'Cuprel', ferro: 'Ferrite', prisma: 'Prisma' }, base = { ...P.viajante, estados: P.viajante.estados.filter(e => e[0] !== 'turma') };
+  P.armadura = { ...base, n: 'Com armadura', opcoes: [...Object.entries(NM).flatMap(([k, n]) => [[k, n], [k + ' 4', n + ' Mk IV']]), ['coroa_veu', 'Coroa do Véu e prisma']] };
+  P.aparencia = { ...base, n: 'Aparência', opcoes: [...depois.SKINS.map((s, i) => ['skin ' + i, s.n]), ...Object.entries(depois.CORTES).map(([k, n]) => ['corte ' + k, 'Cabelo: ' + n])] }; }
+const cena = () => GRUPOS[LAB.grupo].modelos[LAB.modelo]; let rel = 0, esteira = 0, par = [];
+const relva = [Nucleo.T.terra, Nucleo.T.relva_topo];
+function trocar() {
+  const c = cena(); rel = 0; esteira = 0; if (depois.eu) depois.visual.delete(depois.eu); par = LAB.par = [antes, depois].map((L, i) => {
+    const s = i ? 1 : -1, J = L.J; Object.assign(J, { estado: 'menu', mobs: [], solto: [], peixes: [], postos: [], j: null, tela: null, mao: null, esq: null, golpe: 0, comendo: null, minera: null, vista: 0, pose: null, modo: 'pic', recuo: 4 });
+    const b = { L, x: s * c.x, d: 0 };
+    if (c.tipo === 'mob') { b.m = { t: LAB.modelo, d: L.MOB[LAB.modelo], p: [b.x, 0, 0], v: [0, 0, 0], l: 0, h: 1, yaw: 0, fase: 1.3, anda: 0, chao: true, bote: 0, espera: 0, dor: 0, medo: 0 }; if (LAB.estado === 'filhote') b.m.filhote = 9; if (LAB.estado === 'tosado') b.m.pelado = 9; J.mobs = [b.m]; }
+    if (c.tipo === 'peixe') { b.f = { p: [b.x, 0, 0], e: L.PEIXES[+LAB.estado.slice(1)], yaw: 0, fase: 0, tam: c.tam || 1 }; J.peixes = [b.f]; }
+    if (c.tipo === 'player' || c.tipo === 'item') J.j = { p: [b.x, 0, 0], v: [0, 0, 0], l: .3, h: 1.75, yaw: 0, pit: -.05, vida: 20, anda: 0, ritmo: 0, chao: true, corre: false, agacha: false, barco: null, inv: [], mao2: [null], veste: [null, null, null], sel: 0, mod: Nucleo.modulosNovos(), fogo: 0, jato: false, skin: 0 };
+    if (c.tipo === 'npc') { J.j = { p: [0, 0, 0] }; J.postos = [{ x: b.x, h: 0, z: 0, tipo: LAB.modelo }]; }
+    return b;
+  });
+}
+// Os mesmos números que o jogo produz em cada situação.
+function mob(m, dt, e) {
+  const D = m.d; let anda = e === 'anda' ? D.vel * (D.mau ? .6 : 1) : e === 'persegue' ? D.vel : e === 'foge' ? D.vel * 2.3 : 0; m.chao = true; m.p[1] = 0; m.v[1] = 0; m.golpeT = undefined; m.bote = Math.max(0, m.bote - dt * 4); m.medo = e === 'foge' ? 4 : 0;
+  const salto = (c, v, vel) => { const dura = 2 * v / 26; if (c > 0 && c < dura) { m.chao = false; m.v[1] = v - 26 * c; m.p[1] = v * c - 13 * c * c; anda = vel; return true; } };
+  if (e === 'bote') { const c = rel % 1.8; m.espera = .7 - c > 0 ? .7 - c : 1.6; salto(c - .7, 6.4, 9); }
+  else if (e === 'mordida' || e === 'soco') { const c = rel % 1; if (c < dt) m.bote = 1; m.espera = 1 - c; }
+  else if (e === 'rajada') { const c = rel % 2.6; m.golpeT = c < 1.6 ? 1.6 - c : 4.5 - (c - 1.6); m.espera = 0; }
+  else if (e === 'pulo') { salto(rel % .3, 3.4, D.vel); if (m.chao) anda = D.vel; }
+  else if (e === 'tiro') { const c = rel % 2.3; m.espera = 2.3 - c; }
+  // Ameaça, corrida de 1,1 s e descanso, nos tempos do jogo.
+  else if (e === 'investida') { const c = rel % 3.7; m.investe = 1.1 - c; anda = m.investe > 0 ? D.vel * 3.1 : D.vel * .6; m.espera = 0; }
+  else if (e === 'chifrada') { const c = rel % 1; if (c < dt) m.bote = 1; m.espera = 1 - c; m.investe = 0; }
+  else { m.espera = 0; m.investe = 0; } m.dor = e === 'dor' && rel % 1.2 < .3 ? .3 : 0; if (e === 'recua') anda = -D.vel; m.v[0] = -Math.sin(m.yaw) * anda; m.v[2] = -Math.cos(m.yaw) * anda;
+  m.anda = anda; m.fase += dt * (1 + anda * 1.6); return anda * dt;
+}
+// Armadura e aparência da vez: os mesmos dados que o jogo e o perfil entregam.
+const VESTE = o => { const [m, mk] = o.split(' '); return ['elmo', 'peito', 'bota'].map((p, i) => ({ k: m === 'coroa_veu' ? (i ? p + '_prisma' : m) : p + '_' + m, mk: +mk || 1, d: 99 })); };
+function vestirCena(j) { j.veste = LAB.modelo === 'armadura' ? VESTE(LAB.opcao) : [null, null, null]; const [q, v] = (LAB.modelo === 'aparencia' && LAB.opcao || 'skin 0').split(' '); depois.usarAparencia(q === 'skin' ? depois.SKINS[+v] : { ...depois.SKINS[LAB.cor || 0], corte: v }); }
+function pessoa(J, dt, e) {
+  const j = J.j; vestirCena(j); const vel = { anda: 4.3, corre: 6.4, re: -3.4, agacha: 1.6 }[e] || 0; j.agacha = e === 'agacha'; j.corre = e === 'corre'; j.chao = true; j.v = [0, 0, 0]; j.p[1] = 0; J.golpe = 0; J.comendo = null; J.mao = null; J.minera = null; j.jato = false; j.barco = null; J.vista = 1; J.estado = 'jogo';
+  if (e === 'pulo') { const c = rel % 1.5 - .3, v = 8.3, dura = 2 * v / 26; if (c > 0 && c < dura) { j.chao = false; j.v[1] = v - 26 * c; j.p[1] = v * c - 13 * c * c; } }
+  if (e === 'jato') { j.jato = true; j.chao = false; j.p[1] = .55 + Math.sin(rel * 1.6) * .12; }
+  if (e === 'golpe' || e === 'interage') { const c = rel % .75; J.golpe = Math.max(0, 1 - c * 3.3); if (e === 'golpe') J.mao = { k: LAB.grupo === 'player' ? 'pic_ferro' : LAB.opcao || 'pic_ferro' }; }
+  if (e === 'come') { J.mao = { k: 'maca' }; J.comendo = { k: 'maca', t: rel % 1.3 }; }
+  if (e === 'multi') { J.mao = { k: 'multi' }; J.modo = 'las'; J.golpe = Math.max(0, .5 - (rel % .5) * 3.3); }
+  if (e === 'barco') { j.barco = 0; }
+  if (e === 'parado' && rel % 9 > 4.5) J.esq = { k: 'lanterna' }; else J.esq = null;
+  const anda = Math.abs(vel) * dt; j.ritmo += ((vel ? Math.min(1, Math.abs(vel) / 5) : 0) - j.ritmo) * Math.min(1, dt * 9); j.anda += anda; j.v[0] = -Math.sin(j.yaw) * vel; j.v[2] = -Math.cos(j.yaw) * vel; return vel * dt;
+}
+function quadro(dt, mostra = true) {
+  const naMao = cena().tipo === 'item' && LAB.estado !== 'solto' && LAB.estado !== 'todos', c = naMao ? { ...cena(), x: 1.15, longe: 5.2, olho: .95, piso: 1.2 } : cena(), cam = REAL.cam, noite = LAB.luz === 'noite', e = LAB.estado; rel += dt; if (LAB.gira) LAB.giro += dt * .6; if (LAB.giro > Math.PI) LAB.giro -= Math.PI * 2;
+  const perto = e === 'rosto', longe = (perto ? 2.3 : c.longe) * LAB.zoom * Math.max(1, 1.5 / cam.aspect), X = perto ? .5 : c.x, alvoY = perto ? 1.52 : c.olho;
+  cam.fov = 36; cam.updateProjectionMatrix(); cam.position.set(0, alvoY + Math.sin(LAB.alto) * longe, Math.cos(LAB.alto) * longe); cam.rotation.order = 'YXZ'; cam.rotation.set(-LAB.alto, 0, 0); cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * .06, innerWidth, innerHeight); cam.updateMatrixWorld();
+  REAL.ceu(noite ? .68 : .19, 9); U.uCeuCam.value = 1; REAL.expAlvo = REAL.exp = 1.05 + REAL.noite * .85; REAL.zerar(); let d = 0; const t = U.uTempo.value;
+  par.forEach((b, i) => {
+    const { L } = b, J = L.J; b.x = (i ? 1 : -1) * X; const yaw = LAB.giro + Math.PI - Math.atan2(b.x, cam.position.z); let anda = 0; J.t = noite ? .68 : .19;
+    if (b.m) { b.m.p[0] = b.x; anda = mob(b.m, dt, e); b.m.yaw = yaw; }
+    if (b.f) { b.f.p[0] = b.x; b.f.yaw = yaw; b.f.tam = .7 / Math.max(...b.f.e.t); b.f.fase += dt * (3 + b.f.e.v * 3); }
+    if (c.tipo === 'player') { J.j.p[0] = b.x; J.j.yaw = yaw; anda = pessoa(J, dt, e); }
+    const segura = c.tipo === 'item' && e !== 'solto' && e !== 'todos'; if (c.tipo === 'item') { J.j.p[0] = b.x; J.j.yaw = yaw; if (segura) { pessoa(J, dt, 'parado'); J.esq = null; J.modo = LAB.opcao; const k = c.k || (c.ferr ? c.ferr + '_' + LAB.opcao : LAB.opcao); J.mao = { k }; if (e === 'golpe') J.golpe = Math.max(0, 1 - (rel % .75) * 3.3); } else J.estado = 'menu'; }
+    // Quem mede o próprio passo anda parado na esteira: o deslocamento é dado a ele.
+    const quem = i && (b.m || (c.tipo === 'player' && L.eu)), v = quem && L.visual.get(quem); if (v) { v.p[0] = b.x + Math.sin(yaw) * anda; v.p[2] = Math.cos(yaw) * anda; }
+    if (c.tipo === 'npc') { const p = J.postos[0]; p.x = b.x; J.j.p = [b.x - Math.sin(yaw) * 3, 0, -Math.cos(yaw) * 3]; if (e === 'fala' || e === 'rosto') { J.tela = J.tela || { t: 'troca', dito: '' }; if (rel % 5 < dt) J.tela.dito = 'Uma fala qualquer, com o tamanho de uma resposta comum do jogo. ' + rel; } else J.tela = null; }
+    L.desenharPecas(dt);
+    if (b.f) L.desenharPeixes(); if (c.tipo === 'npc') L.desenharMercadores(t); if (c.tipo === 'ave') L.desenharAve(+e.slice(1), b.x, Math.sin(t * 1.7) * .1, 0, yaw, t, 0);
+    if (c.tipo === 'item' && !segura) {
+      const lista = e === 'todos' ? c.opcoes.map(o => o[0]) : [c.k || (c.ferr ? c.ferr + '_' + LAB.opcao : LAB.opcao)], col = lista.length > 1 ? Math.min(4, Math.ceil(Math.sqrt(lista.length))) : 1, lin = Math.ceil(lista.length / col), tam = lista.length > 1 ? 1.35 / col : 1; J.modo = c.k === 'multi' ? LAB.opcao : 'pic';
+      lista.forEach((k, n) => { const M4 = L.M(); L.monta(M4, b.x + ((n % col) - (col - 1) / 2) * tam, c.olho + ((lin - 1) / 2 - (n / col | 0)) * tam, 0, 0, yaw, 0, tam * .78, tam * .78, tam * .78); L.pecaItem(k, M4, [15, 0, 0]); });
+    }
+    if (e === 'turma' && i && L.desenharPessoa) LAB.turma?.(L, b.x, yaw, t, dt);
+    if (c.piso && !perto) { // esteira de blocos do jogo: corre na velocidade de quem anda, então pé que desliza aparece
+      const base = new THREE.Matrix4().makeRotationY(yaw).setPosition(b.x, 0, 0), q = new THREE.Matrix4(), n = 2;
+      for (let a = -n; a <= n; a++) for (let z0 = -n - 1; z0 <= n + 1; z0++) { const z = (((z0 + esteira) % 7 + 7 + 3.5) % 7) - 3.5, k = suave(c.piso + .35, c.piso - .35, Math.hypot(a, z)); if (k < .02) continue; q.makeScale(1, k, 1).setPosition(a, -k / 2 - (i ? 0 : .003), z).premultiply(base); REAL.peca(q, [1, 1, 1], [15, 0, 0], { redondo: 0, lado: relva[0], topo: relva[1] }); }
+    }
+    d = anda;
+  });
+  esteira += d; ultimo = d; depois.fecharModelos(); if (mostra) REAL.desenhar(dt); else U.uTempo.value += dt;
+}
+let ultimo = 0; LAB.deslocou = () => ultimo; LAB.modeloAtual = () => { const c = cena(); return c.tipo === 'mob' ? depois.ESCULPIDOS[LAB.modelo] : c.tipo === 'player' ? depois.pessoaLocal() : null; }; // Um item só, grande, na luz do dia: usado pelas folhas de comparação.
+LAB.soItem = (L, k) => { const [q, modo] = k.split(':'), cam = REAL.cam, M4 = L.M(); cam.clearViewOffset(); cam.fov = 30; cam.updateProjectionMatrix(); cam.position.set(.55, .38, 2.35); cam.rotation.order = 'YXZ'; cam.rotation.set(-.15, .23, 0); cam.updateMatrixWorld(); REAL.ceu(.19, 9); U.uCeuCam.value = 1; REAL.expAlvo = REAL.exp = 1.05; REAL.zerar(); for (const o of depois.criadas) o.count = 0; L.J.modo = modo || 'pic'; L.J.golpe = 0; L.J.j = null; L.monta(M4, 0, 0, 0, 0, q === 'multi' ? -.9 : .5, 0, 1, 1, 1); L.pecaItem(q, M4, [15, 0, 0]); depois.fecharModelos(); REAL.desenhar(1 / 60); };
+// Instâncias remotas de mentira: cada uma com sua skin e seu estado simples, sem jogador local.
+const colegas = [[1, -1.05, -.5, { item: 'maca' }], [2, 1.05, -.5, { item: 'mac_cobre' }], [3, .1, -1.35, { esq: 'lanterna' }]].map(([skin, x, z, o], i) => ({ skin, x, z, m: { p: [0, 0, 0], v: [0, 0, 0], yaw: 0, pit: 0, chao: true, semente: i * 2.3 + 1, ...o } }));
+LAB.turma = (L, X, yaw, t, dt) => colegas.forEach(({ skin, x, z, m }, i) => {
+  const c = Math.cos(yaw), s = Math.sin(yaw), antes = m.yaw; m.yaw = yaw + [.5, -.45, .1][i]; m.p[0] = X + x * c + z * s; m.p[2] = z * c - x * s; if (Math.abs(antes - m.yaw) > .3) L.visual.delete(m);
+  const q = (t + i * .9) % 2.6; m.golpe = i === 1 ? Math.max(0, 1 - q * 3.3) : 0; m.comendo = i === 0 && q > 1.2; m.chao = !(i === 2 && q < .64); m.p[1] = m.chao ? 0 : 8.3 * q - 13 * q * q; m.v[1] = m.chao ? 0 : 8.3 - 26 * q; L.desenharPessoa(m, L.SKINS[skin], t, dt, [15, 0, 0]);
+});
+LAB.passo = dt => quadro(dt, false); LAB.avanca = (n, dt = 1 / 60) => { while (n-- > 1) quadro(dt, false); quadro(dt); }; // só o último quadro é renderizado
+LAB.usar = o => {
+  Object.assign(LAB, o); const G = GRUPOS[LAB.grupo]; if (!G.modelos[LAB.modelo]) LAB.modelo = Object.keys(G.modelos)[0]; const c = cena(); if (!c.estados.some(e => e[0] === LAB.estado)) LAB.estado = c.estados[0][0];
+  if (!c.opcoes?.some(q => q[0] === LAB.opcao)) LAB.opcao = c.opcoes?.[0][0] ?? null; if (o.grupo || o.modelo || o.estado || o.opcao) trocar(); painel();
+};
+Object.assign(LAB, { U, THREE, itens, GRUPOS, antes, depois, ESCULPIDOS: depois.ESCULPIDOS, prepararModelo: depois.prepararModelo });
+const botoes = (tipo, lista, on) => lista.map(([k, n]) => `<button data-${tipo}="${k}" aria-pressed="${k === on}">${n}</button>`).join('');
+function painel() {
+  const G = GRUPOS[LAB.grupo], c = cena(); $('#grupos').innerHTML = '<span>Grupo</span>' + botoes('grupo', Object.entries(GRUPOS).map(([k, g]) => [k, g.n]), LAB.grupo); $('#modelos').innerHTML = '<span>Modelo</span>' + botoes('modelo', Object.entries(G.modelos).map(([k, m]) => [k, m.n]), LAB.modelo);
+  $('#estados').innerHTML = '<span>Estado</span>' + botoes('estado', c.estados, LAB.estado); $('#opcoes').hidden = !c.opcoes; $('#opcoes').innerHTML = c.opcoes ? (c.opcoes.length > 6 ? `<label><span>Qual</span><select id="qual">${c.opcoes.map(([k, n]) => `<option value="${k}"${k === LAB.opcao ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : '<span>Tipo</span>' + botoes('opcao', c.opcoes, LAB.opcao)) : '';
+  for (const b of document.querySelectorAll('[data-vista],[data-luz],[data-liga]')) { const [k, v] = Object.entries(b.dataset)[0]; b.setAttribute('aria-pressed', k === 'liga' ? LAB[v] : k === 'vista' ? !LAB.gira && Math.abs(LAB.giro - v) < .01 : LAB[k] === v); }
+  // Fotos do grupo: a lista vem do próprio lote.
+  const F = FOTOS[G.lote] || []; $('#abreFotos').disabled = !F.length; $('#pares').innerHTML = F.map(([k, n]) => `<h3>${n}</h3><div class="par">${[['antes', 'Original'], ['depois', 'Novo']].map(([p, q]) => `<figure><img loading="lazy" src="${G.lote}/capturas/${p}-${k}.jpg" alt="${n}, ${q.toLowerCase()}"><figcaption>${q}</figcaption></figure>`).join('')}</div>`).join('');
+}
+document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id) return; const [k, v] = Object.entries(b.dataset)[0], el = b.parentElement.id; LAB.usar(k === 'vista' ? { giro: +v, gira: false } : k === 'liga' ? { [v]: !LAB[v] } : { [k]: v }); if (el) $(`#${el} [data-${k}="${v}"]`)?.focus(); });
+document.querySelector('nav').addEventListener('change', e => { if (e.target.id === 'qual') { LAB.usar({ opcao: e.target.value }); $('#qual').focus(); } });
+const tela = $('#tela'); let pega = null;
+tela.addEventListener('pointerdown', e => { pega = [e.clientX, e.clientY]; tela.setPointerCapture(e.pointerId); }); tela.addEventListener('pointerup', () => { pega = null; painel(); });
+tela.addEventListener('pointermove', e => { if (!pega) return; LAB.gira = false; LAB.giro += (e.clientX - pega[0]) * .009; LAB.giro = Math.atan2(Math.sin(LAB.giro), Math.cos(LAB.giro)); LAB.alto = trava(LAB.alto + (e.clientY - pega[1]) * .006, -.25, 1.3); pega = [e.clientX, e.clientY]; });
+tela.addEventListener('wheel', e => { e.preventDefault(); LAB.zoom = trava(LAB.zoom * (1 + Math.sign(e.deltaY) * .08), .4, 1.6); }, { passive: false });
+$('#abreFotos').onclick = () => $('#fotos').showModal(); $('#fechaFotos').onclick = () => $('#fotos').close();
+try {
+  REAL = LAB.R = new Render(tela); REAL.qualidade('alta'); addEventListener('resize', () => REAL.tamanho()); LAB.usar({ estado: 'parado' }); let ult = performance.now();
+  const roda = agora => { requestAnimationFrame(roda); const dt = trava((agora - ult) / 1000, 0, .05); /* o primeiro quadro pode vir com hora anterior a ult */ ult = agora; if (LAB.auto && !document.hidden) quadro(dt); }; requestAnimationFrame(roda); document.body.classList.add('ok');
+} catch (e) { LAB.erro = e.stack; console.error(e); document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:40% 0 auto;text-align:center">A galeria precisa de WebGL 2 e não conseguiu iniciar.</p>'); }
+</script>
+</body>
+</html>
