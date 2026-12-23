@@ -2,22 +2,24 @@
 // Um manto vazio que anda por rasgos do Véu. Ronda, fecha-se num rasgo, e outro se abre onde ele vai sair, quase sempre nas costas de quem ele caça.
 // O rasgo que se abre é o aviso: saia de perto, ou bata assim que ele surgir. Apanhando nessa hora, o golpe não sai.
 const IN_VULTO_T = { ronda: 2, some: .45, brilho: 1, surge: .4, arma: .4, golpe: .25, recua: 1.2, atordoa: 1.6 };
+// Pano com um fio de luz própria: de noite ele se lê, sem brilhar.
+const IN_MANTO = materia('#5a4590', 'casca_rubra', { varia: .14, luz: .07 }), IN_MANTO_E = materia('#3b2d66', 'casca_rubra', { varia: .12, luz: .05 });
 const IN_VULTO = () => {
   const CAPUZ = [[-.2, .42], [0, .54], [.2, .42], [.48, .1], [.42, -.32], [.18, -.5], [-.18, -.5], [-.42, -.32], [-.48, .1]];
-  const manga = [...haste([[0, .06, 0, .13, .13], [0, -.14, 0, .18, .17], [0, -.36, -.01, .27, .23], [0, -.4, -.01, .2, .17]], (i, k) => i > 1 ? OCO : k % 2 ? PANO : PANO_ESC, OITAVO)];
+  const manga = [...haste([[0, .06, 0, .13, .13], [0, -.14, 0, .18, .17], [0, -.36, -.01, .27, .23], [0, -.4, -.01, .2, .17]], (i, k) => i > 1 ? OCO : k % 2 ? IN_MANTO : IN_MANTO_E, OITAVO)];
   const foice = (x, a, l) => haste([[x, .02, 0, .055, .06], [x * 1.5, -.16, -.03, .065, .07], [x * 2 + a * .05, -.16 - l * .5, -.12, .05, .055], [x * 1.7, -.16 - l, -.3, 0, 0]], (i, k) => i > 1 ? OSSO : k % 2 ? OSSO : OSSO_VELHO, LOSANGO, [1, 0, 0]);
   return {
     // Peito aberto: o manto se abre na frente e mostra costelas em volta de uma chama do Véu.
-    tronco: [...loft('y', [[0, -.1, .02, .32, .28], [0, .1, .02, .44, .38], [0, .32, .02, .64, .44], [0, .46, .04, .44, .34]], OITAVO, (i, k) => k === 6 || k === 5 && i < 2 ? OCO : k % 2 ? PANO_ESC : PANO), ...haste([[0, .36, -.17, 0, 0], [0, .2, -.22, .3, .05], [0, .02, -.2, .22, .05], [0, -.1, -.14, 0, 0]], OCO), ...haste([[0, .28, -.2, 0, 0], [.01, .16, -.255, .11, .05], [-.01, .06, -.245, .08, .04], [0, -.04, -.2, 0, 0]], IN_NEON),
+    tronco: [...loft('y', [[0, -.1, .02, .32, .28], [0, .1, .02, .44, .38], [0, .32, .02, .64, .44], [0, .46, .04, .44, .34]], OITAVO, (i, k) => k === 6 || k === 5 && i < 2 ? OCO : k % 2 ? IN_MANTO_E : IN_MANTO), ...haste([[0, .36, -.17, 0, 0], [0, .2, -.22, .3, .05], [0, .02, -.2, .22, .05], [0, -.1, -.14, 0, 0]], OCO), ...haste([[0, .28, -.2, 0, 0], [.01, .16, -.255, .11, .05], [-.01, .06, -.245, .08, .04], [0, -.04, -.2, 0, 0]], IN_NEON),
       ...dois([.27, .16, .05].flatMap((y, i) => haste([[.2 - i * .02, y + .03, -.12, .04, .04], [.15 - i * .015, y, -.245, .05, .045], [.035, y - .035, -.29, 0, 0]], i % 2 ? OSSO_VELHO : OSSO, LOSANGO, [0, 1, 0]))),
       ...dois(haste([[.1, .47, -.1, .09, .07], [.27, .41, -.05, .14, .1], [.36, .3, .0, .07, .06], [.37, .2, .01, 0, 0]], (i, k) => k % 2 ? LASCADO : BASALTO, LOSANGO, [0, .5, 1]))],
     // Capuz fundo, com a ponta virada para trás como um gancho.
-    capuz: [...loft('z', [[0, .2, .34, .2, .22], [0, .2, .2, .5, .54], [0, .2, 0, .66, .76], [0, .19, -.2, .64, .78], [0, .17, -.33, .52, .66], [0, .17, -.29, .42, .54], [0, .17, -.08, .36, .44]], CAPUZ, (i, k) => i > 3 ? OCO : i === 3 ? FORRO : k === 0 || k === 1 ? PANO : (i + k) % 3 ? PANO_ESC : PANO), ...haste([[0, .44, .1, .4, .34], [0, .64, .28, .28, .26], [0, .74, .52, .17, .17], [0, .66, .74, .1, .1], [0, .52, .84, 0, 0]], (i, k) => k % 2 ? PANO : PANO_ESC, LOSANGO, [0, .6, 1])],
+    capuz: [...loft('z', [[0, .2, .34, .2, .22], [0, .2, .2, .5, .54], [0, .2, 0, .66, .76], [0, .19, -.2, .64, .78], [0, .17, -.33, .52, .66], [0, .17, -.29, .42, .54], [0, .17, -.08, .36, .44]], CAPUZ, (i, k) => i > 3 ? OCO : i === 3 ? FORRO : k === 0 || k === 1 ? IN_MANTO : (i + k) % 3 ? IN_MANTO_E : IN_MANTO), ...haste([[0, .44, .1, .4, .34], [0, .64, .28, .28, .26], [0, .74, .52, .17, .17], [0, .66, .74, .1, .1], [0, .52, .84, 0, 0]], (i, k) => k % 2 ? IN_MANTO : IN_MANTO_E, LOSANGO, [0, .6, 1])],
     // Máscara lisa, sem boca: dois rasgos compridos e uma rachadura.
     rosto: [...haste([[0, .43, -.22, 0, 0], [0, .3, -.33, .27, .07], [0, .1, -.375, .25, .08], [0, -.06, -.33, .13, .07], [0, -.17, -.25, 0, 0]], (i, k) => i > 1 ? OSSO_VELHO : OSSO), ...dois([...haste([[.05, .29, -.34, 0, 0], [.075, .18, -.395, .075, .04], [.05, .02, -.385, 0, 0]], OCO), ...haste([[.053, .26, -.365, 0, 0], [.074, .18, -.415, .045, .04], [.055, .06, -.4, 0, 0]], IN_NEON)]), ...haste([[-.03, .42, -.27, 0, 0], [.01, .34, -.345, .022, .03], [-.02, .27, -.365, 0, 0]], OCO)],
     mangaD: manga, foices: [...foice(-.05, -1, .34), ...foice(0.001, 0, .44), ...foice(.05, 1, .36)],
     // Barra do manto: tiras soltas em duas juntas, com a ponta acesa.
-    fita: haste([[0, .1, 0, .24, .07], [0, -.12, .01, .33, .06], [0, -.31, 0, .3, .05]], (i, k) => k % 2 ? PANO : PANO_ESC), ponta: haste([[0, .02, 0, .3, .05], [0, -.12, .01, .24, .045], [.02, -.24, 0, .12, .035], [.04, -.36, -.01, 0, 0]], (i, k) => i > 1 ? VEU : i ? VEU_FRACO : k % 2 ? PANO : PANO_ESC),
+    fita: haste([[0, .1, 0, .24, .07], [0, -.12, .01, .33, .06], [0, -.31, 0, .3, .05]], (i, k) => k % 2 ? IN_MANTO : IN_MANTO_E), ponta: haste([[0, .02, 0, .3, .05], [0, -.12, .01, .24, .045], [.02, -.24, 0, .12, .035], [.04, -.36, -.01, 0, 0]], (i, k) => i > 1 ? VEU : i ? VEU_FRACO : k % 2 ? IN_MANTO : IN_MANTO_E),
   };
 };
 const IN_TIRAS = 7;

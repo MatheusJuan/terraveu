@@ -38,7 +38,8 @@ function IN_poseVigia(e, m, t, por) {
 ESCULPIDOS.vigia = { malhas: IN_VIGIA, pose: IN_poseVigia, ritmo: () => 1, max: 12, juntas: { base: 'base', coluna: 'coluna', prisma: 'prisma', lente: 'lente', palC: 'palC', palB: 'palB', aro0: 'aro', aro1: 'aro', aro2: 'aro' } };
 /* ---------- comportamento ---------- */
 const IN_dirDe = ([gy, gx]) => [-Math.sin(gy) * Math.cos(gx), Math.sin(gx), -Math.cos(gy) * Math.cos(gx)], IN_giroDe = d => [Math.atan2(-d[0], -d[2]), Math.atan2(d[1], Math.hypot(d[0], d[2]))];
-const IN_lente = m => { const d = IN_dirDe(m.olha); return [m.p[0] + d[0] * .5, m.p[1] + IN_OLHO_V + d[1] * .5, m.p[2] + d[2] * .5]; };
+// O feixe nasce atrás da cabeça: assim o disco da magia fica em volta do aro de pedra, e não na frente do corpo. Com parede ali, nasce na lente.
+const IN_lente = m => { const d = IN_dirDe(m.olha), em = k => [m.p[0] + d[0] * k, m.p[1] + IN_OLHO_V + d[1] * k, m.p[2] + d[2] * k]; return SOLIDO[J.m.get(...em(-.62).map(Math.floor))] ? em(.4) : em(-.62); };
 function IN_iaVigia(m, dt, c) {
   m.fz ||= 'dorme'; m.olha ||= [m.yaw, 0]; m.fzT = (m.fzT || 0) + dt; m.v[0] = m.v[2] = 0; m.v[1] = Math.max(-40, m.v[1] - 26 * dt); m.chao = false; if (eixo(m, 1, m.v[1] * dt)) { if (m.v[1] < 0) m.chao = true; m.v[1] = 0; } // cravada: golpe nenhum a empurra
   const olho_ = [m.p[0], m.p[1] + IN_OLHO_V, m.p[2]], alvo = IN_peito(), presa = IN_presa(m, c.dist, 17, 22), ve = presa && IN_ve(olho_, alvo), segue = v => { const g = IN_giroDe(alvo.map((q, i) => q - olho_[i])), k = 1 - Math.exp(-dt * v); m.olha = [m.olha[0] + voltas(g[0] - m.olha[0]) * k, m.olha[1] + (g[1] - m.olha[1]) * k]; };
@@ -49,7 +50,7 @@ function IN_iaVigia(m, dt, c) {
   IN_corpo(m, dt, c); m.anda = 0; return true;
 }
 function IN_mira(m) {
-  IN_fase(m, 'mira'); m.mg = MG_lanca('feixe', IN_lente(m), { dono: m, dir: IN_dirDe(m.olha), r: .5, alcance: 22, segue: 1.9, dano: m.d.dano, golpe: .5, fim: .45, aviso: [['nasce', .3], ['alinha', 1.05], ['trava', .7]], mira: IN_peito, onde: () => IN_lente(m), motivo: `foi atravessado por ${m.d.um}`,
+  IN_fase(m, 'mira'); m.mg = MG_lanca('feixe', IN_lente(m), { dono: m, dir: IN_dirDe(m.olha), r: .5, alcance: 22.6, segue: 1.9, dano: m.d.dano, golpe: .5, fim: .45, aviso: [['nasce', .3], ['alinha', 1.05], ['trava', .7]], mira: IN_peito, onde: () => IN_lente(m), motivo: `foi atravessado por ${m.d.um}`,
     aoMudar: f => { if (f === 'trava') IN_fase(m, 'trava'); else if (f === 'golpe') { IN_fase(m, 'dispara'); m.bote = 1; } else if (f === 'fim') { m.mg = null; IN_fase(m, 'esfria'); } } });
 }
 IN_criar('vigia', { n: 'Sentinela prismática', um: 'uma Sentinela prismática', mau: true, vida: 20, l: .5, h: 1.85, vel: 0, dano: 6, xp: 9, teto: 2, voz: IN_VOZ('lascado'), cai: [['lasca', 1, 3], ['essencia', 0, 2]], ia: IN_iaVigia, pecas: FA_cores('#8a44ee', '#c493ff', '#463f6c', '#bdb1c0'),

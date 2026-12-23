@@ -20,7 +20,8 @@
     const pronto = () => { if (!J.pronto || !J.j) return setTimeout(pronto, 120); if (Y === null) { Y = J.g.coluna(...A).h + 1; if (J.m.get(A[0] + 2, Y - 1, A[1]) !== B.basalto) erguer(); } J.t = .75; faz?.(); };
     if (J.j) return pronto(); const s = ler('mundos', []).find(w => w.nome === NOME); if (s) carregar(s.id); else criarMundo(NOME, '2024', 1); OP.guia = 0; J.clima.chove = false; J.clima.t = 1e9; const [x, z] = A; J.chegada = [x, J.g.coluna(x, z).h + 1, z + 9]; Object.assign(J.j, { p: [x + .5, J.g.coluna(x, z).h + 1.2, z + 9.5], v: [0, 0, 0], yaw: 0, pit: -.05, inv0: 3 }); J.lista = null; J.pronto = false; pronto();
   }
-  const chama = (k, x, z) => { const m = criarMob(k, [A[0] + x + .5, Y + .02, A[1] + z + .5]); m.previa = true; m.yaw = m.alvoYaw = Math.atan2(m.p[0] - J.j.p[0], m.p[2] - J.j.p[2]); return m; }, limpa = () => { for (const m of MG.ativas) MG_encerra(m); J.mobs = J.mobs.filter(m => !m.previa && !m.parte); };
+  const chama = (k, x, z) => { const m = criarMob(k, [A[0] + x + .5, Y + .02, A[1] + z + .5]); m.previa = true; m.yaw = m.alvoYaw = Math.atan2(m.p[0] - J.j.p[0], m.p[2] - J.j.p[2]); return m; }, limpa = () => { if (Math.hypot(J.j.p[0] - A[0], J.j.p[2] - A[1]) > 10.5 || Math.abs(J.j.p[1] - Y) > 3) volta(); for (const m of MG.ativas) MG_encerra(m); J.mobs = J.mobs.filter(m => !m.previa && !m.parte); };
+  function volta() { Object.assign(J.j, { p: [A[0] + .5, Y + .1, A[1] + 7.5], v: [0, 0, 0], yaw: 0, pit: -.05, pico: Y }); } // o feixe empurra: quem saiu do meio volta, para o próximo inimigo o ver
   const LUGAR = { vigia: [0, -7], vulto: [5, -5], cisma: [-4, -5], arauto: [0, -11] };
   const FAZ = {
     painel() { fixo = caixa.hasAttribute('data-fechado'); }, chama(k) { mundo(() => { limpa(); chama(k, ...LUGAR[k]); fala(BICHOS[k][0]); }); }, todos() { mundo(() => { limpa(); for (const k of FEITOS) chama(k, ...LUGAR[k]); fala('Um de cada vez é o jeito mais fácil: comece por quem estiver mais perto.'); }); },
@@ -28,7 +29,7 @@
     atuais() { mundo(() => { limpa(); const l = ['espreita', 'lascado', 'cascudo', 'escorpiao', 'lobo', 'aranha', ...FEITOS]; l.forEach((k, i) => { const m = chama(k, -9 + i * 18 / (l.length - 1), -6); m.d = Object.create(m.d, { ia: { value: () => true } }); m.yaw = m.alvoYaw = Math.PI; m.vitrine = true; }); fala('Parados, só para comparar o tamanho e o desenho.'); }); },
     limpa() { mundo(limpa); }, imune() { imune = !imune; }, cura() { if (J.j) { J.j.vida = 20; J.j.fome = 20; } }, vel(v) { vel = +v; }, hora(v) { mundo(() => { J.t = +v; }); }, soltos() { soltos_ = !soltos_; },
     kit() { mundo(() => { ['esp_ferro', 'estilingue', 'lasca', 'carne_assada', 'elixir', 'pedra'].forEach((k, i) => { if (itens[k]) J.j.inv[i + 1] = novo(k, itens[k].max > 1 ? Math.min(30, itens[k].max) : 1); }); J.j.veste = ['elmo_ferro', 'peito_ferro', 'bota_ferro'].map(k => novo(k)); fala('Lâmina e armadura de ferrite, estilingue, comida e pedra para se cobrir.'); }); },
-    arena() { mundo(() => { Object.assign(J.j, { p: [A[0] + .5, Y + .1, A[1] + 9.5], v: [0, 0, 0], yaw: 0, pit: -.05, pico: Y }); }); },
+    arena() { mundo(volta); },
   };
   const simula0 = simular; simular = dt => simula0(dt * vel); // só nesta cópia: câmera lenta
   caixa.addEventListener('click', e => { const q = e.target.closest('[data-r]'); if (!q) return; FAZ[q.dataset.r](q.dataset.v); if (q.dataset.r !== 'painel' && J.estado === 'pausa') $('[data-faz=seguir]').click(); });
