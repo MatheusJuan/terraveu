@@ -3,7 +3,7 @@
 // A luta antiga não tem ruína, então cada uma é comparada com o próprio lugar vazio: o que interessa é quanto a luta acrescenta.
 // Quatro navegadores em sequência: novo, base, novo, base. Só começa depois de um minuto de máquina quieta.
 import fs from 'node:fs'; import { cena, montar } from './cena.mjs'; import { quieta, carga } from '../magias/quieta.mjs';
-const [, , qual = 'media', base, saida] = process.argv, dist = qual === 'ultra' ? 9 : 0, // como na medida das magias: a Ultra inteira não cabe na memória
+const [, , qual = 'media', base, saida] = process.argv, dist = qual === 'ultra' ? 6 : 0, // como na medida das magias: a Ultra inteira não cabe na memória
   q = (l, p) => { const s = [...l].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * p))]; }, media = l => l.reduce((a, b) => a + b, 0) / l.length;
 const r = {}, junta = o => { for (const [k, l] of Object.entries(o)) (r[k] ||= []).push(...l); };
 // Mede cada quadro com a placa esperada até o fim. passo: o que fazer antes de cada um.
