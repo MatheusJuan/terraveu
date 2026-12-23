@@ -338,7 +338,8 @@ MOB.guardiao = { n: 'Guardião do Véu', mau: true, chefe: true, vida: 180, l: .
   ...[0, 1, 2, 3, 4].map(i => [0, 2.2, 0, .18, .55, .18, C.roxo, .2, 1.6, 'orbita', i])] };
 BICHOS.guardiao = ['Uma sombra antiga que acorda quando o véu está mais forte. Lança estilhaços e chama Espreitas quando ferido.', 'Surge à noite, a cada três dias'];
 function chefe(dt) {
-  const j = J.j; let m = J.mobs.find(m => m.d.chefe);
+  // Um chefe por vez: com outro vivo, o Guardião espera. O Sandworm e o Urso-coruja cuidam de si em src/frentes/20-chefes*; daqui, só usam a barra. de: pedaço do corpo de um chefe grande.
+  const j = J.j; let m = J.mobs.find(m => m.t === 'guardiao') || J.mobs.find(m => m.d.chefe && !m.de);
   if (!m && J.dif && J.dia % 3 === 0 && J.chefeDia !== J.dia && R.noite > .6 && J.livre && (J.relChefe = (J.relChefe || 0) - dt) <= 0) {
     J.relChefe = 2;
     for (let i = 0; i < 24; i++) {
@@ -349,7 +350,7 @@ function chefe(dt) {
     }
   }
   const barra = $('#chefe'); barra.hidden = !m; if (!m) return;
-  barra.style.setProperty('--v', trava(m.vida / m.d.vida));
+  if (barra.firstElementChild.textContent !== m.d.n) barra.firstElementChild.textContent = m.d.n; barra.style.setProperty('--v', trava(m.vida / m.d.vida)); if (m.t !== 'guardiao') return;
   if (R.dia > .7 && !J.criativo) { J.mobs.splice(J.mobs.indexOf(m), 1); recado('O Guardião se desfez com a luz do dia'); return; }
   m.bravo = true;
   if (m.vida < m.d.vida / 2 && !m.chamou) { m.chamou = true; for (const s of [-2, 2]) { const p = [m.p[0] + s, m.p[1] + .5, m.p[2]]; if (livreEm(p, .42, .85)) criarMob('espreita', p).bravo = true; } recado('O Guardião chama reforços'); }
