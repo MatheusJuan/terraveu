@@ -98,6 +98,8 @@ export default async function () {
     j.inv[0] = N.novo('catre'); j.sel = 0; j.pit = -.65; passa(3); usa(); const zs = [-1, -2, -3, -4].filter(d => k(pz + d).startsWith('catre'));
     confere('cama ocupa dois blocos', zs.length === 2 && j.cama && !j.inv[0], [zs, j.cama]);
     J.solto.length = 0; T.quebrar(px, y, pz + zs[1]); confere('quebrar a cama tira as duas partes', !J.m.get(px, y, pz + zs[0]) && soltos('catre') === 1 && !j.cama, [soltos('catre'), j.cama]);
+    { const guarda = [J.t, J.dia, j.vida, j.fome, j.bat, [...j.nasce], J.mobs]; Object.assign(j, { vida: 3, fome: 2, bat: 7 }); J.mobs = []; T.R.noite = 1; T.dormir({ x: px, y, z: pz }); await new Promise(f => setTimeout(f, 1900));
+      confere('dormir recupera vida e fome, mas não a bateria', j.vida >= 20 && j.fome === 20 && j.bat < 12, [j.vida, j.fome, j.bat]); [J.t, J.dia, j.vida, j.fome, j.bat, j.nasce, J.mobs] = guarda; j.cama = null; }
     zera(); J.solto.length = 0; j.inv[0] = N.novo('porta'); j.sel = 0; j.pit = -.65; passa(3); usa(); const dz = [-1, -2, -3].find(d => k(pz + d).startsWith('porta'));
     confere('porta tem dois blocos de altura', dz && k(pz + dz) === 'porta_x' && k(pz + dz, 1) === 'porta_x_cima', [dz, dz && k(pz + dz, 1)]);
     j.usou = 0; J.usou = 0; j.pit = -.5; passa(3); usa(); confere('porta abre inteira', k(pz + dz) === 'porta_z' && k(pz + dz, 1) === 'porta_z_cima', [k(pz + dz), k(pz + dz, 1)]);

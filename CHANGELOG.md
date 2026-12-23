@@ -4,6 +4,12 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.38.0 | 22/12/2026 | Ultra mais leve
+
+### Ajustado
+- A qualidade Ultra trava bem menos: as sombras usam a mesma resolução da Alta e são atualizadas a cada dois quadros. Distância, relevo, reflexos e nuvens continuam no máximo.
+- Dormir recupera toda a vida e a fome. A bateria do traje não carrega.
+
 ## 1.37.0 | 22/12/2026 | Aviso de upgrade
 
 ### Adicionado

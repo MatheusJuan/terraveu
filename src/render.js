@@ -200,7 +200,7 @@ const QUAL = {
   baixa: { nome: 'Baixa', relevo: 8, dist: 5, longe: 208, sombra: 1024, tapas: 4, nuv: 10, ssr: 0, vel: 6, escala: .7, mato: false, sombraCada: 3, fxaa: false },
   media: { nome: 'Média', relevo: 12, dist: 7, longe: 304, sombra: 1536, tapas: 6, nuv: 14, ssr: 14, vel: 10, escala: .8, mato: true, sombraCada: 2, fxaa: true },
   alta: { nome: 'Alta', relevo: 18, dist: 9, longe: 400, sombra: 2048, tapas: 9, nuv: 20, ssr: 24, vel: 16, escala: 1, mato: true, sombraCada: 1, fxaa: true },
-  ultra: { nome: 'Ultra', relevo: 28, dist: 13, longe: 480, sombra: 4096, tapas: 14, nuv: 28, ssr: 40, vel: 24, escala: 1, mato: true, sombraCada: 1, fxaa: true },
+  ultra: { nome: 'Ultra', relevo: 28, dist: 13, longe: 480, sombra: 2048, tapas: 14, nuv: 28, ssr: 40, vel: 24, escala: 1, mato: true, sombraCada: 2, fxaa: true },
 };
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const U = {
