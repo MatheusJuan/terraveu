@@ -18,7 +18,7 @@ function FX_cenaTick(dt) {
 
 /* ---------- marcas no chão ---------- */
 // Um ladrilho em brasa na altura de cada coluna. k: 0 a 1. Claro no meio do golpe, e o ritmo também avisa: a luz corre na direção em que o golpe vem.
-function FX_ladrilho(L, X, Z, k, sombra = 0) { if (k < .05 && sombra < .05) return; const y = FX_chao(L, X, Z), s = 1 - sombra; monta(mA, X + .5, y + .02, Z + .5, 0, 0, 0, .94, .06, .94); R.peca(mA, [(.12 + k * 1.1) * s, (.03 + k * k * .42) * s, (.03 + k * k * .05) * s], [15, 0, 0], { redondo: 0, brilho: k * 1.1 * s }); }
+function FX_ladrilho(L, X, Z, k, sombra = 0) { if (k < .05 && sombra < .05) return; const y = FX_chao(L, X, Z), s = 1 - sombra; monta(mA, X + .5, y + .02, Z + .5, 0, 0, 0, .94, .06, .94); R.peca(mA, [(.12 + k * 1.1) * s, (.03 + k * k * .27) * s, (.02 + k * k * .03) * s], [15, 0, 0], { redondo: 0, brilho: k * 1.1 * s }); }
 function FX_marcas(m, t) {
   const c = m.ch, L = c.lugar, g = c.golpe, v = FX_VEL[c.fase], R_ = 21, cada = (r0, r1, f) => { for (let X = Math.floor(L.x - r1); X <= L.x + r1; X++) for (let Z = Math.floor(L.z - r1); Z <= L.z + r1; Z++) { const dx = X + .5 - L.x, dz = Z + .5 - L.z, r = Math.hypot(dx, dz); if (r > r0 && r < r1) f(X, Z, r, Math.atan2(dz, dx), dx, dz); } };
   if (c.estado === 'mergulho' && g) { // linha de brasa com setas de luz, e a sombra dela correndo até o alvo
@@ -46,7 +46,7 @@ function FX_desenhaAve(m, t, dt = 1 / 60) {
 }
 function FX_desenha(m, t) {
   const c = m.ch, L = c.lugar, F = CH_modelo('fx_solto').partes, ovo = c.estado === 'brasa' || c.estado === 'acorda'; if (ovo && !(c.estado === 'acorda' && c.t > 3)) FX_desenhaOvo(L, FX.ovo.abre, c.calor, t); if (c.estado !== 'brasa' && !(c.estado === 'acorda' && c.t < 1.5)) FX_desenhaAve(m, t); FX_marcas(m, t);
-  const chama = (p, s, k, g) => { monta(mA, ...p, g * 3, g + t * 6, g, s * .8, s * 1.7, s * .8); porParte(F.brasa, mA, [15, 0, 0], LISA, k > .6 ? [1, .72, .3, 1.5] : k > .25 ? [1, .34, .05, 1.1] : [.5, .07, .02, .6]); };
+  const chama = (p, s, k, g) => { monta(mA, ...p, g * 3, g + t * 6, g, s * .8, s * 1.7, s * .8); porParte(F.brasa, mA, [15, 0, 0], LISA, k > .6 ? [1, .55, .2, 1.4] : k > .25 ? [1, .26, .035, 1.1] : [.5, .07, .02, .6]); };
   for (const q of FX.tiros) { monta(mA, q.x, q.y, q.z, 0, Math.atan2(-Math.cos(q.a), -Math.sin(q.a)), t * 14 + q.g, 1.25, 1.25, 1.25); porParte(F.lasca, mA, [12, 8, 6]); }
   // Sopro: cone de labaredas que cai do bico até o anel, sempre no ângulo em que fere.
   if (c.estado === 'sopro' && c.golpe?.liga && c.t < c.voo.T + 1.5 / FX_VEL[c.fase] + 1.9 / (.56 * FX_VEL[c.fase])) { const o = FX_bico(m), a = c.golpe.a; for (let i = 0; i < 46; i++) { const k = (i / 46 + t * 1.7) % 1, r = mistura(Math.hypot(o[0] - L.x, o[2] - L.z), 19, k), x = L.x + Math.cos(a) * r, z = L.z + Math.sin(a) * r, y = mistura(o[1], FX_chao(L, x, z) + .5, suave(0, .55, k)), l = k * 1.5; chama([x + Math.sin(i * 7.3 + t * 9) * l * .8, y + Math.abs(Math.sin(i * 3.1 + t * 11)) * l, z + Math.cos(i * 5.7 + t * 8) * l * .8], .5 + k * 1.5, 1 - k * .8, i); } }
@@ -55,8 +55,8 @@ function FX_desenha(m, t) {
 /* ---------- sinal de longe ---------- */
 // Coluna de brasa que sobe da cratera viva. Vencida a Fênix, ela se apaga: dá para saber de longe se vale a viagem.
 function FX_desenhaSinais(t) {
-  const F = CH_modelo('fx_solto').partes, w = FX.vigia, cam = R.cam.position; for (const l of w.sinais) { const longe = Math.hypot(l.x - cam.x, l.z - cam.z), luta = CH.m?.t === 'fenix' && CH.m.ch?.lugar.k === l.k; if (luta || longe > 620) continue; const perto = suave(18, 46, longe), n = 26; if (perto < .02) continue; // de dentro da cratera ela atrapalharia a vista
-    for (let i = 0; i < n; i++) { const h = (i / n + t * .035) % 1, a = i * 2.4 + t * .5 + h * 5, r = 1.2 + h * 4.5, s = (1.5 + longe * .006) * Math.sin(Math.min(1, h * 5) * 1.57) * (1 - h * .75) * perto, k = .75 + .25 * Math.sin(t * 5 + i * 1.9); monta(mA, l.x + .5 + Math.cos(a) * r + h * 7, l.y + 2 + h * 74, l.z + .5 + Math.sin(a) * r, 0, a, 0, s, s * 2.3, s); porParte(F.brasa, mA, [15, 0, 0], LISA, [1, .34 + h * .2, .07, 1.7 * k]); } }
+  const F = CH_modelo('fx_solto').partes, w = FX.vigia, cam = R.cam.position; for (const l of w.sinais) { const longe = Math.hypot(l.x - cam.x, l.z - cam.z), luta = CH.m?.t === 'fenix' && CH.m.ch?.lugar.k === l.k; if (luta || longe > 620) continue; const perto = suave(18, 46, longe), n = 54; if (perto < .02) continue; // de dentro da cratera ela atrapalharia a vista
+    for (let i = 0; i < n; i++) { const h = (i / n + t * .035) % 1, a = i * 2.4 + t * .5 + h * 5, r = .5 + (i % 3) * .5 + h * 4, s = (1.3 + longe * .006) * Math.sin(Math.min(1, h * 5) * 1.57) * (1 - h * .75) * perto, k = .75 + .25 * Math.sin(t * 5 + i * 1.9); monta(mA, l.x + .5 + Math.cos(a) * r + h * 7, l.y + 2 + h * 74, l.z + .5 + Math.sin(a) * r, 0, a, 0, s * .8, s * 3.4, s * .8); porParte(F.brasa, mA, [15, 0, 0], LISA, [1, .34 + h * .2, .07, 1.7 * k]); } }
 }
 function FX_desenhaCena(t) {
   const F = CH_modelo('fx_solto').partes; for (const q of FX.cacos) { const s = q.tam * (1 - suave(.7, 1, q.t / q.vida)); monta(mA, ...q.p, q.g + q.t * 6 * (q.v[1] ? 1 : 0), q.g * 2, q.t * 3 * (q.v[1] ? 1 : 0), s, s, s); porParte(F.lasca, mA, luzEm(q.p.map((v, i) => v + (i === 1 ? .4 : 0)))); }
