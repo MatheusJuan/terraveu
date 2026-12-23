@@ -120,7 +120,7 @@ RO_TIPOS.sentinela = {
   // Cuida de tudo sozinha, menos da recarga, que é a de todos.
   passo(r, dt, doca) {
     const v = r._, j = RO_dono(r); v.dor = Math.max(0, (v.dor || 0) - dt); r.dor = v.dor;
-    if (v.salto) { const s = v.salto; s.t += dt / s.dur; const k = Math.min(1, s.t); r.p = s.de.map((q, i) => q + (s.ate[i] - q) * k + (i === 1 ? Math.sin(k * Math.PI) * s.alto : 0)); r.anda = 0; RO_virar(r, s.ate[0], s.ate[2], dt); if (Math.random() < dt * 40) part(r.p[0] + sorte(-.1, .1), r.p[1], r.p[2] + sorte(-.1, .1), [.5, 1.6, 2.4], { v: [0, -2, 0], g: 0, vida: .3, tam: .09, brilho: 1.2 }); if (k >= 1) { v.salto = null; r.chao = true; } else r.chao = false; return true; }
+    if (v.salto) { RO_pular(r, dt); return true; }
     if (r.bat <= 0 && !doca) return false; // sem força ela para onde está, como os outros
     if (doca && r.vida < this.vida) { const q = Math.min(dt * .5, this.vida - r.vida, r.bat); r.vida += q; r.bat -= q * .6; if (r.vida >= this.vida * .7) v.caida = false; else v.caida = true; }
     if (v.caida && doca) { r.tarefa = null; if (r.bat >= RO_reserva(r)) { RO_estado(r, 'reparando'); return true; } v.recarga = true; return false; }
@@ -158,6 +158,8 @@ function RO_ferir(r, d) {
   const v = r._; if (v.dor > .25 || v.salto) return; r.vida -= d; v.dor = .45; RO_som(r.p, q => { Som.chiado(1800, .14, .35 * q, 3); Som.tom(300, 160, .14, .22 * q, 'square'); }); RO_lascas([r.p[0] - .5, r.p[1], r.p[2] - .5], [2.2, 1.4, .4], 6, { brilho: 1 });
   if (r.vida > 0) return; r.vida = 0; for (let i = 0; i < 14; i++) part(r.p[0] + sorte(-.3, .3), r.p[1] + sorte(.7), r.p[2] + sorte(-.3, .3), [.35, .36, .42], { v: [sorte(-.6, .6), sorte(.6, 1.6), sorte(-.6, .6)], g: 0, vida: 1.3, tam: .2 }); v.caida = true; v.mob = null; r.p = RO_doca(r); v.rota = null; r.anda = 0; RO_estado(r, 'reparando'); recado('A Sentinela caiu e voltou para a estação');
 }
+// Um quadro do pulo.
+function RO_pular(r, dt) { const v = r._, s = v.salto; s.t += dt / s.dur; const k = Math.min(1, s.t); r.p = s.de.map((q, i) => q + (s.ate[i] - q) * k + (i === 1 ? Math.sin(k * Math.PI) * s.alto : 0)); r.anda = 0; RO_virar(r, s.ate[0], s.ate[2], dt); if (Math.random() < dt * 40) part(r.p[0] + sorte(-.1, .1), r.p[1], r.p[2] + sorte(-.1, .1), [.5, 1.6, 2.4], { v: [0, -2, 0], g: 0, vida: .3, tam: .09, brilho: 1.2 }); if (k >= 1) { v.salto = null; r.chao = true; } else r.chao = false; }
 // Pulo a jato, para alcançar o dono ou voltar: evita que ela se perca ou fique presa.
 function RO_saltar(r, ate) { const d = RO_dist(...ate, r.p), v = r._; v.salto = { de: [...r.p], ate, t: 0, dur: .5 + Math.min(1.6, d * .05), alto: 1.6 + Math.min(6, d * .16) }; v.rota = null; r.bat = Math.max(0, r.bat - 1.5); RO_som(r.p, q => { Som.chiado(900, .5, .3 * q, 1, 'lowpass'); Som.tom(140, 520, .35, .14 * q, 'sawtooth'); }); }
 function RO_recuar(r, dt) {

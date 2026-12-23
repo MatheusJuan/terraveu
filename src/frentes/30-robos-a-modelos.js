@@ -151,11 +151,12 @@ Object.assign(ESCULPIDOS, {
 const RO_LUZES = { semeador: [['corpo', 0, .015, .365, .07], ['bico', 0, -.095, 0, .05]], lenhador: [['corpo', .11, .12, .3, .05], ['corpo', -.11, .12, .3, .05]], sentinela: [['antena', 0, .145, .034, .05], ['miolo', 0, 0, .22, .06]] };
 function RO_desenhar(r, t, dt) {
   const c = R.cam.position, d = Math.hypot(r.p[0] - c.x, r.p[2] - c.z); if (d > 80 || !RO_chunk(r.p[0], r.p[2])) return; const v = r._; v.s ??= sorte(9); r.fase ??= v.s;
-  const F = prepararModelo(ESCULPIDOS['robo_' + r.t]), luz = luzEm([r.p[0], r.p[1] + .5, r.p[2]]), base = monta(v.base ??= M(), ...r.p, 0, r.yaw, 0, 1, 1, 1), fora = F.pose(estadoVisual(r, dt, F.ritmo), r, t, F.por, F.M); desenharJuntas(F, base, luz, null, fora); RO_acender(r, F, base, luz, t);
+  const F = prepararModelo(ESCULPIDOS['robo_' + r.t]), luz = luzEm([r.p[0], r.p[1] + .5, r.p[2]]), base = monta(v.base ??= M(), ...r.p, 0, r.yaw, 0, 1, 1, 1), fora = F.pose(estadoVisual(r, dt, F.ritmo), r, t, F.por, F.M); desenharJuntas(F, base, luz, null, fora); RO_acender(r, F, base, luz, t); RO_TIPOS[r.t].extra?.(r, F, base, luz, t);
 }
 // Rosto e luzes: a parte que fala. Serve também para o laboratório e a tela.
 function RO_acender(r, F, base, luz, t) {
   RO_rosto(r, mC.multiplyMatrices(base, F.M.visor).clone(), luz, t); const cor = RO_corDe(r), forte = RO_ESTADOS[r.est]?.[4] ? .5 + .9 * +(t % .8 < .45) : /carregando|reparando/.test(r.est) ? .7 + Math.sin(t * 4) * .5 : 1;
   if (r.t === 'sentinela') porParte(prepararModelo(RO_ROSTO).partes.anel, mC.multiplyMatrices(base, F.M.miolo), luz, LISA, [...cor, 1]);
+  if (r.t === 'explorador') porParte(F.partes.lente, mC.multiplyMatrices(base, F.M.lente), luz, LISA, r.op.luz && r.bat > 0 && !/desligado|carregando/.test(r.est) ? [1, .86, .55, 1.5] : [.2, .2, .22, .05]);
   for (const [j, x, y, z, s] of RO_LUZES[r.t]) { monta(mB, x, y, z, 0, 0, 0, s, s, s); mB.premultiply(F.M[j]).premultiply(base); R.peca(mB, cor, luz, { redondo: .9, brilho: forte }); }
 }
