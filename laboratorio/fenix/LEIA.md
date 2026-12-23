@@ -14,9 +14,10 @@ Chefe raro da ilha vulcânica. Tudo mora em `src/frentes/60-fenix*`, em `laborat
 ## Onde ela vive
 
 - Só em vulcão, que existe em mundo criado desde a 1.50. Cerca de 30% das crateras têm uma.
-- **De longe:** uma coluna de brasa sobe da cratera viva e três garras de basalto coroam a borda. Vencida a Fênix, a coluna se apaga.
+- **De longe:** uma coluna de brasa sobe da cratera viva. Vencida a Fênix, ela se apaga. As três garras de basalto só aparecem com o terreno carregado: o relevo distante do jogo ainda desenha o cone inteiro.
+- **O cume foi rebaixado** cerca de 16 blocos: lá em cima o cone é estreito e íngreme demais para lutar ou subir a pé.
 - **A cratera** perde o cume e vira uma caldeira: lago de magma no meio, anel de pedra, três línguas sobre o magma, três pousos em degraus, três pilares e uma rampa que sobe do pé do cone.
-- **Obra do jogador:** se havia algo construído a até 54 blocos do centro, o terreno não muda e a luta usa o que houver.
+- **Obra do jogador:** se havia algo construído a até 54 blocos do centro, o terreno não muda, ela acorda com alguém na beira da cratera e a luta usa o que houver.
 
 ## A luta
 
@@ -25,15 +26,15 @@ Chefe raro da ilha vulcânica. Tudo mora em `src/frentes/60-fenix*`, em `laborat
 | Momento | O que acontece | Resposta |
 |---|---|---|
 | Ovo | acorda com alguém na ponta de uma língua de pedra, ou com um tiro | é o jogador que começa |
-| Mergulho | faixa de brasa no chão segue o alvo, trava, e a sombra dela corre pela faixa | sair da faixa |
-| Rajada | asas abertas, cinco raios no chão, lascas correm por eles, duas ou três vezes | ficar entre dois raios |
+| Mergulho | faixa de brasa no chão segue o alvo, trava, e a sombra dela corre pela faixa | sair da faixa. Ao lado de um pilar ela não passa |
+| Rajada | asas abertas, cinco raios no chão, lascas correm por eles, duas ou três vezes. Se um pilar esconde o alvo, ela atira de lado | ficar entre dois raios |
 | Sopro, abaixo de 55% | o peito acende e o fogo varre um arco do anel | correr na frente dele ou ficar atrás de um pilar |
 | Dois mergulhos, abaixo de 55% | um seguido do outro | sair da faixa duas vezes |
 | Pouso | depois de todo golpe, 3,6 a 4,6 s com as asas no chão | é a hora de bater |
 | Queda | na primeira vez que a vida acaba, cai no magma e vira ovo por 5 s | recuperar o fôlego |
 | Volta | 40% da vida, 24% mais rápida, e colunas de fogo que estouram do contorno ao miolo | andar entre as marcas |
 
-Nenhum golpe empurra para o magma, e nenhum muda bloco.
+Nenhum golpe empurra para o magma, e nenhum muda bloco. O pilar protege do sopro e do mergulho, mas não da rajada: nenhum canto é seguro para sempre. Descer a rampa além da borda por 5 s encerra a luta.
 
 ## O que fica salvo
 
@@ -45,7 +46,7 @@ Nenhum golpe empurra para o magma, e nenhum muda bloco.
 
 ## Pluma da Fênix
 
-Usada na mão, dá 45 s sem queimar, nem no magma, e uma queda lenta. Depois esfria por 90 s. Não gasta.
+Usada na mão, dá 45 s sem queimar, nem no magma, e uma queda lenta. Depois esfria por 90 s. Não gasta. Mirando em baú, porta ou bancada, eles abrem normalmente. O tempo que falta fica salvo em `J.frentes.fenix.pluma`.
 
 ## Encaixes feitos daqui, sem editar os outros
 
@@ -57,6 +58,7 @@ Usada na mão, dá 45 s sem queimar, nem no magma, e uma queda lenta. Depois esf
 
 ```
 node teste-fenix.mjs                              (tudo o que é Node, sem navegador)
+node teste-fenix.mjs pagina                       (só no navegador: pagina, longe ou custo, uma por vez)
 node laboratorio/fenix/luta.mjs esp_ferro 1 3     (uma luta simulada: arma, dificuldade, acaso)
 node laboratorio/fenix/retrato.mjs <saida.png> luta sopro 3.4
 node laboratorio/fenix/montar.cjs lab <pasta>     (ou previa)

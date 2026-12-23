@@ -10,7 +10,7 @@ T.botFenix = dt => {
   if (c.estado === 'cansada') { const alvo = [m.ch.partes[0], m.ch.partes[2], m.ch.partes[3]].map(p => ({ p, d: Math.hypot(p.p[0] - X, p.p[2] - Z) - p.l })).sort((p, q) => p.d - q.d)[0]; return alvo.d > 1.9 ? corre(alvo.p.p[0], alvo.p.p[2]) : bate(alvo.p); }
   const g = c.golpe;
   if (c.estado === 'mergulho' && g) { const w = (X - g.P[0]) * -g.d[1] + (Z - g.P[1]) * g.d[0], s = w >= 0 ? 1 : -1; if (g.trava && Math.abs(w) < T.FX_LARGO + 1.4) { const lado = q => { const R = Math.hypot(X - g.d[1] * q * 4 - L.x, Z + g.d[0] * q * 4 - L.z); return R > 10 && R < 18.5; }, q = g.fuga ??= lado(s) ? s : lado(-s) ? -s : s; return corre(X - g.d[1] * q * 4, Z + g.d[0] * q * 4); } return olha(m.p[0], m.p[1] + 3, m.p[2]); }
-  if (c.estado === 'rajada' && g?.p) { const q = ((a - g.a) / T.FX_LEQUE % 1 + 1.5) % 1 - .5; if (g.p > .5 && g.p < 1.6 && Math.abs(q) < .3) return corre(L.x + Math.cos(a + (q >= 0 ? 1 : -1) * .16) * r, L.z + Math.sin(a + (q >= 0 ? 1 : -1) * .16) * r); return olha(m.p[0], m.p[1] + 3, m.p[2]); }
+  if (c.estado === 'rajada' && g?.p) { const r = Math.hypot(X - g.x, Z - g.z), a = Math.atan2(Z - g.z, X - g.x), q = ((a - g.a) / T.FX_LEQUE % 1 + 1.5) % 1 - .5; if (g.p > .5 && g.p < 1.6 && Math.abs(q) < .3) return corre(g.x + Math.cos(a + (q >= 0 ? 1 : -1) * .16) * r, g.z + Math.sin(a + (q >= 0 ? 1 : -1) * .16) * r); return olha(m.p[0], m.p[1] + 3, m.p[2]); }
   if (c.estado === 'sopro' && g && c.t > c.voo.T) return roda(g.s);
   if (c.estado === 'pousa' && c.t > .4) return Math.hypot(c.pouso.x - X, c.pouso.z - Z) > 5.2 ? corre(c.pouso.x, c.pouso.z) : olha(m.p[0], m.p[1] + 3, m.p[2]);
   if (r < 11 || r > 17) return corre(L.x + rx / r * 14, L.z + rz / r * 14); olha(m.p[0], m.p[1] + 3, m.p[2]);
