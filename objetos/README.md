@@ -85,9 +85,20 @@ node objetos/medir.mjs 60                       # espera até 60 s por cena pela
 
 ## Desempenho
 
-**Tempo de quadro: não medido.** Outros programas ocuparam a máquina em todas as tentativas. O roteiro está pronto e descarta sozinho as rodadas com a máquina ocupada: `node objetos/medir.mjs 60`.
+Medido em 23/12/2026, contra a 1.43.0: qualidade alta, 1280 × 720, versões alternadas a cada 40 quadros. O roteiro descarta as rodadas com a máquina ocupada. Vale como comparação, não como quadros por segundo do jogo.
 
-O que não depende da carga da máquina, contra a 1.43.0:
+| Cena | 1.43.0 | Agora | Diferença |
+|---|---|---|---|
+| Casa com 9 objetos: tempo de quadro mediano | 21,9 ms | 22,2 ms | +0,3 ms (1%) |
+| Casa com 9 objetos: os 5% piores | 25,5 ms | 25,7 ms | +0,2 ms |
+| 361 objetos encostados: tempo de quadro mediano | 20,3 ms | 25,4 ms | +5,1 ms (25%) |
+| 361 objetos encostados: os 5% piores | 21,6 ms | 26,8 ms | +5,2 ms |
+| Refazer a malha de um pedaço, casa | 0,8 ms | 1,0 ms | +0,2 ms |
+| Refazer a malha de um pedaço, 361 objetos | 2,5 ms | 3,8 ms | +1,3 ms |
+
+A casa teve 8 rodadas válidas (320 quadros por versão). O caso dos 361 objetos teve só 2 (80 quadros por versão), porque a máquina voltou a ficar ocupada.
+
+Contagens, que não dependem da carga da máquina:
 
 | 361 objetos encostados, o pior caso | 1.43.0 | Agora |
 |---|---|---|
@@ -98,12 +109,11 @@ O que não depende da carga da máquina, contra a 1.43.0:
 - Numa casa comum, com 9 objetos, o quadro vai de 2,417 para 2,422 milhões de triângulos.
 - Cada objeto tem de 64 a 214 triângulos; antes eram 12.
 - São 5 texturas novas, cerca de 1 MB de memória de vídeo.
-- **Um custo que apareceu e foi reduzido:** refazer a malha quando se coloca um bloco. O trecho que desenha modelos ficou 3,6 vezes mais rápido (de 80 para 22 ms com 256 objetos num único pedaço, já com a máquina carregada), com saída idêntica. Ainda custa mais que um cubo: um depósito com dezenas de baús é o caso a observar.
+- A malha de modelos foi reescrita sem mudar a saída e ficou 3,6 vezes mais rápida; sem isso, colocar um bloco perto de muitos objetos travaria mais.
 
 ## Não testado ou em aberto
 
 - Só a placa de vídeo desta máquina e só a qualidade alta nas capturas.
-- O tempo de quadro, com a máquina livre.
 - Itens largados: cada um destes agora usa de 6 a 22 peças, e antes usava 1. O teto do jogo é 3.600 peças por quadro. Só preocupa com mais de uma centena de baús ou processadores soltos juntos.
 - **Baú grande destoa:** segue roxo, com o fecho igual nos dois lados e a tampa abrindo conforme quem olha. Não foi alterado, como combinado.
 - **Refinador:** segue com as quatro faces iguais. Também não foi alterado.
