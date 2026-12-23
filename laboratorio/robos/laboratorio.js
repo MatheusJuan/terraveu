@@ -2,6 +2,7 @@
 /* ====================== LABORATÓRIO DOS ROBÔS ====================== */
 // Colado no fim do jogo montado por montar.cjs desta pasta: mesmo desenho, mesma luz e mesmos modelos, num palco neutro. Não vai para o jogo.
 const LAB = { t: 0, tipo: 0, estado: 'trabalhando', acao: '', anda: 0, gira: true, a: .5, alt: .22, d: 3.1, vistas: 1, luz: .2, robos: {}, cenario: 'um' };
+for (const t of Object.keys(RO_TIPOS)) ESCULPIDOS['robo_' + t].max = 24; // a folha de rostos mostra um por estado
 const LAB_ACOES = { semeador: ['', 'colher', 'plantar', 'regar'], lenhador: ['', 'cortar', 'mudar'], sentinela: ['', 'atirar', 'saltar'], escavador: ['', 'minerar'], carregador: ['', 'pegar'], explorador: ['', 'sonar'], pescador: ['', 'pescar'], construtor: ['', 'assentar', 'telhado'], cuidador: ['', 'tosar'] };
 function labRobo(t) { return LAB.robos[t] ||= { t, k: 'lab', e: [900, 0, 900], p: [0, 0, 0], yaw: 0, bat: 80, vida: 24, slots: Array(9).fill(null), cel: [null], est: 'trabalhando', tarefa: null, lig: true, op: {}, _: { pensa: 0, s: 1.3 }, dono: 'lab', falta: [], agua: 9 }; }
 const LAB_JOGADOR = { p: [0, 0, 0], v: [0, 0, 0], yaw: 0, pit: 0, chao: true, l: .3, h: 1.75 };

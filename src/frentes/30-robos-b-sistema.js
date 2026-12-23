@@ -149,8 +149,10 @@ const RO_foge = (r, p) => (r._.evita.get(String(p)) || 0) > RO.t; // alvo sem ca
 function RO_executar(r, dt) {
   const f = r.tarefa, A = RO_ACOES[f.a], v = r._;
   if (!f.f) {
-    const q = RO_ir(r, f, dt); if (q === 'indo') return; if (q === 'sumiu') { r.tarefa = null; r.anda = 0; return; }
-    if (q === 'bloqueado') { r.tarefa = null; r.anda = 0; v.evita.set(String(f.p || r.e), RO.t + 15); v.pensa = .4; if (A.casa || f.a === 'depositar' || f.a === 'abastecer') { RO_estado(r, 'bloqueado'); v.pensa = 3; if (RO_TIPOS[r.t].resgata && (v.preso = (v.preso || 0) + 1) > 3) { v.preso = 0; r.bat = Math.max(0, r.bat - 8); RO_saltar(r, RO_doca(r)); } } return; } if (q === 'chegou') v.preso = 0;
+    const q = RO_ir(r, f, dt); if (q !== 'bloqueado') { if (v.preso > 5) RO_estado(r, f.est || 'trabalhando'); v.preso = 0; } if (q === 'indo') return; if (q === 'sumiu') { r.tarefa = null; r.anda = 0; return; }
+    if (q === 'bloqueado') { r.tarefa = null; r.anda = 0; v.evita.set(String(f.p || r.e), RO.t + 15); v.pensa = .4; v.preso = (v.preso || 0) + 1;
+      // Muitas recusas seguidas: não é aquele alvo, é ele que está preso. Avisa, tenta com calma e, quem cava, é puxado pela estação.
+      if (A.casa || f.a === 'depositar' || f.a === 'abastecer' || v.preso > 5) { RO_estado(r, 'bloqueado'); v.pensa = 3; if (RO_TIPOS[r.t].resgata && v.preso > 8 && !RO_naDoca(r)) { v.preso = 0; r.bat = Math.max(0, r.bat - 8); RO_saltar(r, RO_doca(r)); } } return; }
     f.f = 1; f.t = 0; r.anda = 0;
   }
   if (f.p) RO_virar(r, f.p[0] + .5, f.p[2] + .5, dt); f.t += dt; A.durante?.(r, f, dt); if (f.t < (f.dur ?? A.dur)) return;
@@ -161,6 +163,8 @@ function RO_afunda(r, dt) {
   const [x, y, z] = r.p.map(Math.floor), id = J.m.get(x, y, z), baixo = J.m.get(x, Math.floor(r.p[1] - .05), z); if (NIVEL[id] || LAVA[id] || r.p[1] < 2) { r.tarefa = null; RO_saltar(r, RO_doca(r)); return true; }
   if (SOLIDO[baixo] || r._.rota && r._.i < r._.rota.length) return false; r.p[1] -= dt * 9; r.anda = 0; const c = Math.floor(r.p[1]); if (SOLIDO[J.m.get(x, c, z)]) r.p[1] = c + RO_topo(x, c, z); return true;
 }
+// Soterrado (areia que caiu, buraco tapado com ele dentro): em instantes a estação o puxa.
+function RO_soterrado(r, dt) { const c = [r.p[0], r.p[1] + .35, r.p[2]].map(Math.floor), id = J.m.get(...c), v = r._; if (!SOLIDO[id] || blocos[id].porta || RO_topo(...c) < 1) { v.terra = 0; return false; } if ((v.terra = (v.terra || 0) + dt) < 1.5) return false; v.terra = 0; r.tarefa = null; RO_saltar(r, RO_doca(r)); return true; }
 // O que fazer agora: uma tarefa, ou o nome do estado em que ele fica.
 function RO_decidir(r) {
   const T = RO_TIPOS[r.t], v = r._, doca = RO_naDoca(r); if (v.evita.size > 60) v.evita.clear();
@@ -173,13 +177,13 @@ function RO_passo(r, dt) {
   const v = r._, T = RO_TIPOS[r.t]; if (!RO_ativo(r)) { r.anda = 0; return; }
   if (RO_chunk(r.e[0], r.e[2]) && J.m.get(...r.e) !== B.robo_estacao) return RO_desfazer(r);
   const doca = RO_naDoca(r); let veio = 0; if (doca && r.bat < RO_BAT) { veio = RO_puxar(r, Math.min(RO_CARGA * dt, RO_BAT - r.bat)); r.bat += veio; }
-  if (v.salto && !T.acompanha) return RO_pular(r, dt); if (!T.voa && !doca && !v.salto && RO_afunda(r, dt)) return;
+  if (v.salto && !T.acompanha) return RO_pular(r, dt); if (!doca && !v.salto && (RO_soterrado(r, dt) || !T.voa && RO_afunda(r, dt))) return;
   if (T.passo?.(r, dt, doca)) return;
   if (r.bat <= 0 && !doca) { r.tarefa = null; v.rota = null; r.anda = 0; RO_estado(r, 'sem_bateria'); if (T.voa && !SOLIDO[J.m.get(Math.floor(r.p[0]), Math.floor(r.p[1] - dt * 3), Math.floor(r.p[2]))]) r.p[1] -= dt * 3; return; } // sem força, o que voa desce até o chão
   if (doca && v.recarga) { r.tarefa = null; if (r.bat >= 90) v.recarga = false; else { r.anda = 0; if (!r.lig) return RO_estado(r, 'desligado'); if ((v.semT = veio > 0 ? 0 : (v.semT || 0) + dt) > 1.5) RO_estado(r, 'sem_energia'); else if (veio > 0) RO_estado(r, 'carregando'); return; } }
   if (r.tarefa) return RO_executar(r, dt);
   r.anda = 0; if ((v.pensa -= dt) > 0) return; const q = RO_decidir(r);
-  if (typeof q === 'string') { v.pensa = sorte(1, 1.6); RO_estado(r, q === 'esperando' && veio > 0 && r.bat < 95 ? 'carregando' : q); } else { r.tarefa = q; v.pensa = .12; RO_estado(r, q.est || 'trabalhando'); }
+  if (typeof q === 'string') { v.pensa = sorte(1, 1.6); RO_estado(r, q === 'esperando' && veio > 0 && r.bat < 95 ? 'carregando' : q); } else { r.tarefa = q; v.pensa = .12; if (!(v.preso > 5)) RO_estado(r, q.est || 'trabalhando'); }
 }
 
 /* ---------- colocar e recolher ---------- */
