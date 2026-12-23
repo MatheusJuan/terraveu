@@ -1,6 +1,6 @@
 // Testes do Guardião do Véu.
 //   node teste-guardiao.mjs          no Node, sem navegador: lugar terreno pares
-//   node teste-guardiao.mjs jogo     no Edge, sem janela, portas 9681 a 9689 (uma parte por vez): selo luta salva antigo comuns
+//   node teste-guardiao.mjs jogo     no Edge, sem janela, portas 9681 a 9689 (uma parte por vez): selo luta salva antigo
 import fs from 'node:fs'; import { createRequire } from 'node:module'; import { contas } from './laboratorio/magias/contas.mjs';
 const PARTES = {}, falhas = [], confere = (nome, ok, info = '') => { console.log(ok ? 'ok    ' : 'FALHOU', nome, typeof info === 'string' ? info : JSON.stringify(info)); if (!ok) falhas.push(nome); };
 const pede = createRequire(import.meta.url), N = pede('./src/nucleo.js'), FR = pede('./src/frentes.js'), F = FR.find(f => f.nome === 'guardiao'), CHF = FR.find(f => f.nome === 'chefes');
@@ -105,5 +105,6 @@ async function umAntigo(base, nome) {
   fs.copyFileSync(montar(), novo); n = await abre({ html: novo, perfil }); try { await n.js(`(async()=>{ const l=JSON.parse(localStorage.getItem('terraveu-teste:mundos')); T.carregar(l[0].id); T.J.semTrava=true; Q.inteiro=true; await Q.pronto(); T.J.estado='jogo'; return 1; })()`); const depois = await n.js(SOMA); confere(`mundo ${nome}: o terreno em volta da casa é o mesmo, e a ruína não nasce ali`, antes === depois && +antes.split(',')[1] === 9, [antes, depois]); const longe = await n.js(`Math.min(1e9,...T.GU_perto(1,[${o.x},0,${o.z}]).map(q=>Math.hypot(q.x-(${o.x}),q.z-(${o.z}))))`); confere(`mundo ${nome}: a ruína mais perto da casa fica a mais de 60 blocos`, longe > 60 && await n.js('T.J.protege.guardiao.length>0'), Math.round(longe) + ' blocos'); confere('quem já venceu continua com a missão feita e a coroa', await n.js(`T.J.j.missoes.chefe===1 && T.J.j.stats.chefes===1 && Q.N.contar(T.J.j.inv,'coroa_veu')===1`)); } finally { await n.fim(); }
   try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 5 }); } catch {}
 };
-const quais = process.argv.slice(2); for (const [k, f] of Object.entries({ ...PARTES, ...JOGO })) if (quais.length ? quais.includes(k) || quais.includes('jogo') && JOGO[k] : PARTES[k]) { console.log('\n' + k); await f(); }
+const quais = process.argv.slice(2), sobra = quais.filter(k => k !== 'jogo' && !PARTES[k] && !JOGO[k]); if (sobra.length) { console.log('não existe a parte: ' + sobra.join(', ')); process.exit(1); }
+for (const [k, f] of Object.entries({ ...PARTES, ...JOGO })) if (quais.length ? quais.includes(k) || quais.includes('jogo') && JOGO[k] : PARTES[k]) { console.log('\n' + k); await f(); }
 console.log(falhas.length ? `\n${falhas.length} falha(s): ${falhas.join('; ')}` : '\nTudo certo.'); process.exit(falhas.length ? 1 : 0);
