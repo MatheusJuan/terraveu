@@ -16,6 +16,10 @@ try {
   // Robôs e fauna: todo animal novo que come entra no Cuidador pelos dados dele, e a Sentinela enxerga os hostis novos.
   const bichos = await n.js(`(()=>{ const novos=['fujao','raposa','tatu','cabra','caranguejo','mariposa','coruja'], maus=['escorpiao','lobo','cipo','aranha']; const ha=k=>Object.keys(T.MOB).some(q=>q===k||q.startsWith(k)); return { faltam:[...novos,...maus].filter(k=>!ha(k)), mansos:novos.filter(k=>T.MOB[k]?.mau), hostis:maus.filter(k=>T.MOB[k]&&!T.MOB[k].mau), comida:Object.keys(T.COMIDA) }; })()`);
   confere('As onze criaturas existem na junção, cada uma do lado certo', !bichos.faltam.length && !bichos.mansos.length && !bichos.hostis.length, bichos);
+  // Frente que chega depois a um mundo já começado: respeita o que foi construído até ali, não mexe na lista das outras, e a lista dela não muda mais.
+  const chega = await n.js(`(async()=>{ const espera=async()=>{ for(let i=0;i<1500&&!T.J.pronto;i++){ T.quadro(1); await new Promise(f=>setTimeout(f,8)); } }, abre=async id=>{ T.menuInicial(); T.J.id=null; T.carregar(id); T.J.semTrava=true; await espera(); }, obra=(dx)=>{ const [x,y,z]=T.J.j.p.map(Math.floor); T.por(x+dx,y+6,z,T.Nucleo.B.tabua); return T.Nucleo.chave(x+dx>>4,z>>4); };
+    T.criarMundo('Chegada','77',0,0); T.J.semTrava=true; await espera(); const id=T.J.id, nasce={...T.J.protege}, a=obra(2); T.salvar(); const nova={nome:'nova',gerar:()=>0}; Frentes.push(nova); try { await abre(id); const chegou=T.J.protege.nova.includes(a), chefes=T.J.protege.chefes.length, n1=T.J.protege.nova.length, b=obra(40); T.salvar(); await abre(id); return { nasce, chegou, chefes, fixa:T.J.protege.nova.length===n1&&!T.J.protege.nova.includes(b), feito:[...T.J.ed.keys()].includes(b) }; } finally { Frentes.splice(Frentes.indexOf(nova),1); } })()`);
+  confere('Frente nova num mundo já começado protege o que existia, e só ela', chega.nasce.chefes?.length === 0 && chega.chegou && chega.chefes === 0 && chega.fixa && chega.feito, chega);
   confere('sem erro na página', !n.erros.length, n.erros.slice(0, 3));
 } finally { await n.fechar(); }
 if (falhas.length) { console.log(falhas.length + ' falha(s)'); process.exitCode = 1; }

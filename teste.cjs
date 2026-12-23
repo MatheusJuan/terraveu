@@ -30,9 +30,9 @@ ok('objetos com frente: números antigos intactos, direção e item original', (
   }
 });
 
-ok('mundo antigo: as frentes não mudam o terreno de onde já se construiu', () => {
-  const visto = [], f = { gerar: c => { visto.push([c.cx, c.livre(c.x0 + 8, c.z0 + 8, 0), c.livre(c.x0 + 8, c.z0 + 8, 16)]); return 0; } }, F = require('./src/frentes.js'); F.push(f);
-  try { const g = N.gerador(5, 3, [N.chave(2, 0)]); for (let cx = 0; cx < 5; cx++) g.gerar(cx, 0); assert.deepEqual(visto, [[0, true, true], [1, true, false], [2, false, false], [3, true, false], [4, true, true]]); } finally { F.splice(F.indexOf(f), 1); }
+ok('cada frente respeita o que já estava construído quando ela chegou, e só isso', () => {
+  const visto = [], outra = [], q = { nome: 'q', gerar: c => { outra.push(c.livre(c.x0 + 8, c.z0 + 8, 0)); return 0; } }, f = { nome: 'f', gerar: c => { visto.push([c.cx, c.livre(c.x0 + 8, c.z0 + 8, 0), c.livre(c.x0 + 8, c.z0 + 8, 16)]); return 0; } }, F = require('./src/frentes.js'); F.push(f, q);
+  try { const g = N.gerador(5, 3, { f: [N.chave(2, 0)], q: [N.chave(4, 0)] }); for (let cx = 0; cx < 5; cx++) g.gerar(cx, 0); assert.deepEqual(visto, [[0, true, true], [1, true, false], [2, false, false], [3, true, false], [4, true, true]]); assert.deepEqual(outra, [true, true, true, true, false]); } finally { F.splice(F.indexOf(f), 2); }
 });
 ok('toda textura tem pintura dentro do trecho que roda em Worker', () => {
   const fs = require('node:fs'), ler = c => fs.readFileSync(__dirname + '/src/' + c, 'utf8'), frentes = fim => fs.readdirSync(__dirname + '/src/frentes').sort().filter(f => f.endsWith(fim)).map(f => ler('frentes/' + f)).join('\n'), r = ler('render.js').replace('//@@OBJETOS_TEXTURAS@@', () => ler('objetos-texturas.js')).replace('//@@PLANTAS_TEXTURAS@@', () => ler('plantas-texturas.js')).replace('//@@FRENTES_TEXTURAS@@', () => frentes('.texturas.js')), corte = n => r.indexOf('/* ====================== ' + n);
