@@ -22,7 +22,7 @@
   }
   const chama = (k, x, z) => { const m = criarMob(k, [A[0] + x + .5, Y + .02, A[1] + z + .5]); m.previa = true; m.yaw = m.alvoYaw = Math.atan2(m.p[0] - J.j.p[0], m.p[2] - J.j.p[2]); return m; }, limpa = () => { if (Math.hypot(J.j.p[0] - A[0], J.j.p[2] - A[1]) > 10.5 || Math.abs(J.j.p[1] - Y) > 3) volta(); for (const m of MG.ativas) MG_encerra(m); J.mobs = J.mobs.filter(m => !m.previa && !m.parte); };
   function volta() { Object.assign(J.j, { p: [A[0] + .5, Y + .1, A[1] + 7.5], v: [0, 0, 0], yaw: 0, pit: -.05, pico: Y }); } // o feixe empurra: quem saiu do meio volta, para o próximo inimigo o ver
-  const LUGAR = { vigia: [0, -7], vulto: [5, -5], cisma: [-4, -5], arauto: [0, -11] };
+  const LUGAR = { vigia: [0, -7], vulto: [5, -5], cisma: [-2, 1], arauto: [0, -11] };
   const FAZ = {
     painel() { fixo = caixa.hasAttribute('data-fechado'); }, chama(k) { mundo(() => { limpa(); chama(k, ...LUGAR[k]); fala(BICHOS[k][0]); }); }, todos() { mundo(() => { limpa(); for (const k of FEITOS) chama(k, ...LUGAR[k]); fala('Um de cada vez é o jeito mais fácil: comece por quem estiver mais perto.'); }); },
     corte() { mundo(() => { limpa(); chama('arauto', 0, -12); chama('espreita', -4, -7); chama('lascado', 4, -8); chama('cascudo', 0, -7); fala('O fio de luz mostra quem ele fortalece. Bater nele corta os três.'); }); },

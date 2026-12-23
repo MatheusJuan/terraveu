@@ -22,6 +22,13 @@ PARTES.desligado = async () => {
   await arena(); const visto = new Set(); for (let i = 0; i < 1500; i++) { J.mobs.length = 0; T.povoar(); for (const m of J.mobs) visto.add(m.t); } confere('mil e quinhentos sorteios à noite, e nenhum deles', !TODOS.some(k => visto.has(k)), [...visto].join());
 };
 
+// Como ficaria com os quatro na lista: a mesma regra, sorteada pelo jogo à noite e numa caverna.
+PARTES.ligado = async () => {
+  await arena(); for (const k of TODOS) { Object.defineProperty(T.MOB, k, { enumerable: true }); T.MOB[k].nasce = T.MOB[k].regra; } const sorteia = (n, alcance = () => {}) => { const c = {}; let acima = 0, pico = 0; for (let i = 0; i < n; i++) { if (i % 40 === 0) J.mobs.length = 0; T.povoar(); const ha = {}; for (const m of J.mobs) { ha[m.t] = (ha[m.t] || 0) + 1; alcance(m); } for (const k of TODOS) if ((ha[k] || 0) > T.MOB[k].teto) acima++; pico = Math.max(pico, J.mobs.filter(m => m.d.mau).length); if (i % 40 === 39) for (const m of J.mobs) if (m.d.mau) c[m.t] = (c[m.t] || 0) + 1; } return { c, acima, pico }; };
+  let perto = 0; const r = sorteia(4000, m => { if (TODOS.includes(m.t) && Math.hypot(m.p[0] - J.j.p[0], m.p[2] - J.j.p[2]) < 14) perto++; }), soma = Object.values(r.c).reduce((a, b) => a + b, 0), novos = TODOS.reduce((a, k) => a + (r.c[k] || 0), 0); confere('ligados, os quatro nascem à noite, longe do jogador', TODOS.every(k => r.c[k] > 0) && !perto, r.c); confere('cada um respeita o próprio teto, e o total o do jogo', !r.acima && r.pico <= 10, { acima: r.acima, pico: r.pico }); confere('são minoria: os hostis de hoje continuam sendo a maior parte', novos / soma < .45 && novos / soma > .05, Math.round(novos / soma * 100) + '% dos hostis');
+  T.R.dia = 1; T.R.noite = 0; let ceu = 0, sombra = 0; sorteia(1500, m => { if (TODOS.includes(m.t)) J.m.luz(...m.p.map((v, i) => Math.floor(v + (i === 1 ? .5 : 0))), 0) > 13 ? ceu++ : sombra++; }); T.R.dia = 0; T.R.noite = 1; confere('de dia, nenhum nasce a céu aberto; só na sombra funda, como os hostis de hoje', !ceu && sombra > 0, { ceu, sombra }); for (const k of TODOS) { Object.defineProperty(T.MOB, k, { enumerable: false }); T.MOB[k].nasce = () => 0; } J.mobs.length = 0;
+};
+
 PARTES.vigia = async () => {
   await arena(); let m = nasce('vigia', .5, -10); const p0 = [...m.p]; confere('acorda ao ver o jogador e começa a mirar', anda(3, { ate: () => m.fz === 'mira' }) !== null, m.fz);
   const t1 = anda(4, { ate: () => m.fz === 'trava' }), t2 = anda(2, { ate: () => m.fz === 'dispara' }); anda(.3); confere('avisa por mais de 1,5 s, e o feixe acerta quem fica parado', t1 + t2 > 1.5 && J.j.vida < 20, { mira: +t1.toFixed(2), trava: +t2.toFixed(2), vida: +J.j.vida.toFixed(1) });

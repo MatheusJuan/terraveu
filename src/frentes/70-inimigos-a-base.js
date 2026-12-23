@@ -3,7 +3,7 @@
 // Quem não está nesta lista não nasce, não entra no diário e não ganha ovo no catálogo: o jogo fica como estava. Continua existindo para criarMob e para a prévia, que liga os quatro ao montar.
 const IN_NO_JOGO = [];
 function IN_criar(k, d, texto, onde) {
-  const entra = IN_NO_JOGO.includes(k), regra = d.nasce; d.nasce = l => entra ? regra(l) : 0;
+  const entra = IN_NO_JOGO.includes(k), regra = d.regra = d.nasce; d.nasce = l => entra ? regra(l) : 0;
   Object.defineProperty(MOB, k, { value: d, enumerable: entra, writable: true, configurable: true }); Object.defineProperty(BICHOS, k, { value: [texto, onde], enumerable: entra, writable: true, configurable: true });
 }
 /* ---------- materiais: dois roxos do Véu, sem azul ---------- */
