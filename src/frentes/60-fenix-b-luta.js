@@ -53,11 +53,12 @@ function FX_vai(m, { p, v }, dt, olha) { // olha: para onde encarar, quando não
 }
 // Persegue um ponto que anda, sem nunca parar no ar.
 const FX_segue = (c, p, alvo, vel, dt, ganho = 2.6) => { const d = alvo.map((v, i) => v - p[i]), n = Math.hypot(...d) || 1, q = Math.min(vel, n * 2.4), k = Math.min(1, dt * ganho), v = c.vel.map((a, i) => a + (d[i] / n * q - a) * k); return { p: p.map((a, i) => a + v[i] * dt), v }; };
-// Faixa reta por onde ela passa rente ao chão: sem pilar, borda ou parede no meio. Entre as possíveis, a que mais aponta de onde ela vem para o alvo.
-const FX_FAIXA = 8, FX_LARGO = 2.3;
+// Faixa reta por onde ela passa rente ao chão: sem pilar, borda ou parede no meio. O alvo não precisa estar no centro dela: perto de um pilar, a faixa escorrega para o lado livre.
+// Entre as possíveis, a que mais aponta de onde ela vem para o alvo. P é o meio da faixa.
+const FX_FAIXA = 7, FX_LARGO = 2.3;
 function FX_faixa(L, P, de) {
   const rx = P[0] - de[0], rz = P[1] - de[2], n = Math.hypot(rx, rz) || 1, base = FX_chao(L, ...P); let melhor = null;
-  for (let i = 0; i < 16; i++) { const a = i * VOLTA / 16, d = [Math.cos(a), Math.sin(a)]; let alto = base, ok = true; for (let s = -FX_FAIXA; s <= FX_FAIXA && ok; s++) for (const w of [-1.5, 0, 1.5]) { const y = FX_chao(L, P[0] + d[0] * s - d[1] * w, P[1] + d[1] * s + d[0] * w); if (y > base + 2.2) { ok = false; break; } alto = Math.max(alto, y); } if (!ok) continue; const nota = (d[0] * rx + d[1] * rz) / n - (alto - base) * .15; if (!melhor || nota > melhor.nota) melhor = { d, y: alto, nota }; } return melhor;
+  for (let i = 0; i < 16; i++) for (const o of [0, 2.5, -2.5, 5, -5, 6.5, -6.5]) { const a = i * VOLTA / 16, d = [Math.cos(a), Math.sin(a)]; let alto = base, ok = true; for (let s = -FX_FAIXA; s <= FX_FAIXA && ok; s++) for (const w of [-1.5, 0, 1.5]) { const y = FX_chao(L, P[0] + d[0] * (s + o) - d[1] * w, P[1] + d[1] * (s + o) + d[0] * w); if (y > base + 2.2) { ok = false; break; } alto = Math.max(alto, y); } if (!ok) continue; const nota = (d[0] * rx + d[1] * rz) / n - (alto - base) * .15 - Math.abs(o) * .06; if (!melhor || nota > melhor.nota) melhor = { d, y: alto, nota, P: [P[0] + d[0] * o, P[1] + d[1] * o] }; } return melhor;
 }
 
 /* ---------- a cada quadro ---------- */
@@ -81,7 +82,7 @@ function FX_pensa(m, dt) {
     // Mira: a faixa segue o alvo e trava antes do bote. Depois desce, passa rente à pedra e sobe.
     const M_ = 1.35 / v, D_ = .85 / v, g = c.golpe ??= { d: [1, 0], P: [j.p[0], j.p[2]], y: L.y, trava: false, conta: 0 }, V = 24 * v, R_ = FX_FAIXA * 2 / V, A = s => [g.P[0] + g.d[0] * s, g.y - 1.6, g.P[1] + g.d[1] * s];
     if (c.t < M_) {
-      if (c.t < M_ * .62) { if ((g.conta -= dt) <= 0) { g.conta = .1; const f = FX_faixa(L, [j.p[0], j.p[2]], g.de || m.p); g.de ||= [...m.p]; if (f) Object.assign(g, { d: f.d, y: f.y, P: [j.p[0], j.p[2]] }); } } else if (!g.trava) { g.trava = true; FX_som.grito(.7 * k, 1.5); }
+      if (c.t < M_ * .62) { if ((g.conta -= dt) <= 0) { g.conta = .1; const f = FX_faixa(L, [j.p[0], j.p[2]], g.de || m.p); g.de ||= [...m.p]; if (f) Object.assign(g, { d: f.d, y: f.y, P: f.P }); } } else if (!g.trava) { g.trava = true; FX_som.grito(.7 * k, 1.5); }
       const q = A(-19); q[1] = L.y + 8.5; FX_vai(m, FX_segue(c, m.p, q, 19 * v, dt, 3.4), dt); voa({ bate: 1, crista: 1, boca: g.trava ? .8 : 0 }); c.alvoCalor = .9; bate();
     } else if (c.t < M_ + D_) { c.voo ??= FX_rumo(m.p, c.vel, A(-FX_FAIXA), [g.d[0] * V, 0, g.d[1] * V], D_); FX_vai(m, c.voo.em(c.t - M_), dt); voa({ mergulha: 1, crista: .3 }); if (passou(M_ + D_ * .4)) Som.sopro(300, 2200, .7, .8 * k); }
     else if (c.t < M_ + D_ + R_) { const s = -FX_FAIXA + (c.t - M_ - D_) * V; FX_vai(m, { p: A(s), v: [g.d[0] * V, 0, g.d[1] * V] }, dt); voa({ mergulha: .55, crista: .3 }); CH_treme(.6, m.p); for (let i = 0; i < 2; i++) part(m.p[0] + sorte(-1.4, 1.4), g.y + .2, m.p[2] + sorte(-1.4, 1.4), i ? [3, .9, .15] : [.2, .18, .2], { v: [sorte(-2, 2), sorte(2, 5), sorte(-2, 2)], vida: .9, tam: sorte(.14, .3), brilho: i });
