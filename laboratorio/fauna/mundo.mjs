@@ -1,0 +1,26 @@
+// Abre a prévia no mundo de teste e põe na página o ajudante FT: ir a um bioma, chamar uma criatura e enquadrar a câmera.
+import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { abrir } from './edge.mjs';
+export const AQUI = path.dirname(fileURLToPath(import.meta.url)), SAIDA = path.join(AQUI, 'saida');
+const FT = `window.FT = {
+  dorme: ms => new Promise(f => setTimeout(f, ms)),
+  async pronto() { const { J, R } = T; for (let i = 0; i < 2500 && !J.pronto; i++) { T.quadro(1); await FT.dorme(12); } if (!J.pronto) throw new Error('mundo não carregou'); for (let n = -1, igual = 0, i = 0; igual < 10 && i < 200; i++) { T.quadro(1); await FT.dorme(40); const q = R.sol.children.length; igual = q === n ? igual + 1 : 0; n = q; } },
+  // Procura em espiral um ponto que sirva: f(x, z, coluna) verdadeiro.
+  acha(f, de = [0, 0], passo = 12, max = 220) { for (let r = 0; r < max; r++) for (let i = -r; i <= r; i++) for (const [a, b] of [[i, -r], [i, r], [-r, i], [r, i]]) { const x = de[0] + a * passo, z = de[1] + b * passo, c = T.J.g.coluna(x, z); if (f(x, z, c)) return [x, c.h + 1, z]; } return null; },
+  bioma(b, extra = () => true, de) { const g = T.J.g; return FT.acha((x, z, c) => c.bio === b && [[14, 0], [-14, 0], [0, 14], [0, -14]].every(([i, j]) => g.coluna(x + i, z + j).bio === b) && !g.cavado(x, c.h, z) && extra(x, z, c), de); },
+  async ir([x, y, z], yaw = 0, pit = -.1) { const { J } = T, j = J.j; J.estado = 'jogo'; j.envenenado = 0; j.fogo = 0; Object.assign(j, { p: [x + .5, y + .05, z + .5], v: [0, 0, 0], yaw, pit, pico: y, vida: 20, inv0: 0 }); J.mobs.length = 0; J.lista = null; J.pronto = false; await FT.pronto(); let k = Math.floor(j.p[1]); while (k < 95 && (T.J.m.get(Math.floor(j.p[0]), k, Math.floor(j.p[2])) || T.J.m.get(Math.floor(j.p[0]), k + 1, Math.floor(j.p[2])))) k++; j.p[1] = k + .01; j.pico = k; j.v = [0, 0, 0]; },
+  chao(x, z, y = 94) { const m = T.J.m, S = T.Nucleo.SOLIDO; while (y > 2 && !S[m.get(Math.floor(x), y - 1, Math.floor(z))]) y--; return y; },
+  // Criatura a tantos blocos na frente do olhar, virada para quem olha.
+  chama(t, longe = 5, lado = 0, o = {}) { const j = T.J.j, s = Math.sin(j.yaw), c = Math.cos(j.yaw), x = j.p[0] - s * longe + c * lado, z = j.p[2] - c * longe - s * lado, m = T.criarMob(t, [x, FT.chao(x, z, Math.floor(j.p[1]) + 8) + .02, z]); m.yaw = m.alvoYaw = Math.atan2(-(j.p[0] - x), -(j.p[2] - z)); m.chao = true; return Object.assign(m, o); },
+  limpa() { const { J } = T; J.mobs.length = 0; J.solto.length = 0; J.proj.length = 0; J.part.length = 0; },
+  // Simula com o jogador parado no lugar. ver(i) roda a cada passo e pode parar devolvendo true.
+  passa(n, ver) { const { J } = T, p = J.j.p.slice(); for (let i = 0; i < n; i++) { T.simular(1); J.j.p[0] = p[0]; J.j.p[2] = p[2]; if (ver?.(i)) return i; } return n; },
+  // Arena plana e vazia no bioma onde se está, para testar comportamento sem o relevo no meio.
+  arena(r = 12) { const { J, por, Nucleo: { B } } = T, [x, y, z] = J.j.p.map(Math.floor), base = J.m.get(x, y - 1, z) || B.terra; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let c = -1; c < 5; c++) { const id = c < 0 ? base : 0; if (J.m.get(x + a, y + c, z + b) !== id) por(x + a, y + c, z + b, id, false); } J.solto.length = 0; J.mobs.length = 0; },
+};`;
+export async function mundo({ arquivo = 'fauna.html', semente = '2024', dif = 1, criativo = 0, qual = 'alta', porta, L, A } = {}) {
+  const b = await abrir(pathToFileURL(path.join(SAIDA, arquivo)).href + '?teste', { porta, L, A });
+  try {
+    await b.espera(`document.body?.classList.contains('ok') && window.T ${arquivo === 'fauna.html' ? '&& window.FA_T' : ''}`); await b.js(`T.OP.qual = '${qual}'; T.R.qualidade('${qual}'); T.R.ajustar = () => {}; 0`); await b.js(FT);
+    await b.js(`(async () => { T.criarMundo('Fauna', '${semente}', ${dif}, ${criativo}); T.J.semTrava = true; window.requestAnimationFrame = () => 0; await FT.pronto(); T.J.t = .2; })()`); return b;
+  } catch (e) { console.log(b.erros); await b.fechar(); throw e; }
+}
