@@ -126,7 +126,7 @@ RO_TIPOS.sentinela = {
       if (ve) { r.anda = 0; v.rota = null; RO_virar(r, m.p[0], m.p[2], dt); if (v.tiroT <= 0) { v.tiroT = 1.2; r.bat = Math.max(0, r.bat - .8); v.coice = 1; RO.tiros.push({ r, m, de: [r.p[0], r.p[1] + .62, r.p[2]], t: 0 }); RO_som(r.p, q => { Som.tom(980, 320, .12, .2 * q, 'square'); Som.chiado(2600, .06, .14 * q); }); } return true; }
       return RO_seguir(r, m.p, RO_TIRO - 2.5, dt, true), true;
     }
-    RO_estado(r, guarda ? 'esperando' : 'seguindo'); if (guarda) { if (doca) { r.anda = 0; return true; } return RO_seguir(r, RO_doca(r), 0, dt), true; }
+    RO_estado(r, guarda ? 'guarda' : 'seguindo'); if (guarda) { if (doca) { r.anda = 0; return true; } return RO_seguir(r, RO_doca(r), 0, dt), true; }
     RO_seguir(r, j.p, 2.4, dt); return true;
   },
   ficha: r => [['Carcaça', r.vida / RO_TIPOS.sentinela.vida, `${Math.ceil(r.vida)} de ${RO_TIPOS.sentinela.vida}`]],

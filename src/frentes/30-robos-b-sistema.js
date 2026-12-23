@@ -6,9 +6,9 @@ const RO = { lista: [], mudas: new Set(), tiros: [], mira: null, mostra: null, t
 const RO_MAX = 6, RO_BAT = 100, RO_CARGA = 9, RO_PASSO = .12, RO_PISO = 3 / 16; // robôs ligados por dono, bateria, carga por segundo, gasto por bloco andado, altura da mesa da estação
 // nome, frase da tela, cor do visor ('' é a do tipo), rosto e se é um problema para o dono resolver.
 const RO_ESTADOS = {
-  trabalhando: ['Trabalhando', '', '', 'feliz'], esperando: ['Esperando', 'Nada para fazer agora. Ele confere de novo sozinho.', '', 'calmo'], seguindo: ['Acompanhando', '', '', 'feliz'], lutando: ['Em combate', '', '#ff5a4a', 'bravo'],
-  voltando: ['Voltando', 'A caminho da estação.', '#6fc4ff', 'calmo'], carregando: ['Carregando', 'Puxando energia pela estação.', '#6fe0a0', 'dorme'], reparando: ['Em reparo', 'Volta ao trabalho quando a carcaça estiver boa.', '#6fe0a0', 'dorme'], desligado: ['Desligado', 'Ligue para ele voltar ao trabalho.', '#8c93ab', 'dorme'],
-  sem_bateria: ['Sem bateria', 'Parou no caminho. Use uma célula nele ou recolha.', '#ff4d5e', 'fraco', 1], sem_energia: ['Estação sem energia', 'Ponha um gerador a até 4 blocos ou uma célula na estação.', '#ff4d5e', 'fraco', 1],
+  trabalhando: ['Trabalhando', '', '', 'feliz'], esperando: ['Esperando', 'Nada para fazer agora.', '', 'calmo'], guarda: ['De guarda', 'Cuida do que chegar a até 12 blocos da estação.', '', 'calmo'], seguindo: ['Acompanhando', '', '', 'feliz'], lutando: ['Em combate', '', '#ff5a4a', 'bravo'],
+  voltando: ['Voltando', 'A caminho da estação.', '#6fc4ff', 'calmo'], carregando: ['Carregando', 'Puxando energia pela estação.', '#6fe0a0', 'dorme'], reparando: ['Em reparo', 'Volta ao trabalho quando a carcaça estiver boa.', '#6fe0a0', 'dorme'], desligado: ['Desligado', 'Ligue para voltar ao trabalho.', '#8c93ab', 'dorme'],
+  sem_bateria: ['Sem bateria', 'Parou no caminho. Use uma célula no robô ou recolha.', '#ff4d5e', 'fraco', 1], sem_energia: ['Estação sem energia', 'Ponha um gerador a até 4 blocos ou uma célula na estação.', '#ff4d5e', 'fraco', 1],
   sem_semente: ['Sem semente', 'Ponha sementes no robô ou no baú dele.', '#ffb03a', 'triste', 1], sem_muda: ['Sem muda', 'Ponha mudas no robô ou no baú dele para replantar.', '#ffb03a', 'triste', 1], sem_material: ['Sem material', 'Ponha o material no robô ou no baú dele.', '#ffb03a', 'triste', 1],
   bau_cheio: ['Baú cheio', 'Abra espaço no baú para ele continuar.', '#ffb03a', 'espanto', 1], sem_bau: ['Sem baú', 'Escolha um baú para ele guardar o que junta.', '#ffb03a', 'triste', 1], bloqueado: ['Bloqueado', 'Não achou caminho. Abra uma passagem de um bloco.', '#ff4d5e', 'tonto', 1], sem_area: ['Sem área', 'Marque onde ele deve trabalhar.', '#ffb03a', 'triste', 1],
 };
@@ -178,13 +178,13 @@ const RO_tudo = r => [RO_itemDe(r), ...r.slots, ...r.cel].filter(Boolean);
 function RO_tirar(r) { RO.lista.splice(RO.lista.indexOf(r), 1); if (RO.mira?.r === r) RO.mira = null; if (RO.mostra?.r === r) RO.mostra = null; J.mudou = true; if (J.tela?.t === 'robo' && J.tela.k === r.k) fecharTela(); }
 // Estação quebrada: robô, bagagem e célula caem ali.
 function RO_desfazer(r) { const l = RO_tudo(r), p = r.e.map(v => v + .5); RO_tirar(r); for (const s of l) soltar(s, p); recado(`${RO_TIPOS[r.t].n}: a estação foi desfeita`); }
-function RO_recolher(r) { const l = RO_tudo(r); RO_tirar(r); for (const s of l) { const q = guardar(J.j.inv, s); if (q) soltar({ ...s, n: q }, J.j.p); } RO_som(r.p, v => Som.tom(700, 260, .25, .2 * v, 'triangle')); recado(`${RO_TIPOS[r.t].n} recolhido`); }
+function RO_recolher(r) { const l = RO_tudo(r); RO_tirar(r); for (const s of l) { const q = guardar(J.j.inv, s); if (q) soltar({ ...s, n: q }, J.j.p); } RO_som(r.p, v => Som.tom(700, 260, .25, .2 * v, 'triangle')); recado(`${RO_TIPOS[r.t].n}: de volta à mochila`); }
 // Área inicial: um quadrado em volta da estação, se couber sem invadir outro robô. O baú mais perto já fica escolhido.
 function RO_colocar(t, e, s) {
   const T = RO_TIPOS[t], cheio = RO_ligados(RO_donoAqui) >= RO_MAX, r = RO_criar(t, e, { bat: Math.min(RO_BAT, s?.c ?? 50), yaw: J.j.yaw + Math.PI, lig: !cheio });
   if (T.precisaArea) { const a = { x0: e[0] - 4, x1: e[0] + 4, z0: e[2] - 4, z1: e[2] + 4, y: e[1] }; if (!RO_ocupada(r, a)) r.area = a; }
   let menor = 6; for (const [k, c] of J.cont) { if (c.t !== 'bau') continue; const q = deChave(k), d = RO_dist(...q, e); if (d < menor && /^bau/.test(blocos[J.m.get(...q)].k)) { menor = d; r.bau = k; } }
-  recado(cheio ? `Limite de ${RO_MAX} robôs ligados: este ficou desligado` : r.area && !r.bau ? `${T.n} pronto. Escolha um baú na tela dele` : `${T.n} pronto. Clique nele para configurar`);
+  recado(cheio ? `Limite de ${RO_MAX} robôs ligados: este ficou desligado` : r.area && !r.bau ? `${T.n} a postos. Falta escolher o baú, na tela do robô` : `${T.n} a postos. Botão direito para configurar`);
   RO_som(r.p, v => [440, 660, 990].forEach((f, i) => Som.tom(f * (T.tom || 1), f * (T.tom || 1), .14, .18 * v, 'triangle', i * .09))); RO.mostra = r.area && { r, ate: RO.t + 6 }; return r;
 }
 
@@ -194,7 +194,7 @@ const RO_quadro = (a, b) => ({ x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]
 function RO_problema(r, a) {
   const lado = RO_TIPOS[r.t].lado || RO_LADO; if (a.x1 - a.x0 >= lado || a.z1 - a.z0 >= lado) return `A área vai até ${lado} × ${lado} blocos`;
   if (Math.max(Math.abs(a.x0 - r.e[0]), Math.abs(a.x1 - r.e[0]), Math.abs(a.z0 - r.e[2]), Math.abs(a.z1 - r.e[2])) > RO_ALCANCE || Math.abs(a.y - r.e[1]) > RO_ALCANCE) return `Fique a até ${RO_ALCANCE} blocos da estação`;
-  const o = RO_ocupada(r, a); return o ? o.dono !== r.dono ? 'Esta área é de outra pessoa' : `Já há um ${RO_TIPOS[o.t].n} cuidando desta área` : '';
+  const o = RO_ocupada(r, a); return o ? o.dono !== r.dono ? 'Esta área é de outra pessoa' : `Já há outro robô deste tipo nesta área` : '';
 }
 function RO_marcar(r, q) { RO.mira = { r, q, a: null, ate: RO.t + 90 }; if (J.tela) fecharTela(); travar(); recado(RO_MARCAS[q][0]); }
 // Cada marca: instrução e o que fazer com o bloco clicado. Devolve o recado final, ou '' para continuar marcando.

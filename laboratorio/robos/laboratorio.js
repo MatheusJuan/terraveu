@@ -16,7 +16,7 @@ function labCamera(a, alt, d, y = .45) { const c = R.cam; c.rotation.order = 'YX
 function labCena(dt, vista) {
   R.zerar(); abrirModelos(); labPalco([.30, .33, .38]); const t = Object.keys(RO_TIPOS)[LAB.tipo];
   if (LAB.cenario === 'escala') { const l = Object.keys(RO_TIPOS), n = Math.min(l.length, 9); l.forEach((k, i) => labPor(k, (i - (n - 1) / 2 + .5) * 1.05, i % 2 * .25, Math.PI + .25, dt)); Object.assign(LAB_JOGADOR, { p: [-(n / 2) * 1.05, 0, 0], yaw: Math.PI + .3 }); desenharPessoa(LAB_JOGADOR, APARENCIA, LAB.t, dt, [15, 0, 0]); }
-  else if (LAB.cenario === 'rostos') Object.keys(RO_ESTADOS).forEach((e, i) => labPor(t, (i % 5 - 2) * 1.12, 0, Math.PI, 0, { estado: e, anda: 0, acao: '', y: (2 - (i / 5 | 0)) * 1.02 })); else labPor(t, 0, 0, Math.PI, dt);
+  else if (LAB.cenario === 'rostos') Object.keys(RO_ESTADOS).forEach((e, i) => labPor(t, (i % 6 - 2.5) * 1.12, 0, Math.PI, 0, { estado: e, anda: 0, acao: '', y: (2 - (i / 6 | 0)) * 1.02 })); else labPor(t, 0, 0, Math.PI, dt);
   fecharModelos();
 }
 passoQuadro = dt => {
