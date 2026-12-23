@@ -9,7 +9,9 @@ const RO_natural = id => RO_solo(id) || RO_ROCHA.test(blocos[id].k);
 function RO_cavavel(r, x, y, z) {
   const id = J.m.get(x, y, z); if (!id || y < 3) return false; const b = blocos[id], cima = J.m.get(x, y + 1, z);
   if (!RO_natural(id) || !(b.dureza < 90) || b.nivel > RO_NIVEL || posto(x, y, z)) return false; if (Math.abs(x - r.e[0]) < 2 && Math.abs(z - r.e[2]) < 2) return false; // o chão da própria estação
-  if (cima && (RO_veu(cima) || SOLIDO[cima] && !RO_natural(cima) || posto(x, y + 1, z))) return false; // sustenta árvore ou construção
+  if (cima && (blocos[cima].arvore || SOLIDO[cima] && !RO_natural(cima) || posto(x, y + 1, z))) return false; // sustenta árvore, trilho, cristal ou construção
+  const baixo = blocos[J.m.get(x, y - 1, z)]; if (baixo.arvore && !baixo.tronco) return false; // cristal pendurado no teto
+  if (CAMA.some(([a, c]) => { const d = blocos[J.m.get(x - a, y, z - c)].tocha; return d !== undefined && CAMA[d][0] === a && CAMA[d][1] === c; })) return false; // segura uma tocha de parede
   for (const d of Nucleo.DIR) { const q = J.m.get(x + d[0], y + d[1], z + d[2]); if (NIVEL[q] || LAVA[q]) return false; } return !(typeof CH_arenaEm === 'function' && CH_arenaEm(x, y, z)); // parede de água ou lava fica de pé
 }
 // Beirada da área em ordem, começando pelo canto mais perto da estação.
@@ -162,23 +164,23 @@ RO_TIPOS.construtor = {
 };
 Object.assign(RO_ACOES, {
   // Alcança até quatro blocos acima do pé, e nunca de dentro do lugar da peça.
-  assentar: { serve: (x, y, z) => { const d = Math.hypot(x, z); return d >= 1 && d <= 2.3 && y <= 1 && y >= -4; }, dur: .9, gasto: .35, fim(r, { p, k }) { if (!RO_vazio(J.m.get(...p)) || RO_noCaminho(r, ...p) || !r.slots.some(s => s?.k === k) || !RO_ehTijolo(k)) return; const i = r.slots.findIndex(s => s?.k === k); if (!--r.slots[i].n) r.slots[i] = null; por(...p, itens[k].bloco, false); RO_som(r.p, v => { Som.tom(200, 90, .1, .26 * v, 'triangle'); Som.chiado(2200, .05, .14 * v, 3); }); } },
+  assentar: { serve: (x, y, z) => { const d = Math.hypot(x, z); return d >= 1 && d <= 2.3 && y <= 1 && y >= -4; }, dur: .9, gasto: .35, fim(r, { p, k }) { if (!RO_vazio(J.m.get(...p)) || RO_noCaminho(r, ...p) || !r.slots.some(s => s?.k === k) || !RO_ehTijolo(k)) return; const i = r.slots.findIndex(s => s?.k === k); if (!--r.slots[i].n) r.slots[i] = null; por(...p, itens[k].bloco, false); vizinhanca(...p); RO_som(r.p, v => { Som.tom(200, 90, .1, .26 * v, 'triangle'); Som.chiado(2200, .05, .14 * v, 3); }); } },
   // Está em cima do lugar da peça: dá uns passos para fora.
   afastar: { serve: (x, y, z) => Math.hypot(x, z) >= 2 && Math.hypot(x, z) <= 5, dur: .3, fim() {} },
 });
 
 /* ---------- Cuidador ---------- */
 // Tudo sai dos dados do animal: COMIDA diz o que come, cai diz se dá felpa. Bicho novo entra sozinho.
-const RO_noCercado = r => J.mobs.filter(m => !m.d.mau && !m.oculto && RO_naArea(r, Math.floor(m.p[0]), Math.floor(m.p[2])) && Math.abs(m.p[1] - r.area.y) < 5), RO_felpaDe = m => !m.d.voa && m.d.cai.find(([k, , max]) => k === 'felpa' && max > 0), RO_adulto = m => !(m.filhote > 0);
+const RO_noCercado = (r, folga = 0) => J.mobs.filter(m => !m.d.mau && !m.oculto && m.p[0] >= r.area.x0 - folga && m.p[0] < r.area.x1 + 1 + folga && m.p[2] >= r.area.z0 - folga && m.p[2] < r.area.z1 + 1 + folga && Math.abs(m.p[1] - r.area.y) < 5), RO_felpaDe = m => !m.d.voa && m.d.cai.find(([k, , max]) => k === 'felpa' && max > 0), RO_adulto = m => !(m.filhote > 0);
 RO_TIPOS.cuidador = {
   n: 'Cuidador', cor: '#ffd59a', vel: 2.3, tom: 1.05, slots: 9, precisaArea: true, op: { cria: '1', lote: '6' },
   reserva: k => Object.values(COMIDA).some(l => l.includes(k)) ? 16 : 0, frases: { esperando: 'Todos cuidados. Ele confere de novo sozinho.', trabalhando: 'Tosa, recolhe e alimenta quem está no cercado.' },
   decidir(r) {
-    const v = r._, l = RO_noCercado(r), perto = q => q.sort((a, b) => RO_dist(...a.p, r.p) - RO_dist(...b.p, r.p))[0], vai = (a, m) => { v.quem = m; return { a, p: m.p.map(Math.floor) }; }, livre = m => !(v.nao?.get(m) > RO.t); v.nao ??= new WeakMap(); let falta = false;
+    const v = r._, l = RO_noCercado(r), todos = RO_noCercado(r, 1), perto = q => q.sort((a, b) => RO_dist(...a.p, r.p) - RO_dist(...b.p, r.p))[0], vai = (a, m) => { v.quem = m; return { a, p: m.p.map(Math.floor) }; }, livre = m => !(v.nao?.get(m) > RO.t); v.nao ??= new WeakMap(); let falta = false;
     const la = perto(l.filter(m => RO_felpaDe(m) && RO_adulto(m) && !(m.pelado > 0) && livre(m))); if (la) return RO_cabe(r.slots, [['felpa', 5]]) ? vai('tosar', la) : RO_descarregar(r) || 'bau_cheio';
     const o = perto(J.solto.filter(o => o.id > 4 && RO_naArea(r, Math.floor(o.p[0]), Math.floor(o.p[2])) && Math.abs(o.p[1] - r.area.y) < 4 && livre(o) && guardar(r.slots.map(s => s && { ...s }), { ...o.s }) < o.s.n)); if (o) return vai('juntar', o);
     if (r.op.cria && !rebanhoCheio()) for (const t of new Set(l.map(m => m.t))) {
-      const seus = l.filter(m => m.t === t), come = COMIDA[t]; if (!come || seus.length >= +r.op.lote) continue; const fome = seus.filter(m => RO_adulto(m) && !(m.amor > 0) && !(m.cria > 0)), amando = seus.some(m => m.amor > 0); if (fome.length + (amando ? 1 : 0) < 2) continue;
+      const seus = l.filter(m => m.t === t), come = COMIDA[t]; if (!come || todos.filter(m => m.t === t).length >= +r.op.lote) continue; /* o encostado na cerca também conta */ const fome = seus.filter(m => RO_adulto(m) && !(m.amor > 0) && !(m.cria > 0)), amando = seus.some(m => m.amor > 0); if (fome.length + (amando ? 1 : 0) < 2) continue;
       const k = come.find(k => RO_tem(r, k)); if (k) { const m = perto(fome.filter(livre)); if (m) return { ...vai('tratar', m), k }; continue; } const b = RO_bau(r), kb = b && come.find(k => contar(b, k)); if (kb && RO_vagas(r)) return { a: 'abastecer', p: deChave(r.bau), k: kb, n: 12 }; falta = true;
     }
     return RO_descarregar(r) || (falta ? 'sem_comida' : 'esperando');
