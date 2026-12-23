@@ -8,9 +8,9 @@ function RO_figura(t) {
   const F = prepararModelo(ESCULPIDOS['robo_' + t]), corpo = facesDoModelo('robo_' + t), cor = hex(RO_TIPOS[t].cor).map(v => v * v), rosto = prepararModelo(RO_ROSTO).partes, m = F.M.visor;
   return [...corpo, ...[...rosto.o_feliz.tris, ...rosto.b_feliz.tris].map(q => ({ cor, luz: 1, v: q.v.map(p => v3(...p).applyMatrix4(m).toArray()) }))];
 }
-function RO_retrato(t) {
+function RO_retrato(t, faces = RO_figura(t)) {
   const ga = .5, el3 = .3, ver = ([x, y, z]) => { const X = x * Math.cos(ga) - z * Math.sin(ga), Z = x * Math.sin(ga) + z * Math.cos(ga); return [-X, -(y * Math.cos(el3) + Z * Math.sin(el3)) * -1 * -1, Z * Math.cos(el3) - y * Math.sin(el3)]; };
-  const l = RO_figura(t).map(f => { const v = f.v.map(ver), n = norma(vet(sub3(v[1], v[0]), sub3(v[2], v[0]))); return { ...f, v, n, fundo: v[0][2] + v[1][2] + v[2][2] - (f.luz ? .03 : 0) }; }).filter(f => f.n[2] < 0).sort((a, b) => b.fundo - a.fundo);
+  const l = faces.map(f => { const v = f.v.map(ver), n = norma(vet(sub3(v[1], v[0]), sub3(v[2], v[0]))); return { ...f, v, n, fundo: v[0][2] + v[1][2] + v[2][2] - (f.luz ? .03 : 0) }; }).filter(f => f.n[2] < 0).sort((a, b) => b.fundo - a.fundo);
   const X = l.flatMap(f => f.v.map(p => p[0])), Y = l.flatMap(f => f.v.map(p => p[1])), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), k = 156 / Math.max(x1 - x0, y1 - y0), cv = document.createElement('canvas'); cv.width = cv.height = 168; const c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineWidth = .8;
   for (const { v, n, cor, luz } of l) { const claro = luz ? 1.12 : .97 - n[1] * .36 - n[0] * .14; c.fillStyle = c.strokeStyle = 'rgb(' + cor.map(q => Math.min(255, Math.sqrt(q) * 255 * claro) | 0).join() + ')'; c.beginPath(); v.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](84 + (q[0] - (x0 + x1) / 2) * k, 84 + (q[1] - (y0 + y1) / 2) * k)); c.closePath(); c.fill(); c.stroke(); }
   return cv.toDataURL();

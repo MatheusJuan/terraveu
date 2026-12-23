@@ -1,0 +1,30 @@
+/* ====================== OFICINA: TELAS ====================== */
+document.head.append(el('style', '', `.painel.pesquisa{display:block;width:min(1060px,97vw);max-height:96vh;overflow:auto}.pesquisa .topo-tela{margin-bottom:12px}.of-ramos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.of-ramo>h3{margin:0 0 8px}
+.of-proj{position:relative;display:grid;grid-template-columns:60px minmax(0,1fr);gap:4px 12px;padding:10px 12px 11px;border-radius:12px;background:rgba(14,21,32,.42);border:1px solid var(--linha);min-height:148px;align-content:start}.of-proj+.of-proj{margin-top:14px}.of-proj+.of-proj::before{content:'';position:absolute;top:-15px;left:41px;width:3px;height:14px;background:rgba(205,222,240,.22)}.of-proj.ligado::before{background:var(--menta)}
+.of-proj>img{width:60px;height:60px;border-radius:12px;background:radial-gradient(circle at 50% 35%,rgba(127,200,240,.2),rgba(14,21,32,.45))}.of-proj strong{display:block;font-size:15.5px;line-height:1.2}.of-proj p{margin:2px 0 0;font-size:12px;line-height:1.35;color:var(--fraco)}.of-proj p.of-est{color:var(--ambar);font-weight:600}.of-proj ul{grid-column:1/-1;list-style:none;padding:0;margin:4px 0 0;display:flex;flex-wrap:wrap;gap:5px}.of-proj li{display:flex;align-items:center;gap:5px;padding:2px 9px 2px 5px;border-radius:8px;background:rgba(205,222,240,.08);font-size:12px;color:var(--fraco)}.of-proj li.texto{padding-left:9px}.of-proj li img{width:20px;height:20px}.of-proj li b{color:var(--coral);font-weight:650}.of-proj li.ok b{color:var(--menta)}
+.of-proj .of-bot{grid-column:1/-1;display:flex;gap:6px;margin-top:6px}.of-bot button{padding:6px 14px;border-radius:9px;background:var(--ambar);color:#2a1a06;font-weight:650;font-size:13px}.of-bot button.reg{background:rgba(127,240,207,.16);color:var(--menta);border:1px solid var(--menta)}.of-bot button:disabled{background:rgba(205,222,240,.1);color:var(--fraco)}
+.of-proj[data-estado=pronto]{border-color:rgba(127,240,207,.45)}.of-proj[data-estado=pronto] .of-est{color:var(--menta)}.of-proj[data-estado=trancado]>img{filter:saturate(.25) brightness(.75)}.of-proj[data-estado=trancado] .of-est{color:var(--fraco)}.of-proj .barra-ger{grid-column:1/-1;height:7px;margin-top:6px}
+@media (max-width:860px){.of-ramos{grid-template-columns:1fr}}`));
+const OF_tempo = s => s >= 60 ? `${Math.floor(s / 60)} min${Math.ceil(s % 60) % 60 ? ` ${Math.ceil(s % 60)} s` : ''}` : `${Math.ceil(s)} s`;
+function OF_telaPesquisa(k) {
+  if (!OF_mod(k)) return fecharTela();
+  $('#tela').innerHTML = `<div class="painel pesquisa"><header class="topo-tela"><h2>Pesquisa de autômatos</h2><span></span><button class="mini" data-of="recolher">Recolher terminal</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header><div class="of-ramos">${Object.values(OF_RAMOS).map(([n, l]) => `<section class="of-ramo"><h3>${n}</h3>${l.map(t => `<article class="of-proj" data-t="${t}"><img src="${icone('robo_' + t)}" alt=""><div><strong>${OF_nome(t)}</strong><p>${itens['robo_' + t].info.split('. ')[0]}</p><p class="of-est" role="status"></p></div><div class="of-corpo" style="display:contents"></div></article>`).join('')}</section>`).join('')}</div><div hidden><div class="ficha"></div><small id="ocupado"></small></div></div>`; OF.tela = 0; OF_atualizaPesquisa(true);
+}
+const OF_FRASE = { pronto: () => 'Projeto pronto', estudo: () => `Em estudo: faltam ${OF_tempo(OF.o.estudo.resta)}`, livre: v => `Pode estudar: ${OF_tempo(v.seg)}`, espera: v => `Um estudo por vez. Este leva ${OF_tempo(v.seg)}`, falta: v => `Falta reunir o que ele pede. Estudo de ${OF_tempo(v.seg)}` };
+function OF_requisito(r) {
+  if (r.tipo === 'item') return `<li class="${r.ok ? 'ok' : ''}"><img src="${icone(r.k)}" alt="">${itens[r.k].n} <b>${Math.min(r.tem, 999)}/${r.n}</b></li>`; if (r.tipo === 'energia') return `<li class="texto ${r.ok ? 'ok' : ''}" title="Gerador a até 4 blocos do terminal, ou célula na mochila">Energia <b>${Math.min(r.tem, 999)}/${r.n}</b></li>`;
+  return `<li class="texto ${r.ok ? 'ok' : ''}">${r.tipo === 'antes' ? `Depois do <b>${OF_nome(r.t)}</b>` : `<b>${r.n}º reparo</b> do fabricador`}</li>`;
+}
+// Só troca o que mudou, duas vezes por segundo.
+function OF_atualizaPesquisa(ja) {
+  if (!ja && OF.t < OF.tela || !$('.painel.pesquisa')) return; OF.tela = OF.t + .5; const k = J.tela.k; if (!OF_mod(k)) return fecharTela(); const n = contar(J.j.inv, 'registro_automato'), poe = (e, h) => { if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } }; poe($('.pesquisa .topo-tela span'), n ? `${n} registro${n > 1 ? 's' : ''} na mochila: cada um termina um projeto na hora` : 'O estudo segue sozinho enquanto você joga');
+  for (const a of document.querySelectorAll('.of-proj')) {
+    const t = a.dataset.t, v = OF_ver(k, t), antes = OF_antes(t); a.dataset.estado = v.estado; a.classList.toggle('ligado', !!antes && OF_feito(OF.o, antes)); poe(a.querySelector('.of-est'), v.estado === 'trancado' ? antes && !OF_feito(OF.o, antes) ? `Primeiro o ${OF_nome(antes)}` : `Pede o ${OF_reparoDe(t)}º reparo do fabricador` : OF_FRASE[v.estado](v));
+    const reg = n && v.aceitaRegistro ? `<button class="reg" data-of="registro">Usar registro</button>` : '', e = OF.o.estudo;
+    poe(a.querySelector('.of-corpo'), v.estado === 'pronto' ? '' : v.estado === 'estudo' ? `<div class="barra-ger"><i style="width:${Math.round((1 - e.resta / v.seg) * 100)}%"></i></div>${reg && `<div class="of-bot">${reg}</div>`}` : `<ul>${v.req.map(OF_requisito).join('')}</ul>${v.estado === 'livre' || reg ? `<div class="of-bot">${v.estado === 'livre' ? '<button data-of="estudar">Estudar</button>' : ''}${reg}</div>` : ''}`);
+  }
+}
+$('#tela').addEventListener('click', e => {
+  const b = J.tela?.t === 'pesquisa' && e.target.closest('[data-of]'); if (!b) return; const k = J.tela.k, t = b.closest('.of-proj')?.dataset.t;
+  if (b.dataset.of === 'recolher') { fecharTela(); OF_tiraModulo(k); efeito('pegar'); return travar(); } if (b.dataset.of === 'estudar') OF_estuda(k, t); if (b.dataset.of === 'registro') OF_usaRegistro(t); OF_atualizaPesquisa(true);
+});

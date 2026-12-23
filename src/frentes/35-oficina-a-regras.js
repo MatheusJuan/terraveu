@@ -40,3 +40,34 @@ function OF_registra(o, t) { const volta = o.estudo?.t === t ? o.estudo.pago : [
 function OF_herda(o, tipos) { for (const t of tipos) if (OF_PROJETOS[t]) for (const q of OF_ramoDe(t)) { if (OF_conclui(o, q), q === t) break; } if (o.estudo && OF_feito(o, o.estudo.t)) { const p = o.estudo.pago; o.estudo = null; return p; } return []; }
 // Primeiro baú de cada tipo de lugar: true quando ele traz um registro. Com os nove prontos o baú vem normal, e o lugar não se gasta.
 function OF_primeiro(o, lugar) { if (!OF_LUGARES[lugar] || o.lugares.includes(lugar) || o.feitos.length >= OF_TIPOS.length) return false; o.lugares.push(lugar); return true; }
+
+/* ---------- planta da oficina: 5 x 5 em volta da estação ---------- */
+// Posições relativas à estação, com a travessa atrás (z = -2). As outras três direções são a mesma planta girada.
+const OF_gira = ([x, y, z], d) => [[x, y, z], [-z, y, x], [-x, y, -z], [z, y, -x]][d], OF_CINCO = [-2, -1, 0, 1, 2];
+const OF_PLANTA = [...OF_CINCO.flatMap(x => OF_CINCO.map(z => [x, -1, z, 'piso'])), ...[[-2, -2], [2, -2], [-2, 2], [2, 2]].flatMap(([x, z]) => [0, 1, 2].map(y => [x, y, z, 'viga'])), ...[-1, 0, 1].map(x => [x, 2, -2, 'viga'])];
+const OF_BAUS = [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, 0, 1]]; // onde a garra alcança; o primeiro livre é o sugerido
+const OF_SERVE = { piso: k => k === 'tijolo', viga: k => k === 'viga' || k === 'viga_musgo', bau: k => /^bau/.test(k) }, OF_PEDE = { piso: 'tijolo', viga: 'viga', bau: 'bau' };
+// pega(x, y, z) devolve o nome do bloco naquela posição relativa. Resultado: a direção que falta menos, o que falta nela, o baú e se o miolo está livre.
+function OF_oficina(pega) {
+  const bau = OF_BAUS.find(p => OF_SERVE.bau(pega(...p))) || null, tampa = [1, 2].map(y => [0, y, 0]).filter(p => pega(...p) !== 'ar'); let melhor = null;
+  for (let d = 0; d < 4; d++) { const falta = OF_PLANTA.map(q => [...OF_gira(q, d), q[3]]).filter(([x, y, z, t]) => !OF_SERVE[t](pega(x, y, z))); if (!melhor || falta.length < melhor.falta.length) melhor = { d, falta }; }
+  if (!bau) melhor.falta.push([...(OF_BAUS.map(p => OF_gira(p, melhor.d)).find(p => pega(...p) === 'ar') || OF_gira(OF_BAUS[0], melhor.d)), 'bau']); return { ...melhor, bau, tampa, pronta: !melhor.falta.length && !tampa.length };
+}
+const OF_resumo = falta => Object.entries(falta.reduce((o, q) => (o[q[3]] = (o[q[3]] || 0) + 1, o), {})); // [['piso', 3], ['viga', 2]]
+
+/* ---------- montagem: quatro encaixes ---------- */
+const OF_PASSOS = ['chassi', 'motor', 'bateria', 'modulos'], OF_NOME = { chassi: 'Chassi', motor: 'Motor', bateria: 'Bateria', modulos: 'Módulos' };
+// Por robô: o que cada encaixe gasta e quais juntas do modelo aprovado ele traz. A soma é a receita do robô, e cada junta entra uma vez só.
+// baixo: juntas que ficam embaixo do corpo e sobem da mesa em vez de descer com a garra. pilha: onde a bateria fica à vista até os módulos: [junta, x, y, z].
+const OF_MONTA = {
+  semeador: { chassi: { usa: { ferro: 4 }, juntas: ['corpo', 'pernaD', 'pernaE'] }, motor: { usa: { cobre: 4 }, juntas: ['dutoD', 'dutoE', 'heliceD', 'heliceE'] }, bateria: { usa: { celula: 1 }, juntas: [] }, modulos: { usa: { regador: 1 }, juntas: ['broto', 'folhaD', 'folhaE', 'bico'] }, baixo: ['bico'], pilha: ['corpo', 0, .235, .04] },
+};
+// O percurso da garra num encaixe, em segundos. bau e alvo: [x, z]; topoBau e topo: alturas em que ela fecha. A peça só se solta em OF_T.encaixa, e é nesse instante que o material sai.
+const OF_T = { bau: 1.2, desce: 2, pega: 2.4, sobe: 3.3, leva: 4.9, encaixa: 6.4, larga: 6.9, fim: 8 }, OF_ALTO = 2.34, OF_DESCANSO = [-1.05, .75];
+const OF_liso = (a, b, t) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); }, OF_entre = (a, b, k) => a + (b - a) * k;
+function OF_curso(T, bau, topoBau, topo, alvo = [0, 0]) {
+  const q = OF_T, a = OF_liso(0, q.bau, T), c = OF_liso(q.sobe, q.leva, T), f = OF_liso(q.larga + .35, q.fim, T), em = i => OF_entre(OF_entre(OF_entre(OF_DESCANSO[i], bau[i], a), alvo[i], c), OF_DESCANSO[i], f);
+  const y = T < q.pega ? OF_entre(OF_ALTO, topoBau, OF_liso(q.bau, q.desce, T)) : T < q.leva ? OF_entre(topoBau, OF_ALTO, OF_liso(q.pega, q.sobe, T)) : T < q.larga ? OF_entre(OF_ALTO, topo, OF_liso(q.leva, q.encaixa, T)) : OF_entre(topo, OF_ALTO, OF_liso(q.larga, q.larga + .6, T));
+  return { x: em(0), z: em(1), y, aberta: 1 - OF_liso(q.desce, q.pega, T) + OF_liso(q.encaixa, q.larga, T), leva: T >= q.desce + .15 && T < q.encaixa };
+}
+const OF_certo = T => Math.abs(T - OF_T.encaixa) <= .32; // janela do toque opcional

@@ -246,7 +246,7 @@ novaFrente({
   desenhar(t) { const dt = trava(t - RO.tD, 0, .1); RO.tD = t; for (const r of RO.lista) RO_desenhar(r, t, dt); RO_farol(); RO_desenharTiros(); RO_desenharMarcas(t); },
   usar(a, s) {
     if (RO.mira) { RO_marcou(a); J.golpe = 1; J.usou = 9; return true; } // um clique, uma marca: segurar o botão não repete (o próximo clique zera J.usou)
-    if (J.j.agacha) return false; const it = s && itens[s.k], r = RO_naMira() || (a?.id === B.robo_estacao && RO_em(chaveDe(a.x, a.y, a.z)));
+    if (J.j.agacha) return false; if (OF_usar(a, s)) return true; /* terminal ou mesa da oficina numa estação livre */ const it = s && itens[s.k], r = RO_naMira() || (a?.id === B.robo_estacao && RO_em(chaveDe(a.x, a.y, a.z)));
     if (r) {
       if (s?.k === 'celula' && s.c >= 1 && r.bat < RO_BAT - 1) { const q = Math.min(s.c, RO_BAT - r.bat); s.c -= q; r.bat += q; J.golpe = 1; J.mudou = true; Som.tom(300, 900, .25, .25, 'triangle'); recado(`${RO_TIPOS[r.t].n}: bateria em ${Math.floor(r.bat)}%`); } else abrirTela('robo', r.k);
       return true;
