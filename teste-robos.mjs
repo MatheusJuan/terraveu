@@ -90,7 +90,7 @@ const TESTES = {
   },
   // Árvores do Véu, da 1.49 em diante: cada espécie cortada inteira, a mesma replantada, e a do jogador de pé. Na 1.48 só vale a parte do salvamento.
   async veu() {
-    const tipos = await js(`Object.values(T.Nucleo.blocos).filter(b => b.arvore && b.tronco).map(b => [b.arvore, b.alto, b.drop])`);
+    const tipos = await js(`Object.values(T.Nucleo.blocos).filter(b => b.arvore && b.tronco && T.Nucleo.itens['muda_' + b.arvore]).map(b => [b.arvore, b.alto, b.drop])`); // sem muda, como o Lume-gigante, o robô deixa de pé: teste-juncao.mjs
     if (!tipos.length) console.log('--     esta versão não tem árvores do Véu: só o salvamento no meio do corte');
     for (const [tipo, alto, madeira] of tipos) {
       const r = await F(`() => { P.limpa(); const tipo = '${tipo}', alto = ${alto}, chao = tipo === 'bulbeira' ? 'areia' : 'relva', s = P.bau(9, 0), r = P.robo('lenhador', 8, 0, { bauEm: [9, 0] }), caule = T.Nucleo.blocos.find(b => b.oca && b.tronco === tipo).k, faz = (x, z, f) => { P.por(x, -1, z, chao); f(x, 0, z, 'arv_' + tipo); for (let h = 1; h < alto; h++) f(x, h, z, caule); }; P.fonte(10, 2); r.lig = true;

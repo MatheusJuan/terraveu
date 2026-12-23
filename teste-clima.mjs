@@ -1,6 +1,6 @@
 // Testes da chuva, neve e areia no Edge, sem janela, sobre o src/ de agora. Cada parte roda sozinha.
 //   PORTA=9631 node teste-clima.mjs [parte]   partes: tipos teto seco regras salvo troca opcoes
-// seco compara com a 1.53.0 e salvo cria o mundo na 1.44.0: as duas vêm do histórico do Git (1.44: a branch alpha-1.44.0).
+// seco e regras comparam com a 1.54.0 e salvo cria o mundo na 1.44.0: as duas vêm do histórico do Git (1.44: a branch alpha-1.44.0).
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { abrirClima } from './laboratorio/clima/cenas.mjs'; import { abrir } from './objetos/navegador.mjs';
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), modo = process.argv[2] || 'tudo', quer = m => modo === 'tudo' || modo === m, falhas = [], dorme = ms => new Promise(f => setTimeout(f, ms)), porta = +process.env.PORTA || 0, limite = +process.env.LIMITE || 170;
 const confere = (nome, ok, info = '') => { console.log(ok ? 'ok    ' : 'FALHOU', nome, info); if (!ok) falhas.push(nome); }, git = (...a) => execFileSync('git', a, { cwd: AQUI, maxBuffer: 1 << 28 });
@@ -44,17 +44,17 @@ if (quer('teto')) {
   } finally { await fim(n); }
 }
 if (quer('seco')) {
-  // Sem clima, a imagem é a da 1.53.0, ponto a ponto. O estado 'menu' para o mundo: com ele andando, bicho e partícula sorteados fazem a 1.53 diferir até dela mesma. De dia a Campina desta semente tem mercador, que também se mexe por sorteio: a foto de dia é no Bosque.
-  const L = [['bosque', .2], ['chuva', .75], ['praia', .3], ['neve', .2], ['areia', .45]], fotos = {}, html = daVersao('1.53.0', 'ed7b3ff');
+  // Sem clima, a imagem é a da 1.54.0, ponto a ponto. O estado 'menu' para o mundo: com ele andando, bicho e partícula sorteados fazem a 1.54 diferir até dela mesma. De dia a Campina desta semente tem mercador, que também se mexe por sorteio: a foto de dia é no Bosque.
+  const L = [['bosque', .2], ['chuva', .75], ['praia', .3], ['neve', .2], ['areia', .45]], fotos = {}, html = daVersao('1.54.0', 'f5a0bc6');
   const FOTO = t => `(()=>{ const {J,R,U}=T, C=CENA_, s=Math.random, c=document.querySelector('#jogo'), g=R.r.getContext(); C.hora=${t}; C.tempo(0); T.OP.particulas=0; Math.random=()=>.99; C.passa(120); C.fixo(); J.estado='menu'; U.uTempo.value=33; T.quadro(1,0); U.uTempo.value=33; R.exp=R.expAlvo; R.quadros=0; T.quadro(1,0); J.estado='jogo'; Math.random=s; T.OP.particulas=1; const b=new Uint8Array(c.width*c.height*4); g.readPixels(0,0,c.width,c.height,g.RGBA,g.UNSIGNED_BYTE,b); let o=''; for(let i=0;i<b.length;i+=32768) o+=String.fromCharCode(...b.subarray(i,i+32768)); return btoa(o); })()`;
   for (const [v, h] of [['antes', html], ['agora', undefined]]) { const n = await abrirClima({ html: h, largura: 640, altura: 360, porta, limite }); try { fotos[v] = []; for (const [lugar, t] of L) { await n.ir_(lugar); fotos[v].push(Buffer.from(await n.js(FOTO(t)), 'base64')); } } finally { await fim(n); } }
-  L.forEach(([lugar, t], i) => { const a = fotos.antes[i], b = fotos.agora[i]; let n = 0, m = 0; for (let k = 0; k < a.length; k++) { const d = Math.abs(a[k] - b[k]); if (d > 3) n++; m = Math.max(m, d); } const onde = []; for (let k = 0; k < a.length && onde.length < 4; k++) if (Math.abs(a[k] - b[k]) > 3) onde.push(`${(k >> 2) % (a.length / 4 * 16 / 9) ** .5 | 0},${(k >> 2) / Math.round((a.length / 4 * 16 / 9) ** .5) | 0}`); confere(`seco em ${lugar}, hora ${t}: imagem igual à 1.53.0`, n < 40, `${n} pontos diferentes, maior diferença ${m} de 255 ${onde.join(' ')}`); }); fs.rmSync(html, { force: true });
+  L.forEach(([lugar, t], i) => { const a = fotos.antes[i], b = fotos.agora[i]; let n = 0, m = 0; for (let k = 0; k < a.length; k++) { const d = Math.abs(a[k] - b[k]); if (d > 3) n++; m = Math.max(m, d); } const onde = []; for (let k = 0; k < a.length && onde.length < 4; k++) if (Math.abs(a[k] - b[k]) > 3) onde.push(`${(k >> 2) % (a.length / 4 * 16 / 9) ** .5 | 0},${(k >> 2) / Math.round((a.length / 4 * 16 / 9) ** .5) | 0}`); confere(`seco em ${lugar}, hora ${t}: imagem igual à 1.54.0`, n < 40, `${n} pontos diferentes, maior diferença ${m} de 255 ${onde.join(' ')}`); }); fs.rmSync(html, { force: true });
 }
 if (quer('regras')) {
-  const antes = c => git('show', 'ed7b3ff:' + c).toString().replace(/\r\n/g, '\n'), agora = c => fs.readFileSync(path.join(AQUI, c), 'utf8').replace(/\r\n/g, '\n'), corte = (t, de, ate) => t.slice(t.indexOf(de), t.indexOf(ate, t.indexOf(de)));
-  confere('regras do clima em vida.js iguais às da 1.53.0', corte(antes('src/vida.js'), 'const biomaEm =', 'const tetos =') === corte(agora('src/vida.js'), 'const biomaEm =', '// O que cai do céu'));
-  confere('arTempo (céu, névoa, raios, geada, lufadas e vento) igual ao da 1.53.0', corte(antes('src/jogo.js'), 'var tempoPronto;', 'const SEM') === corte(agora('src/jogo.js'), 'var tempoPronto;', 'const SEM') && corte(antes('src/jogo.js'), 'function criarTempo()', '\n}\n').length > 5000);
-  confere('fazenda.js e mercado.js iguais', antes('src/fazenda.js') === agora('src/fazenda.js') && antes('src/mercado.js') === agora('src/mercado.js'));
+  const antes = c => git('show', 'f5a0bc6:' + c).toString().replace(/\r\n/g, '\n'), agora = c => fs.readFileSync(path.join(AQUI, c), 'utf8').replace(/\r\n/g, '\n'), corte = (t, de, ate) => t.slice(t.indexOf(de), t.indexOf(ate, t.indexOf(de)));
+  confere('regras do clima em vida.js iguais às da 1.54.0', corte(antes('src/vida.js'), 'const biomaEm =', 'const tetos =') === corte(agora('src/vida.js'), 'const biomaEm =', '// O que cai do céu'));
+  confere('arTempo (céu, névoa, raios, geada, lufadas e vento) igual ao da 1.54.0', corte(antes('src/jogo.js'), 'var tempoPronto;', 'const SEM') === corte(agora('src/jogo.js'), 'var tempoPronto;', 'const SEM') && corte(antes('src/jogo.js'), 'function criarTempo()', '\n}\n').length > 5000);
+  const falas = c => c.split('\n'), m = falas(antes('src/mercado.js')), k = falas(agora('src/mercado.js')); confere('fazenda.js igual, e em mercado.js só mudou a fala sobre o Guardião', antes('src/fazenda.js') === agora('src/fazenda.js') && m.length === k.length && m.filter((l, i) => l !== k[i]).length === 1);
 }
 if (quer('salvo')) {
   // Mundo criado na 1.44.0, com o clima no meio da subida e sem força gravada, aberto agora e outra vez depois de salvar.

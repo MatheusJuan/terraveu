@@ -124,12 +124,13 @@ if (modo === 'tudo' || modo === 'memoria') {
     confere('sem erro na página', !n.erros.length, n.erros.join(' | '));
   } finally { await n.fechar(); apagar(perfil); }
 }
-// A HUD, ponto a ponto, contra a da 1.43.0, com a cena escondida.
+// A HUD, ponto a ponto, contra a da 1.54.0, com a cena escondida.
 if (modo === 'tudo' || modo === 'hud') {
+  const OFICIAL = path.join(SAIDA, 'terraveu-1.54.0.html'); if (!fs.existsSync(OFICIAL)) fs.writeFileSync(OFICIAL, execFileSync('git', ['show', 'f5a0bc6:terraveu.html'], { cwd: AQUI, maxBuffer: 1 << 28, windowsHide: true }));
   const perfil = novoPerfil(), n = await abrir(perfil);
   try {
     const HUD = async () => { await n.js(`T.criarMundo('Hud','2024',1); T.J.semTrava=true; T.J.dif=0`); await n.espera('T.J.pronto'); for (let igualHa = 0, ult = -1; igualHa < 10;) { const c = await n.js('T.J.m.c?.size ?? T.R.sol.children.length'); igualHa = c === ult ? igualHa + 1 : 0; ult = c; await dorme(150); } await n.js(`(()=>{ const {J,Nucleo:N}=T, j=J.j; ['pic_ferro','tabua','lanterna'].forEach((k,i)=>j.inv[i]=N.novo(k,i?9:1)); j.vida=13; j.fome=8; j.tick=0; window.requestAnimationFrame=()=>0; J.mobs.length=0; J.t=.2; T.quadro(90); document.head.insertAdjacentHTML('beforeend','<style>#jogo{visibility:hidden}*{animation:none!important;transition:none!important}</style>'); })()`); await dorme(400); const r = (await n.cmd('Page.captureScreenshot', { format: 'png' })).data; await n.foto('5-hud-' + (await n.js('!!window.TP') ? 'nova' : 'oficial')); return r; };
-    await n.ir(ANTIGO); const oficial = await HUD(); await n.ir(); const nova = await HUD();
+    await n.ir(OFICIAL); const oficial = await HUD(); await n.ir(); const nova = await HUD();
     const [fora, maior, vivos] = await n.js(`(async()=>{ const ler=async b=>{ const i=new Image; i.src='data:image/png;base64,'+b; await i.decode(); const c=new OffscreenCanvas(i.width,i.height).getContext('2d'); c.drawImage(i,0,0); return c.getImageData(0,0,i.width,i.height).data; }, a=await ler('${oficial}'), b=await ler('${nova}'); let fora=0, maior=0, vivos=0; for(let i=0;i<a.length;i++){ const d=Math.abs(a[i]-b[i]); if(d>12) fora++; maior=Math.max(maior,d); if(i%4===0&&Math.abs(a[i]-a[0])>12) vivos++; } return [fora, maior, vivos]; })()`);
     confere('HUD igual à oficial', !fora && vivos > 20000, `${fora} pontos fora da tolerância, maior diferença ${maior} de 255, ${vivos} pontos de HUD`); confere('sem erro na página', !n.erros.length, n.erros.join(' | '));
   } finally { await n.fechar(); apagar(perfil); }

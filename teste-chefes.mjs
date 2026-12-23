@@ -43,7 +43,7 @@ PARTES.obra = async () => {
 
 PARTES.golpes = async () => {
   const n = await abre(); try {
-    await n.mundo(); await n.js(NA_ARENA); await n.js(`T.J.dif=1; Q.chama(); Q.sim(2); Q.P=[...T.J.j.p]; Q.volta=()=>{ T.J.j.p=[...Q.P]; T.J.j.v=[0,0,0]; T.J.j.pico=Q.P[1]; T.J.j.vida=20; T.J.tecla={}; }; 0`);
+    await n.mundo(); await n.js(NA_ARENA); /* as Dunas têm escorpião: sem isto ele ferroa quem fica parado, e a conta deixa de ser só do golpe */ await n.js(`{ const sim=Q.sim; Q.sim=k=>{ while(k-->0){ T.J.mobs=T.J.mobs.filter(m=>m.d.chefe||m.de); sim(1); } }; } T.J.dif=1; Q.chama(); Q.sim(2); Q.P=[...T.J.j.p]; Q.volta=()=>{ T.J.j.p=[...Q.P]; T.J.j.v=[0,0,0]; T.J.j.pico=Q.P[1]; T.J.j.vida=20; T.J.tecla={}; }; 0`);
     for (const tipo of ['arco', 'engolida', 'jorro']) {
       // Parado, leva o golpe; correndo de lado depois do aviso, escapa.
       const parado = await n.js(`(()=>{ const {J}=T, p=[...J.j.p]; J.tecla={}; J.j.vida=20; J.j.inv0=0; Q.golpe('${tipo}'); const c=Q.cab(); let aviso=0, abriu=0, menor=20, bate=0; for(let i=0;i<60*14&&T.CH.m&&Q.cab().golpe;i++){ if(c.estado==='aviso') aviso+=1/60; if(c.aberto) abriu+=1/60; if(c.estado==='golpe'&&c.t<c.golpe.marcos.cai+.3){ J.j.p[0]=p[0]; J.j.p[2]=p[2]; } Q.sim(1); menor=Math.min(menor,J.j.vida); } J.j.p=p; return {aviso,abriu,menor}; })()`);

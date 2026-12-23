@@ -9237,7 +9237,7 @@ Object.assign(RO_ACOES, {
 // As do Véu são reconhecidas pelos campos do bloco: arvore e tronco juntos. Só arvore também marca cristal gigante, trilho, vagonete e planta tóxica.
 const RO_veu = id => blocos[id].arvore && blocos[id].tronco ? blocos[id].arvore : '';
 function RO_arvore(x, y, z) {
-  const id = J.m.get(x, y, z), veu = RO_veu(id); if (veu) { const l = (!posto(x, y, z) || RO.mudas.has(chaveDe(x, y, z))) && arvoreDoVeu(x, y, z); return l ? { troncos: l, folhas: [], id, veu, muda: 'muda_' + veu } : null; }
+  const id = J.m.get(x, y, z), veu = RO_veu(id); if (veu) { const l = itens['muda_' + veu] /* o Lume-gigante não tem muda: fica de pé */ && (!posto(x, y, z) || RO.mudas.has(chaveDe(x, y, z))) && arvoreDoVeu(x, y, z); return l ? { troncos: l, folhas: [], id, veu, muda: 'muda_' + veu } : null; }
   if (RO.mudas.has(chaveDe(x, y, z))) {
     const troncos = [0, 1, 2, 3].map(h => [x, y + h, z]), folhas = []; if (!troncos.every(t => J.m.get(...t) === B.tronco_mar)) return null;
     for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let h = 2; h <= 4; h++) if (Math.abs(a) + Math.abs(b) + Math.abs(h - 3) <= 3 && [B.folha_mar, B.folha_fruta].includes(J.m.get(x + a, y + h, z + b))) folhas.push([x + a, y + h, z + b]);
@@ -9635,7 +9635,7 @@ function RO_desenharMarcas(t) {
   else if (s && !m) { const cor = RO_corDe({ t: s.r.t }); if (s.r.area) RO_fita(s.r.area, cor, t); for (const k of [s.r.de, s.r.para]) if (k) { const [x, y, z] = deChave(k); RO_fita({ x0: x, x1: x, z0: z, z1: z, y }, cor, t); } }
 }
 function RO_desenharTiros() { for (const s of RO.tiros) { const a = [s.m.p[0], s.m.p[1] + s.m.h * .5, s.m.p[2]], p = s.de.map((v, i) => v + (a[i] - v) * s.t), y = Math.atan2(s.de[0] - a[0], s.de[2] - a[2]); monta(mA, ...p, 0, y, 0, .08, .08, .34); R.peca(mA, [.5, 1.8, 3], [15, 15, 15], { redondo: .7, brilho: 1.8 }); } }
-if (TESTE) queueMicrotask(() => { if (window.T) Object.assign(window.T, { RO, RO_TIPOS, RO_ESTADOS, RO_ACOES, RO_criar, RO_colocar, RO_doca, RO_naDoca, RO_rota, RO_marcar, RO_recolher, RO_desfazer, RO_vivo, ESCULPIDOS, MOB, COMIDA, RO_rec, RO_planta, RO_noCercado, RO_cavavel, posto }); }); // para teste-robos.mjs
+if (TESTE) queueMicrotask(() => { if (window.T) Object.assign(window.T, { RO, RO_TIPOS, RO_ESTADOS, RO_ACOES, RO_criar, RO_colocar, RO_doca, RO_naDoca, RO_rota, RO_marcar, RO_recolher, RO_desfazer, RO_vivo, ESCULPIDOS, MOB, COMIDA, RO_rec, RO_planta, RO_noCercado, RO_cavavel, RO_arvore, posto }); }); // para teste-robos.mjs
 
 /* ====================== CHUVA, NEVE E AREIA ====================== */
 // O que cai do céu, desenhado de uma vez só, e o som da chuva. Céu, névoa, raios, geada, lufadas e vento são de arTempo, em jogo.js; as regras são de vida.js.

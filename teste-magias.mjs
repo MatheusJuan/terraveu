@@ -2,7 +2,7 @@
 //   node teste-magias.mjs            só as contas, no Node, sem navegador: sinais tempo fuga traco luzes
 //   node teste-magias.mjs tela       no Edge, sem janela, portas 9671 a 9679: jogo vistas igual (igual compara com o commit de antes das magias)
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { contas } from './laboratorio/magias/contas.mjs';
-const ANTES = process.env.ANTES || 'f6d3444'; // a base, sem as magias. Noutra base, passe o commit dela: ANTES=<commit> node teste-magias.mjs igual
+const ANTES = process.env.ANTES || 'f5a0bc6'; // a base, sem as magias. Noutra base, passe o commit dela: ANTES=<commit> node teste-magias.mjs igual
 const PARTES = {}, falhas = [], confere = (nome, ok, info = '') => { console.log(ok ? 'ok    ' : 'FALHOU', nome, typeof info === 'string' ? info : JSON.stringify(info)); if (!ok) falhas.push(nome); };
 const M = contas(), ANDA = 4.3, CORPO = .3, REAGE = .45, DT = 1 / 60, TIPOS = Object.keys(M.MG_PADRAO), nova = (t, o) => M.MG_nova(t, [0, 0, 0], { s: 5, dir: [0, 0, -1], ...o });
 // Quem foge: parado por REAGE, depois anda a 4,3 com a mesma arrancada do jogo.

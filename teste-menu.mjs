@@ -78,7 +78,7 @@ if (quer('abertura')) for (const [i, c] of CENAS.entries()) {
     confere(`${c.nome}: progresso só sobe, até 100`, r.PR.at(-1) === 100 && r.PR.length > 15 && r.PR.every((v, i) => !i || v > r.PR[i - 1]), `${r.PR.length} valores`); confere(`${c.nome}: entra no campo de visão do jogador`, r.fov.length === 1 && r.fov[0] === r.op, `${r.fov} de ${r.op}`);
     confere(`${c.nome}: desenha sem gerar chunk e sem recompilar shader`, r.chunks === 0 && !/ger|mal|hor/.test(r.ped) && r.malhas > 40 && r.prog <= r.mats, `${r.malhas} malhas, ${r.prog} programas, Workers ${r.ped}, maiores travas ${r.trava}, menu pronto aos ${r.ok} s`);
     confere(`${c.nome}: menu pronto para uso`, foco[0] === 'Jogar' && !foco[1] && !r.sobra && await n.js(`(()=>{ document.activeElement.click(); const v=!document.querySelector('#mundos').hidden; document.querySelector('#mundos [data-ir=inicio]').click(); return v; })()`), foco[0]);
-    for (const q of ['baixa', 'ultra', 'media']) { await n.js(`document.querySelector('[data-ir=opcoes]').click(); document.querySelector('[data-op=qual][value=${q}]').click()`); await dorme(q === 'media' ? 100 : 500); confere(`${c.nome}: troca para ${q} no menu`, await n.js(`T.R.nomeQ==='${q}' && T.CENA.malhas.every(o=>o.material===({sol:T.R.m.sol,pla:T.R.m.pla,agu:T.R.m.agua})[o.userData.t])`)); if (q !== 'media') fs.writeFileSync(path.join(SAIDA, `${c.nome}-${q}.jpg`), await n.foto('jpeg', 88)); }
+    for (const q of ['baixa', 'ultra', 'media']) { await n.js(`document.querySelector('[data-ir=opcoes]').click(); document.querySelector('[data-op=qual][value=${q}]').click()`); await dorme(q === 'media' ? 100 : 500); confere(`${c.nome}: troca para ${q} no menu`, await n.js(`T.R.nomeQ==='${q}' && T.CENA.malhas.every(o=>o.material===({sol:T.R.m.sol,pla:T.R.m.pla,arv:T.R.m.pla,agu:T.R.m.agua})[o.userData.t])`)); if (q !== 'media') fs.writeFileSync(path.join(SAIDA, `${c.nome}-${q}.jpg`), await n.foto('jpeg', 88)); }
     confere(`${c.nome}: sem erro na página`, !n.erros.length, n.erros.join(' | '));
   } finally { await n.fechar(); }
 }
@@ -104,7 +104,9 @@ if (quer('voltas')) {
   try {
     await n.ir(); await n.espera(PRONTO); await n.js(`T.criarMundo('Teste do menu','77',1)`); await n.espera('T.J.pronto'); await n.js(`T.por(...T.J.j.p.map(Math.floor).map((v,i)=>i===1?v+3:v),T.Nucleo.B.rocha); T.salvar()`); await sair(); await n.espera(PRONTO);
     const antes = await guardado(); await n.ir(); await n.espera(PRONTO); await dorme(1500); confere('salvamento intacto depois de abrir o menu', await guardado() === antes, `${antes.length} caracteres`);
-    const id = await n.js(`JSON.parse(localStorage.getItem('terraveu-teste:mundos'))[0].id`), contas = [await n.js(QUANTOS)], esperas = [];
+    const id = await n.js(`JSON.parse(localStorage.getItem('terraveu-teste:mundos'))[0].id`), esperas = []; let contas;
+    // Cada modelo de criatura vai para a placa uma vez, aos poucos, com o menu aberto: a conta começa com a fila vazia.
+    for (let igual = 0, ult = -1; igual < 12;) { const [g] = await n.js(QUANTOS); igual = g === ult ? igual + 1 : 0; ult = g; await dorme(250); } contas = [await n.js(QUANTOS)];
     for (let v = 0; v < 5; v++) {
       await n.js(`T.carregar('${id}')`); await n.espera('T.J.pronto'); await dorme(900);
       const mundo = await n.js(`[T.CENA.malhas.length, T.CENA.c, document.querySelector('#veu').hidden, T.R.sol.children.length === [...T.J.m.c.values()].filter(c=>c.g?.sol).length]`); if (mundo[0] || mundo[1] || !mundo[2] || !mundo[3]) confere(`volta ${v + 1}: cenário solto dentro do mundo`, false, JSON.stringify(mundo));
@@ -113,7 +115,6 @@ if (quer('voltas')) {
       contas.push(await n.js(QUANTOS));
     }
     console.log('       espera na volta, do clique ao cenário:', esperas.join(', '), 'ms');
-    // Os modelos da arte são preparados aos poucos no menu: a conta vale da segunda volta em diante.
     confere('5 idas e voltas sem crescer geometrias nem texturas', contas.slice(2).every(c => c[0] === contas[2][0] && c[1] <= contas[2][1]), contas.map(c => `${c[3]}: ${c[0]}+${c[2]} geometrias, ${c[1]} texturas`).join(' | ')); confere('cada volta sorteia outro cenário', contas.every((c, i) => !i || c[3] !== contas[i - 1][3]));
     await n.js(`T.menuInicial(); T.carregar('${id}')`); await n.espera('T.J.pronto'); await dorme(500); confere('entrar no mundo antes de o cenário ficar pronto', await n.js(`!T.CENA.c && !T.CENA.malhas.length && document.querySelector('#veu').hidden`)); await sair(); await n.espera(PRONTO);
     confere('sem erro na página', !n.erros.length, n.erros.join(' | '));
