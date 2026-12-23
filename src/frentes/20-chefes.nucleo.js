@@ -6,10 +6,10 @@
   // Um candidato por região de 160 blocos. Pede areia plana, e bastante deserto em volta para a luta caber.
   const sino = (g, rx, rz) => memo(g, 's', rx, rz, () => {
     const r = g.sorteio(g.mistura(g.seed ^ 0x6b1d, rx, rz)), D = g.BIOMA.DUNAS;
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 16; i++) {
       const x = rx * REG + 12 + (r() * (REG - 24) | 0), z = rz * REG + 12 + (r() * (REG - 24) | 0), { h, bio } = g.coluna(x, z);
       if (bio !== D || h < g.MAR + 4 || [[-4, -7], [4, -7], [-4, 7], [4, 7], [0, 9], [0, -6]].some(([a, b]) => { const c = g.coluna(x + a, z + b); return c.bio !== D || Math.abs(c.h - h) > 2; })) continue;
-      let boa = 0; for (let k = 0; k < 24; k++) { const a = k * .7854, d = 14 + (k >> 3) * 8, c = g.coluna(Math.round(x + Math.cos(a) * d), Math.round(z + Math.sin(a) * d)); if (c.bio === D && Math.abs(c.h - h) < 7) boa++; } if (boa < 17) continue;
+      let boa = 0, gruta = 0; for (let k = 0; k < 24; k++) { const a = k * .7854 + (k >> 3) * .39, d = 12 + (k >> 3) * 8, X = Math.round(x + Math.cos(a) * d), Z = Math.round(z + Math.sin(a) * d), c = g.coluna(X, Z); if (c.bio === D && Math.abs(c.h - h) < 7) boa++; if (g.cavado(X, c.h, Z) || g.cavado(X, c.h - 3, Z)) gruta++; } if (boa < 17 || gruta > 1) continue; // gruta aberta no meio da luta é buraco para cair
       if (!g.livre(x, z, 12) || g.cavado(x, h, z) || g.minasPerto(x, z).some(m => Math.abs(m.x - x) < 26 && Math.abs(m.z - z) < 26) || g.estruturasPerto(x, z).some(e => Math.abs(e.x - x) < 26 && Math.abs(e.z - z) < 26)) continue;
       return { x, z, h };
     }

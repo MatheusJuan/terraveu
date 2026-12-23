@@ -54,7 +54,7 @@ function CH_vermePensa(m, dt) {
   // A luta anda com os golpes: o centro da arena vai atrás do jogador a 1,5 bloco por segundo. Quem corre para longe ainda sai dela.
   { const dx = j.p[0] - c.centro[0], dz = j.p[2] - c.centro[2], d = Math.hypot(dx, dz) || 1, q = Math.min(d, dt * 1.5); c.centro[0] += dx / d * q; c.centro[2] += dz / d * q; }
   // Fugir, morrer ou sumir da areia encerra a luta sem castigo: ele volta para o fundo, e o sino toca de novo quando o jogador quiser.
-  c.longe = longe || fundo < -7 ? c.longe + dt : 0; c.sem = alvo ? 0 : c.sem + dt;
+  c.longe = longe ? c.longe + dt : 0; c.sem = alvo && fundo > -7 ? 0 : c.sem + dt; // quem cai numa gruta tem 14 s para subir
   if (c.estado !== 'foge' && c.estado !== 'morre' && (J.estado === 'morto' || c.longe > 3 || c.sem > 14)) { if (c.fatal) return CH_vermePaga(m, alvo); if (c.estado !== 'golpe' || c.t > c.golpe.marcos.fim - .2) { c.estado = 'foge'; c.t = 0; if (J.estado !== 'morto') recado('O Sandworm voltou para o fundo'); return; } }
   const novo = (e, extra) => { c.estado = e; c.t = 0; c.busca = null; Object.assign(c, extra); };
   const mira = c.golpe && { arco: 1, engolida: 1 }[c.golpe.tipo];
