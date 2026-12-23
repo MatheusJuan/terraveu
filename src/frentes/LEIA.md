@@ -47,4 +47,6 @@ Criatura nova: `MOB.nome = {...}`, `BICHOS.nome = [texto, onde]` e `ESCULPIDOS.n
 
 Na criatura em si, `m.oculto = true` é camuflagem: o diário não a anuncia, e a seta de perigo e a bússola não a apontam. Ela continua existindo e pode ser atacada. Volte para `false` quando se revelar.
 
+Árvore do Véu (campo `tronco` no bloco): `arvoreDoVeu(x, y, z)` devolve as células, da base para cima. Quem tira uma árvore tira todas, porque o caule é sólido e invisível. `tombarDoVeu(celulas, de, madeira)` faz isso com a cena da queda para longe de `de`; com `madeira` 0, nada cai no chão, e quem chamou entrega os itens com `presentesDe(tipo)`.
+
 Nomes no topo de qualquer arquivo são globais entre si: use um prefixo da frente.

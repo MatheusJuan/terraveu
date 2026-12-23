@@ -455,21 +455,26 @@ function arvoreDoVeu(x, y, z) {
   return celulas;
 }
 // O que a árvore solta além da madeira: muda para replantar, gravetos e, na lumeira, a muda da macieira.
-function presentes(tipo, p) {
-  const d = (k, n) => soltar(novo(k, n), p);
-  d('muda_' + tipo, Math.random() < .25 ? 2 : 1); if (Math.random() < .8) d('graveto', 1 + (Math.random() * 2 | 0));
-  if (tipo === 'lumeira') { if (Math.random() < .35) d('muda_fruta', 1); if (Math.random() < .5) d('tronco_mar_musgo', 1); }
-  if (tipo === 'chorao') { if (Math.random() < .4) d('bagas', 1); if (Math.random() < .5) d('tronco_rubro_musgo', 1); }
-}
-function derrubarDoVeu(x, y, z) {
-  const celulas = arvoreDoVeu(x, y, z); if (!celulas) return false;
+const presentesDe = tipo => {
+  const l = [['muda_' + tipo, Math.random() < .25 ? 2 : 1]], d = (chance, k, n = 1) => { if (Math.random() < chance) l.push([k, n]); }; d(.8, 'graveto', 1 + (Math.random() * 2 | 0));
+  if (tipo === 'lumeira') { d(.35, 'muda_fruta'); d(.5, 'tronco_mar_musgo'); }
+  if (tipo === 'chorao') { d(.4, 'bagas'); d(.5, 'tronco_rubro_musgo'); }
+  return l;
+};
+const presentes = (tipo, p) => { for (const [k, n] of presentesDe(tipo)) soltar(novo(k, n), p); };
+// Tira a árvore inteira e faz a cena da queda para longe de quem corta. Com madeira 0 é só a cena: nada cai no chão.
+function tombarDoVeu(celulas, de, madeira) {
   const [bx, by, bz] = celulas[0], id = J.m.get(bx, by, bz), tipo = blocos[id].arvore, luz = luzEm([bx + .5, by + 2.5, bz + .5]), chaves = new Set();
   for (const [X, Y, Z] of celulas) { por(X, Y, Z, 0, false); J.cresce.delete(chaveDe(X, Y, Z)); for (const [u, v] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) chaves.add(chave(X + u >> 4, Z + v >> 4)); }
   remalhar(chaves);
-  const dx = bx + .5 - J.j.p[0], dz = bz + .5 - J.j.p[2], dir = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dz) || 1];
+  const dx = bx + .5 - de[0], dz = bz + .5 - de[2], dir = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dz) || 1];
   const malha = R.malha(Nucleo.malharArvore(tipo, bx, bz, luz[0] * 17, luz[1] * 17, luz[2] * 17), 0, 0, 24, 'pla');
   malha.position.set(bx + .5, by, bz + .5); malha.matrixAutoUpdate = true; malha.frustumCulled = false;
-  J.quedas.push({ o: [bx + .5, by, bz + .5], dir, pecas: celulas.map((c, i) => [0, i, 0, id]), t: 0, madeira: celulas.length, tronco: B[blocos[id].drop], folhas: 0, malha, tipo });
+  J.quedas.push({ o: [bx + .5, by, bz + .5], dir, pecas: celulas.map((c, i) => [0, i, 0, id]), t: 0, madeira, tronco: B[blocos[id].drop], folhas: 0, malha, tipo });
+}
+function derrubarDoVeu(x, y, z) {
+  const celulas = arvoreDoVeu(x, y, z); if (!celulas) return false;
+  const id = J.m.get(...celulas[0]); tombarDoVeu(celulas, J.j.p, celulas.length);
   for (let i = 1; i < celulas.length && emUso(id)?.ferr === 'mac'; i++) usarFerr();
   Som.bloco(id, true); Som.tom(90, 45, 1.1, .3, 'sawtooth'); return true;
 }
@@ -510,7 +515,7 @@ function quedas(dt) {
   J.quedas = J.quedas.filter(q => {
     q.t += dt; if (q.t < DURA_QUEDA) return true;
     J.solto.push(...madeiraNoChao(q)); while (J.solto.length > 160) J.solto.shift();
-    if (q.malha) { R.soltar(q.malha); presentes(q.tipo, tombado(q, 0, q.madeira, 0)); }
+    if (q.malha) { R.soltar(q.malha); if (q.madeira) presentes(q.tipo, tombado(q, 0, q.madeira, 0)); }
     for (let i = 0; i < q.folhas; i++) { if (Math.random() < .03) soltar(novo('graveto'), tombado(q, ...q.pecas[q.madeira + i])); if (Math.random() < .015) soltar(novo('bagas'), tombado(q, ...q.pecas[q.madeira + i])); }
     for (let i = 0; i < q.pecas.length; i += 3) { const [x, y, z, id] = q.pecas[i]; const p = tombado(q, x, y, z), c = corMedia[blocos[id].tex[1]]; for (let k = 0; k < 2; k++) part(p[0], p[1], p[2], c, { v: [sorte(-2, 2), sorte(1, 4), sorte(-2, 2)], vida: sorte(.5, 1.1), tam: sorte(.08, .16) }); }
     Som.chiado(160, .5, .7, 1, 'lowpass'); Som.chiado(2600, .4, .25); return false;
@@ -1714,6 +1719,6 @@ try {
   if (!QUAL[OP.qual]) { const g = R.r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), n = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; OP.qual = /NVIDIA|GeForce|Radeon RX|Arc|Apple M/i.test(n) ? 'alta' : 'media'; }
   R.qualidade(OP.qual); aplicarOpcoes(); $('#barra').innerHTML = Array.from({ length: BARRA }, (_, i) => `<div class="esp" data-n="${i + 1}"></div>`).join('');
   abrirTrabalhadores(); montarHistorico();
-  if (TESTE) window.T = { CENA, abrirCena, menuInicial, abrigo, hostisPerto, perigo, dormir, faltaPara, mostrarFalta, J, R, U, OP, aplicarOpcoes, Nucleo, por, abertura, tema, quebrar, usar, atacar, criarMob, soltar, abrirTela, fecharTela, salvar, carregar, criarMundo, ferir, ganhar, quadro: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) passoQuadro(dt); }, simular: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) simular(dt); } };
+  if (TESTE) window.T = { arvoreDoVeu, tombarDoVeu, presentesDe, CENA, abrirCena, menuInicial, abrigo, hostisPerto, perigo, dormir, faltaPara, mostrarFalta, J, R, U, OP, aplicarOpcoes, Nucleo, por, abertura, tema, quebrar, usar, atacar, criarMob, soltar, abrirTela, fecharTela, salvar, carregar, criarMundo, ferir, ganhar, quadro: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) passoQuadro(dt); }, simular: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) simular(dt); } };
   await carregarMenu(texturas);
 } catch (e) { console.error(e); $('#carregando')?.remove(); $('#falha').hidden = false; $('#falha p').textContent = 'O jogo precisa de WebGL 2 e não conseguiu iniciar: ' + e.message; }
