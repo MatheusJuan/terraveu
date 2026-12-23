@@ -4,6 +4,22 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.43.0 | 22/12/2026 | Nova logo
+
+### Ajustado
+- Logo nova na tela inicial e na abertura, e novo ícone na aba do navegador.
+
+## 1.42.0 | 22/12/2026 | Alerta, baús e portas
+
+### Adicionado
+- Fabricar e melhorar usa também o que está nos baús a até 8 blocos.
+- Criaturas hostis por perto são apontadas por uma seta na tela e um ponto vermelho na bússola.
+- Botão "Organizar baú".
+
+### Ajustado
+- A porta colocada ganhou volume, com batentes, almofada e maçaneta.
+- Dentro de um lugar fechado dá para dormir mesmo com criaturas do lado de fora.
+
 ## 1.41.0 | 22/12/2026 | Itens em 3D
 
 ### Ajustado

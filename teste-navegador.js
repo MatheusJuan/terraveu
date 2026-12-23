@@ -100,6 +100,21 @@ export default async function () {
     J.solto.length = 0; T.quebrar(px, y, pz + zs[1]); confere('quebrar a cama tira as duas partes', !J.m.get(px, y, pz + zs[0]) && soltos('catre') === 1 && !j.cama, [soltos('catre'), j.cama]);
     { const guarda = [J.t, J.dia, j.vida, j.fome, j.bat, [...j.nasce], J.mobs]; Object.assign(j, { vida: 3, fome: 2, bat: 7 }); J.mobs = []; T.R.noite = 1; T.dormir({ x: px, y, z: pz }); await new Promise(f => setTimeout(f, 1900));
       confere('dormir recupera vida e fome, mas não a bateria', j.vida >= 20 && j.fome === 20 && j.bat < 12, [j.vida, j.fome, j.bat]); [J.t, J.dia, j.vida, j.fome, j.bat, j.nasce, J.mobs] = guarda; j.cama = null; }
+    { const guarda = [j.inv.slice(), J.mobs, [...j.p], J.criativo, J.cont], base = [px, y + 12, pz], pos = (a, b, c) => [base[0] + a, base[1] + b, base[2] + c];
+      j.p = [base[0] + .5, base[1], base[2] + .5]; J.cont = new Map(); j.inv.fill(null);
+      T.por(...pos(3, 0, 0), B.bau); const bau = { t: 'bau', slots: Array(24).fill(null) }; bau.slots[5] = N.novo('tabua', 3); bau.slots[1] = N.novo('tabua', 4); J.cont.set(pos(3, 0, 0).join(), bau);
+      T.abrirTela('mao'); const i = N.receitas.findIndex(r => r.k === 'graveto'), usa = N.receitas[i].usa; document.querySelector('[data-grupo="' + N.receitas[i].grupo + '"]').click();
+      confere('avisa que conta o baú', /1 baú por perto/.test(document.querySelector('.estoque')?.textContent), document.querySelector('.estoque')?.textContent);
+      document.querySelector('.rec[data-r="' + i + '"]').click(); confere('fabrica com o que está no baú', N.contar(j.inv, 'graveto') > 0 && N.contar(bau.slots, 'tabua') === 7 - usa.tabua, [N.contar(j.inv, 'graveto'), N.contar(bau.slots, 'tabua'), usa]); T.fecharTela();
+      T.abrirTela('bau', pos(3, 0, 0).join()); document.querySelector('[data-acao=arrumar]').click(); confere('organizar o baú junta as pilhas', bau.slots[0]?.k === 'tabua' && bau.slots.filter(Boolean).length === 1, bau.slots.filter(Boolean)); T.fecharTela(); J.estado = 'jogo';
+      T.por(...pos(3, 0, 0), 0); const hostil = (a, c) => ({ d: { mau: true }, p: [j.p[0] + a, j.p[1], j.p[2] + c] }); J.criativo = false; const yaw = j.yaw; j.yaw = 0; J.mobs = [hostil(6, 0), hostil(0, 60)];
+      const h = T.hostisPerto(); confere('só o hostil perto é avisado, do lado certo', h.length === 1 && Math.abs(h[0].r - 90) < 1, h);
+      T.perigo(); confere('seta e ponto na bússola', document.querySelectorAll('#perigo i').length === 1 && document.querySelectorAll('#rumoMobs i').length === 1); J.mobs = []; T.perigo(); j.yaw = yaw;
+      confere('a céu aberto não é abrigo', !T.abrigo());
+      for (let a = -2; a <= 2; a++) for (let b = -1; b <= 3; b++) for (let c = -2; c <= 2; c++) T.por(...pos(a, b, c), Math.abs(a) === 2 || Math.abs(c) === 2 || b === -1 || b === 3 ? B.pedra : 0);
+      const casa = T.abrigo(); confere('casa fechada é abrigo', casa && casa.size === 27 && !casa.has(pos(4, 0, 0).join()), casa?.size);
+      for (let a = -2; a <= 2; a++) for (let b = -1; b <= 3; b++) for (let c = -2; c <= 2; c++) T.por(...pos(a, b, c), 0);
+      [j.p, J.criativo, J.cont] = [guarda[2], guarda[3], guarda[4]]; J.mobs = guarda[1]; guarda[0].forEach((s, n) => j.inv[n] = s); }
     zera(); J.solto.length = 0; j.inv[0] = N.novo('porta'); j.sel = 0; j.pit = -.65; passa(3); usa(); const dz = [-1, -2, -3].find(d => k(pz + d).startsWith('porta'));
     confere('porta tem dois blocos de altura', dz && k(pz + dz) === 'porta_x' && k(pz + dz, 1) === 'porta_x_cima', [dz, dz && k(pz + dz, 1)]);
     j.usou = 0; J.usou = 0; j.pit = -.5; passa(3); usa(); confere('porta abre inteira', k(pz + dz) === 'porta_z' && k(pz + dz, 1) === 'porta_z_cima', [k(pz + dz), k(pz + dz, 1)]);

@@ -86,10 +86,16 @@ bloco('corda', 'Corda', 'corda', { ...CRUZ, dureza: .15, sobe: true });
 bloco('basalto', 'Basalto', 'basalto', { dureza: 6, ferr: 'pic', nivel: 3 });
 bloco('cristal', 'Cristal do véu', 'cristal', { ...CRUZ, dureza: .5, ferr: 'pic', drop: 'lasca', luz: [0, 11], xp: 1 });
 bloco('lume', 'Lume do véu', 'lume', { dureza: .5, luz: [0, 15] });
-bloco('porta_x', 'Porta', 'porta', { tipo: 4, dureza: 1.2, ferr: 'mac', drop: 'porta', porta: { eixo: 'x' }, caixas: [[0, 0, 0, 16, 16, 3]] });
-bloco('porta_z', 'Porta', 'porta', { tipo: 4, dureza: 1.2, ferr: 'mac', drop: 'porta', porta: { eixo: 'z' }, caixas: [[0, 0, 0, 3, 16, 16]] });
-bloco('porta_x_cima', 'Porta', 'porta_cima', { tipo: 4, dureza: 1.2, ferr: 'mac', drop: 'porta', porta: { eixo: 'x', cima: true }, caixas: [[0, 0, 0, 16, 16, 3]] });
-bloco('porta_z_cima', 'Porta', 'porta_cima', { tipo: 4, dureza: 1.2, ferr: 'mac', drop: 'porta', porta: { eixo: 'z', cima: true }, caixas: [[0, 0, 0, 3, 16, 16]] });
+// Folha da porta com volume: batentes e travessas salientes, miolo recuado, almofada e maçaneta. A colisão segue lisa.
+function folha(eixo, cima) {
+  const c = [[0, 0, 0, 2.5, 16, 3], [13.5, 0, 0, 16, 16, 3], [2.5, 0, 0, 13.5, 2.5, 3], [2.5, 13.5, 0, 13.5, 16, 3], [2.5, 2.5, 1, 13.5, 13.5, 2]];
+  if (!cima) c.push([4.5, 4.5, .4, 11.5, 11, 2.6], [11.8, 13.4, -1.4, 13.6, 15.2, 0], [11.8, 13.4, 3, 13.6, 15.2, 4.4]);
+  return eixo === 'x' ? c : c.map(([a, b, d, e, f, g]) => [d, b, a, g, f, e]);
+}
+bloco('porta_x', 'Porta', 'porta', { tipo: 4, dureza: 1.2, ferr: 'mac', drop: 'porta', porta: { eixo: 'x' }, corpo: [[0, 0, 0, 16, 16, 3]], caixas: folha('x', false) });
+bloco('porta_z', 'Porta', 'porta', { tipo: 4, dureza: 1.2, ferr: 'mac', drop: 'porta', porta: { eixo: 'z' }, corpo: [[0, 0, 0, 3, 16, 16]], caixas: folha('z', false) });
+bloco('porta_x_cima', 'Porta', 'porta_cima', { tipo: 4, dureza: 1.2, ferr: 'mac', drop: 'porta', porta: { eixo: 'x', cima: true }, corpo: [[0, 0, 0, 16, 16, 3]], caixas: folha('x', true) });
+bloco('porta_z_cima', 'Porta', 'porta_cima', { tipo: 4, dureza: 1.2, ferr: 'mac', drop: 'porta', porta: { eixo: 'z', cima: true }, corpo: [[0, 0, 0, 3, 16, 16]], caixas: folha('z', true) });
 // Cama de dois blocos nas quatro direções: CAMA[d] aponta do pé para a cabeceira.
 const CAMA = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const girar = ([a, b, c, d, e, f, t], n) => n === 0 ? [a, b, c, d, e, f, t] : n === 1 ? [16 - d, b, 16 - f, 16 - a, e, 16 - c, t] : n === 2 ? [16 - f, b, a, 16 - c, e, d, t] : [c, b, 16 - d, f, e, 16 - a, t];

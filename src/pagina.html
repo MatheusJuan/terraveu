@@ -12,13 +12,17 @@ html,body{height:100%;overflow:hidden;background:var(--noite);color:var(--texto)
 #jogo{position:fixed;inset:0;width:100%;height:100%;display:block}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}
 :focus-visible{outline:2px solid var(--ambar);outline-offset:2px}
-h1{line-height:0}#logo{width:min(560px,100%,78vh);height:auto;filter:drop-shadow(0 10px 28px rgba(0,0,0,.5))}#abLogo{width:min(340px,100%);height:auto;display:block;margin:0 auto}
+h1{line-height:0}#logo{width:min(560px,100%,78vh);height:auto}#abLogo{width:min(340px,100%);height:auto;display:block;margin:0 auto}
 h2{font-size:17px;font-weight:650;margin-bottom:12px}
 /* HUD */
 #hud{position:fixed;inset:0;pointer-events:none;opacity:0}
 [data-estado=jogo] #hud,[data-estado=tela] #hud{opacity:1}
 #mira{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border:2px solid rgba(255,255,255,.75);border-radius:50%;box-shadow:0 0 0 1px rgba(16,23,34,.35)}
 #mira:after{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff}
+#perigo{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+#perigo i{position:absolute;left:-13px;top:-9px;width:26px;height:18px;background:#ff4d55;clip-path:polygon(50% 0,100% 100%,50% 70%,0 100%);filter:drop-shadow(0 0 5px rgba(255,40,50,.8));transform-origin:13px 9px}
+#rumoMobs i{position:absolute;top:19px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#ff4d55;box-shadow:0 0 6px #ff4d55}
+[data-estado=tela] #perigo{display:none}
 #mira.falta{border-color:transparent;box-shadow:none}
 #mira.falta:after{content:"✕";inset:-7px;background:none;display:grid;place-items:center;font:700 26px/1 system-ui;color:#ff6b6b;text-shadow:0 0 3px #101722,0 1px 3px #101722}
 #mira.falta:before{content:attr(data-falta);position:absolute;top:26px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:4px 10px;border-radius:8px;background:rgba(16,23,34,.78);color:#ffd0d0;font-size:13px}
@@ -352,8 +356,8 @@ fieldset{border:0;padding:0;min-width:0}legend{padding:0}
 <div id="roda" hidden></div>
 <div id="hud">
   <div id="queima" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <div id="bussola" aria-label="Bússola" hidden><div id="rumos"></div><div id="rumoFogos"></div><div id="rumoCama" hidden><svg viewBox="0 0 24 14" width="20" height="12" aria-hidden="true"><path d="M1 0h2v7h9V3h9a3 3 0 0 1 3 3v8h-2v-3H3v3H1z" fill="currentColor"/><circle cx="7" cy="4.5" r="2.5" fill="currentColor"/></svg><span></span></div></div>
-  <div id="jatofx"></div><div id="letreiros"></div><div id="chefe" hidden><span>Guardião do Véu</span><i></i></div><div id="mira"></div><div id="forca" hidden></div><div id="calor" hidden><i></i><b></b><u></u><span>R</span></div><div id="nome"></div>
+  <div id="bussola" aria-label="Bússola" hidden><div id="rumos"></div><div id="rumoFogos"></div><div id="rumoMobs"></div><div id="rumoCama" hidden><svg viewBox="0 0 24 14" width="20" height="12" aria-hidden="true"><path d="M1 0h2v7h9V3h9a3 3 0 0 1 3 3v8h-2v-3H3v3H1z" fill="currentColor"/><circle cx="7" cy="4.5" r="2.5" fill="currentColor"/></svg><span></span></div></div>
+  <div id="jatofx"></div><div id="letreiros"></div><div id="chefe" hidden><span>Guardião do Véu</span><i></i></div><div id="mira"></div><div id="perigo"></div><div id="forca" hidden></div><div id="calor" hidden><i></i><b></b><u></u><span>R</span></div><div id="nome"></div>
   <div id="topo"><div id="relogio"></div><div class="etiqueta"><span id="lugar"></span><span id="clima"></span></div></div>
   <div id="pescaria" hidden><b></b><div class="trilho"><div class="zona"></div><div class="isca"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 3l6 5-6 5zM6 8c3-6 12-7 17 0-5 7-14 6-17 0z" fill="currentColor"/></svg></div></div><div class="medida"><i></i></div><small>Segure o botão do mouse</small></div><div id="passo"></div><div id="recado" role="status"></div><div id="info" hidden></div>
   <div id="aviso" hidden>Não foi possível salvar: o armazenamento do navegador está cheio ou bloqueado.</div>
