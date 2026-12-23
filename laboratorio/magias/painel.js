@@ -19,7 +19,7 @@
     if (!J.pronto || !J.j) return fala('Espere o lugar carregar.'); const j = J.j, f = [-Math.sin(j.yaw), -Math.cos(j.yaw)], em = (d, l = 0) => { const x = j.p[0] + f[0] * d - f[1] * l, z = j.p[2] + f[1] * d + f[0] * l; return [x, MG_chao(x, z, j.p[1]), z]; }, o = { paleta: brasa ? BRASA : undefined }; repete = k; for (const m of MG.ativas) MG_encerra(m);
     if (k === 'feixe') { const p = contra ? em(13, 2) : em(9, -8); p[1] += 2; const alvo = em(9, 9); MG_lanca(k, p, { ...o, dir: [1, 0, 0], segue: 9, mira: () => contra ? [J.j.p[0], J.j.p[1] + 1, J.j.p[2]] : [alvo[0], alvo[1] + 1.6, alvo[2]] }); }
     else if (k === 'portal') MG_lanca(k, em(contra ? 6 : 8), { ...o, dir: [-f[0], 0, -f[1]] }); else if (k === 'coroa') { const p = em(7), m = MG_lanca(k, p, o); setTimeout(() => MG_encerra(m), 7000 / vel); }
-    else MG_lanca(k, contra ? em(k === 'campo' ? 2 : 0) : em(k === 'selo' ? 7 : 12), { ...o, alvo: k === 'chuva' && contra ? [...j.p] : undefined }); falta = 0;
+    else MG_lanca(k, contra ? em(k === 'campo' ? 2 : 0) : em(k === 'selo' ? 7 : 12), { ...o, alvo: k === 'chuva' && contra ? [...j.p] : undefined }); if (falta !== null) falta = 0; // só repete quem ligou o botão
   }
   const FAZ = {
     painel() { fixo = caixa.hasAttribute('data-fechado'); }, lanca(k) { mundo(); lanca(k); }, contra(v) { contra = !!+v; if (repete) lanca(repete); }, vel(v) { vel = +v; }, hora(v) { mundo(); J.t = +v; }, luz() { luz = !luz; }, part() { OP.particulas = +!OP.particulas; }, calmo() { calmo = !calmo; }, brasa() { brasa = !brasa; if (repete) lanca(repete); },
