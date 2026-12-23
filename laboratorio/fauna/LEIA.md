@@ -63,4 +63,4 @@ node teste-fauna.mjs nascer 2024             # repita com 7, abc e terra
 node teste-fauna.mjs custo                   # sozinho: mede a placa de vídeo
 ```
 
-As partes do teste não dependem uma da outra. Dá para rodar duas ao mesmo tempo: cada uma tem a própria porta.
+Uma parte por vez: cada uma abre um navegador, e a máquina é dividida com as outras frentes. Nenhuma depende da outra, e quase todas levam menos de um minuto.
