@@ -148,8 +148,8 @@ function por(x, y, z, id, sinc = true) {
   if (ehFogo(era) && !ehFogo(id) && J.j) J.j.fogueiras = J.j.fogueiras.filter(f => f.p.join() !== x + ',' + y + ',' + z);
   // Baú grande: o conteúdo cai quando a metade que o guarda é removida.
   const grande = blocos[era].bauG && !blocos[era].bauG.cabeca;
-  if (era === B.bau && !J.cont.has(x + ',' + y + ',' + z)) J.cont.set(x + ',' + y + ',' + z, { t: 'bau', slots: Nucleo.saque(J.seed, x, y, z) });
-  if (ehProcessador(blocos[era].k) !== ehProcessador(blocos[id].k) || era === B.bau || era === B.fabricador || blocos[era].gerador || (ehFogo(era) && !ehFogo(id)) || grande) { const c = J.cont.get(x + ',' + y + ',' + z); if (c) { for (const s of c.slots) if (s) soltar(s, [x + .5, y + .5, z + .5]); J.cont.delete(x + ',' + y + ',' + z); } }
+  if (ehBau(era) && !J.cont.has(x + ',' + y + ',' + z)) J.cont.set(x + ',' + y + ',' + z, { t: 'bau', slots: Nucleo.saque(J.seed, x, y, z) });
+  if (ehProcessador(blocos[era].k) !== ehProcessador(blocos[id].k) || ehBau(era) || era === B.fabricador || blocos[era].gerador || (ehFogo(era) && !ehFogo(id)) || grande) { const c = J.cont.get(x + ',' + y + ',' + z); if (c) { for (const s of c.slots) if (s) soltar(s, [x + .5, y + .5, z + .5]); J.cont.delete(x + ',' + y + ',' + z); } }
   if (blocos[era].letreiro && !blocos[id].letreiro) J.cont.delete(x + ',' + y + ',' + z);
   if (sinc) vizinhanca(x, y, z);
   return true;
@@ -216,7 +216,7 @@ function mirar(o, d, max) {
   const c = o.map(Math.floor), s = d.map(Math.sign), dt = d.map(v => Math.abs(1 / v)), t = d.map((v, a) => (v > 0 ? c[a] + 1 - o[a] : o[a] - c[a]) * dt[a] || (v ? 0 : Infinity));
   for (let i = 0; i < 40; i++) {
     const id = J.m.get(...c), tp = TIPOS[id];
-    if (id && tp !== 3) for (const q of tp === 2 ? [[.15, 0, .15, .85, .85, .85]] : blocos[id].caixas ? (blocos[id].porta ? blocos[id].corpo : blocos[id].caixas).map(q => q.map(v => v / 16)) : [[0, 0, 0, 1, 1, 1]]) {
+    if (id && tp !== 3) for (const q of tp === 2 ? [[.15, 0, .15, .85, .85, .85]] : blocos[id].caixas ? (blocos[id].porta || blocos[id].vira ? blocos[id].corpo : blocos[id].caixas).map(q => q.map(v => v / 16)) : [[0, 0, 0, 1, 1, 1]]) {
       const cx = [c[0] + q[0], c[1] + q[1], c[2] + q[2], c[0] + q[3], c[1] + q[4], c[2] + q[5]], h = raioCaixa(o, d, cx); if (h && h.t <= max) { const n = [0, 0, 0]; n[h.a] = -s[h.a]; return { x: c[0], y: c[1], z: c[2], id, n, t: h.t, cx }; }
     }
     const a = t[0] < t[1] ? (t[0] < t[2] ? 0 : 2) : t[1] < t[2] ? 1 : 2; if (t[a] > max) return null; c[a] += s[a]; t[a] += dt[a];
@@ -404,7 +404,7 @@ function fogos(dt) {
 }
 
 /* ---------- baú abrindo ---------- */
-const idAberto = id => blocos[id].bauG ? B[blocos[id].k.replace('bau_g', 'bau_gab')] : B.bau_ab;
+const idAberto = id => blocos[id].bauG ? B[blocos[id].k.replace('bau_g', 'bau_gab')] : B[blocos[id].k + '_ab'];
 // Troca só o desenho do bloco, sem registrar edição no mundo.
 function trocarVisual(celulas, ids) { celulas.forEach((c, i) => J.m.mudar(...c, ids[i])); const s = new Set(J.m.sujos); J.m.sujos.clear(); remalhar(s); }
 function abrirBau(celulas, chaveBau) {
@@ -412,7 +412,7 @@ function abrirBau(celulas, chaveBau) {
   const j = J.j, ids = celulas.map(c => J.m.get(...c)), c = [0, 1, 2].map(a => celulas.reduce((s, p) => s + p[a], 0) / celulas.length + (a === 1 ? 0 : .5));
   const dx = j.p[0] - c[0], dz = j.p[2] - c[2], emX = celulas.length > 1 ? celulas[0][2] === celulas[1][2] : Math.abs(dz) >= Math.abs(dx);
   const frente = emX ? [0, Math.sign(dz) || 1] : [Math.sign(dx) || 1, 0];
-  J.bau = { celulas, ids, k: chaveBau, t: 0, alvo: 1, c, yaw: Math.atan2(...frente), larg: celulas.length > 1 ? 1.88 : .88 };
+  J.bau = { celulas, ids, k: chaveBau, t: 0, alvo: 1, c, yaw: giroDe(ids[0]) ?? Math.atan2(...frente), larg: celulas.length > 1 ? 1.88 : .88 };
   trocarVisual(celulas, ids.map(idAberto)); Som.bau(); J.golpe = 1;
 }
 function fimDoBau() { const b = J.bau; if (!b) return; J.bau = null; trocarVisual(b.celulas, b.ids); }
@@ -424,7 +424,7 @@ function animarBau(dt) {
   if (!b.alvo && b.t <= 0) { fimDoBau(); Som.bauFecha(); }
 }
 function desenharBau() {
-  const b = J.bau; if (!b) return; const { larg: w, c, t } = b, d = .88, h = .34, ang = t * t * (3 - 2 * t) * 1.85, luz = luzEm([c[0], c[1] + 1.2, c[2]]);
+  const b = J.bau; if (!b) return; if (blocos[b.ids[0]].vira) return desenharTampa(b); const { larg: w, c, t } = b, d = .88, h = .34, ang = t * t * (3 - 2 * t) * 1.85, luz = luzEm([c[0], c[1] + 1.2, c[2]]);
   monta(mA, c[0], c[1] + 9 / 16, c[2], 0, b.yaw, 0, 1, 1, 1);
   const dobradica = mA.clone().multiply(monta(mB, 0, 0, -d / 2, -ang, 0, 0, 1, 1, 1));
   const peca = (m, x, y, z, sx, sy, sz, cor, o) => { monta(mC, x, y, z, 0, 0, 0, sx, sy, sz); mC.premultiply(m); R.peca(mC, cor, luz, o); };
@@ -516,7 +516,7 @@ function usar() {
   const j = J.j, a = J.alvo, s = mao(), it = s && itens[s.k]; if (J.usou > 0 || J.bau?.alvo) return; J.usou = .24;
   if (usarVida()) return;
   if (a && !j.agacha) {
-    const k = a.x + ',' + a.y + ',' + a.z, b = blocos[a.id].k;
+    const k = a.x + ',' + a.y + ',' + a.z, b = blocos[a.id].vira?.k || blocos[a.id].k;
     if (b === 'fabricador') { Som.bancada(); faiscas(a.x, a.y, a.z, 8); return abrirTela('fab', k); }
     if (blocos[a.id].gerador) { j.usouGerador = true; geradorEm(k); Som.forja(); return abrirTela('ger', k); }
     if (b === 'bancada') { Som.bancada(); estilhaco(a.x, a.y + .6, a.z, B.tabua, 7); return abrirTela('bancada'); }
@@ -551,6 +551,7 @@ function usar() {
       if (!livre(d)) d ^= 1;
       celulas[0][3] = id = B['bau_gp' + d]; celulas.push([x + CAMA[d][0], y, z + CAMA[d][1], B['bau_gc' + d]]);
     }
+    if (blocos[id].vira) celulas[0][3] = id = B[Objetos.nome(s.k, dirFrente() ^ 1)]; // a frente olha para quem coloca
     if (s.k.startsWith('escada_')) celulas[0][3] = id = B[s.k + dirFrente()];
     if (s.k === 'letreiro') celulas[0][3] = id = Math.abs(Math.sin(j.yaw)) > .7 ? B.letreiro_x : B.letreiro_z;
     // Lanterna apontada para uma parede vira tocha de parede.
@@ -559,7 +560,7 @@ function usar() {
       const o = J.m.get(X, Y, Z); if (Y >= Nucleo.H - 1 || (o && TIPOS[o] !== 3 && !blocos[o].troca)) return recado('Não há espaço para isso aqui');
       if (SOLIDO[id]) for (const e of [j, ...J.mobs]) if (e.p[0] + e.l > X && e.p[0] - e.l < X + 1 && e.p[1] + e.h > Y && e.p[1] < Y + 1 && e.p[2] + e.l > Z && e.p[2] - e.l < Z + 1) return;
     }
-    if (por(x, y, z, id)) { if (id === B.muda_fruta) J.cresce.set(chaveDe(x, y, z), 240); for (const c of celulas.slice(1)) por(...c); gastarMao(); Som.bloco(id, true); J.golpe = 1; if (id === B.bau) J.cont.set(x + ',' + y + ',' + z, { t: 'bau', slots: Array(24).fill(null) }); if (s.k === 'catre') j.cama = [x, y, z]; if (s.k === 'fogueira') { marcaDe([x, y, z]); Som.forja(); recado('Fogueira marcada na bússola. Use-a para dar um nome.'); } if (s.k === 'bau_grande') J.cont.set(x + ',' + y + ',' + z, { t: 'bau', slots: Array(48).fill(null) }); if (s.k === 'letreiro') { const k = x + ',' + y + ',' + z; J.cont.set(k, { t: 'placa', texto: '' }); abrirTela('placa', k); } }
+    if (por(x, y, z, id)) { if (id === B.muda_fruta) J.cresce.set(chaveDe(x, y, z), 240); for (const c of celulas.slice(1)) por(...c); gastarMao(); Som.bloco(id, true); J.golpe = 1; if (ehBau(id)) J.cont.set(x + ',' + y + ',' + z, { t: 'bau', slots: Array(24).fill(null) }); if (s.k === 'catre') j.cama = [x, y, z]; if (s.k === 'fogueira') { marcaDe([x, y, z]); Som.forja(); recado('Fogueira marcada na bússola. Use-a para dar um nome.'); } if (s.k === 'bau_grande') J.cont.set(x + ',' + y + ',' + z, { t: 'bau', slots: Array(48).fill(null) }); if (s.k === 'letreiro') { const k = x + ',' + y + ',' + z; J.cont.set(k, { t: 'placa', texto: '' }); abrirTela('placa', k); } }
   }
 }
 /* ---------- laser e energia do traje ---------- */
@@ -934,6 +935,7 @@ function pecaItem(k, base, luz, naMao) {
   if (it.ovo) { p(0, 0, 0, .34, .46, .34, 0, MOB[it.ovo].pecas[0][6], { redondo: 1 }); p(.04, .06, .16, .1, .1, .05, 0, C.creme, { redondo: 1 }); return; }
   if (k === 'coroa_veu') { const c = hex('#ffc94d').map(v => v * v); p(0, -.08, 0, .6, .16, .5, 0, c, { brilho: .25 }); for (const x of [-.22, 0, .22]) p(x, .12, .1, .12, x ? .24 : .34, .12, 0, c, { brilho: .25 }); p(0, -.07, .26, .12, .12, .06, 0, C.roxo, { brilho: 1.6 }); return; }
   if (it.bloco && MODELOS[k]) { for (const [x, y, z, a, b, d, g, cor, redondo, brilho] of MODELOS[k]) p(x, y, z, a, b, d, g, cor, { redondo, brilho }); return; }
+  if (it.bloco && blocos[it.bloco].vira) { const b = blocos[naMao ? B[Objetos.nome(k, 1)] : it.bloco]; return pecaObjeto(b.caixas, p, .8 / 16, b.tex); } // na mão, a frente fica à vista
   if (it.bloco) { const b = blocos[it.bloco], [t, l] = b.tex; if (b.tipo === 2 || k === 'porta' || k === 'placa_vidro') p(0, 0, 0, .9, .9, .05, 0, [1, 1, 1], { lado: l, redondo: 0 }); else if (k === 'lanterna') { p(0, 0, 0, .34, .5, .34, 0, naMao ? [1, .55, .18] : [2.2, 1, .3], { redondo: .4, brilho: naMao ? .55 : 1.2 }); if (naMao) p(0, .46, 0, .24, .04, .04, 0, CABO, {}); p(0, .3, 0, .42, .1, .42, 0, CABO, {}); p(0, -.3, 0, .42, .1, .42, 0, CABO, {}); } else p(0, 0, 0, .8, k === 'catre' ? .34 : .8, .8, 0, [1, 1, 1], { lado: l, topo: t, redondo: .05 }); return; }
   if (it.ferr) { const c = COR_MAT[it.mat]; cabo(p, it.ferr === 'esp'); for (const [x, y, z, a, b, d, r, tom = 1] of CABECA[it.ferr]) p(x, y, z, a, b, d * 1.45, r, c.map(v => Math.min(1, v * tom * .72)), { redondo: .1, brilho: it.mat === 'prisma' ? .3 : 0 }); return; }
   if (k === 'estilingue') { p(0, -.2, 0, .08, .5, .08, 0, CABO); p(-.13, .17, 0, .07, .36, .07, .5, CABO); p(.13, .17, 0, .07, .36, .07, -.5, CABO); if (!naMao) p(0, .32, 0, .4, .03, .03, 0, C.osso); else elastico(base, luz); return; }
@@ -1129,6 +1131,7 @@ function icone(k) {
   else if (k === 'tesoura') { tr('#e6ebf2', 6, [18, 8], [40, 42]); tr('#c2c9d6', 6, [46, 8], [24, 42]); for (const x of [18, 46]) { c.strokeStyle = '#e88a55'; c.lineWidth = 6; c.beginPath(); c.arc(x, 49, 8, 0, 7); c.stroke(); } el2('#3b3344', 32, 30, 3, 3); }
   else if (k.startsWith('peixe_')) { const m = k === 'peixe_cru' ? '#6fb8d8' : '#c07a3e'; f(m, [46, 32], [60, 18], [58, 46]); el2(m, 28, 32, 23, 13); el2('rgba(255,255,255,.35)', 26, 28, 15, 4); el2('#1c1730', 14, 29, 3, 3); if (k === 'peixe_assado') for (const x of [24, 34]) tr('#6b3c22', 3, [x, 24], [x + 6, 40]); }
   else if (k === 'coroa_veu') { f('#ffc94d', [8, 50], [8, 18], [20, 32], [32, 10], [44, 32], [56, 18], [56, 50]); f('#d89a2a', [8, 42], [56, 42], [56, 50], [8, 50]); el2('#a46cff', 32, 40, 7, 8); el2('#e6d2ff', 30, 37, 2.5, 3); }
+  else if (b?.vira) iconeObjeto(c, b);
   else if (b && b.tipo === 2) c.drawImage(telas[b.tex[1]], 6, 4, 52, 56);
   else if (b) { const h = k === 'catre' ? 12 : 30, o = 30 - h; for (const [tx, m, s] of [[b.tex[0], [28 / 64, 14 / 64, -28 / 64, 14 / 64, 32, 4 + o], 0], [b.tex[1], [28 / 64, 14 / 64, 0, h / 64, 4, 18 + o], .34], [b.tex[1], [28 / 64, -14 / 64, 0, h / 64, 32, 32 + o], .14]]) { c.setTransform(...m); c.drawImage(telas[tx], 0, 0, 64, 64); c.fillStyle = `rgba(16,10,40,${s})`; if (k !== 'vidro') c.fillRect(0, 0, 64, 64); } }
   else if (it.ferr || k === 'estilingue') {
@@ -1686,7 +1689,7 @@ function cairCapsula() {
     if (!(a && b)) grava(a, 4, b, 'casco');
   }
   const bx = x - f[0], by = y + 1, bz = z - f[1];
-  por(x, y + 1, z, 0, false); grava(-f[0], 1, -f[1], 'bau');
+  por(x, y + 1, z, 0, false); grava(-f[0], 1, -f[1], Objetos.nome('bau', CAMA.findIndex(c => c[0] === f[0] && c[1] === f[1])));
   const slots = Array(24).fill(null); [['lanterna', 2], ['carne_assada', 4], ['tabua', 8]].forEach(([k, n], i) => { slots[i] = novo(k, n); });
   J.cont.set(bx + ',' + by + ',' + bz, { t: 'bau', slots });
   // O console fica do lado de fora, ao lado da porta, à vista de quem acorda.
@@ -1751,6 +1754,7 @@ addEventListener('resize', () => R.tamanho());
 //@@MERCADO@@
 //@@CENARIOS@@
 //@@CARGA@@
+//@@OBJETOS@@
 
 /* ====================== LAÇO PRINCIPAL ====================== */
 let relAgua = 0, relLava = 0, relForno = 0, relPovo = 0, relSalva = 0, relHud = 0, relVer = 0;

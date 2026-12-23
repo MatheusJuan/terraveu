@@ -10,6 +10,33 @@ ok('chunk igual em qualquer ordem', () => {
   ra.forEach((x, i) => assert.deepEqual(x, rb[i]));
 });
 
+ok('objetos com frente: números antigos intactos, direção e item original', () => {
+  // Os mundos salvos guardam o número do bloco: a lista da 1.43.0 não pode mudar de ordem.
+  const marca = l => require('node:crypto').createHash('sha1').update(l.join()).digest('hex').slice(0, 12), Ob = require('./src/objetos.js');
+  assert.deepEqual([marca(N.blocos.slice(0, 170).map(b => b.k)), marca(N.TEX.slice(0, 121))], ['7278815a4b4a', '095de9cea498']); assert.ok(N.blocos.length <= 256 && N.TEX.length <= 256);
+  const de = id => { const b = N.blocos[id]; return [b.drop, b.dureza, b.ferr, b.nivel, b.op, b.opac, b.solido, String(b.luz), N.OP[id], N.LUZ1?.[id]]; };
+  for (const [k, fim] of [['bancada', ''], ['fornalha', ''], ['fornalha', '_on'], ['bau', ''], ['bau', '_ab'], ['lanterna_abobora', '']]) for (let d = 0; d < 4; d++) {
+    const id = B[Ob.nome(k, d, fim)], b = N.blocos[id]; assert.deepEqual(b.vira, { k, d }); assert.deepEqual(de(id), de(B[k + fim])); assert.equal(b.drop, k); assert.ok(d === Ob.PADRAO && !fim || !itens[b.k]);
+    assert.ok(b.caixas.every(c => [0, 1, 2].every(e => c[e] >= 0 && c[e + 3] <= 16 && c[e] < c[e + 3])), b.k + ' cabe no bloco');
+  }
+  assert.equal(Ob.nome('bau', Ob.PADRAO), 'bau');
+  // O rosto só aparece na face para onde a lanterna olha.
+  for (let d = 0; d < 4; d++) {
+    const m = new N.Mundo(), b = new Uint8Array(256 * H); b[8 | 8 << 4 | 5 << 8] = B[Ob.nome('lanterna_abobora', d)];
+    for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) m.entrar(x, z, x || z ? new Uint8Array(256 * H) : b, 6);
+    const { p, d: q, n } = N.malhar(m.recorte(m.chunk(0, 0))).sol, area = {};
+    for (let i = 0; i < n; i += 4) if (q[i * 4] === N.T.abobora_cara) { const v = e => [0, 1, 2].map(a => p[(i + e) * 3 + a] - p[i * 3 + a]), [A, C] = [v(1), v(3)], f = q[i * 4 + 1] & 7; area[f] = (area[f] || 0) + Math.hypot(...A) * Math.hypot(...C); }
+    const grandes = Object.keys(area).filter(f => area[f] > .01); assert.deepEqual(grandes, [String([0, 1, 4, 5][d])]);
+  }
+});
+
+ok('toda textura tem pintura dentro do trecho que roda em Worker', () => {
+  const ler = c => require('node:fs').readFileSync(__dirname + '/src/' + c, 'utf8'), r = ler('render.js').replace('//@@OBJETOS_TEXTURAS@@', () => ler('objetos-texturas.js')), corte = n => r.indexOf('/* ====================== ' + n);
+  const { P, D } = new Function(ler('objetos.js') + ler('nucleo.js').replace("typeof module !== 'undefined'", 'false').replace(/if \(typeof module.*$/m, '') + r.slice(corte('TEXTURAS'), corte('SHADERS')) + ';return { P, D };')();
+  assert.deepEqual(N.TEX.filter(k => !P[k] && !D[k]), []);
+  for (const k of [...require('./src/objetos.js').TEX, 'bancada_topo', 'bancada_lado', 'forno_lado', 'forno_aceso', 'abobora_lado', 'abobora_topo', 'abobora_cara']) for (const u of [.05, .5, .77]) { const o = P[k](u, .4); assert.ok([...o.c, o.h, o.e, o.l || 0].every(Number.isFinite), k); }
+});
+
 function mundo(seed, raio, cx = 0, cz = 0) {
   const g = N.gerador(seed), m = new N.Mundo();
   for (let x = -raio; x <= raio; x++) for (let z = -raio; z <= raio; z++) { const c = g.gerar(cx + x, cz + z); m.entrar(cx + x, cz + z, c.b, c.topo); }
@@ -49,7 +76,7 @@ ok('cenários do menu usam texturas que existem', () => {
   const fs = require('node:fs'), P = __dirname + '/cenarios/', l = fs.readdirSync(P).filter(f => f.endsWith('.bin')); assert.equal(l.length, 3);
   for (const f of l) {
     const u = require('node:zlib').inflateSync(fs.readFileSync(P + f)), tam = u.readUInt32LE(0), c = JSON.parse(u.subarray(4, 4 + tam)), n = c.longe + c.chunks.reduce((s, k) => s + k[3] + k[4] + k[5], 0);
-    for (const k of c.tex) assert.ok(k in N.T, f + ': ' + k); assert.equal(u.length, 4 + tam + c.formas * 42 + n * 25);
+    for (const k of c.tex) assert.ok(k in N.T, `${f} usa a textura ${k}, que não existe mais: rode node cenarios.cjs e monte de novo`); assert.equal(u.length, 4 + tam + c.formas * 42 + n * 25);
   }
 });
 ok('malha sem erro e com faces', () => { const { m } = mundo(5, 1), g = N.malhar(m.recorte(m.chunk(0, 0))); assert.ok(g.sol.n > 500 && g.sol.n % 4 === 0); });

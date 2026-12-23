@@ -65,11 +65,16 @@ No modo Construtor, aperte `Espaço` duas vezes para voar. O botão do meio copi
 | `src/mercado.js` | Fazendeiro, Minerador e a tela de troca |
 | `src/cenarios.js` | Menu inicial: abre, move a câmera e solta o cenário pronto |
 | `src/carga.js` | Tela de carregamento: pinta as texturas em Workers, compila os shaders e abre o menu quando tudo responde |
+| `src/objetos.js` | Forma, colisão e direção da bancada, do processador, do baú e da lanterna de abobrilha ([objetos/](objetos/README.md)) |
+| `src/objetos-texturas.js` / `src/objetos-visual.js` | Pinturas; tampa do baú, item na mão e ícone desses objetos |
 | `src/pagina.html` | HTML e CSS |
 | `montar.cjs` / `montar.py` | Juntam tudo em `terraveu.html` |
 | `cenarios.cjs` | Escolhe os três lugares do menu e pré-calcula a malha deles em `cenarios/` |
 | `cenarios/` | Malha pronta de cada cenário, embutida no `terraveu.html` ao montar |
 | `img/` | Logo e ícone, embutidos no `terraveu.html` ao montar |
+| `desktop/` | O mesmo jogo como programa para Windows, com o EXE gerado a cada versão ([como usar](desktop/README.md), [licenças](desktop/LICENCAS.md)) |
+| `.github/workflows/windows.yml` | Monta, testa e empacota o EXE de cada versão nova; guarda o ZIP como artefato, sem Release público |
+| `.claude/skills/threejs-asset-forge/` | Guia para modelar em Three.js, usado na arte do jogo |
 | `musica/tema.mp3` | Música tema; precisa ficar nesta pasta, ao lado do `terraveu.html` |
 
 Depois de editar `src/`, monte o jogo:
@@ -84,10 +89,13 @@ node montar.cjs
 - Navegador: sirva a pasta por HTTP, abra `terraveu.html?teste` e rode no console `await import('/teste-navegador.js').then(m => m.default())`. O `?teste` usa um salvamento separado.
 - Menu: `node teste-menu.mjs` (Edge, sem janela) confere carregamento, falhas, salvamento, idas e voltas, qualidade e quadros escuros; `node teste-menu.mjs recorte` compara cada cenário com a região inteira. `terraveu.html?teste&cena=0` abre um cenário escolhido.
 
+- Objetos: `node objetos/teste-objetos.mjs direcao` (ou `bau`, `fornalha`, `save`, `colisao`).
+- Programa: `npm ci` e `npm test` em `desktop/`. Para empacotar o que está na pasta, `npm run release -- --daqui`, com `TERRAVEU_BUILDS` apontando para uma pasta de teste.
+
 ### Cuidados
 
 - A ordem dos blocos em `nucleo.js` define o número salvo no mundo: bloco novo entra sempre no fim da lista.
-- Trocar um lugar, a câmera ou a hora de um cenário do menu pede `node cenarios.cjs` e `node montar.cjs`. O mesmo vale se mudar o formato da malha em `Nucleo.malhar`. Mudar só a geração não estraga o menu: ele continua mostrando o lugar guardado.
+- Trocar um lugar, a câmera ou a hora de um cenário do menu pede `node cenarios.cjs` e `node montar.cjs`. O mesmo vale se mudar o formato da malha em `Nucleo.malhar`, a malha de um bloco que aparece neles, ou se uma textura usada for renomeada ou removida (`node teste.cjs` acusa este último caso). Texturas só repintadas ou mudadas de ordem não pedem nada, e mudar só a geração também não: o menu continua mostrando o lugar guardado.
 - Mudar a geração altera as partes ainda não visitadas dos mundos já criados.
 - A cada mudança, acrescente a versão no topo do `CHANGELOG.md` e monte o jogo de novo.
 

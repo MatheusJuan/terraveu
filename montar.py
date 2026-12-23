@@ -15,9 +15,9 @@ assert '"./three.core.min.js"' in tres
 partes = {
     "@@THREE@@": url(tres.replace('"./three.core.min.js"', '"three-nucleo"')),
     "@@THREE_NUCLEO@@": url(ler("vendor/three.core.min.js")),
-    "@@NUCLEO@@": ler("src/nucleo.js"),
-    "@@RENDER@@": ler("src/render.js"),
-    "@@JOGO@@": ler("src/jogo.js").replace("//@@FIGURAS@@", ler("src/figuras.js")).replace("//@@VIDA@@", ler("src/vida.js")).replace("//@@FAZENDA@@", ler("src/fazenda.js")).replace("//@@MERCADO@@", ler("src/mercado.js")).replace("//@@CENARIOS@@", ler("src/cenarios.js")).replace("//@@CARGA@@", ler("src/carga.js")),
+    "@@NUCLEO@@": ler("src/objetos.js") + ler("src/nucleo.js"),
+    "@@RENDER@@": ler("src/render.js").replace("//@@OBJETOS_TEXTURAS@@", ler("src/objetos-texturas.js")),
+    "@@JOGO@@": ler("src/jogo.js").replace("//@@FIGURAS@@", ler("src/figuras.js")).replace("//@@VIDA@@", ler("src/vida.js")).replace("//@@FAZENDA@@", ler("src/fazenda.js")).replace("//@@MERCADO@@", ler("src/mercado.js")).replace("//@@CENARIOS@@", ler("src/cenarios.js")).replace("//@@CARGA@@", ler("src/carga.js")).replace("//@@OBJETOS@@", ler("src/objetos-visual.js")),
     "@@MUDANCAS@@": ler("CHANGELOG.md"),
     "@@CENAS@@": " ".join(b64(f"cenarios/{c}.bin") for c in CENARIOS),
     "@@LOGO@@": imagem("img/logo.webp", "webp"),

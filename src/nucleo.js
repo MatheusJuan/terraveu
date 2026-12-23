@@ -2,6 +2,7 @@
 // Sem DOM e sem three.js: roda igual na página, no Worker e no teste em Node.
 const Nucleo = (() => {
 'use strict';
+const OB = typeof module !== 'undefined' ? require('./objetos.js') : Objetos;
 const H = 96, MAR = 36;
 
 /* ---------- blocos ---------- */
@@ -13,7 +14,7 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
   'barro','musgo_topo','musgo_lado','espinho','espinho_ponta',
   'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2',
-  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso'];
+  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -167,8 +168,10 @@ bloco('ger_veu', 'Gerador do Véu', ['casco', 'ger_veu', 'casco'], { dureza: 2.6
 bloco('refinador', 'Refinador Mk II', ['forno_topo', 'ref2_lado', 'forno_topo'], { dureza: 2.8, ferr: 'pic', nivel: 1 });
 bloco('refinador_on', 'Refinador Mk II ligado', ['forno_topo', 'ref2_aceso', 'forno_topo'], { dureza: 2.8, ferr: 'pic', nivel: 1, drop: 'refinador', luz: [13, 0] });
 
+OB.montar({ blocos, B, T, girar }); // direções de bancada, processador, baú e lanterna: números novos, sempre no fim
+
 const N = blocos.length, tab = f => Uint8Array.from({ length: 256 }, (_, i) => i < N ? f(blocos[i], i) : 0);
-const TIPOS = tab(b => b.tipo), OP = tab(b => +!!b.op), OPAC = tab(b => b.opac), SOLIDO = tab(b => +!!b.solido);
+const TIPOS = tab(b => b.tipo), OP = tab(b => +!!b.op), VEDA = tab(b => +!!(b.op && b.tipo === 1)), OPAC = tab(b => b.opac), SOLIDO = tab(b => +!!b.solido);
 const FOLHA = tab(b => +!!b.folha), LUZ1 = tab(b => b.luz?.[0] || 0), LUZ2 = tab(b => b.luz?.[1] || 0);
 const AGUA = B.agua, nivel = id => id >= AGUA && id <= AGUA + 7 ? 8 - (id - AGUA) : 0;
 // As plantas submersas contam como água cheia: dá para nadar e não abre buraco na superfície.
@@ -181,6 +184,7 @@ const itens = {};
 const PILHA = 60;
 function item(k, n, o = {}) { itens[k] = { k, n, max: PILHA, ...o }; }
 for (const b of blocos) {
+  if (b.vira && b.k !== b.vira.k) continue; // as outras direções não são itens
   if (/^(ar|matriz|magma|fornalha_on|refinador_on|capim|cristal|gelo|arbusto.*|porta_.*|catre_.*|placa_.|bau_g.*|bau_ab|fogueira|fogueira_apagada|tocha_w.|letreiro_.|degrau_.*|escada_.*|cerca.*|arada.*|relva.*|folha_.*|v_.*|agua.*|magma[0-9]|alga|capim_mar|coral|grao.|(cenoura|batata|abobora|algodao)[0-3]|muda_fruta)$/.test(b.k)) continue;
   item(b.k, b.n, { bloco: B[b.k] });
 }
@@ -849,7 +853,7 @@ const FACES = [
   { o: [0, 1, 1], u: [1, 0, 0], v: [0, 0, -1], n: [0, 1, 0] }, { o: [0, 0, 0], u: [1, 0, 0], v: [0, 0, 1], n: [0, -1, 0] },
   { o: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, 1] }, { o: [1, 0, 0], u: [-1, 0, 0], v: [0, 1, 0], n: [0, 0, -1] }];
 const passoDe = a => a[0] + a[2] * 18 + a[1] * 324;
-for (const f of FACES) { f.pn = passoDe(f.n); f.pu = passoDe(f.u); f.pv = passoDe(f.v); }
+for (const f of FACES) { f.pn = passoDe(f.n); f.pu = passoDe(f.u); f.pv = passoDe(f.v); f.eu = f.u.findIndex(Boolean); f.ev = f.v.findIndex(Boolean); }
 const CANTO = [[0, 0], [1, 0], [1, 1], [0, 1]];
 class Saida {
   constructor() { this.cap = 2048; this.n = 0; this.p = new Float32Array(this.cap * 3); this.d = new Uint8Array(this.cap * 4); this.l = new Uint8Array(this.cap * 4); }
@@ -863,6 +867,7 @@ class Saida {
 }
 // nf: bits 0-2 = face (6 = planta), bits 3-4 = balanço (1 folha, 2 topo de planta), bit 5 = bloco de modelo.
 function malhar(P, mato = true) {
+  const OP = VEDA; // na malha, só cubo inteiro esconde o vizinho; no resto do jogo os modelos que eram cubo seguem contando como opacos
   const { b, l, maxY } = P, sol = new Saida(), pla = new Saida(), agu = new Saida(), vid = new Saida(), [LS, LQ, LF] = l;
   const s4 = [0, 0, 0, 0], q4 = [0, 0, 0, 0], f4 = [0, 0, 0, 0], a4 = [0, 0, 0, 0], X0 = P.cx * 16, Z0 = P.cz * 16;
   const cruz = (x, y, z, tex, i, larg, alt, gira, bal) => {
@@ -920,14 +925,19 @@ function malhar(P, mato = true) {
         }
       }
     } else for (const cx of def.caixas) for (let d = 0; d < 6; d++) {
+      if (cx[8] >> d & 1) continue;
       const F = FACES[d], borda = d % 2 ? cx[d >> 1] === 0 : cx[(d >> 1) + 3] === 16; if (borda && (OP[b[i + F.pn]] || (def.vidro && b[i + F.pn] === id))) continue;
-      const lu = LS[i] || LS[i + 324], k = lu * 17;
-      for (const [cu, cv] of CANTO) {
-        const p = [0, 1, 2].map(e => cx[e + 3 * (F.o[e] + F.u[e] * cu + F.v[e] * cv)]);
-        const eu = F.u.findIndex(Boolean), ev = F.v.findIndex(Boolean); let u = F.u[eu] > 0 ? p[eu] : 16 - p[eu];
+      // Modelo que veda a luz não tem luz própria na célula: cada face usa a do vizinho, como num cubo.
+      const li = OPAC[id] < 15 ? i : OPAC[b[i + F.pn]] < 15 ? i + F.pn : i + 324, lu = LS[li] || LS[li + 324], k = lu * 17;
+      for (let c = 0; c < 4; c++) {
+        const cu = CANTO[c][0], cv = CANTO[c][1];
+        // Sem criar listas: um bloco de modelo tem até cem faces, e a malha é refeita na hora de colocar.
+        const px = cx[3 * (F.o[0] + F.u[0] * cu + F.v[0] * cv)], py = cx[1 + 3 * (F.o[1] + F.u[1] * cu + F.v[1] * cv)], pz = cx[2 + 3 * (F.o[2] + F.u[2] * cu + F.v[2] * cv)];
+        const pu = F.eu ? F.eu === 1 ? py : pz : px, pv = F.ev ? F.ev === 1 ? py : pz : px; let u = F.u[F.eu] > 0 ? pu : 16 - pu;
         if (def.porta && d === (def.porta.eixo === 'x' ? 5 : 0)) u = 16 - u; // maçaneta no mesmo lado dos dois lados
-        const v = F.v[ev] > 0 ? p[ev] : 16 - p[ev];
-        (def.vidro ? vid : sol).v(x + p[0] / 16, y + p[1] / 16, z + p[2] / 16, cx[6] ?? def.tex[d === 2 ? 0 : d === 3 ? 2 : 1], d | 32, u, v, k, LQ[i] * 17, LF[i] * 17, 235);
+        let v = F.v[F.ev] > 0 ? pv : 16 - pv;
+        if (cx[7]) { u = cu * 16; v = cv * 16; if (d >> 1 === 1) for (let q = 1; q < cx[7]; q++) { const a = u; u = v; v = 16 - a; } } // desenho inteiro na face; o do topo gira com a frente
+        (def.vidro ? vid : sol).v(x + px / 16, y + py / 16, z + pz / 16, cx[6] ?? def.tex[d === 2 ? 0 : d === 3 ? 2 : 1], d | 32, u, v, k, LQ[li] * 17, LF[li] * 17, 235);
       }
     }
   }
