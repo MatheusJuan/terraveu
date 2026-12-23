@@ -98,5 +98,6 @@ TELA.igual = async () => {
   await tira('antes'); await tira('agora'); L.forEach(([k,,,, t], i) => { const a = fotos.antes[i], b = fotos.agora[i]; let q = 0, m = 0; for (let j = 0; j < a.length; j++) { const e = Math.abs(a[j] - b[j]); if (e) { q++; m = Math.max(m, e); } } const cores = new Set(a.subarray(0, 4e5)).size; confere(`sem magia, ${k} na hora ${t}: imagem igual à da base`, a.length > 9e5 && cores > 60 /* não é tela preta */ && a.length === b.length && q < 40 && m < 4, `${q} valores diferentes, o maior ${m} de 255`); }); fs.rmSync(d, { recursive: true, force: true });
 };
 
-const quais = process.argv.slice(2); for (const [k, f] of Object.entries({ ...PARTES, ...TELA })) if (quais.length ? quais.includes(k) || quais.includes('tela') && TELA[k] : PARTES[k]) { console.log('\n' + k); await f(); }
+const quais = process.argv.slice(2), sobra = quais.filter(k => k !== 'tela' && !PARTES[k] && !TELA[k]); if (sobra.length) { console.log('não existe a parte: ' + sobra.join(', ')); process.exit(1); }
+for (const [k, f] of Object.entries({ ...PARTES, ...TELA })) if (quais.length ? quais.includes(k) || quais.includes('tela') && TELA[k] : PARTES[k]) { console.log('\n' + k); await f(); }
 console.log(falhas.length ? `\n${falhas.length} falha(s): ${falhas.join('; ')}` : '\nTudo certo.'); process.exit(falhas.length ? 1 : 0);
