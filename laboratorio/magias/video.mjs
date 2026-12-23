@@ -17,7 +17,7 @@ try {
   await n.mundo(); await n.js('Q.hud(0); 0'); let onde = '';
   for (const l of TRECHOS) {
     if (onde !== l.lugar + l.t) { await n.js('Q.inteiro=true; Q.camera(null); 0'); await n.lugar(l.lugar, l.t); if (l.pedra) await n.js('Q.pedra()'); onde = l.lugar + l.t; } await n.js(`{ const k=0; ${l.cada || ''} } ${l.antes || ''} T.J.j.inv[0]=Q.N.novo('multi'); T.J.j.sel=0; for(let i=0;i<40;i++) T.quadro(1); T.R.exp=T.R.expAlvo; window.M_=Q.lanca('${tipo}'); 0`);
-    const total = Math.ceil((dura + .3 + (tipo === 'coroa' ? .9 : 0)) / l.vel * FPS); let f = 0;
+    const total = Math.ceil((dura + (tipo === 'coroa' ? 1.2 : -.1)) / l.vel * FPS); let f = 0;
     for (let i = 0; i < total; i++) {
       const t = await n.js(`(()=>{ const k=${i / total}, t=T.J.t; ${l.cada || ''} if(${tipo === 'coroa'}&&M_.idade>${dura}) T.MG_encerra(M_); T.J.mobs=T.J.mobs.filter(o=>o.invocada||o.de); T.J.j.vida=20; T.J.dif=${tipo === 'portal' ? 1 : 0}; T.quadro(1,${l.vel / FPS}); T.J.t=t; return M_.idade; })()`), im = await n.imagem(92); if (!ff.stdin.write(im)) await new Promise(f => ff.stdin.once('drain', f));
       while (f < FOTOS.length && t >= FOTOS[f]) fs.writeFileSync(path.join(pasta, 'imagens', `${tipo}-${l.nome}-${++f}.jpg`), im);
