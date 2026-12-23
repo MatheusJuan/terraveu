@@ -34,8 +34,8 @@
     dentro: (g, x, y, z) => ((x - g.x) / g.R) ** 2 + ((y - g.y) / g.ry) ** 2 + ((z - g.z) / g.R) ** 2 < 1.1,
     blocos({ bloco, B, T }) {
       const o = { ferr: 'pic', nivel: 1, drop: 'lasca', xp: 1 };
-      bloco('fa_cristal', 'Cristal bruto', 'fa_cristal', { ...o, dureza: 2.4, luz: [0, 9] }); bloco('fa_cristal_lilas', 'Cristal bruto lilás', 'fa_cristal_lilas', { ...o, dureza: 2.4, luz: [0, 8] });
-      bloco('fa_ponta', 'Ponta de cristal', 'fa_cristal', { ...o, tipo: 4, dureza: 1.2, luz: [0, 10], caixas: TIPS }); bloco('fa_ponta_teto', 'Ponta de cristal do teto', 'fa_cristal_lilas', { ...o, tipo: 4, dureza: 1.2, luz: [0, 9], caixas: TIPS.map(([a, b, c, d, e, f]) => [a, 16 - e, c, d, 16 - b, f]) });
+      bloco('fa_cristal', 'Cristal bruto', 'fa_cristal', { ...o, dureza: 2.4, luz: [0, 12] }); bloco('fa_cristal_lilas', 'Cristal bruto lilás', 'fa_cristal_lilas', { ...o, dureza: 2.4, luz: [0, 11] });
+      bloco('fa_ponta', 'Ponta de cristal', 'fa_cristal', { ...o, tipo: 4, dureza: 1.2, luz: [0, 12], caixas: TIPS }); bloco('fa_ponta_teto', 'Ponta de cristal do teto', 'fa_cristal_lilas', { ...o, tipo: 4, dureza: 1.2, luz: [0, 11], caixas: TIPS.map(([a, b, c, d, e, f]) => [a, 16 - e, c, d, 16 - b, f]) });
     },
     itens({ itens }) { for (const k of ['fa_cristal', 'fa_cristal_lilas', 'fa_ponta', 'fa_ponta_teto']) delete itens[k]; }, // quebrados viram lascas; o bloco só existe no catálogo do Construtor
     gerar(c) {
