@@ -13,14 +13,23 @@ const TRECHOS = {
     { nome: '6-final', seg: 17, foto: 3, antes: `T.J.t=.455; ${ARENA} T.J.t=.455; Q.chama(70); Q.sim(2); const c=Q.cab(); c.estado='ronda'; c.t=0; c.toca=[T.J.j.p[0]+12,T.J.j.p[2]]; c.vez=0; c.fila=[];`, quadro: `Q.bot(1/30); Q.filma(1/30);` },
     { nome: '7-derrota', seg: 11, foto: 6.1, antes: `T.J.t=.46; ${ARENA} T.J.t=.46; Q.chama(18); Q.sim(2); Q.golpe('engolida',1.34,4.6); while(Q.cab().estado==='aviso'||Q.cab().t<1.3){ Q.bot(); T.quadro(1); } Q.cam_=null;`, quadro: `Q.bot(1/30); Q.filma(1/30);` },
   ],
+  // A câmera entra voando pela boca da caverna; depois segue o jogador automático.
+  urso: [
+    { nome: '1-caverna', seg: 9, foto: 1.2, antes: `Q.inteiro=true; T.J.dif=0; const t=Q.t=T.CH_tocas(3)[0]; Object.assign(T.J.j,{p:[t.x+t.dx*(t.d+3)+.5,t.y+1,t.z+t.dz*(t.d+3)+.5]}); T.J.lista=null; T.J.pronto=false; await Q.pronto(); Q.hud(0); T.J.j.p=[t.x+t.dx*15+.5,t.y+.1,t.z+t.dz*15+.5]; T.J.criativo=true; Q.anda(40);`, quadro: `{ const T_=Q.t, s=q=>q*q*(3-2*q), p=Math.min(1,t/8.2), u=T_.d+24-(T_.d+18)*s(p), lado=8*(1-s(Math.min(1,p*1.7))), em=(u,v,y)=>[T_.x+.5+T_.dx*u-T_.dz*v,T_.y+y,T_.z+.5+T_.dz*u+T_.dx*v]; T.J.vista=1; T.J.j.p=em(3,-12.5,60); T.J.j.v=[0,0,0]; Q.camera(em(u,lado,4.4+7*(1-s(Math.min(1,p*1.5)))),em(u-13-4*(1-p),lado*.2,2.4+1.4*(1-p)),66); }` },
+    { nome: '2-acorda', seg: 7, foto: 3.7, antes: `Q.inteiro=true; T.J.dif=1; await Q.salao(15); Q.hud(0); T.J.j.inv[0]=Q.N.novo('esp_ferro'); Q.teto=Q.t.y+8.5; Q.foco=[...T.CH_ninho(Q.t)]; Q.foco[1]+=2; Q.anda(60);`, quadro: `const n=T.CH_ninho(Q.t), j=T.J.j; if(!Q.cab()){ j.yaw=Math.atan2(-(n[0]-j.p[0]),-(n[2]-j.p[2])); T.J.tecla={KeyW:true}; } else { T.J.tecla={}; } Q.filma(1/30);` },
+    { nome: '3-patada-e-investida', seg: 13, foto: 5.2, antes: `Q.inteiro=true; T.J.dif=1; await Q.salao(15); Q.hud(0); T.J.j.inv[0]=Q.N.novo('esp_ferro'); Q.teto=Q.t.y+8.5; Q.urso(); Q.sim(290); Q.cab().manda('patada');`, quadro: `if(t>3.6&&!Q.m1&&Q.cab()?.estado==='anda'){ Q.m1=1; Q.cab().manda('investida'); } Q.bot(1/30); Q.filma(1/30);` },
+    { nome: '4-rugido', seg: 9, foto: 2.1, antes: `Q.inteiro=true; T.J.dif=1; await Q.salao(15); Q.hud(0); T.J.j.inv[0]=Q.N.novo('esp_ferro'); Q.teto=Q.t.y+8.5; Q.urso(160); Q.sim(290); Q.cab().manda('rugido');`, quadro: `Q.bot(1/30); Q.filma(1/30);` },
+    { nome: '5-salto', seg: 11, foto: 1.5, antes: `Q.inteiro=true; T.J.dif=1; await Q.salao(16); Q.hud(0); T.J.j.inv[0]=Q.N.novo('esp_ferro'); Q.teto=Q.t.y+8.5; Q.urso(80); Q.sim(290); Q.cab().manda('salto');`, quadro: `Q.bot(1/30); Q.filma(1/30);` },
+    { nome: '6-derrota', seg: 11, foto: 4.6, antes: `Q.inteiro=true; T.J.dif=1; await Q.salao(15); Q.hud(0); T.J.j.inv[0]=Q.N.novo('esp_ferro'); Q.teto=Q.t.y+8.5; Q.urso(20); Q.sim(290); const c=Q.cab(); c.estado='tonto'; c.t=0; c.dura=6; Q.sim(20);`, quadro: `Q.bot(1/30); Q.filma(1/30);` },
+  ],
 };
 const [, , chefe, pasta, qual = 'alta'] = process.argv, L = TRECHOS[chefe], tmp = path.join(pasta, 'videos', 'trechos'), mp4 = k => path.join(tmp, `${chefe}-${k}.mp4`);
 if (!process.env.TRECHO) {
   fs.mkdirSync(tmp, { recursive: true }); process.env.HTML = montar(); /* um jogo só para todos os trechos */ const so = process.env.SO?.split(','), fila = L.filter(l => !so || so.includes(l.nome)), roda = l => new Promise(f => { const t = Date.now(); spawn(process.execPath, [fileURLToPath(import.meta.url), chefe, pasta, qual], { env: { ...process.env, TRECHO: l.nome }, stdio: 'inherit', windowsHide: true }).on('close', c => { console.log(l.nome, c ? 'FALHOU' : 'pronto', Math.round((Date.now() - t) / 1000) + ' s'); f(); }); }), linha = async () => { while (fila.length) await roda(fila.shift()); };
   await Promise.all(process.env.LINHAS === '1' ? [linha()] : [linha(), new Promise(f => setTimeout(f, 3000)).then(linha)]); const lista = path.join(tmp, 'lista.txt'); fs.writeFileSync(lista, L.map(l => `file '${mp4(l.nome).replaceAll('\\', '/')}'`).join('\n'));
-  const saida = path.join(pasta, 'videos', chefe + '.mp4'); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', lista, '-c', 'copy', '-movflags', '+faststart', saida], { stdio: 'inherit' }); console.log(saida); process.exit(0);
+  const saida = path.join(pasta, 'videos', chefe + '.mp4'); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', lista, '-c:v', 'libx264', '-crf', '24', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', saida], { stdio: 'inherit' }); console.log(saida); process.exit(0);
 }
-const l = L.find(l => l.nome === process.env.TRECHO), n = await cena({ qual, html: process.env.HTML });
+const l = L.find(l => l.nome === process.env.TRECHO), n = await cena({ qual, html: process.env.HTML, seed: chefe === 'urso' ? '77' : '2024' });
 try {
   await n.mundo();
   // Câmera atrás do jogador, com o chefe à frente; sobe se houver chão no caminho e nunca salta.

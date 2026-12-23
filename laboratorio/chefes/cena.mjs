@@ -11,6 +11,9 @@ export const AJUDA = `(()=>{ const {J,R,U,Nucleo:N}=T, B=N.B, pausa=ms=>new Prom
   // Areia aberta perto do sino, onde cabem os três golpes: [x, z].
   arena(de=14,limpa=0){ const s=Q.sino(); for(let r=de;r<44;r+=1.5) for(let i=0;i<24;i++){ const x=s.x+Math.cos(i*.2618)*r, z=s.z+Math.sin(i*.2618)*r; if(!T.CH_livre(x,z,3)) continue; if(limpa){ let cacto=0; for(let a=-limpa;a<=limpa;a++) for(let b=-limpa;b<=limpa;b++){ const X=Math.floor(x)+a, Z=Math.floor(z)+b; cacto+=J.m.get(X,T.CH_chao(X,Z),Z)===B.espinheiro; } if(cacto>1) continue; } const n=t=>{ let k=0; for(let g=0;g<16;g++) k+=!!T.CH_tenta(t,[x,z],g*.3927,1,3); return k; }; if(n('arco')>3&&n('engolida')>2&&n('jorro')>2) return [x,z]; } return null; },
   chama(vida){ T.CH.volta={}; if(T.CH.m) T.J.mobs=T.J.mobs.filter(m=>m!==T.CH.m&&!m.de); T.CH.m=null; const m=T.CH_acordaVerme([J.j.p[0],J.j.p[1],J.j.p[2]],vida); return m; },
+  // Leva o jogador ao salão da toca mais próxima, a dist blocos do ninho.
+  async salao(dist=9){ const t=Q.t=Q.t||T.CH_tocas(3)[0]; T.J.dif=T.J.dif||1; Object.assign(J.j,{p:[t.x+.5+t.dx*(-9.5+dist),t.y+.1,t.z+.5+t.dz*(-9.5+dist)],v:[0,0,0],yaw:Math.atan2(t.dx,t.dz),pit:.1,inv0:3}); J.lista=null; J.pronto=false; await Q.pronto(); J.j.p[1]=t.y+.1; J.j.pico=t.y; return t; },
+  urso(vida){ T.CH.volta={}; if(T.CH.m) T.J.mobs=T.J.mobs.filter(m=>m!==T.CH.m&&!m.de); T.CH.m=null; T.CH.retoma=null; return T.CH_acordaUrso([Q.t.x,Q.t.y,Q.t.z],vida); },
   // Põe o golpe pedido em aviso agora, na direção que couber.
   golpe(tipo,v=1,pausa=3.7){ const c=Q.cab(), p=[J.j.p[0],J.j.p[2]]; for(let i=0;i<64;i++){ const g=T.CH_tenta(tipo,p,i*.785+(i>>3)*.1,v,pausa); if(g){ Object.assign(c,{estado:'aviso',t:0,golpe:g,pegou:false,emenda:false,aberto:false,antes:0,ant:null,busca:null,fila:[],re:9}); c.toca=[g.o.x+9,g.o.z+9]; return g.o; } } throw new Error('sem lugar para '+tipo); },
   // Câmera de lado do golpe em curso.

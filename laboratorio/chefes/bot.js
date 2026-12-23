@@ -12,3 +12,16 @@ Q.bot = (dt = 1 / 60) => {
   }
   if (g?.tipo === 'jorro' && c.estado === 'golpe') { const d = Math.hypot(g.o.x - j.p[0], g.o.z - j.p[2]); if (d > 12) return corre(g.o.x, g.o.z); const q = c.corpo.a[0]; olha(q.x, q.y, q.z); }
 };
+Q.botUrso = (dt, { j, c, k, olha, corre }) => {
+  const m = T.CH.m, t = c.toca, dx = m.p[0] - j.p[0], dz = m.p[2] - j.p[2], d = Math.hypot(dx, dz) || 1, X = j.p[0], Z = j.p[2], e = (x, z) => t ? T.CH_noSalao(t, x, z).e : 0;
+  // Corre numa direção, desviando da parede: entre os lados possíveis, o que mais se aproxima do pedido e continua no salão.
+  const foge = (ax, az) => { const a0 = Math.atan2(az, ax); for (const g of [0, .5, -.5, 1, -1, 1.5, -1.5, 2.1, -2.1]) { const x = X + Math.cos(a0 + g) * 2.6, z = Z + Math.sin(a0 + g) * 2.6; if (e(x, z) < .8 && !Q.N.SOLIDO[T.J.m.get(Math.floor(x), Math.floor(j.p[1] + .5), Math.floor(z))]) return corre(x, z); } return corre(X + ax, Z + az); };
+  const bate = () => { olha(m.p[0], Math.min(m.p[1] + 2.2, j.p[1] + 2.4), m.p[2]); if (Q.pausaBot <= 0) { Q.pausaBot = .42; T.atacar(); } };
+  if (c.onda && Math.abs(Math.hypot(X - c.onda.x, Z - c.onda.z) - (1.5 + c.onda.t * 9.5)) < 1.7) k.Space = true;
+  const g = T.CH.gelo.reduce((a, q) => { const r = Math.hypot(q.x - X, q.z - Z); return r < 1.9 && r < (a?.r ?? 9) ? { q, r } : a; }, null); if (g) return foge(X - g.q.x + .01, Z - g.q.z);
+  if (c.aberto) return d > 3.3 ? corre(m.p[0], m.p[2]) : bate();
+  if (c.estado === 'investida') { const fx = -Math.sin(m.yaw), fz = -Math.cos(m.yaw), l = -dx * -fz + -dz * fx, s = l >= 0 ? 1 : -1; if (Math.abs(l) < 4 && c.t > .75) return foge(-fz * s, fx * s); return olha(m.p[0], m.p[1] + 2, m.p[2]); }
+  if (c.estado === 'patada') return d < 6 ? foge(-dx, -dz) : olha(m.p[0], m.p[1] + 2, m.p[2]);
+  if (c.estado === 'salto') { const q = c.alvo, r = Math.hypot(X - q[0], Z - q[1]); if (!c.onda && r < 5) return foge(X - q[0] + .01, Z - q[1]); return olha(m.p[0], m.p[1] + 2, m.p[2]); }
+  if (c.estado === 'rugido' && d < 7) return foge(-dx, -dz); if (c.estado === 'anda' && d < 5.5) return foge(-dx, -dz); olha(m.p[0], m.p[1] + 2, m.p[2]);
+};

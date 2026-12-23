@@ -51,8 +51,8 @@
   const dentroDaToca = (t, x, y, z) => { const { u, v, e } = naToca(t, x, z); return y > t.y - 4 && y < t.y + SALAO.alto + 3 && (e < 1.2 || u > 0 && u < t.d + 4 && Math.abs(v) < TUNEL + 2); };
   function cavarToca(t, { x0, z0, por, B, acaso, seed, coluna, ruido, H }) {
     let topo = 0; const gelo = (x, y, z) => { const q = ruido.n3(x / 7, y / 6, z / 7), s = acaso(seed + 71 + y, x, z); return s < .05 ? B.gelo_lume : q < -.34 ? B.gelo : q < -.16 && s < .7 ? B.rocha : B.gelo_antigo; },
-      // Gelo aceso no piso, de cinco em cinco blocos: ilumina a luta, e hostil comum não nasce na claridade.
-      chao = (x, z) => x % 5 === 0 && z % 5 === 0 ? B.gelo_lume : ruido.n2(x / 5 + 7, z / 5) > .34 ? B.gelo_antigo : B.relva_neve;
+      // Gelo aceso no piso, de cinco em cinco blocos, e mais junto perto da parede: ilumina a luta, e hostil comum não nasce na claridade.
+      chao = (x, z, e) => x % (e > .6 ? 4 : 5) === 0 && z % (e > .6 ? 3 : 5) === 0 ? B.gelo_lume : ruido.n2(x / 5 + 7, z / 5) > .34 ? B.gelo_antigo : B.relva_neve;
     for (let z = z0; z < z0 + 16; z++) for (let x = x0; x < x0 + 16; x++) {
       const { u, v, e: e0 } = naToca(t, x, z); if (e0 > 1.35 && !(u > 0 && u < t.d + 14 && Math.abs(v) < 9)) continue;
       const e = e0 + ruido.n2(x / 6 + 90, z / 6) * .07, h = coluna(x, z).h, teto = e < 1 ? 4.5 + (SALAO.alto - 4.5) * Math.sqrt(1 - e * e) + ruido.n2(x / 4, z / 4 + 50) * .9 : 0, boca = Math.max(0, u - t.d + 8) * .24, larg = TUNEL + boca, tunel = u > 8 && Math.abs(v) < larg ? 6.4 + boca * 1.3 - Math.max(0, Math.abs(v) - 1.6 - boca) * 1.1 : 0, alto = Math.max(teto, tunel);
@@ -64,11 +64,11 @@
       }
       // Casca de dois blocos em volta de tudo: nenhuma caverna natural se abre para dentro, e o gelo só aparece por dentro da montanha.
       const casca = e < 1.16 || u > 8 && Math.abs(v) < larg + 1.6; if (!casca) continue; const cima = Math.max(alto, 4.5) + 2;
-      for (let q = -3; q < cima; q++) { const y = t.y + q; if (y >= h - (alto ? 0 : 1) && u < t.d - 3) break; if (y > h + 1 && u >= t.d - 3 && q >= alto) break; por(x, y, z, q >= 0 && q < alto ? 0 : q < 0 ? (q === -1 ? chao(x, z) : B.gelo_antigo) : gelo(x, y, z)); }
+      for (let q = -3; q < cima; q++) { const y = t.y + q; if (y >= h - (alto ? 0 : 1) && u < t.d - 3) break; if (y > h + 1 && u >= t.d - 3 && q >= alto) break; por(x, y, z, q >= 0 && q < alto ? 0 : q < 0 ? (q === -1 ? chao(x, z, e) : B.gelo_antigo) : gelo(x, y, z)); }
       if (!alto) continue; const s = acaso(seed + 77, x, z);
       const pilar = PILARES.some(([a, b]) => Math.hypot(u - a, v - b) < 1.35); if (pilar && e < .98) { for (let q = 0; q < alto + 1; q++) por(x, t.y + q, z, (q + (s * 3 | 0)) % 4 === 2 ? B.gelo_lume : B.gelo_antigo); continue; }
       if (teto && s < .16 && e < .93) { const n = 1 + (s * 97 % 3 | 0), T = Math.ceil(alto) - 1; for (let i = 0; i < n; i++) por(x, t.y + T - i, z, B.pingente); } // o que cai na luta é outro: estes ficam
-      const nd = Math.hypot(u - NINHO.u, v); if (nd < NINHO.r) { por(x, t.y - 1, z, B.relva_neve); if (nd > NINHO.r - 1.5) por(x, t.y, z, B.ninho); } else if (e > .84 && e < .95 && s > .8) por(x, t.y, z, s > .93 ? B.gelo_lume : B.gelo_antigo);
+      const nd = Math.hypot(u - NINHO.u, v); if (nd < NINHO.r) { por(x, t.y - 1, z, nd < .8 ? B.gelo_lume : B.relva_neve); if (nd > NINHO.r - 1.5) por(x, t.y, z, B.ninho); } else if (e > .84 && e < .95 && s > .8) por(x, t.y, z, s > .93 ? B.gelo_lume : B.gelo_antigo);
     }
     return topo;
   }
