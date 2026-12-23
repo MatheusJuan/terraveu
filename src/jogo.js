@@ -434,7 +434,7 @@ function criarSomAmbiente(c, destino, eco) {
       case 3: l.vento = .1; v.push(['rajada', 8], ['gelo', 7]); break;
       case 4: l.vento = .12; v.push(['rajada', 7], ['grito', 18]); break;
       case 5: v.push(dia ? ['grito', 14] : ['grilo', 5]); if (!s.mar) v.push(['onda', 8]); break;
-      case 6: l.grave = .06; l.vento = .025; v.push(['sapo', 3.5], ['bolha', 2.5]); if (!dia) v.push(['grilo', 4]); break;
+      case 6: l.grave = .06; l.vento = .025; v.push(['sapo', 3.5], ['bolha', 2.5]); if (!dia) v.push(['grilo', 4]); return { l, v, geiger: true };
       case 8: l.mar = .13; l.areia = .03; l.vento = .02; v.push(['bolha', 4], ['pedra', 11]); if (dia) v.push(['ave', 9]); break;
       case 7: l.grave = .2; l.vento = .05; v.push(['ronco', 8], ['estalo', 3]); break;
     }
@@ -442,12 +442,17 @@ function criarSomAmbiente(c, destino, eco) {
   }
   const espera = {};
   return {
-    VOZES, cena,
+    VOZES, cena, contados: 0,
     // s = null cala tudo.
     passo(s, dt, t = c.currentTime) {
       const q = s ? cena(s) : { l: {}, v: [] };
       for (const k in leitos) { const alvo = (q.l[k] || 0) * (k === 'vento' || k === 'mar' ? 1 + .45 * Math.sin(t * (k === 'mar' ? .8 : .37)) : 1); leitos[k].g.setTargetAtTime(alvo, t, .8); }
       leitos.vento.f.setTargetAtTime(380 + 190 * Math.sin(t * .21), t, 1);
+      // Contador Geiger: estalos secos e soltos, como num aparelho de verdade, com um ritmo que oscila e dispara de vez em quando.
+      if (q.geiger) {
+        const taxa = 4 + 2.5 * Math.sin(t * .23) + (Math.sin(t * .071) > .8 ? 11 : 0);
+        for (let quando = -Math.log(1 - Math.random()) / taxa; quando < dt; quando -= Math.log(1 - Math.random()) / taxa) { sopro(t + .03 + quando, 3400, 2600, .007, acaso(.045, .075), .9, .0008); this.contados++; }
+      }
       for (const [nome, cada] of q.v) { espera[nome] ??= acaso(.3, cada); if ((espera[nome] -= dt) <= 0) { espera[nome] = cada * acaso(.5, 1.6); VOZES[nome](t + .03); } }
     },
   };

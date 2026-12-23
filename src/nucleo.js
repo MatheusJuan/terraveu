@@ -667,6 +667,8 @@ function gerador(seed, versao = 3) {
       if (v3) { m.andar = m.seg.length; for (let d = 0; d < 4; d++) if (r() < .6 || d === 0) anda(x, z, d, 1); m.seg.forEach((s, i) => s.sobe = i >= m.andar ? 8 : 0); }
       // No máximo dois baús por mina: o primeiro e o último fim de corredor.
       m.seg.filter(s => s.fim).slice(1, -1).forEach(s => s.fim = false);
+      // Um corredor que atravessasse o sumidouro ficaria pendurado no vazio: a mina inteira não nasce.
+      if (m.seg.some(s => [0, .25, .5, .75, 1].some(f => naCratera(s.x + s.dx * s.n * f, s.z + s.dz * s.n * f, 6)))) m = null;
     }
     minas.set(k, m); return m;
   }
@@ -859,7 +861,7 @@ function gerador(seed, versao = 3) {
       const faixaY = v3 && c.serra > .15 ? Math.round(R.n2((x0 + x) / 31, (z0 + z) / 31) * 4) : null;
       const fundo = bio === BIOMA.VULCAO || bio === BIOMA.TOXICO || bio === BIOMA.SUMIDOURO ? 40 : c.mesa ? 16 : 3 + (acaso(seed + 5, x0 + x, z0 + z) * 2 | 0), i0 = x | z << 4;
       for (let y = 0; y <= Math.max(h, bio === BIOMA.SUMIDOURO ? Math.max(c.agua, (c.bico || 0) - 1) : MAR); y++) {
-        let id = y > h ? (bio === BIOMA.SUMIDOURO ? (c.bico ? (y === c.bico - 2 ? B.rocha_musgo : y === c.bico - 1 ? AGUA : 0) : AGUA) : y === MAR && c.bio === 5 && (v2 ? c.frio && !c.mar : R.n2((x0 + x) / 360 + 200, (z0 + z) / 360) < -.2) ? B.gelo : AGUA) : y === h ? chao : y > h - fundo ? (c.mesa && y > MAR + 2 ? [B.barro, B.areia, B.terra, B.areia, B.cascalho][(y >> 1) % 5] : sub) : faixaY !== null && y > MAR + 14 ? [B.rocha, B.rocha, B.basalto, B.rocha, B.rocha_musgo, B.rocha, B.cascalho][((y + faixaY) >> 2) % 7] : B.rocha;
+        let id = y > h ? (bio === BIOMA.SUMIDOURO ? (c.bico ? (y === c.bico - 2 ? B.rocha_musgo : y === c.bico - 1 || y <= c.agua ? AGUA : 0) : AGUA) : y === MAR && c.bio === 5 && (v2 ? c.frio && !c.mar : R.n2((x0 + x) / 360 + 200, (z0 + z) / 360) < -.2) ? B.gelo : AGUA) : y === h ? chao : y > h - fundo ? (c.mesa && y > MAR + 2 ? [B.barro, B.areia, B.terra, B.areia, B.cascalho][(y >> 1) % 5] : sub) : faixaY !== null && y > MAR + 14 ? [B.rocha, B.rocha, B.basalto, B.rocha, B.rocha_musgo, B.rocha, B.cascalho][((y + faixaY) >> 2) % 7] : B.rocha;
         if (y < 1 || (y === 1 && acaso(seed + 6, x0 + x, z0 + z) < .5)) id = B.matriz;
         else if (y <= h && bio !== BIOMA.SUMIDOURO && oco(amostra(x, y, z, 0), amostra(x, y, z, 1), amostra(x, y, z, 2), y, h, mar)) id = y < 7 ? B.magma : 0;
         b[i0 | y << 8] = id;
@@ -1057,7 +1059,9 @@ function gerador(seed, versao = 3) {
       }
       // Superfície da água desta coluna: a alga para antes dela (no lago raso do sumidouro, senão furava o espelho).
       const nivel_ = bio === BIOMA.SUMIDOURO ? col_.agua : MAR;
-      if (h < nivel_ - 1 && b[i | h + 1 << 8] === AGUA) {
+      // Na cascata não nasce planta: onde ela encosta no ar, a parede de água deixaria um buraco.
+      const queda = bio === BIOMA.SUMIDOURO && nivel_ - h > 4;
+      if (!queda && h < nivel_ - 1 && b[i | h + 1 << 8] === AGUA) {
         const d = nivel_ - h, v = acaso(seed + 41, x0 + x, z0 + z), moita = R.n2((x0 + x) / 17 + 60, (z0 + z) / 17 - 9);
         if (d >= 4 && moita < -.25 && v < .14) b[i | h + 1 << 8] = B.coral;
         else if (v < .03 + Math.max(0, moita) * .32) { const alto = 1 + (acaso(seed + 42, x0 + x, z0 + z) * Math.min(5, d - 1) | 0); for (let y = 1; y <= alto && b[i | h + y << 8] === AGUA; y++) b[i | h + y << 8] = B.alga; }

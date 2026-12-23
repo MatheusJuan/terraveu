@@ -434,8 +434,16 @@ export default async function () {
     J.estado = 'jogo'; for (let i = 0; i < 40 && !J.mobs.some(m => m.t === 'lumia'); i++) T.simular(30); confere('lúmia nasce no sumidouro', J.mobs.some(m => m.t === 'lumia'), J.mobs.map(m => m.t));
     T.simular(1200); confere('poucas lúmias por vez', J.mobs.filter(m => m.t === 'lumia').length <= 7, J.mobs.filter(m => m.t === 'lumia').length);
     confere('flores em volume', ['brasa_flor', 'sol_seco', 'estrela_gelo', 'flor_fel', 'flor_abissal', 'flor_ambar', 'flor_lilas'].every(k => N.blocos[B[k]].malha?.length === 4));
+    J.peixes.length = 0; Object.assign(J.j, { p: [r.x + .5, r.fundo + 6, r.z + .5], v: [0, 0, 0] }); T.simular(600); confere('sem peixes na cascata', !J.peixes.some(f => J.g.sumidouro(f.p[0], f.p[2])), J.peixes.length);
+    let furos = 0; for (let cx = (r.x >> 4) - 3; cx <= (r.x >> 4) + 3; cx++) for (let cz = (r.z >> 4) - 3; cz <= (r.z >> 4) + 3; cz++) { const k = J.g.gerar(cx, cz); for (let i = 256; i < k.b.length; i++) if (N.NIVEL[k.b[i]] && N.blocos[k.b[i]].submersa) { const x = cx * 16 + (i & 15), z = cz * 16 + (i >> 4 & 15), c = J.g.coluna(x, z); if (c.bio === 8 && c.agua - c.h > 4) furos++; } }
+    confere('cascata sem plantas que furam a água', furos === 0, furos);
     const antes = T.OP.pessoa; J.criativo = false; J.j.inv[J.j.sel] = N.novo('tinta_ciano', 2); J.j.agacha = false; J.usou = 0; J.mobs.length = 0; J.alvo = null; T.usar(); confere('tintura muda os detalhes do traje', T.OP.pessoa?.acento === '#3fe0e8' && J.j.inv[J.j.sel].n === 1, [T.OP.pessoa, J.j.inv[J.j.sel]]);
     T.OP.pessoa = antes; }
+
+  // Contador Geiger só no pântano tóxico.
+  { const c = new OfflineAudioContext(1, 44100, 44100), motor = T.criarSomAmbiente(c, c.destination), lugar = { bio: 6, noite: false };
+    for (let i = 0; i < 20; i++) motor.passo(lugar, .1, i * .045); const tox = motor.contados; for (let i = 0; i < 20; i++) motor.passo({ ...lugar, bio: 0 }, .1, i * .045); motor.passo({ ...lugar, caverna: true }, 1, 0);
+    confere('geiger estala só no pântano tóxico', tox > 0 && motor.contados === tox, [tox, motor.contados]); }
 
   // Atualizações: versão na tela inicial e histórico completo.
   { const botao = document.querySelector('#versao'), primeira = document.querySelector('#historico details b').textContent; confere('versão atual na home', /^Alpha \d+\.\d+\.\d+$/.test(primeira) && botao.textContent.includes('Versão ' + primeira), botao.textContent);

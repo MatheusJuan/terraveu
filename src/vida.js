@@ -154,7 +154,8 @@ function especiePara(prof) {
   const l = PEIXES.filter(e => prof >= e.prof[0] && prof <= e.prof[1]); if (!l.length) return null;
   let s = sorte(l.reduce((a, e) => a + e.peso, 0)); return l.find(e => (s -= e.peso) < 0) || l[0];
 }
-const naAgua = (x, y, z) => !!NIVEL[J.m.get(Math.floor(x), Math.floor(y), Math.floor(z))];
+// Peixe não vive em queda d'água: no sumidouro a única água nessa altura é a cascata.
+const naAgua = (x, y, z) => !!NIVEL[J.m.get(Math.floor(x), Math.floor(y), Math.floor(z))] && !J.g.sumidouro(x, z);
 function peixes(dt) {
   const j = J.j;
   if (J.peixes.length < 34) for (let i = 0; i < 6; i++) {
