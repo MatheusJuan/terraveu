@@ -155,16 +155,16 @@ RO_TIPOS.construtor = {
   n: 'Construtor', cor: '#ffb38a', vel: 1.9, tom: .75, slots: 6, precisaArea: true, lado: 11, ladoMin: 3, semInicio: true, op: { planta: 'piso', bloco: '' },
   reserva: k => RO_ehTijolo(k) ? 999 : 0, frases: { pronto: 'A obra está completa.', sem_material: 'Faltam blocos: ponha no robô ou no baú dele.', trabalhando: 'Preenche só o que está vazio. Nada seu é trocado.' },
   decidir(r) {
-    const falta = RO_planta(r).filter(p => RO_vazio(J.m.get(...p))); if (!falta.length) return RO_descarregar(r) || 'pronto'; const quer = r.op.bloco, serve = k => quer ? k === quer : RO_ehTijolo(k), tem = r.slots.find(s => s && serve(s.k));
+    const falta = RO_planta(r).filter(p => RO_vazio(...p)); if (!falta.length) return RO_descarregar(r) || 'pronto'; const quer = r.op.bloco, serve = k => quer ? k === quer : RO_ehTijolo(k), tem = r.slots.find(s => s && serve(s.k));
     if (!tem) { const b = RO_bau(r), s = b && b.filter(s => s && serve(s.k)).sort((p, q) => q.n - p.n)[0]; return s && RO_vagas(r) ? { a: 'abastecer', p: deChave(r.bau), k: s.k, n: 30 } : 'sem_material'; }
     const y = Math.min(...falta.map(p => p[1])), l = falta.filter(p => p[1] === y && !RO_foge(r, p)), p = RO_perto(r, l.filter(p => !RO_noCaminho(r, ...p))); if (p) return { a: 'assentar', p, k: tem.k }; return l.length ? { a: 'afastar', p: l[0] } : 'bloqueado';
   },
-  ficha(r) { if (!r.area) return []; const l = RO_planta(r), n = l.filter(p => !RO_vazio(J.m.get(...p))).length; return [['Obra', n / l.length, `${n} de ${l.length} blocos`]]; },
+  ficha(r) { if (!r.area) return []; const l = RO_planta(r), n = l.filter(p => !RO_vazio(...p)).length; return [['Obra', n / l.length, `${n} de ${l.length} blocos`]]; },
   opcoes(r) { const l = [...new Set([...r.slots, ...(RO_bau(r) || [])].filter(s => s && RO_ehTijolo(s.k)).map(s => s.k))].slice(0, 8); return [['planta', 'O que montar', Object.entries(RO_PLANTAS)], ['bloco', 'Com qual bloco', [['', 'O que tiver'], ...l.map(k => [k, itens[k].n])]]]; },
 };
 Object.assign(RO_ACOES, {
   // Alcança até quatro blocos acima do pé, e nunca de dentro do lugar da peça.
-  assentar: { serve: (x, y, z) => { const d = Math.hypot(x, z); return d >= 1 && d <= 2.3 && y <= 1 && y >= -4; }, dur: .9, gasto: .35, fim(r, { p, k }) { if (!RO_vazio(J.m.get(...p)) || RO_noCaminho(r, ...p) || !r.slots.some(s => s?.k === k) || !RO_ehTijolo(k)) return; const i = r.slots.findIndex(s => s?.k === k); if (!--r.slots[i].n) r.slots[i] = null; por(...p, itens[k].bloco, false); vizinhanca(...p); RO_som(r.p, v => { Som.tom(200, 90, .1, .26 * v, 'triangle'); Som.chiado(2200, .05, .14 * v, 3); }); } },
+  assentar: { serve: (x, y, z) => { const d = Math.hypot(x, z); return d >= 1 && d <= 2.3 && y <= 1 && y >= -4; }, dur: .9, gasto: .35, fim(r, { p, k }) { if (!RO_vazio(...p) || RO_noCaminho(r, ...p) || !r.slots.some(s => s?.k === k) || !RO_ehTijolo(k)) return; const i = r.slots.findIndex(s => s?.k === k); if (!--r.slots[i].n) r.slots[i] = null; por(...p, itens[k].bloco, false); vizinhanca(...p); RO_som(r.p, v => { Som.tom(200, 90, .1, .26 * v, 'triangle'); Som.chiado(2200, .05, .14 * v, 3); }); } },
   // Está em cima do lugar da peça: dá uns passos para fora.
   afastar: { serve: (x, y, z) => Math.hypot(x, z) >= 2 && Math.hypot(x, z) <= 5, dur: .3, fim() {} },
 });

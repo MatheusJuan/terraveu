@@ -75,8 +75,8 @@ function RO_arvore(x, y, z) {
 // O que a árvore solta além da madeira. Na antiga, as mesmas chances da folha quebrada à mão; na do Véu, a lista do próprio jogo.
 const RO_solta = a => { const n = c => a.folhas.reduce(q => q + (Math.random() < c), 0); return (a.veu ? presentesDe(a.veu) : [['graveto', n(.1)], ['bagas', n(.05)], ['muda_fruta', n(.025)]]).filter(q => q[1]); };
 // Solo de verdade: o que se cava com a pá, menos canteiro. Vale para areia, cinza, limo e os chãos de fronteira, sem lista de nomes.
-const RO_solo = id => { const b = blocos[id]; return b.ferr === 'pa' && !!Nucleo.OP[id] && !b.arada; }, RO_vazio = id => !id || !!blocos[id].troca && !NIVEL[id];
-const RO_podePlantar = (x, y, z) => RO_vazio(J.m.get(x, y, z)) && RO_solo(J.m.get(x, y - 1, z)), RO_ehMuda = k => k === 'muda_fruta' || !!blocos[itens[k]?.bloco]?.muda;
+const RO_solo = id => { const b = blocos[id]; return b.ferr === 'pa' && !!Nucleo.OP[id] && !b.arada; }, RO_vazio = (x, y, z) => { const id = J.m.get(x, y, z), b = blocos[id]; return !id || !!b.troca && !NIVEL[id] && !(itens[b.k] && posto(x, y, z)); }; // mato vale como vazio; musgo-lume posto pelo jogador, não
+const RO_podePlantar = (x, y, z) => RO_vazio(x, y, z) && RO_solo(J.m.get(x, y - 1, z)), RO_ehMuda = k => k === 'muda_fruta' || !!blocos[itens[k]?.bloco]?.muda;
 RO_TIPOS.lenhador = {
   n: 'Lenhador', cor: '#ff9a3c', vel: 2, tom: .7, slots: 9, precisaArea: true, op: { replanta: '1' },
   reserva: k => RO_ehMuda(k) ? 8 : 0,
