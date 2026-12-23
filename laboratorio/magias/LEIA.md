@@ -26,7 +26,7 @@ MG_encerra(m); // desfaz sem golpe; MG_lanca já cuida do resto
 | `chuva` | `raio`, `marcas`, `r`, `folga`, `espera`, `passo`, `alvo` | marcas separadas, cada uma no seu tempo; telhado protege |
 | `portal` | `dir`, `cria`, `quantas`, `forca`, `aoSair(criatura)` | mostra a sombra e solta a criatura, sem XP nem itens; bater no anel o fecha |
 | `campo` | `r`, `rFim`, `vao`, `gira`, `puxa` | fecha e puxa; a abertura nunca estreita |
-| `coroa` | `r`, `alto`, `onde()` | três anéis em volta do corpo; dura até `MG_encerra` e não fere |
+| `coroa` | `r`, `alto`, `aneis`, `onde()` | um, dois ou três anéis em volta do corpo; dura até `MG_encerra` e não fere |
 
 Campos de todos: `dono` (se a criatura sai do mundo, a magia se desfaz), `ritmo` (1.25 avisa por mais tempo, .8 por menos), `dano`, `motivo` (texto da morte), `s` (semente), `paleta` e `aoMudar(fase, magia)`.
 

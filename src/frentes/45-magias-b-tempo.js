@@ -13,7 +13,7 @@ const MG_PADRAO = {
   // Puxa para o meio e fecha. vao: largura da abertura, que nunca diminui. Sair por ela.
   campo: { r: 7, rFim: 2.6, vao: 3.2, gira: .32, puxa: 1.5, alt: 5, dano: 9, raspa: 2, aviso: [['nasce', 1], ['puxa', 4.6], ['trava', .35]], golpe: .3, fim: .9 },
   // Anéis em volta do corpo, em três alturas. Fica até MG_encerra: é o sinal da fase final, e não fere.
-  coroa: { r: 1.7, alto: 3.3, dano: 0, aviso: [['nasce', .8]], golpe: Infinity, fim: .9 },
+  coroa: { r: 1.7, alto: 3.3, aneis: 3, dano: 0, aviso: [['nasce', .8]], golpe: Infinity, fim: .9 },
 };
 let MG_conta = 0;
 // p: [x, y, z] no chão. Em o, qualquer campo de MG_PADRAO, mais paleta, dono, s (semente) e o que cada tipo pede (dir, alvo).
