@@ -2,7 +2,7 @@
 // Voa em volta da cratera, risca o golpe no chão, ataca e pousa cansada: é no pouso que ela leva dano cheio. Cai uma vez no magma, vira ovo e volta com 40% da vida.
 // A decisão mora no chefe (m.ch) e o que já aconteceu com cada cratera, em FX.crateras: 1 caiu e está voltando, 2 já renasceu, 3 vencida. Nada depende da câmera.
 const FX_FR = Frentes.find(f => f.nome === 'fenix'), FX_VOLTA = .4, FX_FASES = [1, .55], FX_VEL = [1, 1.1, 1.24], FX_DANO = { mergulho: 8, lasca: 3, sopro: 2, coluna: 5 }, FX_CANSA = [4.6, 4.1, 3.6], FX_MEIO = 3.43; // FX_MEIO: do pé ao meio do corpo
-const FX_novo = () => ({ crateras: {}, pluma: 0, chao: new Map(), tiros: [], colunas: [], cacos: [], ovo: { abre: 0, calor: .3 }, vigia: { t: 0, l: null, avisou: false, sinais: [], relSinal: 0 } });
+const FX_novo = () => ({ crateras: {}, pluma: 0, chao: new Map(), tiros: [], colunas: [], cacos: [], ovo: { abre: 0, calor: .3 }, vigia: { t: 0, l: null, avisou: false, sinais: [], garras: [], relSinal: 0 } });
 const FX = { pinta: false, ...FX_novo() };
 
 /* ---------- o lugar ---------- */
@@ -149,7 +149,7 @@ function FX_golpes(dt) {
 // Procura a cratera mais perto de meio em meio segundo. Acorda quem chega à ponta de uma língua de pedra ou acerta o ovo com um tiro: passar pela borda só avisa.
 function FX_vigia(dt) {
   const j = J.j, w = FX.vigia; if ((w.t -= dt) <= 0) { w.t = .5; const l = FX_FR.crateraEm(FX_contexto(), j.p[0], j.p[2]); if (!l?.tem) { if (w.l && Math.hypot(w.l.x - j.p[0], w.l.z - j.p[2]) > 130) w.l = null; } else if (w.l?.k !== l.k) { FX.chao.clear(); w.l = FX_lugar([l.x + .5, l.y, l.z + .5]); w.avisou = false; } }
-  if ((w.relSinal -= dt) <= 0) { w.relSinal = 3; w.sinais = FX_FR.craterasPerto(FX_contexto(), j.p[0], j.p[2]).filter(l => l.tem && FX.crateras[l.k] !== 3 && Math.hypot(l.x - j.p[0], l.z - j.p[2]) < 620); }
+  if ((w.relSinal -= dt) <= 0) { w.relSinal = 3; const l = FX_FR.craterasPerto(FX_contexto(), j.p[0], j.p[2]).filter(l => l.tem && Math.hypot(l.x - j.p[0], l.z - j.p[2]) < 620); w.sinais = l.filter(l => FX.crateras[l.k] !== 3); w.garras = l.filter(l => l.anel); }
   const L = w.l; w.ovo = !!L && FX.crateras[L.k] !== 3; if (!L || CH.m?.t === 'fenix') return; const d = Math.hypot(L.x - j.p[0], L.z - j.p[2]), perto = Math.abs(j.p[1] - L.y) < 6;
   if (perto && d < 19 && !w.avisou) { w.avisou = true; recado(w.ovo ? 'No meio do magma há um ovo de pedra. Está quente' : 'O ninho está frio. Restam cinzas e lascas de obsidiana'); } if (d > 34) w.avisou = false; if (!w.ovo) return;
   FX.ovo.abre = 0; FX.ovo.calor = .55 + Math.sin(U.uTempo.value * 1.7) * .18 + suave(14, 7, d) * .4; if (d < 30 && (w.pulso = (w.pulso || 0) - dt) <= 0) { w.pulso = 2.6; FX_som.pulso(.5 * CH_alto([L.x, L.ninho, L.z], 26)); } if (j.p[1] < L.ninho + 3) FX_empurra(L.x, L.z, 1.7);

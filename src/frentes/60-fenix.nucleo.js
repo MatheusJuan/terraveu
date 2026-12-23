@@ -27,6 +27,11 @@
   // Três garras de basalto na borda, ao lado dos pousos: a coroa que se vê de longe. Atrás do pouso fica livre, para a cauda dela. Bolas em fila, da base à ponta, torcendo todas para o mesmo lado.
   const chifres = l => memo({ coluna: l }, 'chifres', () => POUSOS.flatMap(a => Array.from({ length: 27 }, (_, i) => { const k = i / 26, [x, z] = em(l, a + .4 + .26 * k * k, 20.9 + 2.5 * Math.sin(k * 2.7) - k * k * 1.2); return { x: x + .5, z: z + .5, y: l.y - 3 + k * (CHIFRE + 2), r: 2.6 * (1 - k) ** .75 + .5 }; })));
 
+  // De longe, o cume rebaixado: lago, anel e borda. As garras são finas demais para a malha de 8 blocos; quem as desenha é FX_desenhaGarras.
+  const deLonge = (c, x, z, g) => {
+    if (!(c.vul < .4)) return; const l = cratera(g, ...c.centro), r = Math.hypot(x - l.x, z - l.z), P_ = l.y - 1; if (!l.anel || r >= RAIO.borda) return;
+    return r < RAIO.lago ? { ...c, h: P_ - 1, brasa: true } : { ...c, h: r < RAIO.anel ? P_ : Math.max(Math.min(c.h, P_ + 6), P_ + 3), brasa: false };
+  };
   function abrirCratera(l, { x0, z0, por, coluna, ruido, acaso, seed, B, MAR }) {
     const P_ = l.y - 1; let topo = 0;
     for (let z = z0; z < z0 + 16; z++) for (let x = x0; x < x0 + 16; x++) {
@@ -56,6 +61,7 @@
     itens({ item }) {
       item('pluma_fenix', 'Pluma da Fênix', { max: 1, achado: 'Fênix de Obsidiana', info: 'Use com o botão direito: 45 s sem queimar, nem no magma, e caindo devagar' });
     },
+    relevo: deLonge,
     gerar(g) { const l = crateraEm(g, g.x0 + 8, g.z0 + 8); return l?.anel && Math.hypot(l.x - g.x0 - 8, l.z - g.z0 - 8) < RAIO.rampa + 12 ? abrirCratera(l, g) : 0; },
   });
 }

@@ -1,6 +1,6 @@
 # Fênix de Obsidiana
 
-Chefe raro da ilha vulcânica. Tudo mora em `src/frentes/60-fenix*`, em `laboratorio/fenix/` e em `teste-fenix.mjs`. Nenhum arquivo comum nem de outra frente mudou.
+Chefe raro da ilha vulcânica. Tudo mora em `src/frentes/60-fenix*`, em `laboratorio/fenix/` e em `teste-fenix.mjs`. Nenhum arquivo de outra frente mudou. Dos comuns, só o encaixe `relevo`, em `src/nucleo.js` e no guia das frentes.
 
 | Arquivo | O que tem |
 |---|---|
@@ -14,7 +14,7 @@ Chefe raro da ilha vulcânica. Tudo mora em `src/frentes/60-fenix*`, em `laborat
 ## Onde ela vive
 
 - Só em vulcão, que existe em mundo criado desde a 1.50. Cerca de 30% das crateras têm uma.
-- **De longe:** uma coluna de brasa sobe da cratera viva. Vencida a Fênix, ela se apaga. As três garras de basalto só aparecem com o terreno carregado: o relevo distante do jogo ainda desenha o cone inteiro.
+- **De longe:** uma coluna de brasa sobe da cratera viva. Vencida a Fênix, ela se apaga. A coroa de garras também se vê de longe: o relevo distante já mostra o cume rebaixado (`relevo`, no núcleo), e as garras são desenhadas à parte até o chunk delas ganhar malha.
 - **O cume foi rebaixado** cerca de 16 blocos: lá em cima o cone é estreito e íngreme demais para lutar ou subir a pé.
 - **A cratera** perde o cume e vira uma caldeira: lago de magma no meio, anel de pedra, três línguas sobre o magma, três pousos em degraus, três pilares e uma rampa que sobe do pé do cone.
 - **Obra do jogador:** se havia algo construído a até 54 blocos do centro, o terreno não muda, ela acorda com alguém na beira da cratera e a luta usa o que houver.

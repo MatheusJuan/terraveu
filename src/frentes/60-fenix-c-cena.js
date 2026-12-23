@@ -61,7 +61,11 @@ function FX_desenhaSinais(t) {
   const F = CH_modelo('fx_solto').partes, w = FX.vigia, cam = R.cam.position; for (const l of w.sinais) { const longe = Math.hypot(l.x - cam.x, l.z - cam.z), luta = CH.m?.t === 'fenix' && CH.m.ch?.lugar.k === l.k; if (luta || longe > 620) continue; const perto = suave(18, 46, longe), n = 54, nevoa = Math.exp((longe * U.uNev.value) ** 3), fura = Math.min(9, nevoa); /* a névoa come o brilho na mesma conta: é um farol, tem de atravessá-la, até onde dá */ if (perto < .02 || nevoa > 60) continue; // de dentro da cratera ela atrapalharia a vista
     for (let i = 0; i < n; i++) { const h = (i / n + t * .035) % 1, a = i * 2.4 + t * .5 + h * 5, r = .5 + (i % 3) * .5 + h * 4, s = (1.3 + longe * .008) * Math.sin(Math.min(1, h * 5) * 1.57) * (1 - h * .75) * perto, k = .75 + .25 * Math.sin(t * 5 + i * 1.9); monta(mA, l.x + .5 + Math.cos(a) * r + h * 7, l.y + 2 + h * 74, l.z + .5 + Math.sin(a) * r, 0, a, 0, s * .8, s * 3.4, s * .8); porParte(F.brasa, mA, [15, 0, 0], LISA, [fura, (.2 + h * .14) * fura, .03 * fura, 1.7 * k]); } }
 }
+// As garras enquanto o chunk delas não tem malha: a silhueta não muda na chegada, e nenhuma ponta fica solta no ar.
+function FX_desenhaGarras() {
+  const cam = R.cam.position; for (const l of FX.vigia.garras) { if (Math.hypot(l.x - cam.x, l.z - cam.z) > R.q.longe + 30) continue; FX_FR.chifres(l).forEach((c, i) => { if (i % 2 || J.m.chunk(Math.floor(c.x) >> 4, Math.floor(c.z) >> 4)?.g) return; const d = Math.max(1, c.r * 1.8); monta(mA, c.x, c.y, c.z, 0, 0, 0, d, 1.7, d); R.peca(mA, [1, 1, 1], [15, 0, 0], { lado: Nucleo.T.basalto, redondo: 0 }); }); }
+}
 function FX_desenhaCena(t) {
   const F = CH_modelo('fx_solto').partes; for (const q of FX.cacos) { const s = q.tam * (1 - suave(.7, 1, q.t / q.vida)); monta(mA, ...q.p, q.g + q.t * 6 * (q.v[1] ? 1 : 0), q.g * 2, q.t * 3 * (q.v[1] ? 1 : 0), s, s, s); porParte(F.lasca, mA, luzEm(q.p.map((v, i) => v + (i === 1 ? .4 : 0)))); }
-  const w = FX.vigia; if (w.ovo && w.l && CH.m?.t !== 'fenix' && Math.hypot(w.l.x - R.cam.position.x, w.l.z - R.cam.position.z) < 110) FX_desenhaOvo(w.l, FX.ovo.abre, FX.ovo.calor, t); FX_desenhaSinais(t);
+  const w = FX.vigia; if (w.ovo && w.l && CH.m?.t !== 'fenix' && Math.hypot(w.l.x - R.cam.position.x, w.l.z - R.cam.position.z) < 110) FX_desenhaOvo(w.l, FX.ovo.abre, FX.ovo.calor, t); FX_desenhaGarras(); FX_desenhaSinais(t);
 }
