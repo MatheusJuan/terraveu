@@ -238,11 +238,11 @@ novaFrente({
   tela(tipo, k) { if (tipo !== 'robo') return false; RO_tela(k); return true; },
   aoMudar(x, y, z, era, id) {
     if (era === B.robo_estacao) { const r = RO_em(chaveDe(x, y, z)); if (r) RO_desfazer(r); }
-    if (RO.mudas.size && id !== B.muda_fruta && id !== B.tronco_mar && !blocos[id].muda && !blocos[id].arvore) RO.mudas.delete(chaveDe(x, y, z)); // a árvore plantada por robô deixou de ser dele
+    if (RO.mudas.size && id !== B.muda_fruta && id !== B.tronco_mar && !blocos[id].muda && !RO_veu(id)) RO.mudas.delete(chaveDe(x, y, z)); // a árvore plantada por robô deixou de ser dele
   },
   guardar: () => ({ v: 1, robos: RO.lista.map(({ _, anda, fase, chao, dor, ...r }) => r), mudas: [...RO.mudas] }),
   abrir(d) {
     const limpo = l => (l || []).map(s => s && itens[s.k] ? s : null); Object.assign(RO, { lista: [], mudas: new Set(d?.mudas || []), tiros: [], mira: null, mostra: null, t: 0 });
-    for (const r of d?.robos || []) if (RO_TIPOS[r.t]) RO.lista.push(RO_vivo({ ...r, slots: limpo(r.slots), cel: limpo(r.cel), op: { ...RO_TIPOS[r.t].op, ...r.op }, tarefa: r.tarefa && RO_ACOES[r.tarefa.a] ? { ...r.tarefa } : null }));
+    for (const r of d?.robos || []) if (RO_TIPOS[r.t]) RO.lista.push(RO_vivo({ ...r, slots: limpo(r.slots), cel: limpo(r.cel), op: { ...RO_TIPOS[r.t].op, ...r.op }, tarefa: r.tarefa && RO_ACOES[r.tarefa.a] ? { ...r.tarefa } : null, falta: (r.falta || []).map(p => p[3] ? p : [...p, 'muda_fruta']) /* toco de antes das espécies */ }));
   },
 });

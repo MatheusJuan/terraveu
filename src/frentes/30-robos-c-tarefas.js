@@ -61,9 +61,10 @@ Object.assign(RO_ACOES, {
 
 /* ---------- Lenhador ---------- */
 // Árvore que pode ser cortada a partir da base do tronco: natural ou plantada por robô. A que o jogador pôs ou plantou fica de pé.
-// Da 1.49 em diante há as árvores do Véu, reconhecidas pelos campos do bloco (arvore, tronco, muda): o mesmo código serve às duas versões.
+// As do Véu são reconhecidas pelos campos do bloco: arvore e tronco juntos. Só arvore também marca cristal gigante, trilho, vagonete e planta tóxica.
+const RO_veu = id => blocos[id].arvore && blocos[id].tronco ? blocos[id].arvore : '';
 function RO_arvore(x, y, z) {
-  const id = J.m.get(x, y, z), veu = blocos[id].arvore; if (veu) { const l = (!posto(x, y, z) || RO.mudas.has(chaveDe(x, y, z))) && arvoreDoVeu(x, y, z); return l ? { troncos: l, folhas: [], id, veu, muda: 'muda_' + veu } : null; }
+  const id = J.m.get(x, y, z), veu = RO_veu(id); if (veu) { const l = (!posto(x, y, z) || RO.mudas.has(chaveDe(x, y, z))) && arvoreDoVeu(x, y, z); return l ? { troncos: l, folhas: [], id, veu, muda: 'muda_' + veu } : null; }
   if (RO.mudas.has(chaveDe(x, y, z))) {
     const troncos = [0, 1, 2, 3].map(h => [x, y + h, z]), folhas = []; if (!troncos.every(t => J.m.get(...t) === B.tronco_mar)) return null;
     for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let h = 2; h <= 4; h++) if (Math.abs(a) + Math.abs(b) + Math.abs(h - 3) <= 3 && [B.folha_mar, B.folha_fruta].includes(J.m.get(x + a, y + h, z + b))) folhas.push([x + a, y + h, z + b]);
@@ -73,7 +74,9 @@ function RO_arvore(x, y, z) {
 }
 // O que a árvore solta além da madeira. Na antiga, as mesmas chances da folha quebrada à mão; na do Véu, a lista do próprio jogo.
 const RO_solta = a => { const n = c => a.folhas.reduce(q => q + (Math.random() < c), 0); return (a.veu ? presentesDe(a.veu) : [['graveto', n(.1)], ['bagas', n(.05)], ['muda_fruta', n(.025)]]).filter(q => q[1]); };
-const RO_podePlantar = (x, y, z) => !J.m.get(x, y, z) && /^(relva|terra|barro|musgo|areia|cascalho|lodo)/.test(blocos[J.m.get(x, y - 1, z)].k), RO_ehMuda = k => k === 'muda_fruta' || !!blocos[itens[k]?.bloco]?.muda;
+// Solo de verdade: o que se cava com a pá, menos canteiro. Vale para areia, cinza, limo e os chãos de fronteira, sem lista de nomes.
+const RO_solo = id => { const b = blocos[id]; return b.ferr === 'pa' && !!Nucleo.OP[id] && !b.arada; }, RO_vazio = id => !id || !!blocos[id].troca && !NIVEL[id];
+const RO_podePlantar = (x, y, z) => RO_vazio(J.m.get(x, y, z)) && RO_solo(J.m.get(x, y - 1, z)), RO_ehMuda = k => k === 'muda_fruta' || !!blocos[itens[k]?.bloco]?.muda;
 RO_TIPOS.lenhador = {
   n: 'Lenhador', cor: '#ff9a3c', vel: 2, tom: .7, slots: 9, precisaArea: true, op: { replanta: '1' },
   reserva: k => RO_ehMuda(k) ? 8 : 0,
@@ -84,10 +87,10 @@ RO_TIPOS.lenhador = {
       r.falta = r.falta.filter(p => RO_podePlantar(p[0], p[1], p[2])); const l = r.falta.filter(p => !RO_foge(r, p.slice(0, 3))), p = RO_perto(r, l.filter(p => RO_tem(r, p[3])));
       if (p) return { a: 'mudar', p: p.slice(0, 3), k: p[3] }; const b = RO_bau(r), q = b && RO_vagas(r) && l.find(p => contar(b, p[3])); if (q) return { a: 'abastecer', p: deChave(r.bau), k: q[3], n: 4 };
     }
-    RO_varrer(r, 6, 6, (x, y, z, id) => { if (!blocos[id].arvore && (FOLHAS_DE[madeiraDe(id)] === undefined || FOLHAS_DE[madeiraDe(J.m.get(x, y - 1, z))] !== undefined)) return false; const p = [x, y, z]; if ((v.nao.get(String(p)) || 0) > RO.t) return true; RO_foge(r, p) ? foge = true : bases.push(p); return true; });
+    RO_varrer(r, 6, 6, (x, y, z, id) => { if (!RO_veu(id) && (FOLHAS_DE[madeiraDe(id)] === undefined || FOLHAS_DE[madeiraDe(J.m.get(x, y - 1, z))] !== undefined)) return false; const p = [x, y, z]; if ((v.nao.get(String(p)) || 0) > RO.t) return true; RO_foge(r, p) ? foge = true : bases.push(p); return true; });
     while (bases.length) {
       const p = RO_perto(r, bases), a = RO_arvore(...p); bases.splice(bases.indexOf(p), 1); if (!a) { v.nao.set(String(p), RO.t + 30); continue; }
-      if (!RO_cabe(r.slots, [[blocos[a.id].drop, a.troncos.length], ['graveto', 6], ['bagas', 3], [a.muda, 3], ...(a.veu ? [['muda_fruta', 1], ['tronco_mar_musgo', 1]] : [])])) return RO_descarregar(r) || 'bau_cheio'; return { a: 'cortar', p, dur: 2 + a.troncos.length * .9, gasto: 2 + a.troncos.length * .5, ...(a.veu === 'bulbeira' && { folga: 1.3 }) }; // o tronco da Bulbeira passa do bloco: ele corta pela quina
+      if (!RO_cabe(r.slots, [[blocos[a.id].drop, a.troncos.length], ['graveto', 6], ['bagas', 3], [a.muda, 3], ...(a.veu ? [['muda_fruta', 1], ['tronco_mar_musgo', 1], ['tronco_rubro_musgo', 1]] : [])])) return RO_descarregar(r) || 'bau_cheio'; return { a: 'cortar', p, dur: 2 + a.troncos.length * .9, gasto: 2 + a.troncos.length * .5, ...(a.veu === 'bulbeira' && { folga: 1.3 }) }; // o tronco da Bulbeira passa do bloco: ele corta pela quina
     }
     return RO_descarregar(r) || (r.op.replanta && r.falta.length ? 'sem_muda' : foge ? 'bloqueado' : 'esperando');
   },
