@@ -4,6 +4,13 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.48.0 | 23/12/2026 | Matos de cada bioma
+
+### Novo
+- Trevo-do-Véu na Campina, Samambaia rubra no Bosque rubro, Tufo de gelo na Geada, Capim seco nas Dunas e Grama-da-praia no litoral, em manchas com chão livre entre elas.
+- Juncos na beira da água e Musgo-lume, que brilha fraco, no chão das cavernas.
+- Os matos rasteiros dão sementes como o capim.
+
 ## 1.47.0 | 23/12/2026 | Cogumelos e carga tóxica
 
 ### Novo

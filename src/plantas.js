@@ -3,7 +3,7 @@
 var Plantas = (() => {
 'use strict';
 // Texturas novas: sempre no fim da lista do núcleo.
-const TEX = ['pl_folha', 'pl_folha_clara', 'pl_caule', 'pl_palha', 'pl_grao', 'pl_laranja', 'pl_tuberculo', 'pl_branco', 'mi_carvite', 'mi_cuprel', 'mi_ferrite', 'mi_prisma', 'mi_adamante', 'pl_cristal', 'pl_cristal_lilas', 'pl_baga', 'pl_madeira', 'pl_ferro', 'cg_lume', 'cg_lume_ponto', 'cg_pao', 'cg_pao_base', 'cg_amargo', 'cg_amargo_ponto', 'cogu_pao', 'cogu_amargo'];
+const TEX = ['pl_folha', 'pl_folha_clara', 'pl_caule', 'pl_palha', 'pl_grao', 'pl_laranja', 'pl_tuberculo', 'pl_branco', 'mi_carvite', 'mi_cuprel', 'mi_ferrite', 'mi_prisma', 'mi_adamante', 'pl_cristal', 'pl_cristal_lilas', 'pl_baga', 'pl_madeira', 'pl_ferro', 'cg_lume', 'cg_lume_ponto', 'cg_pao', 'cg_pao_base', 'cg_amargo', 'cg_amargo_ponto', 'cogu_pao', 'cogu_amargo', 'trevo', 'junco', 'samambaia', 'tufo_gelo', 'capim_seco', 'grama_praia', 'musgo_lume', 'trevo_lado'];
 
 /* ---------- plantações ---------- */
 // Caixa na grade de 16: [x0,y0,z0,x1,y1,z1,textura]. Frente e fundo não importam: a malha gira o canteiro ao acaso.

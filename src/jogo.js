@@ -317,9 +317,9 @@ function quebrar(x, y, z, natural = false) {
   por(x, y, z, b.submersa ? B.agua : 0); if (par) por(...par, 0); Som.bloco(id, true); estilhaco(x, y, z, id, 14);
   if (b.k.startsWith('catre') && J.j.cama && [[x, y, z], par].some(p => p && String(p) === String(J.j.cama))) J.j.cama = null;
   if (!pode || J.criativo) return; const d = []; if (b.drop) d.push([b.drop, b.k === 'arbusto' ? 2 + sorte(2) | 0 : 1]);
-  if (b.k === 'capim' && Math.random() < .28) d.push(['semente', 1]); if (b.folha) { if (Math.random() < .1) d.push(['graveto', 1]); if (Math.random() < .05) d.push(['bagas', 1]); }
+  if ((b.k === 'capim' || b.mato) && Math.random() < .28) d.push(['semente', 1]); if (b.folha) { if (Math.random() < .1) d.push(['graveto', 1]); if (Math.random() < .05) d.push(['bagas', 1]); }
   if (b.cultura) d.push(...colher(x, y, z, id)); if (b.folha && Math.random() < .025) d.push(['muda_fruta', 1]);
-  if (b.k === 'capim') { const ouro = J.m.get(x, y - 1, z) === B.relva_ouro, r = Math.random(); if (ouro && r < .09) d.push(['semente_algodao', 1]); else if (!ouro && r < .03) d.push(['semente_abobora', 1]); else if (r < .045) d.push(['cenoura', 1]); }
+  if ((b.k === 'capim' || b.mato)) { const ouro = J.m.get(x, y - 1, z) === B.relva_ouro, r = Math.random(); if (ouro && r < .09) d.push(['semente_algodao', 1]); else if (!ouro && r < .03) d.push(['semente_abobora', 1]); else if (r < .045) d.push(['cenoura', 1]); }
   if (b.k === 'cascalho' && Math.random() < .25) d.push(['lasca', 2]);
   if (b.xp && !natural) { ganhar(b.xp); if (Math.random() < tal('sorte') * .08) d[0][1]++; }
   for (const [k, n] of d) soltar(novo(k, n), c); J.cresce.delete(x + ',' + y + ',' + z);
