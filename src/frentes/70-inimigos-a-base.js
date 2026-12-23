@@ -23,3 +23,12 @@ function IN_corpo(m, dt, { cx, cy, cz }) {
   FA_corpo(m, dt, cx, cy, cz); if (!J.mobs.includes(m) || J.criativo || R.dia <= .55 || J.m.luz(cx, cy + 1, cz, 0) <= 13) return;
   if (Math.random() < .5) part(m.p[0] + sorte(-.4, .4), m.p[1] + sorte(m.h), m.p[2] + sorte(-.4, .4), C.roxo, { v: [0, 1.6, 0], g: 0, brilho: 1.2, vida: .8 }); m.vida -= dt * 3; if (m.vida <= 0) FA_sumir(m);
 }
+// Quem flutua: desliza rente ao chão, sobe um bloco sem pular e cai devagar.
+function IN_desliza(m, dt, vx, vz, freio = 5) {
+  const k = 1 - Math.exp(-dt * freio); m.v[0] += (vx - m.v[0]) * k; m.v[2] += (vz - m.v[2]) * k; m.v[1] = Math.max(-9, m.v[1] - 16 * dt); let bate = false;
+  for (const a of [0, 2]) { const d = m.v[a] * dt, p = [...m.p]; if (!eixo(m, a, d)) continue; p[a] += d; p[1] += 1.02; if (m.chao && livreEm(p, m.l, m.h)) { m.p = p; m.degrau = (m.degrau || 0) + 1.02; } else { bate = true; m.v[a] = 0; } }
+  m.chao = false; if (eixo(m, 1, m.v[1] * dt)) { if (m.v[1] < 0) m.chao = true; m.v[1] = 0; } m.degrau = (m.degrau || 0) * Math.exp(-dt * 9); return bate; // degrau: quanto o desenho ainda precisa subir
+}
+// Chão livre para um corpo de meia largura l e altura h perto de (x, z), na altura de y. Devolve o ponto ou nada.
+function IN_chao(x, z, y, l, h) { for (const d of [0, 1, -1, 2, -2, -3]) { const Y = Math.floor(y + .1) + d, p = [x, Y + .02, z]; if (SOLIDO[J.m.get(Math.floor(x), Y - 1, Math.floor(z))] && livreEm(p, l, h) && !NIVEL[J.m.get(Math.floor(x), Y, Math.floor(z))]) return p; } return null; }
+const IN_vira = (m, dx, dz, dt, v) => { m.alvoYaw = Math.atan2(-dx, -dz); m.yaw += voltas(m.alvoYaw - m.yaw) * (1 - Math.exp(-dt * v)); };
