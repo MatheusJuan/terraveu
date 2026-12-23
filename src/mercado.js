@@ -54,7 +54,7 @@ function paginaDe(p) {
   return [...todas.filter(x => !ouviu.includes(x)), ...todas.filter(x => ouviu.includes(x))];
 }
 function dica(k) {
-  const p = postoDe(k), l = DICAS[p.tipo]; J.tela.dica = l[(sementeDe(k) + (p.dicas = (p.dicas || 0) + 1)) % l.length]; J.tela.falou = 'dica'; J.mudou = true; Som.tom(p.tipo === 'minerador' ? 170 : 260, p.tipo === 'minerador' ? 130 : 330, .16, .12, 'triangle'); telaTroca(k);
+  const p = postoDe(k), l = DICAS[p.tipo]; J.tela.dica = l[(sementeDe(k) + (p.dicas = (p.dicas || 0) + 1)) % l.length]; J.tela.falou = 'dica'; J.mudou = true; efeito(p.tipo === 'minerador' ? 'mineradorF' : 'mercadorF'); telaTroca(k);
 }
 // Conversas sobre o mundo. Cada item: [trocas necessárias, pergunta, resposta do fazendeiro, resposta do minerador].
 const CONVERSAS = [
@@ -79,7 +79,7 @@ const CONVERSAS = [
 ];
 function perguntar(k, n) {
   const p = postoDe(k), a = assuntos(p.tipo)[n]; if (!a || a[0] > (p.trocas || 0)) return;
-  J.tela.falou = n; (p.ouviu || (p.ouviu = [])).includes(n) || p.ouviu.push(n); J.mudou = true; Som.tom(p.tipo === 'minerador' ? 170 : 260, p.tipo === 'minerador' ? 130 : 330, .16, .12, 'triangle'); telaTroca(k);
+  J.tela.falou = n; (p.ouviu || (p.ouviu = [])).includes(n) || p.ouviu.push(n); J.mudou = true; efeito(p.tipo === 'minerador' ? 'mineradorF' : 'mercadorF'); telaTroca(k);
 }
 // Anoiteceu com a conversa aberta: o posto fecha.
 function fecharPosto() { fecharTela(); travar(); recado('Escureceu: o mercador se recolheu. Volte quando o sol nascer.'); }
@@ -98,13 +98,13 @@ const meusPostos = () => J.j.postos || (J.j.postos = []);
 const postoDe = k => meusPostos().find(p => chavePosto(p) === k);
 const favorito = () => J.j.postoFav ? postoDe(J.j.postoFav) : null;
 function registrarPosto(e) {
-  const k = e.x + ',' + e.z; if (!postoDe(k)) { meusPostos().push({ p: [e.x, e.h, e.z], tipo: e.tipo }); J.mudou = true; recado(`${MERCADORES[e.tipo].n} encontrado: marcado no mapa`); Som.tom(660, 990, .2, .15, 'triangle'); }
+  const k = e.x + ',' + e.z; if (!postoDe(k)) { meusPostos().push({ p: [e.x, e.h, e.z], tipo: e.tipo }); J.mudou = true; recado(`${MERCADORES[e.tipo].n} encontrado: marcado no mapa`); efeito('mapa'); }
   return k;
 }
 function lembrarPostos() {
   for (const e of postos()) if (Math.hypot(e.x - J.j.p[0], e.z - J.j.p[2]) <= 30 && Math.abs(e.h - J.j.p[1]) <= 20) registrarPosto(e);
 }
-function favoritar(k) { J.j.postoFav = J.j.postoFav === k ? null : k; J.mudou = true; Som.tom(520, 780, .1, .14, 'triangle'); }
+function favoritar(k) { J.j.postoFav = J.j.postoFav === k ? null : k; J.mudou = true; efeito('opcao'); }
 const botaoFavorito = k => `<button class="favorito${J.j.postoFav === k ? ' on' : ''}" data-favorito="${k}" aria-pressed="${J.j.postoFav === k}">${J.j.postoFav === k ? '★ Favorito' : '☆ Favoritar'}</button>`;
 const noPosto = new Map(); // gesto e olhar de cada mercador, fora do salvamento
 function desenharMercadores(t) {
@@ -170,16 +170,16 @@ addEventListener('keydown', e => { if (J.tela?.t !== 'troca') return; const n = 
 function trocar(k, i) {
   const p = postoDe(k), [de, q, para, r, max] = MERCADORES[p.tipo].ofertas[i], n = usadas(), custo = preco(p, q); if (contar(J.j.inv, de) < custo || (n[k + ':' + i] || 0) >= max) return;
   tirar(J.j.inv, de, custo); const sobra = guardar(J.j.inv, novo(para, r)); if (sobra) soltar(novo(para, sobra), [J.j.p[0], J.j.p[1] + 1, J.j.p[2]]);
-  n[k + ':' + i] = (n[k + ':' + i] || 0) + 1; p.trocas = (p.trocas || 0) + 1; conta('trocas'); J.mudou = true; Som.tom(520, 880, .15, .16, 'triangle');
-  if (p.trocas === AMIGO) { recado(`Agora você é Amigo mercador do ${MERCADORES[p.tipo].n}`); [523, 659, 880].forEach((f, a) => Som.tom(f, f, .3, .18, 'triangle', a * .1)); }
+  n[k + ':' + i] = (n[k + ':' + i] || 0) + 1; p.trocas = (p.trocas || 0) + 1; conta('trocas'); J.mudou = true; efeito('troca');
+  if (p.trocas === AMIGO) { recado(`Agora você é Amigo mercador do ${MERCADORES[p.tipo].n}`); efeito('missao'); }
   telaTroca(k);
 }
 $('#tela').addEventListener('click', e => {
   const f = e.target.closest('[data-favorito]'); if (f) { favoritar(f.dataset.favorito); return J.tela.t === 'troca' ? telaTroca(J.tela.k) : telaMapa(); }
   if (e.target.closest('.conversa .fala')) return J.tela.terminar?.();
-  const v = e.target.closest('[data-ver]'); if (v && J.tela?.t === 'troca') { J.tela.aba = v.dataset.ver; Som.tom(380, 520, .08, .1, 'triangle'); return telaTroca(J.tela.k); }
+  const v = e.target.closest('[data-ver]'); if (v && J.tela?.t === 'troca') { J.tela.aba = v.dataset.ver; efeito('mover'); return telaTroca(J.tela.k); }
   if (J.tela?.t === 'troca' && e.target.closest('[data-dica]')) return dica(J.tela.k);
-  if (J.tela?.t === 'troca' && e.target.closest('[data-outros]')) { J.tela.pagina = (J.tela.pagina + 1) % Math.ceil(J.tela.lista.length / 4); Som.tom(380, 520, .08, .1, 'triangle'); return telaTroca(J.tela.k); }
+  if (J.tela?.t === 'troca' && e.target.closest('[data-outros]')) { J.tela.pagina = (J.tela.pagina + 1) % Math.ceil(J.tela.lista.length / 4); efeito('mover'); return telaTroca(J.tela.k); }
   const q = e.target.closest('[data-pergunta]'); if (q && J.tela?.t === 'troca') return perguntar(J.tela.k, +q.dataset.pergunta);
   const b = e.target.closest('[data-troca]'); if (b && J.tela?.t === 'troca') trocar(J.tela.k, +b.dataset.troca);
 });

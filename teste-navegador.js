@@ -416,6 +416,17 @@ export default async function () {
     confere('tempestade de areia fecha o céu', U.uFecha.value > .6 && U.uCorT.value.x > U.uCorT.value.z, [U.uFecha.value, U.uCorT.value.x, U.uCorT.value.z]);
     J.clima = { chove: false, i: 0, n: 1, t: 1e6 }; await roda(); confere('o tempo abre de novo', U.uFecha.value === 0, U.uFecha.value); J.g.coluna = g; }
 
+  // Sons: todo efeito toca sem erro e a trilha segue o momento.
+  { T.criarMundo('som', '5', 1, 1); J.semTrava = true; await espera(); T.Som.iniciar(); T.efeito('botao');
+    const nomes = T.efeitos?.nomes || [], falharam = nomes.filter(n => { try { T.efeito(n); return false; } catch (e) { return true; } });
+    confere('efeitos todos tocam', nomes.length > 90 && !falharam.length, [nomes.length, falharam]);
+    J.estado = 'jogo'; J.mobs.length = 0; J.caverna = false; J.livre = true; T.Trilha.brigaAte = 0; const calma = T.Trilha.escolher(); J.caverna = true; const fundo = T.Trilha.escolher(); J.caverna = false;
+    const p = J.j.p; J.criativo = false; J.mobs.push({ t: 'espreita', d: { mau: true }, p: [p[0] + 3, p[1], p[2]] }); const briga = T.Trilha.escolher(); J.mobs.length = 0; T.Trilha.brigaAte = 0;
+    J.mobs.push({ t: 'guardiao', d: { mau: true, vida: 180 }, vida: 30, p: [p[0] + 9, p[1], p[2]] }); const chefe = T.Trilha.escolher(), furia = T.Trilha.furia; J.mobs.length = 0; J.criativo = true; T.Trilha.brigaAte = 0;
+    confere('trilha segue o momento', calma === 'calma' && fundo === 'caverna' && briga === 'batalha' && chefe === 'chefe' && furia, [calma, fundo, briga, chefe, furia]);
+    const original = T.Trilha.escolher; for (const n of ['calma', 'caverna', 'batalha', 'chefe']) { T.Trilha.escolher = () => n; T.Trilha.proxima = 0; T.Trilha.passo(.1); } const tocou = T.Trilha.nome; T.Trilha.escolher = original;
+    confere('trilhas trocam sem erro', tocou === 'chefe', tocou); }
+
   // Atualizações: versão na tela inicial e histórico completo.
   { const botao = document.querySelector('#versao'), primeira = document.querySelector('#historico details b').textContent; confere('versão atual na home', /^Alpha \d+\.\d+\.\d+$/.test(primeira) && botao.textContent.includes('Versão ' + primeira), botao.textContent);
     botao.click(); confere('créditos com os dois links', [...document.querySelectorAll('.creditos a')].map(a => a.href).join() === 'https://github.com/Hualter,https://github.com/MatheusJuan'); confere('histórico abre com todas as versões', !document.querySelector('#atualizacoes').hidden && document.querySelectorAll('#historico details').length >= 8 && document.querySelector('#historico details[open] li')); document.querySelector('#atualizacoes [data-ir=inicio]').click(); confere('voltar para a home', !document.querySelector('#inicio').hidden); }

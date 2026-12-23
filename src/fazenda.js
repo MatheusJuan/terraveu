@@ -65,7 +65,7 @@ function colher(x, y, z, id) {
 }
 function plantar(x, y, z, c) {
   por(x, y, z, B[CULTURAS[c].bloco + '0']); J.plantas.delete(chaveDe(x, y, z)); J.cresce.set(chaveDe(x, y, z), 50);
-  J.solo.set(chaveDe(x, y - 1, z), J.solo.get(chaveDe(x, y - 1, z)) || 0); Som.bloco(B.capim, true);
+  J.solo.set(chaveDe(x, y - 1, z), J.solo.get(chaveDe(x, y - 1, z)) || 0); efeito('colher');
 }
 // Clique direito numa planta madura: colhe e replanta com uma das sementes colhidas.
 function colherReplantando(a) {
@@ -81,13 +81,13 @@ function regar(x, y, z) {
     if (!ehArada(J.m.get(x + a, y, z + b))) continue; J.solo.set(chaveDe(x + a, y, z + b), 120); atualizarSolo(x + a, y, z + b); molhou++;
     for (let i = 0; i < 3; i++) part(x + a + sorte(.2, .8), y + 1.5, z + b + sorte(.2, .8), [.6, .8, 1], { v: [0, -sorte(.5, 1.5), 0], g: 8, vida: .5, tam: .06, brilho: .2 });
   }
-  if (molhou) conta('regas'); Som.chiado(2500, .35, .22); J.golpe = 1; J.mudou = true;
+  if (molhou) conta('regas'); efeito('regador'); J.golpe = 1; J.mudou = true;
 }
 // Botão direito ligado à fazenda. Devolve true se tratou o clique.
 function usarFazenda() {
   const j = J.j, a = J.alvo, s = mao(), it = s && itens[s.k];
   if (it?.regador) {
-    const c = miraAgua(5); if (c) { s.d = it.dur; recado('Regador cheio'); Som.chiado(700, .5, .3); J.golpe = 1; return true; }
+    const c = miraAgua(5); if (c) { s.d = it.dur; recado('Regador cheio'); efeito('enche'); J.golpe = 1; return true; }
   }
   if (!a || j.agacha) return false;
   const b = blocos[a.id], embaixo = b.cultura ? [a.x, a.y - 1, a.z] : [a.x, a.y, a.z];
@@ -95,14 +95,14 @@ function usarFazenda() {
   if (it?.aduba && ehArada(J.m.get(...embaixo))) {
     const solo = J.m.get(...embaixo), acima = blocos[J.m.get(embaixo[0], embaixo[1] + 1, embaixo[2])].cultura;
     if (blocos[solo].adubo) recado('Este canteiro já tem adubo'); else if (acima && acima.e > 0) recado('Adube antes de a planta brotar');
-    else { por(...embaixo, terraDe(molhado(...embaixo), true)); J.solo.set(chaveDe(...embaixo), J.solo.get(chaveDe(...embaixo)) || 0); gastarMao(); Som.bloco(B.terra, true); J.golpe = 1; }
+    else { por(...embaixo, terraDe(molhado(...embaixo), true)); J.solo.set(chaveDe(...embaixo), J.solo.get(chaveDe(...embaixo)) || 0); gastarMao(); efeito('colocar'); J.golpe = 1; }
     return true;
   }
   if (b.cultura && b.cultura.e === 3) { colherReplantando(a); return true; }
   const c = it && Object.keys(CULTURAS).find(c => CULTURAS[c].semente === baseDe(s.k));
   if (c && ehArada(a.id) && !J.m.get(a.x, a.y + 1, a.z)) { plantar(a.x, a.y + 1, a.z, c); gastarMao(); J.golpe = 1; return true; }
   if (b.k === 'folha_fruta') {
-    por(a.x, a.y, a.z, B.folha_mar); J.cresce.set(chaveDe(a.x, a.y, a.z), 300); soltar(novo('maca', 2), [a.x + .5 + a.n[0], a.y + .3, a.z + .5 + a.n[2]]); Som.bloco(a.id, true); J.golpe = 1; return true;
+    por(a.x, a.y, a.z, B.folha_mar); J.cresce.set(chaveDe(a.x, a.y, a.z), 300); soltar(novo('maca', 2), [a.x + .5 + a.n[0], a.y + .3, a.z + .5 + a.n[2]]); efeito('colher'); J.golpe = 1; return true;
   }
   return false;
 }
@@ -147,7 +147,7 @@ function missoesPlantio() {
   const j = J.j, feitas = j.metas || (j.metas = {});
   for (const [id, nome, , quanto, alvo] of METAS) {
     if (feitas[id] || quanto() < alvo) continue;
-    feitas[id] = 1; j.pontos += PONTOS_META; J.mudou = true; recado(`${nome}: +${PONTOS_META} pontos de talento`); [523, 784, 1046].forEach((f, i) => Som.tom(f, f, .3, .18, 'triangle', i * .1));
+    feitas[id] = 1; j.pontos += PONTOS_META; J.mudou = true; recado(`${nome}: +${PONTOS_META} pontos de talento`); efeito('missao');
   }
 }
 function telaPlantio() {

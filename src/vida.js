@@ -36,7 +36,7 @@ function viajar(p, custo) {
   const j = J.j; if (!J.criativo && (!fogoPerto() || j.pontos < custo)) return;
   j.pontos -= custo; conta('viagens'); fecharTela(); travar(); J.pesca = null; J.chegada = p; J.lista = null; J.pronto = false;
   Object.assign(j, { p: [p[0] + .5, p[1] + .2, p[2] + .5], v: [0, 0, 0], pico: p[1], barco: null, inv0: 2 });
-  $('#carga').hidden = false; $('#carga p').textContent = 'Viajando'; [392, 523, 784].forEach((f, i) => Som.tom(f, f * 1.5, .5, .18, 'sine', i * .12));
+  $('#carga').hidden = false; $('#carga p').textContent = 'Viajando'; efeito('viagem');
 }
 // Com o destino já carregado, procura um chão livre ao lado dele.
 function chegar() {
@@ -57,7 +57,7 @@ $('#tela').addEventListener('click', e => {
 function telaPlaca(k) {
   const c = J.cont.get(k);
   $('#tela').innerHTML = `<div class="painel placa"><header class="topo-tela"><h2>Placa</h2><span></span><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header><form id="escrever"><input id="textoPlaca" maxlength="40" autocomplete="off" placeholder="Ex.: Baú de minérios" value="${esc(c.texto)}" aria-label="Texto da placa"><button class="mini">Gravar</button></form></div>`;
-  $('#escrever').onsubmit = e => { e.preventDefault(); c.texto = $('#textoPlaca').value.trim(); J.mudou = true; Som.martelo(); fecharTela(); travar(); };
+  $('#escrever').onsubmit = e => { e.preventDefault(); c.texto = $('#textoPlaca').value.trim(); J.mudou = true; efeito('placa'); fecharTela(); travar(); };
   $('#textoPlaca').focus();
 }
 const vProj = v3();
@@ -84,7 +84,7 @@ function clima(dt) {
   for (const f of J.j.fogueiras) {
     const [x, y, z] = f.p; if (J.m.get(x, y, z) !== B.fogueira || tempoEm(x, z) !== 'chuva' || !exposto(x, y, z)) continue;
     const k = f.p.join(); if (!J.cont.has(k)) J.cont.set(k, { t: 'forno', fogueira: true, slots: [null, null, null], fogo: 0, total: 0, prog: 0, xp: 0 });
-    Object.assign(J.cont.get(k), { apagada: true, fogo: 0 }); por(x, y, z, B.fogueira_apagada); Som.chiado(3000, .7, .3);
+    Object.assign(J.cont.get(k), { apagada: true, fogo: 0 }); por(x, y, z, B.fogueira_apagada); efeito('apaga');
     for (let i = 0; i < 8; i++) part(x + sorte(.3, .7), y + .4, z + sorte(.3, .7), [.5, .5, .55], { v: [0, sorte(.6, 1.4), 0], g: 0, vida: 1.4, tam: .14 });
   }
 }
@@ -112,8 +112,9 @@ function desenharChuva(t) {
 let somAgua = null;
 function somChuva() {
   const c = Som.c; if (!c || !Som.ruido) return;
-  if (!somAgua) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = Som.ruido; s.loop = true; f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = .5; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(Som.fx); s.start(); somAgua = g; }
+  if (!somAgua) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = Som.ruido; s.loop = true; f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = .4; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(Som.fx); s.start(); somAgua = g; }
   const liga = J.j && (J.estado === 'jogo' || J.estado === 'tela') && J.clima && tempoEm(J.j.p[0], J.j.p[2]) === 'chuva';
+  if (liga && Math.random() < .25 * J.clima.i) Som.chiado(sorte(2600, 4800), .03, sorte(.015, .05) * (J.livre ? 1 : .2), 4);
   somAgua.gain.setTargetAtTime(liga ? J.clima.i * (J.livre ? .22 : .05) : 0, c.currentTime, .4);
 }
 
@@ -134,7 +135,7 @@ function desenharAves(t) {
       desenharAve(b, x, y, z, yaw, t, i);
     }
   }
-  if (j && J.estado === 'jogo' && Math.random() < .002) { const f = sorte(2200, 3200); Som.tom(f, f * 1.3, .09, .05); Som.tom(f * 1.2, f, .1, .04, 'sine', .12); }
+  if (j && J.estado === 'jogo' && Math.random() < .002) { const f = sorte(2200, 3200); efeito('ave'); }
 }
 
 /* ---------- peixes ---------- */
@@ -189,12 +190,12 @@ function pescar() {
   if (p) {
     if (p.jogo) return; // durante a briga o botão só controla a barra
     if (p.janela > 0) return fisgar(p);
-    J.pesca = null; Som.sopro(1500, 500, .2, .2); return;
+    J.pesca = null; efeito('escapou'); return;
   }
   const c = miraAgua(); if (!c) return recado('Mire na água para lançar a linha');
   const perto = J.peixes.some(f => Math.hypot(f.p[0] - c[0], f.p[2] - c[2]) < 7);
   J.pesca = { p: [c[0] + .5, c[1] + .9, c[2] + .5], t: sorte(3, 9) * (perto ? .6 : 1) * (J.clima.i > .5 ? .7 : 1), janela: 0, k: J.j.sel };
-  J.golpe = 1; Som.sopro(500, 1600, .25, .2);
+  J.golpe = 1; efeito('lancar');
 }
 function linha(dt) {
   const p = J.pesca; $('#pescaria').hidden = !p?.jogo || J.estado !== 'jogo'; if (!p) return; const j = J.j;
@@ -202,7 +203,7 @@ function linha(dt) {
   if (p.jogo) return brigar(p, dt);
   if (p.janela > 0) { if ((p.janela -= dt) <= 0) { p.t = sorte(3, 8); recado('O peixe escapou'); } return; }
   if ((p.t -= dt) <= 0) {
-    p.janela = 1.4; recado('Fisgou! Clique com o botão direito'); Som.tom(500, 180, .2, .35, 'triangle'); Som.chiado(900, .3, .35);
+    p.janela = 1.4; recado('Fisgou! Clique com o botão direito'); efeito('fisgou'); 
     for (let i = 0; i < 12; i++) part(p.p[0], p.p[1] + .1, p.p[2], [.7, .85, 1], { v: [sorte(-1.5, 1.5), sorte(1, 3), sorte(-1.5, 1.5)], vida: .7, tam: .07, brilho: .3 });
   }
 }
@@ -212,7 +213,7 @@ const BRIGAS = [['Peixe manso', 1.6, 1.5], ['Peixe arisco', 2.6, 1], ['Peixe bri
 function fisgar(p) {
   const r = Math.random(), tipo = r < .5 ? 0 : r < .83 ? 1 : 2;
   p.janela = 0; p.jogo = { tipo, zona: 0, vz: 0, f: .2, alvo: .5, troca: .4, prog: .35, dentro: 0, total: 0 };
-  $('#pescaria b').textContent = BRIGAS[tipo][0]; J.golpe = 1; J.minera = null; Som.tom(300, 600, .15, .2, 'triangle');
+  $('#pescaria b').textContent = BRIGAS[tipo][0]; J.golpe = 1; J.minera = null; efeito('cheio');
 }
 function brigar(p, dt) {
   const g = p.jogo; if (J.estado !== 'jogo') return;
@@ -226,14 +227,14 @@ function brigar(p, dt) {
   g.prog += dentro ? dt * .24 : g.total > .8 ? -dt * .17 : 0;
   const e = $('#pescaria'); e.classList.toggle('dentro', dentro);
   e.style.setProperty('--z', g.zona); e.style.setProperty('--f', g.f); e.style.setProperty('--p', trava(g.prog));
-  if ((g.relSom = (g.relSom || 0) - dt) <= 0 && segura) { g.relSom = .11; Som.tom(160, 190, .04, .06, 'square'); }
-  if (g.prog >= 1) pegar(p); else if (g.prog <= 0) { J.pesca = null; e.hidden = true; recado('O peixe escapou'); Som.sopro(1500, 300, .3, .2); }
+  if ((g.relSom = (g.relSom || 0) - dt) <= 0 && segura) { g.relSom = .55; efeito('molinete'); }
+  if (g.prog >= 1) pegar(p); else if (g.prog <= 0) { J.pesca = null; e.hidden = true; recado('O peixe escapou'); efeito('escapou'); }
 }
 // Quanto mais tempo o peixe ficou dentro da barra, melhor a qualidade.
 function pegar(p) {
   const g = p.jogo, r = g.dentro / g.total, q = r >= .85 ? 2 : r >= .68 ? 1 : 0, k = 'peixe_cru' + SUFIXO[q], s = novo(k, 1);
   J.pesca = null; $('#pescaria').hidden = true; if (guardar(J.j.inv, s)) soltar(s, J.j.p);
-  conta('peixes'); ganhar(3 + q * 2 + g.tipo); usarFerr(); Som.chiado(700, .4, .3); [523, 659, 880].slice(0, q + 1).forEach((f, i) => Som.tom(f, f, .25, .2, 'triangle', i * .1));
+  conta('peixes'); ganhar(3 + q * 2 + g.tipo); usarFerr(); efeito('pescou'); 
   recado(`Você pescou: ${itens[k].n}`);
 }
 function desenharLinha(t) {
@@ -251,13 +252,13 @@ function barcoNaMira() {
 }
 function lancarBarco() {
   const c = miraAgua(5); if (!c || NIVEL[J.m.get(c[0], c[1] + 1, c[2])]) return recado('Coloque o barco na superfície da água');
-  J.barcos.push({ p: [c[0] + .5, c[1] + .86, c[2] + .5], yaw: J.j.yaw, v: 0 }); gastarMao(); Som.chiado(700, .3, .3); J.golpe = 1;
+  J.barcos.push({ p: [c[0] + .5, c[1] + .86, c[2] + .5], yaw: J.j.yaw, v: 0 }); gastarMao(); efeito('remo'); J.golpe = 1;
 }
 function recolherBarco() {
   const i = barcoNaMira(); if (i < 0 || J.j.barco != null) return false;
   const [b] = J.barcos.splice(i, 1); soltar(novo('barco', 1), [b.p[0], b.p[1] + .4, b.p[2]]); Som.bloco(B.tabua, true); J.golpe = 1; return true;
 }
-function embarcar(i) { J.j.barco = i; J.tecla.KeyC = false; conta('remou'); Som.chiado(600, .25, .25); recado('W e S remam, A e D viram, C desembarca'); }
+function embarcar(i) { J.j.barco = i; J.tecla.KeyC = false; conta('remou'); efeito('remo'); recado('W e S remam, A e D viram, C desembarca'); }
 function desembarcar() {
   const j = J.j, b = J.barcos[j.barco]; j.barco = null; J.tecla.KeyC = false; if (!b) return;
   b.v = 0; const y = Math.floor(b.p[1]);
@@ -276,7 +277,7 @@ function navegar(dt) {
   if (naAgua(x + fx * s, y, z + fz * s) && !SOLIDO[J.m.get(Math.floor(x + fx * s), y + 1, Math.floor(z + fz * s))]) { b.p[0] = x; b.p[2] = z; } else b.v = 0;
   j.p = [b.p[0], b.p[1] - .1, b.p[2]]; j.v = [0, 0, 0]; j.pico = j.p[1]; j.chao = true; j.agacha = true; j.ritmo = 0; j.ar = Math.min(arMax(), j.ar + dt * 5); j.inv0 = Math.max(0, (j.inv0 || 0) - dt); J.subm = false;
   if (Math.abs(b.v) > 1.5 && Math.random() < dt * 14) part(b.p[0] - fx * .8 + sorte(-.3, .3), b.p[1] + .05, b.p[2] - fz * .8 + sorte(-.3, .3), [.75, .88, 1], { v: [0, sorte(.4, 1.2), 0], g: 5, vida: .6, tam: .09, brilho: .2 });
-  if (rema && (J.relRemo = (J.relRemo || 0) - dt) <= 0) { J.relRemo = .8; Som.chiado(sorte(500, 800), .25, .16); }
+  if (rema && (J.relRemo = (J.relRemo || 0) - dt) <= 0) { J.relRemo = .8; efeito('remo'); }
 }
 const MADEIRA = hex('#8a5f42').map(v => v * v), MADEIRA2 = hex('#b98a5c').map(v => v * v);
 const CASCO = [[0, -.1, 0, .8, .14, 1.35, MADEIRA], [.45, .08, 0, .14, .32, 1.35, MADEIRA2], [-.45, .08, 0, .14, .32, 1.35, MADEIRA2], [0, .08, .72, .9, .32, .14, MADEIRA2], [0, .08, -.74, .62, .3, .14, MADEIRA2], [0, .1, -.9, .3, .24, .2, MADEIRA], [0, .08, .28, .78, .07, .22, MADEIRA]];
@@ -298,13 +299,13 @@ function tratar(m) {
   const s = mao(); if (!s || m.d.mau) return false;
   if (itens[s.k].tosa) {
     if (m.t !== 'bolim') recado('Só o Bolim dá felpa'); else if (m.filhote > 0 || m.pelado > 0) recado('A felpa ainda está crescendo');
-    else { soltar(novo('felpa', 1 + (Math.random() * 3 | 0)), [m.p[0], m.p[1] + .8, m.p[2]]); m.pelado = 200; m.manso = true; usarFerr(); conta('tosas'); Som.chiado(3000, .18, .3); J.golpe = 1; }
+    else { soltar(novo('felpa', 1 + (Math.random() * 3 | 0)), [m.p[0], m.p[1] + .8, m.p[2]]); m.pelado = 200; m.manso = true; usarFerr(); conta('tosas'); efeito('tosar'); J.golpe = 1; }
     return true;
   }
   if (!COMIDA[m.t]?.includes(baseDe(s.k))) return false;
   if (m.filhote > 0 || m.amor > 0 || m.cria > 0) recado('Ele não quer comer agora');
   else if (rebanhoCheio() && !m.manso) recado('Seu rebanho já está no limite');
-  else { m.amor = 30; m.manso = true; gastarMao(); coracoes(m); Som.tom(m.d.voz[0], m.d.voz[1], .25, .25, 'triangle'); J.golpe = 1; }
+  else { m.amor = 30; m.manso = true; gastarMao(); coracoes(m); efeito('carinho'); J.golpe = 1; }
   return true;
 }
 // Quem está com fome de cria procura o par; os outros seguem a comida na mão.
@@ -345,7 +346,7 @@ function chefe(dt) {
       const a = sorte(6.28), d = sorte(14, 24), x = Math.floor(j.p[0] + Math.cos(a) * d), z = Math.floor(j.p[2] + Math.sin(a) * d), c = J.m.chunk(x >> 4, z >> 4); if (!c) continue;
       let y = Math.min(Nucleo.H - 6, Math.floor(j.p[1]) + 12); while (y > 3 && !SOLIDO[J.m.get(x, y - 1, z)]) y--; const p = [x + .5, y + .05, z + .5];
       if (!livreEm(p, .9, 3.3) || NIVEL[J.m.get(x, y, z)]) continue;
-      m = criarMob('guardiao', p); m.bravo = true; m.golpeT = 4; J.chefeDia = J.dia; recado('O Guardião do Véu despertou'); [80, 60, 45].forEach((f, i) => Som.tom(f, f * .6, 1.4, .5, 'sawtooth', i * .35)); break;
+      m = criarMob('guardiao', p); m.bravo = true; m.golpeT = 4; J.chefeDia = J.dia; recado('O Guardião do Véu despertou'); efeito('guardiao'); break;
     }
   }
   const barra = $('#chefe'); barra.hidden = !m; if (!m) return;
@@ -357,7 +358,7 @@ function chefe(dt) {
   if (!J.criativo && (m.golpeT -= dt) <= 0 && dist < 26) {
     m.golpeT = m.chamou ? 3.2 : 4.5; const o = [m.p[0], m.p[1] + 2, m.p[2]], mira = Math.atan2(j.p[2] - m.p[2], j.p[0] - m.p[0]), sobe = (j.p[1] + 1 - o[1]) / Math.max(4, dist) * 11 + dist * .28;
     for (let i = -3; i <= 3; i++) { const a = mira + i * .22; J.proj.push({ p: [...o], v: [Math.cos(a) * 11, sobe, Math.sin(a) * 11], dano: 3, vida: 4 }); }
-    Som.tom(900, 200, .5, .3, 'sawtooth');
+    efeito('solta');
   }
 }
 
@@ -381,7 +382,7 @@ function missoes() {
   for (const [id, titulo, ok, ganha, xp] of MISSOES) {
     if (feitas[id] || !ok(j)) continue; feitas[id] = 1;
     for (const [k, n] of ganha) { const s = novo(k, n), resta = guardar(j.inv, s); if (resta) soltar({ ...s, n: resta }, j.p); }
-    ganhar(xp); recado(`Missão concluída: ${titulo}`); [523, 784, 1046].forEach((f, i) => Som.tom(f, f, .3, .18, 'triangle', i * .1)); J.mudou = true; return;
+    ganhar(xp); recado(`Missão concluída: ${titulo}`); efeito('missao'); J.mudou = true; return;
   }
 }
 function telaMissoes() {
@@ -398,7 +399,7 @@ function usarVida() {
   if (J.pesca) { pescar(); return true; }
   if (it?.ovo) { if (a) { const m = criarMob(it.ovo, [a.x + a.n[0] + .5, a.y + a.n[1] + .05, a.z + a.n[2] + .5]); m.manso = !m.d.mau; J.golpe = 1; coracoes(m); } return true; }
   if (J.alvoMob) return tratar(J.alvoMob);
-  const posto = mercadorNaMira(); if (posto) { const k = registrarPosto(posto); if (!atendem()) { recado('O mercador se recolheu. Volte quando o sol nascer.'); return true; } abrirTela('troca', k); Som.tom(440, 660, .2, .15, 'triangle'); return true; }
+  const posto = mercadorNaMira(); if (posto) { const k = registrarPosto(posto); if (!atendem()) { recado('O mercador se recolheu. Volte quando o sol nascer.'); return true; } abrirTela('troca', k); efeito('diario'); return true; }
   const i = barcoNaMira(); if (i >= 0 && !j.agacha) { embarcar(i); return true; }
   if (it?.pesca) { pescar(); return true; }
   if (s?.k === 'barco') { lancarBarco(); return true; }
@@ -435,7 +436,7 @@ function kitConstrutor() { ['tabua', 'pedra', 'tijolo', 'vidro', 'lanterna', 'es
 function darItem(k) {
   const j = J.j, s = novo(k, 1); let i = j.inv.slice(0, BARRA).findIndex(q => q?.k === k);
   if (i < 0) { i = !j.inv[j.sel] ? j.sel : j.inv.slice(0, BARRA).findIndex(q => !q); if (i < 0) i = j.sel; j.inv[i] = s; }
-  j.sel = i; J.mudou = true; Som.tom(500, 760, .06, .12);
+  j.sel = i; J.mudou = true; efeito('barra');
 }
 function copiarBloco() {
   if (!J.alvo) return; const b = blocos[J.alvo.id], k = [b.k, b.drop].find(k => itens[k]); if (k) darItem(k);
@@ -459,6 +460,6 @@ $('#tela').addEventListener('click', e => {
   else if (d.vaga !== undefined) { J.j.sel = +d.vaga; vagasCatalogo(); }
   else if (d.cat) { catAtual = d.cat; catBusca = $('#buscaCat').value = ''; document.querySelectorAll('[data-cat]').forEach(q => q.classList.toggle('on', q === b)); pecasCatalogo(); }
   else if (d.limpar !== undefined) { J.j.inv[J.j.sel] = null; vagasCatalogo(); }
-  else if (d.hora) { J.t = +d.hora; Som.tom(400, 800, .2, .15); }
+  else if (d.hora) { J.t = +d.hora; efeito('opcao'); }
   else if (d.chuva !== undefined) { const c = J.clima; if (!c.chove) { c.chove = true; c.n = 1; } else if ((c.n || 1) < 3) c.n = (c.n || 1) + 1; else c.chove = false; c.t = 600; recado(c.chove ? ['Tempo fechando', 'Vem tempestade', 'O céu vai sumir'][c.n - 1] : 'O tempo vai abrir'); }
 });

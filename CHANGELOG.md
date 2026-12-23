@@ -4,6 +4,16 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.54.0 | 23/12/2026 | Sons e trilhas novas
+
+### Novo
+- Trilhas que acompanham o momento: calma, caverna, batalha e um tema próprio para o Guardião do Véu, com segunda fase.
+- Passos diferentes para grama, terra, areia, pedra, madeira, neve e água.
+- Cada modo da multiferramenta tem som próprio para encaixar e para usar.
+
+### Ajustado
+- Todos os efeitos sonoros foram refeitos: blocos por material, vozes das criaturas, jetpack, laser, baús, máquinas, pesca e avisos.
+
 ## 1.53.0 | 23/12/2026 | Tempestades e geada
 
 ### Novo
