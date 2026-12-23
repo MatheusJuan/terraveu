@@ -31,7 +31,7 @@ function RO_tela(k) {
     ${T.slots ? '<h3>Bagagem</h3>' : '<h3>Estação</h3>'}<div class="robo-bag">${T.slots ? espacos('robo', 0, T.slots, 'c6') : ''}<div class="vaga">${espacos('robocel', 0, 1)}<small>Célula da estação</small></div></div>
     <div class="robo-escolhas"></div>
     ${T.precisaArea ? '<div class="robo-linha" data-linha="area"><span></span><button class="mini" data-ro="area">Marcar área</button></div>' : ''}${RO_marcasDe(T).map(q => `<div class="robo-linha" data-linha="${q}"><span></span><button class="mini" data-ro="${q}">Escolher ${{ bau: 'baú', de: 'origem', para: 'destino' }[q]}</button></div>`).join('')}</section></div>`;
-  if (r.area) RO.mostra = { r, ate: RO.t + 6 }; atualizarTela(); RO_atualizar();
+  if (r.area || r.de || r.para) RO.mostra = { r, ate: RO.t + 6 }; atualizarTela(); RO_atualizar();
 }
 // O que muda enquanto a tela está aberta. Só toca no que mudou.
 function RO_atualizar() {
@@ -70,8 +70,8 @@ function RO_fita(a, cor, t) {
 const RO_ERRO = [3, .35, .3];
 function RO_desenharMarcas(t) {
   const m = RO.mira, s = RO.mostra; if (s && RO.t > s.ate) RO.mostra = null;
-  if (m && J.alvo) { const a = J.alvo; if (m.q === 'area') { const q = RO_quadro(m.a || [a.x, a.y, a.z], [a.x, a.y, a.z]); RO_fita(q, RO_problema(m.r, q) ? RO_ERRO : RO_corDe({ t: m.r.t }), t); } else { const ok = /^bau/.test(blocos[a.id].k); RO_fita({ x0: a.x, x1: a.x, z0: a.z, z1: a.z, y: a.y }, ok ? RO_corDe({ t: m.r.t }) : RO_ERRO, t); } }
-  else if (s?.r.area && !m) RO_fita(s.r.area, RO_corDe({ t: s.r.t }), t);
+  if (m && J.alvo) { const a = J.alvo; if (m.q === 'area') { const q = RO_quadro(m.a || [a.x, a.y, a.z], [a.x, a.y, a.z]); RO_fita(q, RO_problema(m.r, q) ? RO_ERRO : RO_corDe({ t: m.r.t }), t); } else { const k = blocos[a.id].k, ok = /^bau/.test(k) || m.q !== 'bau' && (ehProcessador(k) || ehFogo(a.id) || k === 'fabricador' || m.q === 'para' && !!blocos[a.id].gerador); RO_fita({ x0: a.x, x1: a.x, z0: a.z, z1: a.z, y: a.y }, ok ? RO_corDe({ t: m.r.t }) : RO_ERRO, t); } }
+  else if (s && !m) { const cor = RO_corDe({ t: s.r.t }); if (s.r.area) RO_fita(s.r.area, cor, t); for (const k of [s.r.de, s.r.para]) if (k) { const [x, y, z] = deChave(k); RO_fita({ x0: x, x1: x, z0: z, z1: z, y }, cor, t); } }
 }
 function RO_desenharTiros() { for (const s of RO.tiros) { const a = [s.m.p[0], s.m.p[1] + s.m.h * .5, s.m.p[2]], p = s.de.map((v, i) => v + (a[i] - v) * s.t), y = Math.atan2(s.de[0] - a[0], s.de[2] - a[2]); monta(mA, ...p, 0, y, 0, .08, .08, .34); R.peca(mA, [.5, 1.8, 3], [15, 15, 15], { redondo: .7, brilho: 1.8 }); } }
 if (TESTE) queueMicrotask(() => { if (window.T) Object.assign(window.T, { RO, RO_TIPOS, RO_ESTADOS, RO_ACOES, RO_criar, RO_colocar, RO_doca, RO_naDoca, RO_rota, RO_marcar, RO_recolher, RO_desfazer, RO_vivo, ESCULPIDOS, MOB, COMIDA, RO_rec, RO_planta, RO_noCercado, posto }); }); // para teste-robos.mjs
