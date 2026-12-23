@@ -1,7 +1,7 @@
 /* ====================== GUARDIÃO DO VÉU: A LUTA ====================== */
 // Usa o sistema de chefes de 20-chefes-*: um por vez, barra, salvar no meio e recompensa que não se perde nem se paga duas vezes. O modelo e as poses são os aprovados:
 // a luta só escreve os campos que eles já liam. golpeT: agulha que sobe e solta; espera e bote: o soco da manopla.
-const GU_FR = Frentes.find(f => f.nome === 'guardiao'), GU = { obs: null, busca: 0, toques: 0, tToque: 0, avisou: null }, GU_DIAS = 5;
+const GU_FR = Frentes.find(f => f.nome === 'guardiao'), GU = { obs: null, busca: 0, toques: 0, tToque: 0, avisou: null }, GU_DIAS = 5, GU_NEON = [1.1, .5, 2.4]; // o roxo claro das magias, nas faíscas de quando ele está aberto
 // As contas da geração, com a lista de lugares protegidos desta frente: jogo e terreno nunca discordam de onde fica a ruína.
 let GU_ctx = null; const GU_contexto = () => GU_ctx?.coluna === J.g.coluna ? GU_ctx : GU_ctx = { ...CH_contexto(), livre: (guarda => (x, z, raio) => { for (let a = x - raio >> 4; a <= x + raio >> 4; a++) for (let b = z - raio >> 4; b <= z + raio >> 4; b++) if (guarda.has(chave(a, b))) return false; return true; })(new Set(J.protege.guardiao)) };
 const GU_perto = (raio = 1, p = J.j.p) => GU_FR.perto(GU_contexto(), p[0], p[2], raio).sort((a, b) => Math.hypot(a.x - p[0], a.z - p[2]) - Math.hypot(b.x - p[0], b.z - p[2]));
@@ -23,7 +23,7 @@ const GU_novo = (c, e, extra) => { c.estado = e; c.t = c.antes = 0; c.pegou = fa
 function GU_aneis(m, liga) { const c = m.ch; if (liga && !c.coroa) c.coroa = MG_lanca('coroa', m.p, { dono: m, onde: () => m.p, aneis: c.fase + 1, r: 1.55, alto: 3.1 }); else if (!liga && c.coroa) { MG_encerra(c.coroa); c.coroa = null; MG_som.quebra(CH_alto(m.p)); } }
 function GU_fere(m, d) {
   const c = m.ch; if (!c || c.fatal || c.estado === 'acorda' && c.t < 1) return 0;
-  if (d > 0) { m.vida -= d * (c.aberto ? 2 : 1); m.dor = .16; const [x, y, z] = m.p; if (c.aberto) { Som.chiado(480, .18, .5, 1.4); Som.tom(190, 80, .24, .4, 'sawtooth'); } else { Som.tom(1250, 640, .12, .22, 'triangle'); Som.chiado(2400, .08, .2, 3); } for (let i = 0; i < (c.aberto ? 9 : 4); i++) part(x + sorte(-.5, .5), y + sorte(1.2, 2.8), z + sorte(-.5, .5), c.aberto ? [.4, 2, 2.4] : C.roxo, { v: [sorte(-3, 3), sorte(1, 4), sorte(-3, 3)], vida: .7, tam: .1, brilho: 1 }); }
+  if (d > 0) { m.vida -= d * (c.aberto ? 2 : 1); m.dor = .16; const [x, y, z] = m.p; if (c.aberto) { Som.chiado(480, .18, .5, 1.4); Som.tom(190, 80, .24, .4, 'sawtooth'); } else { Som.tom(1250, 640, .12, .22, 'triangle'); Som.chiado(2400, .08, .2, 3); } for (let i = 0; i < (c.aberto ? 9 : 4); i++) part(x + sorte(-.5, .5), y + sorte(1.2, 2.8), z + sorte(-.5, .5), c.aberto ? GU_NEON : C.roxo, { v: [sorte(-3, 3), sorte(1, 4), sorte(-3, 3)], vida: .7, tam: .1, brilho: 1 }); }
   if (m.vida > 0) return 0; m.vida = CH_QUASE; c.fatal = true; GU_novo(c, 'morre'); m.v = [0, 0, 0]; GU_limpa(m); CH.deve = { t: m.t, p: [...m.p] }; recado('O Guardião do Véu caiu'); Som.tom(150, 40, 2, .6, 'sawtooth'); Som.tom(98, 49, 2.4, .4, 'triangle', .2); return 0;
 }
 // Tira do ar o que ele conjurou e desfaz as criaturas que vieram pelos portais.
@@ -68,7 +68,7 @@ function GU_pensa(m, dt) {
 }
 // O primeiro intervalo de cada luta explica a regra; depois disso, os anéis partidos falam sozinhos.
 function GU_explica(c) { if (c.disse) return; c.disse = true; recado('Os anéis se partiram: é a hora de bater'); }
-const GU_desfaz = (m, n) => { for (let i = 0; i < n; i++) part(m.p[0] + sorte(-.8, .8), m.p[1] + sorte(3.2), m.p[2] + sorte(-.8, .8), i % 3 ? C.roxo : [.4, 2, 2.4], { v: [sorte(-1.5, 1.5), sorte(1, 4), sorte(-1.5, 1.5)], g: -1, vida: sorte(.8, 1.8), tam: .13, brilho: 1 }); };
+const GU_desfaz = (m, n) => { for (let i = 0; i < n; i++) part(m.p[0] + sorte(-.8, .8), m.p[1] + sorte(3.2), m.p[2] + sorte(-.8, .8), i % 3 ? C.roxo : GU_NEON, { v: [sorte(-1.5, 1.5), sorte(1, 4), sorte(-1.5, 1.5)], g: -1, vida: sorte(.8, 1.8), tam: .13, brilho: 1 }); };
 // Anda na direção em que olha, contorna pilar, sobe degrau e cai. anda: fração da velocidade; negativo recua.
 function GU_move(m, anda, dt) {
   const c = m.ch, v = m.d.vel * anda, g = m.yaw + (c.desvio > 0 ? c.lado * 1.2 : 0), q = Math.min(1, dt * 7), p0 = [m.p[0], m.p[2]]; c.desvio = Math.max(0, (c.desvio || 0) - dt); m.v[0] += (-Math.sin(g) * v - m.v[0]) * q; m.v[2] += (-Math.cos(g) * v - m.v[2]) * q; m.v[1] = Math.max(-30, m.v[1] - 26 * dt); let bate = false;
