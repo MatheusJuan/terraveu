@@ -2,7 +2,7 @@
 //   node laboratorio/magias/video.mjs <selo|feixe|chuva|portal|campo|coroa> <pasta> [qualidade] [trecho]
 // Trechos: 1 dia, volta completa · 2 noite, bem lento · 3 primeira pessoa · 4 terceira pessoa · 5 de frente · 6 caverna. Cada um deixa imagens nos instantes que importam.
 import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { cena } from './cena.mjs'; import { contas } from './contas.mjs';
-const [, , tipo, pasta, qual = 'media', so] = process.argv, MINIMO = .8, FOLGA = 2.6, livre = () => os.freemem() / 2 ** 30; // GB: para abaixo de um, só começa acima do outro
+const [, , tipo, pasta, qual = 'media', so] = process.argv, MINIMO = 1.2, FOLGA = 2.5, livre = () => os.freemem() / 2 ** 30; // GB: para abaixo de um, só começa acima do outro
 // Sem trecho pedido: um navegador para cada lugar, porque a placa integrada divide a memória do computador, e no fim junta tudo num arquivo.
 if (!so) {
   const V = path.join(pasta, 'videos'), partes = ['1', '2,3,4', '5', '6']; for (const p of partes) for (let vez = 1; ; vez++) {

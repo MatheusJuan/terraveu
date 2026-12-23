@@ -21,12 +21,13 @@ void main(){
   } else {
     float e=position.y, lado=position.z; vec3 T; float esp;
     if(parte<2.5){
-      float seg=mF.w, i=position.x; if(i>seg-.5) return; float s=(i+e)/seg*2.-1., meio=(i+.5)/seg*2.-1., q=mE.w, cai=0.; vec3 solto=vec3(0.);
-      if(q>0.){ // parte-se em 6 a 8 arcos, que abrem espaço, caem e somem
-        float n=6.+floor(h1(mG.w)*3.), id=floor((meio*.5+.5)*n), h=h1(id+mG.w*3.), c=(id+.5)/n*2.-1.; s=mix(c,s,1.-.4*q); cai=q*q*(.5+1.6*h); solto=vec3(cos(c*PI+mE.x),0.,sin(c*PI+mE.x))*(h-.3)*1.1*q; alfa*=1.-smoothstep(.35+.3*h,1.,q); }
-      float a=mE.x+clamp(s*PI,-mE.y,mE.y), w=parte<.5?-.5:parte<1.5?.5:lado*.5, da=.02; vec3 L=noAnel(a,w*mF.x)+solto; T=gira(mB,noAnel(a+da,w*mF.x)-noAnel(a-da,w*mF.x)); P=mA.xyz+gira(mB,L);
+      float seg=mF.w, i=position.x; if(i>seg-.5) return; float s=(i+e)/seg*2.-1., meio=(i+.5)/seg*2.-1., q=mE.w, cai=0., ponta=1.; vec3 solto=vec3(0.);
+      if(q>0.){ // parte-se em 6 a 8 arcos, que abrem espaço, caem e somem. Cada um afina até a ponta, como lâmina: corte reto pareceria um retângulo solto
+        float n=6.+floor(h1(mG.w)*3.), id=floor((meio*.5+.5)*n), h=h1(id+mG.w*3.), c=(id+.5)/n*2.-1.; float i0=ceil(id*seg/n-.5), i1=ceil((id+1.)*seg/n-.5); ponta=1.-smoothstep(.35,1.,abs(i+e-(i0+i1)*.5)/max((i1-i0)*.5,.5))*min(1.,q*7.); s=mix(c,s,1.-.4*q); cai=q*q*(.5+1.6*h); solto=vec3(cos(c*PI+mE.x),0.,sin(c*PI+mE.x))*(h-.3)*1.1*q; alfa*=1.-smoothstep(.35+.3*h,1.,q); }
+      float g=clamp(s*PI,-mE.y,mE.y), a=mE.x+g, da=.02; if(mE.y<PI-.01) ponta*=smoothstep(0.,1.,(mE.y-abs(g))*mA.w/max(mF.x*.7,.02)); // o arco que nunca fecha a volta também afina
+      float w=(parte<.5?-.5:parte<1.5?.5:lado*.5)*ponta; alfa*=smoothstep(0.,.3,ponta); vec3 L=noAnel(a,w*mF.x)+solto; T=gira(mB,noAnel(a+da,w*mF.x)-noAnel(a-da,w*mF.x)); P=mA.xyz+gira(mB,L);
       // Anel no chão: cada trecho liga duas alturas, e a tangente leva o degrau em conta para a linha não fazer ponta.
-      if(mG.z>=0.){ int y=int(mG.z+.5); float ha=texelFetch(uMgAlt,ivec2(int(i+.5),y),0).r,hb=texelFetch(uMgAlt,ivec2(int(i+1.5),y),0).r; P.y+=mix(ha,hb,e); T.y+=(hb-ha)*da*seg/PI; } P.y-=cai; esp=mF.y;
+      if(mG.z>=0.){ int y=int(mG.z+.5); float ha=texelFetch(uMgAlt,ivec2(int(i+.5),y),0).r,hb=texelFetch(uMgAlt,ivec2(int(i+1.5),y),0).r; P.y+=mix(ha,hb,e); T.y+=(hb-ha)*da*seg/PI; } P.y-=cai; esp=mF.y*mix(.35,1.,ponta);
       if(parte>1.5){ float n=max(mG.x,1.); vQ=vec4((a-mE.z)/(2.*PI)*n,lado,0.,0.); vF=vec4(parte,mG.x,mG.y,2.*PI*mA.w/(n*max(mF.x,.01))); }
     } else {
       float k=mix(mF.x,mF.y,(position.x+e)/24.), d=1./24.; vec3 X=mB.xyz-mA.xyz, u=normalize(abs(X.y)>.9*length(X)?cross(X,vec3(1.,0.,0.)):cross(X,vec3(0.,1.,0.))), v=normalize(cross(X,u));
