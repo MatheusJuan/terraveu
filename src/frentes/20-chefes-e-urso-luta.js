@@ -122,7 +122,7 @@ function CH_ursoToca(m) {
 const CH_luzUrso = (x, y, z) => { const l = luzEm([x, y, z]); return [l[0], Math.max(l[1], 7), Math.max(l[2], 11)]; };
 function CH_desenhaUrso(m, t) {
   monta(mA, ...m.p, 0, m.yaw, 0, 1, 1, 1); CH_modelo('urso'); CH.pinta = true; desenharModelo(m, mA, t, 1 / 60, CH_luzUrso(m.p[0], m.p[1] + 3, m.p[2]), m.dor > 0 && [.6, .1, .1, .05]); CH.pinta = false;
-  const c = m.ch, v = CH_VEL_U[c.fase]; if (c.estado === 'salto' && c.t < .85 / v + .9) CH_mancha(c.alvo[0], c.alvo[1], 3.3, trava(c.t / (.85 / v + .5)), m.p[1]);
+  const c = m.ch, v = CH_VEL_U[c.fase]; if (c.estado === 'salto' && c.t < .85 / v + .9) CH_mancha(c.alvo[0], c.alvo[1], 3.3, trava(c.t / (.85 / v + .5)), c.voa ? c.de[1] : m.p[1]); // no ar, vale o piso de onde ele saltou
   if (c.estado === 'investida' && c.t < 1.2 / v) { const p = c.t / (1.2 / v); for (let f = 2.5; f < 2.5 + 13 * p; f += 1) CH_mancha(m.p[0] - Math.sin(m.yaw) * f, m.p[2] - Math.cos(m.yaw) * f, 1.1, .55 + p * .3, m.p[1]); }
   if (c.onda) { const r = 1.5 + c.onda.t * 9.5; for (let i = 0; i < 30; i++) { const a = i * VOLTA / 30; monta(mA, c.onda.x + Math.cos(a) * r, c.onda.y + .02, c.onda.z + Math.sin(a) * r, 0, a, 0, 1.5, .9 * (1 - r / 11), 1.5); porParte(CH_modelo('ch_neve').partes.neve, mA, luzEm([c.onda.x + Math.cos(a) * r, c.onda.y + .8, c.onda.z + Math.sin(a) * r])); } }
 }
