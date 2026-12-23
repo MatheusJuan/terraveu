@@ -7,6 +7,8 @@ function GU_desenhaSelo(o, t) {
   const q = MG_olha(o.dx, 0, o.dz), c = MG_sobe(p, .2 + boia); MG_anel(c, .74, { q, larg: .3, esp: .04, seg: 20, cor: P.prende, sinal: P.fere, escuro: .6, alfa: forca, giro: gira, n: 7, acesos: dorme ? 0 : GU.toques ? 7 : 3, s: 1 }); MG_anel(c, .4, { q, larg: .1, esp: .03, incl: .6, seg: 12, cor: GU.toques ? P.fere : P.prende, alfa: forca, giro: -gira, s: 2 });
   if (dorme) return; MG_grao(c, .13 + .03 * Math.sin(calmo ? 0 : t * 2.2), { q: MG_olha(...MG_une([Math.sin(gira), 2, Math.cos(gira)])), estica: 1.6, cor: MG_x(P.prende, .3), aresta: P.nucleo, escuro: 1 }); MG_luz('selo' + o.x, MG_vai(c, [o.dx, 0, o.dz], .8), 7, P.prende, GU.toques ? 1.1 : .6);
 }
+// A luz roxa do meio da arena. É de fundo: tem vaga própria e não apaga a luz de nenhum aviso.
+const GU_desenhaArena = (o, d) => MG_luz('arena', MG_sobe(GU_meio(o), 4.5), 20, MG_VEU.luz, .75 * trava((90 - d) / 30), true);
 // À noite, um feixe fraco sai do meio da ruína para o céu: é o que se vê de longe.
 function GU_desenhaFeixe(o, t) {
   const forca = R.noite * .5; if (forca < .02) return; const m = GU_meio(o), pulsa = CALMO.matches ? 1 : .85 + .15 * Math.sin(t * .7);
@@ -32,7 +34,7 @@ novaFrente({
     // A recompensa paga ao reabrir o jogo passa por CH_paga, que não fala da missão: aqui a conta fecha.
     const s = stats(); if ((s.guardiao || 0) > (s.chefes || 0)) s.chefes = s.guardiao;
   },
-  desenhar(t) { const c = CH.m?.t === 'guardiao' && CH.m.ch; if (c?.estado === 'passo' && c.para) GU_desenhaPasso(c, t); const o = GU.obs; if (!o || !J.j) return; const d = Math.hypot(o.x - J.j.p[0], o.z - J.j.p[2]); if (d < 380) GU_desenhaFeixe(o, t); if (d < 90) GU_desenhaSelo(o, t); },
+  desenhar(t) { const c = CH.m?.t === 'guardiao' && CH.m.ch; if (c?.estado === 'passo' && c.para) GU_desenhaPasso(c, t); const o = GU.obs; if (!o || !J.j) return; const d = Math.hypot(o.x - J.j.p[0], o.z - J.j.p[2]); if (d < 380) GU_desenhaFeixe(o, t); if (d < 90) { GU_desenhaArena(o, d); GU_desenhaSelo(o, t); } },
   usar() { const o = GU.obs; if (!o || J.j.agacha || !GU_noSelo(o)) return false; GU_tocaSelo(o); return true; },
   abrir() { Object.assign(GU, { obs: null, busca: 0, toques: 0, tToque: 0, avisou: null }); },
 });

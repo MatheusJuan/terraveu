@@ -23,15 +23,15 @@
   const PILARES = [30, 90, 150, 210, 270, 330].map(a => [Math.cos(a * Math.PI / 180) * 10.5, Math.sin(a * Math.PI / 180) * 10.5]); // cobertura contra o feixe
   let blocos_; const semArvore = (por, x, h, z) => { for (let y = 1; y <= 12; y++) por(x, h + y, z, 0, id => !!blocos_[id].tronco); };
   function erguer(o, { x0, z0, por, B, acaso, seed, coluna, H }) {
-    const { x, z, y } = o, nada = () => true, vazio = id => !id, S = (a, b, k) => acaso(seed + 201 + k, a, b); let topo = 0;
+    const { x, z, y, dx, dz } = o, nada = () => true, vazio = id => !id, S = (a, b, k) => acaso(seed + 201 + k, a, b); let topo = 0;
     const alvenaria = (X, Y, Z) => { const s = S(X + Y * 7, Z - Y * 3, 1); return s < .5 ? B.tijolo : s < .72 ? B.pedra : s < .88 ? B.rocha_musgo : B.rocha; };
     for (let X = Math.max(x - 37, x0); X <= Math.min(x + 37, x0 + 15); X++) for (let Z = Math.max(z - 37, z0); Z <= Math.min(z + 37, z0 + 15); Z++) {
       const { u, v, d } = noObs(o, X, Z), rampa = u > 16 && u < 35 && Math.abs(v) <= 3; if (d > 21 && !rampa && !(u > 14 && u < 36 && Math.abs(v) < 7)) continue; const { h } = coluna(X, Z); semArvore(por, X, h, Z);
       if (d <= MURO) {
         for (let q = Math.min(h, y - 5); q < y; q++) por(X, q, Z, B.pedra, vazio); for (let q = y + 1; q < Math.min(H - 1, Math.max(h + 9, y + 22)); q++) por(X, q, Z, 0, nada);
-        // Piso: três anéis e oito raios de basalto, com lume nos cruzamentos. A luz é só visual: à noite, metade da arena ainda é escura o bastante para nascer hostil comum.
+        // Piso: três anéis e oito raios de basalto. A luz vem dos cristais e, no meio, de GU_desenhaArena, que é só visual: à noite, dois terços da arena são escuros o bastante para nascer hostil comum.
         const g = Math.atan2(v, u) / (Math.PI / 4), raio = Math.abs(g - Math.round(g)) * d * .785 < .5, anel = [1.6, 5, 10, 15].some(r => Math.abs(d - r) < .5), s = S(X, Z, 2);
-        por(X, y, Z, d < 1 || anel && raio && d > 3 && d < 12 && Math.round(g) % 2 === 0 ? B.lume : anel || raio && d > 1.6 ? B.basalto : s < .8 ? B.tijolo : s < .9 ? B.pedra : s < .96 ? B.rocha_musgo : B.cascalho, nada); topo = Math.max(topo, y);
+        por(X, y, Z, d < 1 || anel || raio && d > 1.6 ? B.basalto : s < .8 ? B.tijolo : s < .9 ? B.pedra : s < .96 ? B.rocha_musgo : B.cascalho, nada); topo = Math.max(topo, y);
       } else if (d < 20 && h > y) for (let q = y + 1; q <= h + 2; q++) por(X, q, Z, 0, nada); // valeta: o morro não encosta no muro
       if (rampa && d > PISO) { // pátio plano com o selo, e daí degraus de meio bloco até o chão natural
         const t = Math.max(0, Math.floor(u) - PATIO), sobe = h > y ? 1 : -1, H2 = 2 * (y + 1) + sobe * Math.min(t, 2 * Math.abs(h - y)), cheio = Math.floor(H2 / 2); if (t && t >= 2 * Math.abs(h - y)) { if (t < 5 && S(X, Z, 12) < .6 - t * .1) por(X, h, Z, B.cascalho, nada); continue; }
@@ -48,6 +48,8 @@
       for (const [i, [a, b]] of PILARES.entries()) if (Math.abs(u - a) <= 1 && Math.abs(v - b) <= 1 && d < 13) { const alto = [5, 4, 6, 6, 3, 5][i]; for (let q = 1; q <= alto - (S(X, Z, 11) < .3 ? 1 : 0); q++) por(X, y + q, Z, q === 1 || q === alto ? B.basalto : alvenaria(X, y + q, Z)); }
       if (Math.abs(Math.abs(v) - 3) < .6 && u > 16.4 && u < 18.6) { const alto = v > 0 ? 7 : 5; for (let q = 0; q <= alto; q++) por(X, y + q, Z, B.basalto); topo = Math.max(topo, y + 8); } if (v > .4 && v < 3 && u > 16.4 && u < 18.6) por(X, y + 7, Z, B.tijolo); // arco partido da entrada
     }
+    // Dezesseis cristais ao pé do muro. São planta: não barram o passo.
+    for (let k = 0; k < 16; k++) { const a = (k + .5) * Math.PI / 8, u = Math.cos(a) * 14.1, v = Math.sin(a) * 14.1, X = Math.floor(x + .5 + u * dx - v * dz), Z = Math.floor(z + .5 + u * dz + v * dx); if (X >= x0 && X < x0 + 16 && Z >= z0 && Z < z0 + 16) por(X, y + 1, Z, B.cristalao_v, vazio); }
     return topo;
   }
   frente({
