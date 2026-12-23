@@ -47,5 +47,20 @@ PARTES.vulto = async () => {
   await arena(); m = nasce('vulto', .5, -9); let menor = 99; anda(8, { ate: () => m.fz === 'recua' }); T.ferirMob(m, 99, 0, 0); confere('vencido uma vez, paga uma vez', !J.mobs.length && J.j.diario.vulto.vencidos === 1, J.solto.length); void menor; await arena({ criativo: true }); m = nasce('vulto', .5, -6); anda(6); confere('no Construtor ele só passeia', m.fz === 'ronda' && J.j.vida === 20, m.fz);
 };
 
+PARTES.cisma = async () => {
+  await arena(); let m = nasce('cisma', .5, -4); const t = anda(6, { ate: () => m.fz === 'arma' }), aviso = anda(2, { ate: () => m.fz === 'volta' }); anda(.1); confere('avisa por mais de 0,7 s; parado, apanha', t !== null && aviso > .7 && J.j.vida < 20, { aviso: +aviso.toFixed(2), vida: J.j.vida }); const desc = anda(6, { ate: () => m.fz === 'arma' }); confere('depois do golpe, mais de 1,5 s até o próximo', desc > 1.5, +desc.toFixed(2));
+  await arena(); m = nasce('cisma', .5, -4); anda(6, { ate: () => m.fz === 'arma' }); anda(1.2, { cada: () => { J.j.p[2] += 4.3 * DT; } }); confere('recuar quando o círculo aparece resolve', J.j.vida === 20, J.j.vida);
+  await arena(); m = nasce('cisma', .5, -14); m.desperto = true; const z0 = m.p[2]; anda(3); confere('lento: mais devagar que o jogador andando', (m.p[2] - z0) / 3 < 1.6 && m.p[2] > z0 + 1, +((m.p[2] - z0) / 3).toFixed(2));
+  // Divisão: uma vez, com a recompensa do inteiro só.
+  await arena(); J.j.diario = {}; J.j.xp = 0; J.j.nivel = 5; J.j.abates = 0; m = nasce('cisma', .5, -6); T.ferirMob(m, 99, 0, 0); const xp1 = J.j.xp, itens1 = J.solto.length, metades = J.mobs.filter(o => o.parte); confere('vencido, vira duas metades', metades.length === 2 && J.mobs.length === 2 && metades[0].parte === -metades[1].parte, metades.map(o => [o.parte, o.vida, o.h]));
+  anda(1); confere('as metades caem no chão, afastadas, e seguem lutando', metades.every(o => o.chao || o.fz !== 'nasce') && Math.hypot(metades[0].p[0] - metades[1].p[0], metades[0].p[2] - metades[1].p[2]) > 1.2, metades.map(o => o.fz)); for (const o of metades) T.ferirMob(o, 99, 0, 0);
+  confere('metade vencida não se divide, não dá XP nem item e não conta outra vez', !J.mobs.length && J.j.xp === xp1 && J.solto.length === itens1 && J.j.diario.cisma.vencidos === 1 && J.j.abates === 1, { xp: [xp1, J.j.xp], itens: [itens1, J.solto.length], vencidos: J.j.diario.cisma.vencidos, abates: J.j.abates });
+  await arena(); J.j.diario = {}; J.j.abates = 0; m = nasce('cisma', .5, -6); T.ferirMob(m, 99, 0, 0); for (const o of J.mobs) { o.vida = 1; o.veneno = 5; } anda(2); confere('metade morta por veneno também não conta outra vez', !J.mobs.length && J.j.diario.cisma.vencidos === 1 && J.j.abates === 1, [J.mobs.length, J.j.abates]);
+  // Limite de hostis do jogo: 10, ou 16 no Duro.
+  for (const [dif, limite] of [[1, 10], [2, 16]]) { await arena({ dif }); m = nasce('cisma', .5, -6); for (let i = 0; i < limite - 1; i++) nasce('espreita', -20 + i, -28); T.ferirMob(m, 99, 0, 0); const maus = J.mobs.filter(o => o.d.mau).length; confere(`dificuldade ${dif}: com ${limite} hostis, a divisão não passa do limite`, maus === limite && J.mobs.filter(o => o.parte).length === 1, maus); }
+  // A metade pula em cima, avisando.
+  await arena(); m = nasce('cisma', .5, -6); T.ferirMob(m, 99, 0, 0); let o = J.mobs[0]; J.mobs.length = 1; const tm = anda(8, { ate: () => o.fz === 'arma' }), av = anda(2, { ate: () => o.fz === 'volta' }); anda(.1); confere('a metade avisa quase meio segundo e fere pouco', tm !== null && av > .45 && J.j.vida < 20 && J.j.vida >= 18, { aviso: +(av || 0).toFixed(2), vida: J.j.vida }); await arena({ criativo: true }); m = nasce('cisma', .5, -3); anda(4); confere('no Construtor ele não ataca', J.j.vida === 20 && m.fz === 'anda', m.fz);
+};
+
 const pedidas = process.argv.slice(2); for (const p of pedidas.length ? pedidas : Object.keys(PARTES)) { if (!PARTES[p]) { confere('parte desconhecida: ' + p, false); continue; } console.log('\n== ' + p); try { await PARTES[p](); } catch (e) { confere(p, false, e.stack); } }
 console.log(falhas.length ? '\nREPROVOU: ' + falhas.join('; ') : '\nTudo certo'); process.exit(falhas.length ? 1 : 0);

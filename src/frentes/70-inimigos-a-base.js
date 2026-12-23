@@ -19,8 +19,10 @@ const IN_perto = (m, longe = 22) => trava(1.1 - Math.hypot(m.p[0] - J.j.p[0], m.
 // Muda de momento. Pose, golpe e desenho leem m.fz e m.fzT, os segundos nele.
 const IN_fase = (m, fz) => { m.fz = fz; m.fzT = 0; };
 // Fim do quadro de quem cuida da própria ia: ritmo, lava e fogo pela fauna, e o sol, que desfaz as criaturas do Véu.
-function IN_corpo(m, dt, { cx, cy, cz }) {
-  FA_corpo(m, dt, cx, cy, cz); if (!J.mobs.includes(m) || J.criativo || R.dia <= .55 || J.m.luz(cx, cy + 1, cz, 0) <= 13) return;
+// Quem anda com FA_mover já passou por FA_corpo: chama só IN_corpoSol.
+const IN_corpo = (m, dt, c) => { FA_corpo(m, dt, c.cx, c.cy, c.cz); if (J.mobs.includes(m)) IN_corpoSol(m, dt, c); };
+function IN_corpoSol(m, dt, { cx, cy, cz }) {
+  if (J.criativo || R.dia <= .55 || J.m.luz(cx, cy + 1, cz, 0) <= 13) return;
   if (Math.random() < .5) part(m.p[0] + sorte(-.4, .4), m.p[1] + sorte(m.h), m.p[2] + sorte(-.4, .4), C.roxo, { v: [0, 1.6, 0], g: 0, brilho: 1.2, vida: .8 }); m.vida -= dt * 3; if (m.vida <= 0) FA_sumir(m);
 }
 // Quem flutua: desliza rente ao chão, sobe um bloco sem pular e cai devagar.
