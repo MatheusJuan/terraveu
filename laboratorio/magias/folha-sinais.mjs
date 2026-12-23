@@ -1,0 +1,6 @@
+// Desenha os doze sinais num PNG, sem navegador: node laboratorio/magias/folha-sinais.mjs <saida.png>
+import fs from 'node:fs'; import zlib from 'node:zlib'; import { contas } from './contas.mjs';
+const M = contas(), P = 220, L = P * 6, A = P * 2, px = Buffer.alloc((L * 3 + 1) * A), S = Array.from({ length: 12 }, (_, i) => M.MG_sinal(i));
+for (let y = 0; y < A; y++) for (let x = 0; x < L; x++) { const i = Math.floor(x / P) + 6 * Math.floor(y / P), d = M.MG_distSinal(S[i], (x % P / P * 2 - 1) * 1.3, (y % P / P * 2 - 1) * 1.3), a = M.trava(.5 - d * 40), h = M.suave(.35, 0, d) * .35, o = y * (L * 3 + 1) + 1 + x * 3; [150, 90, 255].forEach((c, k) => { px[o + k] = Math.min(255, [14, 9, 30][k] + c * h + (([205, 240, 255][k]) * a)); }); }
+const crc = b => { let c = ~0; for (const v of b) { c ^= v; for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xedb88320 : 0); } return ~c >>> 0; }, bloco = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), n = Buffer.alloc(4), c = Buffer.alloc(4); n.writeUInt32BE(d.length); c.writeUInt32BE(crc(b)); return Buffer.concat([n, b, c]); }, cab = Buffer.alloc(13); cab.writeUInt32BE(L); cab.writeUInt32BE(A, 4); cab.set([8, 2, 0, 0, 0], 8);
+fs.writeFileSync(process.argv[2], Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloco('IHDR', cab), bloco('IDAT', zlib.deflateSync(px)), bloco('IEND', Buffer.alloc(0))]));

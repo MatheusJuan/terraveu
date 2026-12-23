@@ -220,6 +220,7 @@ const U = {
   uTempo: { value: 0 }, uSol: { value: v3(0, 1, 0) }, uLuz: { value: v3(0, 1, 0) }, uLuzCor: { value: v3() }, uSolCor: { value: v3() }, uAmb: { value: v3() }, uZen: { value: v3() }, uHor: { value: v3() }, uPor: { value: v3() },
   uNev: { value: .008 }, uBruma: { value: 0 }, uFecha: { value: 0 }, uCob: { value: 0 }, uMolha: { value: 0 }, uPingo: { value: 0 }, uCorT: { value: v3() }, uCam: { value: v3() }, uSM: { value: new THREE.Matrix4() }, uSombra: { value: null }, uTex: { value: null }, uNrm: { value: null }, uAlt: { value: null }, uRelevo: { value: 1 }, uRuido: { value: null },
   uMao: { value: 0 }, uMaoP: { value: v3() }, uCorte: { value: new THREE.Vector3(0, 0, -1) }, uAgua: { value: 0 }, uNoite: { value: 0 }, uCeuCam: { value: 1 }, uCena: { value: null }, uProf: { value: null }, uRes: { value: new THREE.Vector2() }, uPV: { value: new THREE.Matrix4() }, uIPV: { value: new THREE.Matrix4() }, uSombraTx: { value: 1 / 2048 },
+  uMgN: { value: 0 }, uMgP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uMgC: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, // luzes de magia (src/frentes/45-magias-d-desenho.js): lugar e 1/raio², cor. Zero acesas: nada muda
 };
 const COMUM = /* glsl */`
 precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray;
@@ -243,7 +244,7 @@ vec3 vento(vec3 w,float a){ float t=uTempo; vec2 r=vec2(sin(t*1.3+w.x*.35+w.z*.2
 `;
 const DOBRA = /* glsl */`vec3 dobra(vec3 p){ return vec3(p.xy/(length(p.xy)*.86+.14),p.z); }`;
 const LUZES = /* glsl */`
-uniform sampler2DShadow uSombra; ${DOBRA}
+uniform sampler2DShadow uSombra; uniform int uMgN; uniform vec4 uMgP[4],uMgC[4]; ${DOBRA}
 float sombra(vec3 w,vec3 n){
   vec3 p=(uSM*vec4(w,1.)).xyz; float l=length(p.xy); if(l>.97) return 1.;
   p=(uSM*vec4(w+n*(.035+.3*l),1.)).xyz; float k=length(p.xy)*.86+.14; vec3 c=dobra(p)*.5+.5; c.z-=.0006+.0012*l;
@@ -265,6 +266,7 @@ vec3 iluminar(vec3 alb,vec3 N,vec3 w,vec4 L,float esp,float emi,float planta){
   vec3 Hv=normalize(V+uLuz); float g=mix(10.,150.,esp*esp);
   c+=uLuzCor*sv*pow(max(dot(N,Hv),0.),g)*esp*esp*g*.012*step(planta,.5);
   float fr=pow(1.-max(dot(N,V),0.),5.); c+=ceuBase(normalize(reflect(-V,N)*vec3(1.,.8,1.)+vec3(0.,.15,0.)))*fr*esp*ceu*ao*.6;
+  if(uMgN>0){ vec3 mg=vec3(0.); for(int i=0;i<uMgN;i++){ vec3 d=uMgP[i].xyz-w; float r=dot(d,d),k=1.-r*uMgP[i].w; if(k>0.) mg+=uMgC[i].rgb*k*k*(planta>.5?.55:.12+.88*max(dot(N,d)*inversesqrt(r+.02),0.)); } c+=alb*mg/(1.+.22*max(mg.r,max(mg.g,mg.b)))*(.45+.55*ao); }
   return c+alb*emi*3.2;
 }`;
 const VT_TERRENO = /* glsl */`
