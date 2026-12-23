@@ -19,7 +19,7 @@ const FA_MARIPOSA = () => {
   };
 };
 function FA_poseMariposa(e, m, t, por) {
-  const s = e.s, pousa = seguir(e, 'pousa', m.pousada ? 1 : 0, 5, FA_passou(e, t)), v = Math.hypot(...(m.v || [0, 0, 0])), f = t * (9 + Math.min(4, v * 1.5)) + s * 3, bate = mistura(Math.sin(f) * .95 + .25, 1.12 + Math.sin(t * 1.3 + s) * .18, pousa);
+  const s = e.s, pousa = m.d ? seguir(e, 'pousa', m.pousada ? 1 : 0, 5, FA_passou(e, t)) : 1 /* retrato: asas erguidas */, v = Math.hypot(...(m.v || [0, 0, 0])), f = t * (9 + Math.min(4, v * 1.5)) + s * 3, bate = mistura(Math.sin(f) * .95 + .25, 1.12 + Math.sin(t * 1.3 + s) * .18, pousa);
   por('corpo', null, 0, .2 - Math.sin(f) * .035 * (1 - pousa) - pousa * .12, 0, .16 - pousa * .16 + trava((m.v?.[1] || 0) * .12, -.4, .4), 0, Math.sin(t * 2.3 + s) * .1 * (1 - pousa));
   for (const [l, n] of [[1, 'D'], [-1, 'E']]) { por('an' + n, 'corpo', l * .025, .04, -.11, Math.sin(t * 3 + s + l) * .1, 0, 0, [l, 1, 1]); por('ac' + n, 'corpo', l * .045, .045, -.02, 0, 0, l * bate, [l, 1, 1]); por('ab' + n, 'corpo', l * .045, .035, .05, 0, 0, l * (mistura(Math.sin(f - .6) * .8 + .2, 1.0 + Math.sin(t * 1.3 + s) * .15, pousa)), [l, 1, 1]); }
 }
