@@ -87,18 +87,18 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { temaLi
 /* ====================== MUNDO: CHUNKS, EDIÇÕES E SALVAMENTO ====================== */
 let R; const trabalhadores = [], fila = { ger: new Set(), mal: 0, chegou: [] };
 function abrirTrabalhadores() {
-  const src = document.getElementById('nucleo').textContent + `;let g;onmessage=({data:d})=>{if(d.t==='ini'){g=Nucleo.gerador(d.seed);return;}
+  const src = document.getElementById('nucleo').textContent + `;let g;onmessage=({data:d})=>{if(d.t==='ini'){g=Nucleo.gerador(d.seed,d.gen);return;}
     if(d.t==='hor'){const h=Nucleo.horizonte(g,d.px,d.pz,d.raio,d.furo);postMessage({t:'hor',e:d.e,h},h.sol?Nucleo.buffers({sol:h.sol}):[]);return;}
     if(d.t==='ger'){const r=g.gerar(d.cx,d.cz);postMessage({...d,...r},[r.b.buffer]);}else{const m=Nucleo.malhar(d.p,d.mato);postMessage({t:'mal',e:d.e,cx:d.p.cx,cz:d.p.cz,topo:d.p.maxY,m},Nucleo.buffers(m));}}`;
   const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
   for (let i = 0; i < 3; i++) { const w = new Worker(url); w.onmessage = e => { if (e.data.e === J.epoca) fila.chegou.push(e.data); }; trabalhadores.push(w); }
 }
 let vezT = 0; const mandar = (d, tr = []) => trabalhadores[vezT++ % trabalhadores.length].postMessage({ ...d, e: J.epoca }, tr);
-function abrirMundo(seed) {
+function abrirMundo(seed, gen = 2) {
   fecharCena();
   if (J.m) for (const c of J.m.c.values()) largarMalha(c);
-  Object.assign(J, { m: new Nucleo.Mundo(), seed, g: Nucleo.gerador(seed), epoca: (J.epoca || 0) + 1, mobs: [], solto: [], proj: [], part: [], quedas: [], raios: [], lz: novaArma(), tiro: null, bau: null, mapa: new Map(), cont: new Map(), ed: new Map(), cresce: new Map(), plantas: new Map(), solo: new Map(), fluxo: new Set(), fluxoLava: new Set(), peixes: [], barcos: [], rebanho: [], clima: novoClima(), pesca: null, chegada: null, chefeDia: 0, aveC: null, criativo: false, voa: false, pronto: false, lista: null, alvo: null, minera: null, livre: true });
-  fila.ger.clear(); fila.mal = 0; fila.chegou.length = 0; J.hor = null; J.horPede = false; R.horizonte(null); for (const w of trabalhadores) w.postMessage({ t: 'ini', seed });
+  Object.assign(J, { m: new Nucleo.Mundo(), seed, gen, g: Nucleo.gerador(seed, gen), epoca: (J.epoca || 0) + 1, mobs: [], solto: [], proj: [], part: [], quedas: [], raios: [], lz: novaArma(), tiro: null, bau: null, mapa: new Map(), cont: new Map(), ed: new Map(), cresce: new Map(), plantas: new Map(), solo: new Map(), fluxo: new Set(), fluxoLava: new Set(), peixes: [], barcos: [], rebanho: [], clima: novoClima(), pesca: null, chegada: null, chefeDia: 0, aveC: null, criativo: false, voa: false, pronto: false, lista: null, alvo: null, minera: null, livre: true });
+  fila.ger.clear(); fila.mal = 0; fila.chegou.length = 0; J.hor = null; J.horPede = false; R.horizonte(null); for (const w of trabalhadores) w.postMessage({ t: 'ini', seed, gen });
 }
 const largarMalha = c => { for (const k of ['sol', 'pla', 'agu', 'vid']) { R.soltar(c.g?.[k]); } c.g = null; };
 function instalar(c, m, topo) { largarMalha(c); c.g = {}; for (const k of ['sol', 'pla', 'agu', 'vid']) if (m[k]) c.g[k] = R.malha(m[k], c.cx, c.cz, topo, k); }
@@ -144,6 +144,8 @@ function por(x, y, z, id, sinc = true) {
   const cima = m.get(x, y + 1, z); if (TIPOS[cima] === 2 && cima !== B.corda && !SOLIDO[id]) quebrar(x, y + 1, z, true);
   // Espinheiro sem apoio desaba inteiro: cada gomo derruba o de cima.
   if (cima === B.espinheiro && id !== B.espinheiro && (!SOLIDO[id] || era === B.espinheiro)) quebrar(x, y + 1, z, true);
+  // Árvore do Véu que perde o chão tomba (no modo construtor, some inteira).
+  if (blocos[cima].arvore && blocos[cima].tronco && !SOLIDO[id]) J.criativo || !J.j ? quebrar(x, y + 1, z, true) : derrubarDoVeu(x, y + 1, z);
   // Baú de mina nunca aberto ainda não tem conteúdo: sorteia agora para não perder o saque.
   if (ehFogo(era) && !ehFogo(id) && J.j) J.j.fogueiras = J.j.fogueiras.filter(f => f.p.join() !== x + ',' + y + ',' + z);
   // Baú grande: o conteúdo cai quando a metade que o guarda é removida.
@@ -173,13 +175,13 @@ function lava() {
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 function salvar() {
   if (!J.id || !J.j) return; const ed = {}; for (const [k, m] of J.ed) { const u = new Uint8Array(m.size * 3); let i = 0; for (const [p, id] of m) { u[i++] = p & 255; u[i++] = p >> 8; u[i++] = id; } ed[k] = b64(u); }
-  const ok = gravar('m:' + J.id, { seed: J.seed, dif: J.dif, t: J.t, dia: J.dia, j: J.j, ed, cont: [...J.cont], mapa: [...J.mapa], barcos: J.barcos, clima: J.clima, criativo: J.criativo, voa: J.voa, chefeDia: J.mobs.some(m => m.d.chefe) ? 0 : J.chefeDia, rebanho: [...J.rebanho, ...J.mobs.filter(m => m.manso).map(guardaMob)], cresce: [...J.cresce], plantas: [...J.plantas], solo: [...J.solo], solto: [...J.solto, ...J.quedas.flatMap(madeiraNoChao)] });
+  const ok = gravar('m:' + J.id, { seed: J.seed, gen: J.gen, dif: J.dif, t: J.t, dia: J.dia, j: J.j, ed, cont: [...J.cont], mapa: [...J.mapa], barcos: J.barcos, clima: J.clima, criativo: J.criativo, voa: J.voa, chefeDia: J.mobs.some(m => m.d.chefe) ? 0 : J.chefeDia, rebanho: [...J.rebanho, ...J.mobs.filter(m => m.manso).map(guardaMob)], cresce: [...J.cresce], plantas: [...J.plantas], solo: [...J.solo], solto: [...J.solto, ...J.quedas.flatMap(madeiraNoChao)] });
   const l = ler('mundos', []), w = l.find(w => w.id === J.id); if (w) { w.dia = J.dia; w.nivel = J.j.nivel; w.em = Date.now(); gravar('mundos', l); }
   $('#aviso').hidden = ok; J.mudou = false; return ok;
 }
 function carregar(id) {
   const s = ler('m:' + id, null), w = ler('mundos', []).find(w => w.id === id); if (!s || !w) return aviso('Não foi possível ler este mundo.');
-  abrirMundo(s.seed); Object.assign(J, { id, dif: s.dif, t: s.t, dia: s.dia, cont: new Map(s.cont), mapa: new Map(s.mapa || []), cresce: new Map(s.cresce), plantas: new Map(s.plantas || []), solo: new Map(s.solo || []), solto: s.solto || [], barcos: s.barcos || [], rebanho: s.rebanho || [], clima: s.clima || novoClima(), chefeDia: s.chefeDia || 0, criativo: !!s.criativo, voa: !!s.voa }); J.j = { ...novoJogador([0, 60, 0]), ...s.j }; J.j.mod = { ...Nucleo.modulosNovos(), ...J.j.mod };
+  abrirMundo(s.seed, s.gen || 1); Object.assign(J, { id, dif: s.dif, t: s.t, dia: s.dia, cont: new Map(s.cont), mapa: new Map(s.mapa || []), cresce: new Map(s.cresce), plantas: new Map(s.plantas || []), solo: new Map(s.solo || []), solto: s.solto || [], barcos: s.barcos || [], rebanho: s.rebanho || [], clima: s.clima || novoClima(), chefeDia: s.chefeDia || 0, criativo: !!s.criativo, voa: !!s.voa }); J.j = { ...novoJogador([0, 60, 0]), ...s.j }; J.j.mod = { ...Nucleo.modulosNovos(), ...J.j.mod };
   for (const k in s.ed) { const t = atob(s.ed[k]), m = new Map(); for (let i = 0; i < t.length; i += 3) m.set(t.charCodeAt(i) | t.charCodeAt(i + 1) << 8, t.charCodeAt(i + 2)); J.ed.set(+k, m); }
   preservarBaus();
   if (J.j.inv.length === 32) J.j.inv.splice(8, 0, null); // a barra ganhou o nono espaço sem empurrar a mochila
@@ -1691,7 +1693,7 @@ function camera(dt) {
 let ult = performance.now();
 function passoQuadro(dt) {
   if (J.j && (J.estado === 'jogo' || J.estado === 'tela' || J.estado === 'morto')) simular(dt); else if (!J.j) particulas(dt);
-  animarBau(dt); camera(dt); somChuva(); letreiros(); fumaca(); R.ceu(J.t, R.q.dist); if (J.j) chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
+  animarBau(dt); camera(dt); somChuva(); letreiros(); fumaca(); R.ceu(J.t, R.q.dist); arBiomas(); if (J.j) chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
   if (J.estado === 'jogo' && J.pronto) mostrarFalta();
   const a = J.estado === 'jogo' && J.pronto && !J.alvoMob && J.alvo; R.mMarca.visible = !!a; if (a) { const c = a.cx, s = [c[3] - c[0], c[4] - c[1], c[5] - c[2]]; R.mMarca.position.set((c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2); R.mMarca.scale.set(...s.map(v => v + .006)); R.mMarca.material.uniforms.uTam.value.set(...s); R.mMarca.material.uniforms.uProg.value = J.minera?.p || 0; }
   const fo = $('#forca'); fo.hidden = !J.tiro; if (J.tiro) { fo.style.setProperty('--v', forcaTiro()); fo.classList.toggle('cheio', forcaTiro() >= 1); }
@@ -1710,3 +1712,66 @@ try {
   if (TESTE) window.T = { CENA, abrirCena, menuInicial, abrigo, hostisPerto, perigo, dormir, faltaPara, mostrarFalta, J, R, U, OP, aplicarOpcoes, Nucleo, por, abertura, tema, quebrar, usar, atacar, criarMob, soltar, abrirTela, fecharTela, salvar, carregar, criarMundo, ferir, ganhar, quadro: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) passoQuadro(dt); }, simular: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) simular(dt); } };
   await carregarMenu(texturas);
 } catch (e) { console.error(e); $('#carregando')?.remove(); $('#falha').hidden = false; $('#falha p').textContent = 'O jogo precisa de WebGL 2 e não conseguiu iniciar: ' + e.message; }
+
+/* ---------- ar dos biomas raros: céu tingido, névoa, gases, vapor, fumaça e fagulhas ---------- */
+var arPronto;
+function arBiomas() { (arPronto ||= criarAr())(); }
+function criarAr() {
+  const N_ = 420, pos = new Float32Array(N_ * 3), cor = new Float32Array(N_ * 4), tam = new Float32Array(N_ * 2), gotas = [];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('cor', new THREE.BufferAttribute(cor, 4)); geo.setAttribute('tam', new THREE.BufferAttribute(tam, 2));
+  const nuvem = new THREE.Points(geo, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, uniforms: { uRuido: U.uRuido, uTela: { value: 800 } },
+    vertexShader: 'in vec4 cor; in vec2 tam; uniform float uTela; out vec4 vC; out float vS; void main(){ vec4 v=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*v; float d=max(1.,-v.z); gl_PointSize=min(520.,tam.x*uTela*projectionMatrix[1][1]*.5/d); vC=cor; vC.a*=smoothstep(2.,9.,d); vS=tam.y; }',
+    fragmentShader: 'precision highp float; uniform sampler2D uRuido; in vec4 vC; in float vS; out vec4 saida; void main(){ vec2 p=gl_PointCoord-.5; float n=texture(uRuido,p*.55+vec2(vS,vS*1.7)).r; float a=smoothstep(.5,.08,length(p)+(n-.5)*.35)*vC.a; if(a<.004) discard; saida=vec4(vC.rgb,a); }' }));
+  nuvem.frustumCulled = false; nuvem.renderOrder = 5;
+  const k = [0, 0]; let conta = 0, alvo = [0, 0];
+  const RODA = [[0, 0, 1], ...[30, 65].flatMap(r => [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.round(Math.cos(i * .785) * r), Math.round(Math.sin(i * .785) * r), r < 40 ? .9 : .7]))];
+  const medir = p => { alvo = [0, 0]; for (const [a, b, w] of RODA) { const c = J.g.coluna(Math.floor(p.x) + a, Math.floor(p.z) + b); if (c.bio >= 6) alvo[c.bio - 6] = Math.max(alvo[c.bio - 6], w); } };
+  const nascer = (p, i) => {
+    const bio = k[1] > k[0] ? 7 : 6;
+    for (let t = 0; t < 8; t++) {
+      const a = Math.random() * 6.283, r = 6 + Math.random() ** .8 * 62, x = Math.floor(p.x + Math.cos(a) * r), z = Math.floor(p.z + Math.sin(a) * r), c = J.g.coluna(x, z);
+      if (c.bio !== bio) continue;
+      const sorte = Math.random();
+      if (bio === 6) {
+        const bolha = c.poca && sorte < .8;
+        return sorte > .86 ? { x, y: c.h + 1.5 + Math.random() * 6, z, vx: .25, vy: .05, vz: .12, t: 0, vida: 6 + Math.random() * 5, t0: .22, t1: .12, c: [1.6, 2.6, .35], a: .9, s: Math.random() }
+          : { x, y: c.h + 1, z, vx: (Math.random() - .5) * .5, vy: bolha ? 1.1 : .35 + Math.random() * .5, vz: (Math.random() - .5) * .5, t: 0, vida: 5 + Math.random() * 5, t0: 1.2, t1: 6 + Math.random() * 6, c: bolha ? [.5, .95, .12] : [.16, .5, .16], a: bolha ? .3 : .2, s: Math.random() };
+      }
+      if (sorte < .32 && c.centro) { const [cx, cz] = c.centro; return { x: cx + (Math.random() - .5) * 8, y: 76 + Math.random() * 3, z: cz + (Math.random() - .5) * 8, vx: 1.5 + Math.random(), vy: 2.2 + Math.random() * 1.6, vz: .5, t: 0, vida: 9 + Math.random() * 6, t0: 6, t1: 26, c: sorte < .08 ? [.55, .1, .03] : [.075, .045, .045], a: .5, s: Math.random() }; }
+      if (!c.brasa && sorte < .7) continue;
+      return sorte > .55 ? { x: x + .5, y: c.h + 1, z: z + .5, vx: (Math.random() - .5) * 1.4, vy: 1.2 + Math.random() * 2.2, vz: (Math.random() - .5) * 1.4, t: 0, vida: 2 + Math.random() * 3, t0: .24, t1: .05, c: [4, 1.3, .12], a: 1, s: Math.random() }
+        : { x, y: c.h + 1, z, vx: .3, vy: .8 + Math.random(), vz: .1, t: 0, vida: 4 + Math.random() * 4, t0: 1, t1: 5 + Math.random() * 4, c: c.brasa ? [.5, .14, .05] : [.14, .09, .09], a: .22, s: Math.random() };
+    }
+    return null;
+  };
+  const tinge = (alvo_, cor_, f) => U[alvo_].value.lerp(cor_, f);
+  const CEU = [{ zen: v3(.015, .16, .055), hor: v3(.22, .62, .12), amb: v3(.12, .3, .1), sol: v3(1.4, 2.6, .7), luz: v3(1.1, 1.9, .65) }, { zen: v3(.10, .008, .006), hor: v3(.72, .10, .025), amb: v3(.3, .09, .06), sol: v3(3.2, .75, .25), luz: v3(1.9, .62, .35) }];
+  let antes = performance.now();
+  const passo_ = () => {
+    const agora = performance.now(), dt = Math.min(.1, (agora - antes) / 1000); antes = agora;
+    const p = R.cam.position, ceuAberto = U.uCeuCam.value;
+    if (conta++ % 20 === 0) medir(p);
+    for (let i = 0; i < 2; i++) k[i] += (alvo[i] - k[i]) * Math.min(1, dt * 1.4);
+    const dia = Math.max(.25, R.dia);
+    for (let i = 0; i < 2; i++) {
+      const f = k[i] * ceuAberto; if (f < .01) continue; const c = CEU[i];
+      for (const [nome, v, peso] of [['uZen', c.zen, .94], ['uHor', c.hor, .94], ['uAmb', c.amb, .7], ['uSolCor', c.sol, .8], ['uLuzCor', c.luz, .55]]) tinge(nome, v.clone().multiplyScalar(dia), f * peso);
+      U.uNev.value += (Math.max(U.uNev.value, i ? .0085 : .0105) - U.uNev.value) * f; U.uBruma.value += (.75 - U.uBruma.value) * f;
+    }
+    const forca = Math.max(k[0], k[1]), tela = R.r.domElement.height; nuvem.material.uniforms.uTela.value = tela;
+    for (let i = 0; i < N_; i++) {
+      let g = gotas[i];
+      if (g) { g.t += dt; if (g.t > g.vida) g = gotas[i] = null; }
+      if (!g && forca > .05 && Math.random() < dt * 1.5) { g = gotas[i] = nascer(p, i); if (g) g.t = 0; }
+      if (!g) { cor[i * 4 + 3] = 0; tam[i * 2] = 0; continue; }
+      const q = g.t / g.vida;
+      g.x += (g.vx + Math.sin(g.t * 1.3 + g.s * 9) * .25) * dt; g.y += g.vy * dt; g.z += (g.vz + Math.cos(g.t * 1.1 + g.s * 7) * .25) * dt;
+      pos[i * 3] = g.x; pos[i * 3 + 1] = g.y; pos[i * 3 + 2] = g.z;
+      cor[i * 4] = g.c[0]; cor[i * 4 + 1] = g.c[1]; cor[i * 4 + 2] = g.c[2]; cor[i * 4 + 3] = g.a * Math.min(1, q * 5) * (1 - q) * Math.min(1, forca * 1.4);
+      tam[i * 2] = g.t0 + (g.t1 - g.t0) * q; tam[i * 2 + 1] = g.s;
+    }
+    for (const n of ['position', 'cor', 'tam']) geo.attributes[n].needsUpdate = true;
+  };
+  return () => { if (!J.g) return; if (!nuvem.parent) R.ext.add(nuvem); passo_(); };
+}

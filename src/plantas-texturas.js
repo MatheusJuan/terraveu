@@ -28,3 +28,19 @@ P.mi_prisma = pintaCaixa('#14776c', '#d4fff6', 627, .95, .35, .22); P.mi_adamant
   P.av_oliva = pinta('#7c8f3a', '#aab84e', '#e3df82', 823);
   P.av_lume = pinta('#7fffe0', '#d4fff0', '#ffffff', 825, 1); P.av_fruto = pinta('#e8702c', '#ffa63d', '#ffe08a', 827, .45);
 }
+
+// Fronteiras: as duas pinturas em manchas, na proporção da dose.
+for (const [a, c, pa, pc] of [[0,1,"relva_topo","ouro_topo"],[0,2,"relva_topo","areia"],[0,3,"relva_topo","neve"],[1,2,"ouro_topo","areia"],[1,3,"ouro_topo","neve"],[2,3,"areia","neve"]]) for (let d = 1; d <= 3; d++) P['mix' + a + c + d] = (u, v) => {
+  const A = P[pa](u, v), C = P[pc](u, v), t = Math.max(0, Math.min(1, d / 4 + (suave(.32, .68, vfbm(u, v, 5, 900 + a * 13 + c * 7)) - .5) * .5));
+  return { c: mescla(A.c, C.c, t), h: A.h + (C.h - A.h) * t, e: A.e + (C.e - A.e) * t, l: 0 };
+};
+
+// Pântano tóxico e vulcão.
+{
+  const manchas = (a, b, s, e = .08, l = 0, f = 4) => (u, v) => { const n = vfbm(u, v, f, s), g = suave(.35, .65, n); return { c: mescla(hex(a), hex(b), g), h: g, e, l }; };
+  P.limo = manchas('#1f5220', '#57a02a', 911, .08, 0, 5); P.rocha_toxica = manchas('#08090a', '#1c211e', 913, .03);
+  P.musgo_toxico_lado = (u, v) => v > .72 + vn(u * 8, 0, 8, 915) * .2 ? P.limo(u, v) : P.rocha_toxica(u, v);
+  P.lodo_toxico = manchas('#4fae12', '#d6ff4a', 917, .2, .85, 3); P.escoria = manchas('#17141a', '#3a3138', 919, .05, 0, 5); P.cinza = manchas('#201d22', '#38333a', 921, .03, 0, 8);
+  P.tox_pele = manchas('#12584a', '#3fae72', 923, .25, .05, 6); P.tox_pele2 = manchas('#1c7a5a', '#7fd68a', 925, .25, .08, 6); P.tox_amarelo = manchas('#6f8f16', '#d5e24a', 927, .2, .1, 5);
+  P.tox_furo = manchas('#05080a', '#132017', 929, .02); P.tox_dedo = manchas('#8fc4bc', '#effff8', 931, .3, .2, 4); P.tox_ampola = manchas('#8a3ad0', '#f0b8ff', 933, .3, .8, 4); P.tox_haste = manchas('#261b33', '#4c3560', 935, .1);
+}

@@ -443,6 +443,22 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.50.0 | 23/12/2026 | Biomas grandes, pântano tóxico e vulcão
+
+### Novo
+- Biomas bem maiores, com a passagem de um para o outro em degradê no chão e nas árvores.
+- Mar aberto com arquipélagos.
+- Campina com lagoas, Bosque rubro com brejos, Dunas com mesas e oásis, Geada com lagos congelados e picos de gelo.
+- Pântano tóxico, raro, no coração das Dunas: rocha negra, limo, arcos de pedra e três plantas novas, com céu verde e gases.
+- Ilha vulcânica no meio do mar: cratera de magma, rios descendo o cone e chão rachado, com céu vermelho, vapor, fumaça e fagulhas.
+
+### Ajustado
+- O relevo novo vale para os mundos criados a partir desta versão; os antigos continuam como estavam.
+- Árvore do Véu que perde o chão embaixo dela tomba.
+
+### Corrigido
+- A luz de blocos altos agora atravessa a borda entre os pedaços do mapa.
+
 ## 1.49.0 | 23/12/2026 | Árvores do Véu
 
 ### Novo
@@ -1036,7 +1052,7 @@ if (typeof module !== 'undefined') module.exports = Objetos;
 var Plantas = (() => {
 'use strict';
 // Texturas novas: sempre no fim da lista do núcleo.
-const TEX = ['pl_folha', 'pl_folha_clara', 'pl_caule', 'pl_palha', 'pl_grao', 'pl_laranja', 'pl_tuberculo', 'pl_branco', 'mi_carvite', 'mi_cuprel', 'mi_ferrite', 'mi_prisma', 'mi_adamante', 'pl_cristal', 'pl_cristal_lilas', 'pl_baga', 'pl_madeira', 'pl_ferro', 'cg_lume', 'cg_lume_ponto', 'cg_pao', 'cg_pao_base', 'cg_amargo', 'cg_amargo_ponto', 'cogu_pao', 'cogu_amargo', 'trevo', 'junco', 'samambaia', 'tufo_gelo', 'capim_seco', 'grama_praia', 'musgo_lume', 'trevo_lado', 'av_casca_mar', 'av_mar', 'av_mar2', 'av_lume', 'av_casca_rubra', 'av_rosa', 'av_rosa2', 'av_casca_gelo', 'av_gelo', 'av_gelo2', 'av_casca_duna', 'av_oliva', 'av_fruto'];
+const TEX = ['pl_folha', 'pl_folha_clara', 'pl_caule', 'pl_palha', 'pl_grao', 'pl_laranja', 'pl_tuberculo', 'pl_branco', 'mi_carvite', 'mi_cuprel', 'mi_ferrite', 'mi_prisma', 'mi_adamante', 'pl_cristal', 'pl_cristal_lilas', 'pl_baga', 'pl_madeira', 'pl_ferro', 'cg_lume', 'cg_lume_ponto', 'cg_pao', 'cg_pao_base', 'cg_amargo', 'cg_amargo_ponto', 'cogu_pao', 'cogu_amargo', 'trevo', 'junco', 'samambaia', 'tufo_gelo', 'capim_seco', 'grama_praia', 'musgo_lume', 'trevo_lado', 'av_casca_mar', 'av_mar', 'av_mar2', 'av_lume', 'av_casca_rubra', 'av_rosa', 'av_rosa2', 'av_casca_gelo', 'av_gelo', 'av_gelo2', 'av_casca_duna', 'av_oliva', 'av_fruto', 'limo', 'musgo_toxico_lado', 'rocha_toxica', 'lodo_toxico', 'escoria', 'cinza', 'tox_pele', 'tox_pele2', 'tox_amarelo', 'tox_furo', 'tox_dedo', 'tox_ampola', 'tox_haste', 'mix011', 'mix012', 'mix013', 'mix021', 'mix022', 'mix023', 'mix031', 'mix032', 'mix033', 'mix121', 'mix122', 'mix123', 'mix131', 'mix132', 'mix133', 'mix231', 'mix232', 'mix233'];
 
 /* ---------- plantações ---------- */
 // Caixa na grade de 16: [x0,y0,z0,x1,y1,z1,textura]. Frente e fundo não importam: a malha gira o canteiro ao acaso.
@@ -1348,6 +1364,18 @@ for (const [k, caule, nome, copa, casca, madeira, alto] of [
   bloco('caule_' + caule, nome, [copa, casca, casca], { ...o, oca: true, tronco: k });
 }
 for (const [k, nome] of [['lumeira', 'Muda de lumeira'], ['chorao', 'Muda de chorão'], ['cristalino', 'Muda de cristalino'], ['bulbeira', 'Muda de bulbeira']]) bloco('muda_' + k, nome, 'muda', { ...CRUZ, muda: 'arv_' + k });
+bloco('limo', 'Limo do pântano', ['limo', 'musgo_toxico_lado', 'rocha_toxica'], { dureza: .8, ferr: 'pa' });
+bloco('rocha_toxica', 'Rocha negra', 'rocha_toxica', { dureza: 2.2, ferr: 'pic', nivel: 1 });
+bloco('musgo_toxico', 'Rocha com limo', ['limo', 'musgo_toxico_lado', 'rocha_toxica'], { dureza: 2.2, ferr: 'pic', nivel: 1 });
+bloco('lodo_toxico', 'Lodo tóxico', 'lodo_toxico', { dureza: .8, ferr: 'pa', luz: [9, 0] });
+bloco('escoria', 'Escória vulcânica', 'escoria', { dureza: 2.4, ferr: 'pic', nivel: 1 });
+bloco('cinza', 'Areia negra', 'cinza', { dureza: .6, ferr: 'pa' });
+for (const [id, nome, luz] of [['olho', 'Bulbo-olho', 0], ['dedos', 'Dedos-pálidos', 0], ['ampola', 'Ampola roxa', 9]]) bloco('arv_' + id, nome, 'tox_pele', { ...CRUZ, arvore: id, dureza: .5, drop: null, luz: [0, luz] });
+// Chão das fronteiras: 1/4, 1/2 e 3/4 do caminho de um clima ao outro.
+for (const [a, c] of [[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]]) for (let d = 1; d <= 3; d++) {
+  const lado = ['relva_lado', 'ouro_lado', 'areia', 'neve_lado'][d > 2 ? c : a];
+  bloco('mix' + a + c + d, 'Chão de fronteira', ['mix' + a + c + d, lado, 'terra'], { dureza: .7, ferr: 'pa', drop: 'terra' });
+}
 
 PL.montar({ blocos, B, T }); // volume das plantações e dos veios: só o desenho
 
@@ -1366,7 +1394,7 @@ const PILHA = 60;
 function item(k, n, o = {}) { itens[k] = { k, n, max: PILHA, ...o }; }
 for (const b of blocos) {
   if (b.vira && b.k !== b.vira.k) continue; // as outras direções não são itens
-  if (/^(ar|matriz|magma|fornalha_on|refinador_on|capim|cristal|gelo|arbusto.*|porta_.*|catre_.*|placa_.|bau_g.*|bau_ab|fogueira|fogueira_apagada|tocha_w.|letreiro_.|degrau_.*|escada_.*|cerca.*|arada.*|relva.*|folha_.*|v_.*|agua.*|magma[0-9]|alga|capim_mar|coral|trevo|samambaia|tufo_gelo|capim_seco|grama_praia|arv_.*|caule_.*|grao.|(cenoura|batata|abobora|algodao)[0-3]|muda_fruta)$/.test(b.k)) continue;
+  if (/^(ar|matriz|magma|fornalha_on|refinador_on|capim|cristal|gelo|arbusto.*|porta_.*|catre_.*|placa_.|bau_g.*|bau_ab|fogueira|fogueira_apagada|tocha_w.|letreiro_.|degrau_.*|escada_.*|cerca.*|arada.*|relva.*|folha_.*|v_.*|agua.*|magma[0-9]|alga|capim_mar|coral|trevo|samambaia|tufo_gelo|capim_seco|grama_praia|mix.*|arv_.*|caule_.*|grao.|(cenoura|batata|abobora|algodao)[0-3]|muda_fruta)$/.test(b.k)) continue;
   item(b.k, b.n, { bloco: B[b.k] });
 }
 item('porta', 'Porta', { bloco: B.porta_x });
@@ -1607,11 +1635,12 @@ function ruido(seed) {
 }
 
 /* ---------- geração do mundo ---------- */
-const BIOMA = { CAMPINA: 0, RUBRO: 1, DUNAS: 2, GEADA: 3, PICO: 4, PRAIA: 5 };
-const NOME_BIOMA = ['Campina', 'Bosque rubro', 'Dunas', 'Geada', 'Picos', 'Praia'];
-function gerador(seed) {
+const BIOMA = { CAMPINA: 0, RUBRO: 1, DUNAS: 2, GEADA: 3, PICO: 4, PRAIA: 5, TOXICO: 6, VULCAO: 7 };
+const NOME_BIOMA = ['Campina', 'Bosque rubro', 'Dunas', 'Geada', 'Picos', 'Praia', 'Pântano tóxico', 'Vulcão'];
+function gerador(seed, versao = 2) {
+  const v2 = versao >= 2;
   const R = ruido(seed), REG = 112, minas = new Map();
-  function coluna(x, z) {
+  function colunaV1(x, z) {
     const cont = R.fbm(x / 330, z / 330, 4), ero = R.n2(x / 270 + 40, z / 270 - 80), crista = 1 - Math.abs(R.fbm(x / 150 - 7, z / 150 + 31, 4)) * 2.6;
     const m = passo(.08, .5, ero + cont * .5), col = R.fbm(x / 62 + 9, z / 62, 3);
     let h = MAR + 5 + cont * 34 + col * 11 + m * Math.max(0, crista) * 40;
@@ -1621,6 +1650,102 @@ function gerador(seed) {
     h = Math.max(6, Math.min(H - 12, Math.round(h)));
     if (h <= MAR + 1) bio = BIOMA.PRAIA; else if (h > MAR + 29) bio = BIOMA.PICO;
     return { h, bio };
+  }
+  // Peso de cada clima no ponto: é o que faz a fronteira ser um degradê e não uma linha.
+  const rampa = d => passo(-.085, .085, d);
+  // Biomas raros: um vulcão-ilha no mar aberto e o pântano tóxico no coração das Dunas.
+  const raros = new Map();
+  const climaEm = (x, z) => {
+    const wx = x + R.n2(x / 130 + 7, z / 130) * 55, wz = z + R.n2(x / 130 - 3, z / 130 + 11) * 55;
+    const terra = passo(-.2, .02, R.fbm(wx / 900, wz / 900, 4) + .08);
+    const temp = R.n2(wx / 950 + 200, wz / 950) * 1.15, umi = R.n2(wx / 850 - 90, wz / 850 + 130) * 1.15;
+    return { terra, seco: rampa(temp - .2) * rampa(.18 - umi) };
+  };
+  function raro(tipo, i, j) {
+    const chave_ = tipo + ':' + i + ':' + j; let r = raros.get(chave_); if (r !== undefined) return r;
+    if (tipo === 'tox' && acaso(seed + 302, i, j) > .7) { raros.set(chave_, null); return null; }
+    const T_ = tipo === 'vul' ? 480 : 520, raio = tipo === 'vul' ? 82 : 78 + acaso(seed + 303, i, j) * 24; r = null;
+    for (let k = 0; k < 14 && !r; k++) {
+      const x = Math.round((i + .2 + acaso(seed + 310 + k, i, j) * .6) * T_), z = Math.round((j + .2 + acaso(seed + 340 + k, i, j) * .6) * T_);
+      const volta = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]].map(([a, b]) => climaEm(x + a * raio * 1.15, z + b * raio * 1.15));
+      if (volta.every((c, q) => tipo === 'vul' ? c.terra < (q ? .6 : .15) : c.terra > .9 && c.seco > .75)) r = { x, z, raio };
+    }
+    raros.set(chave_, r); return r;
+  }
+  function perto(tipo, x, z) {
+    const T_ = tipo === 'vul' ? 480 : 520, i = Math.floor(x / T_), j = Math.floor(z / T_), r = raro(tipo, i, j);
+    if (!r) return null;
+    const d = Math.hypot(x - r.x, z - r.z); if (d > r.raio * 1.4) return null;
+    return { r, t: d / r.raio * (1 + R.n2(x / 23 + (tipo === 'vul' ? 5 : 90), z / 23) * .17), a: Math.atan2(z - r.z, x - r.x) };
+  }
+  function especial(x, z, c) {
+    const v = perto('vul', x, z);
+    if (v && v.t < 1.18) {
+      const t = v.t; let h, brasa = false, lava = 0;
+      if (t < .11) { h = MAR + 33; lava = MAR + 38; brasa = true; }
+      else if (t < .56) {
+        h = MAR + 5 + Math.round(Math.pow(1 - (t - .11) / .45, 1.45) * 37 + R.n2(x / 7, z / 7) * 1.6);
+        const veio = Math.abs(Math.sin(v.a * 2.5 + R.n2(x / 19, z / 19) * 2.4)), largo = Math.cos(v.a - 1.9);
+        if (veio < .1 + t * .12 || (largo > .93 && t > .2)) { h -= 1; brasa = true; }
+      } else if (t < .88) {
+        h = MAR + 4;
+        // Chão rachado: a brasa corre nas divisas entre as placas.
+        const P_ = 9, ci = Math.floor(x / P_), cj = Math.floor(z / P_); let d1 = 1e9, d2 = 1e9;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const d = Math.hypot(x - (ci + a + acaso(seed + 401, ci + a, cj + b)) * P_, z - (cj + b + acaso(seed + 402, ci + a, cj + b)) * P_); if (d < d1) d2 = d1, d1 = d; else if (d < d2) d2 = d; }
+        if (d2 - d1 < 1.1 && R.n2(x / 40 + 60, z / 40) > -.25) brasa = true;
+        // Agulhas de rocha em volta do cone.
+        const G = 17, gi = Math.floor(x / G), gj = Math.floor(z / G);
+        if (acaso(seed + 403, gi, gj) < .3) { const d = Math.hypot(x - (gi + .5) * G, z - (gj + .5) * G), larg = 2.5 + acaso(seed + 404, gi, gj) * 2.5; if (d < larg) { h += Math.round((6 + acaso(seed + 405, gi, gj) * 13) * Math.pow(1 - d / larg, .8)); brasa = false; } }
+      } else h = Math.round(lerp(MAR + 4, c.h, passo(.88, 1.18, t)));
+      if (t < 1.02) return { ...c, h: Math.max(6, Math.min(H - 12, h)), bio: BIOMA.VULCAO, mis: 0, mar: false, mesa: 0, oasis: 0, frio: false, brasa, lava, vul: t, centro: [v.r.x, v.r.z] };
+      return { ...c, h: Math.max(6, Math.min(H - 12, h)) };
+    }
+    const p = perto('tox', x, z);
+    if (p && p.t < 1.3 && c.h > MAR - 3) {
+      if (p.t < 1) {
+        const plano = MAR + 5 + R.n2(x / 31, z / 31) * 3.2, poca = R.n2(x / 17 + 44, z / 17 - 71) > .42;
+        let h = Math.round(lerp(plano, c.h, passo(.7, 1, p.t))); if (poca && p.t < .8) h -= 1;
+        return { ...c, h, bio: BIOMA.TOXICO, mis: 0, mesa: 0, oasis: 0, frio: false, poca: poca && p.t < .8, tox: p.t, centro: [p.r.x, p.r.z], raioT: p.r.raio };
+      }
+      return { ...c, mancha_t: (1.3 - p.t) / .3 };
+    }
+    return c;
+  }
+  function coluna(x, z) { return v2 ? especial(x, z, comum(x, z)) : colunaV1(x, z); }
+  function comum(x, z) {
+    // Deforma as coordenadas: as bordas saem recortadas, sem círculos.
+    const wx = x + R.n2(x / 130 + 7, z / 130) * 55 + R.n2(x / 37, z / 37 + 3) * 12, wz = z + R.n2(x / 130 - 3, z / 130 + 11) * 55 + R.n2(x / 37 + 9, z / 37) * 12;
+    const cont = R.fbm(wx / 900, wz / 900, 4) + .08, terra = passo(-.2, .02, cont);
+    const col = R.fbm(x / 62 + 9, z / 62, 3), ero = R.n2(x / 270 + 40, z / 270 - 80), crista = 1 - Math.abs(R.fbm(x / 150 - 7, z / 150 + 31, 4)) * 2.6;
+    const m = passo(.08, .5, ero + cont * .5);
+    let hTerra = MAR + 4 + Math.max(0, cont) * 26 + col * 9 + m * Math.max(0, crista) * 40;
+    // Mar aberto com fundo ondulado e arquipélagos.
+    const ilha = R.fbm(wx / 105 + 500, wz / 105 - 300, 3), sobe = passo(.04, .32, ilha);
+    const hMar = lerp(MAR - 13 + col * 6, MAR + 2 + Math.max(0, ilha - .18) * 55 + col * 4, sobe);
+    let h = lerp(hMar, hTerra, terra);
+    const grao = R.n2(x / 70, z / 70 + 50) * .035;
+    const temp = R.n2(wx / 950 + 200, wz / 950) * 1.15 + grao, umi = R.n2(wx / 850 - 90, wz / 850 + 130) * 1.15 - grao;
+    const wD = rampa(temp - .2) * rampa(.18 - umi), wG = rampa(-.2 - temp), resto = Math.max(0, 1 - wD - wG), wR = resto * rampa(umi - .02);
+    const pesos = [resto - wR, wR, wD, wG];
+    let a = 0, c = 1; if (pesos[c] > pesos[a]) { a = 1; c = 0; } for (let i = 2; i < 4; i++) { if (pesos[i] > pesos[a]) { c = a; a = i; } else if (pesos[i] > pesos[c]) c = i; }
+    const mistura_ = pesos[c] / (pesos[a] + pesos[c] || 1), tipo = [];
+    // Relevo de cada clima, somado na proporção do peso: a passagem não faz degrau.
+    const lago = R.n2(x / 48 + 800, z / 48 - 450), baixo = terra, brejo = passo(.08, .36, R.n2(x / 210 - 33, z / 210 + 71)) * terra;
+    let mesa = 0, oasis = 0;
+    // Campina: lagoas e colinas suaves. Bosque rubro: brejo de poças. Geada: lagos (que congelam).
+    h += pesos[0] * R.n2(x / 90 + 30, z / 90) * 5;
+    const poca = pesos[0] * passo(.42, .6, lago) + pesos[1] * passo(.1, .3, R.n2(x / 30 + 60, z / 30 - 20)) + pesos[3] * passo(.3, .5, lago);
+    h = lerp(h, MAR + 1.6 + col * 1.5, Math.min(1, pesos[1] * 1.15) * passo(MAR + 24, MAR + 10, h) * brejo); // brejo: baixada quase plana
+    h = lerp(h, MAR - 3, Math.min(1, poca * passo(MAR + 15, MAR + 8, h) * brejo));
+    if (wD > 0) {
+      h += wD * Math.abs(R.n2(x / 46, z / 24 + R.n2(x / 90, z / 90) * 2)) * 8;
+      const q = R.n2(x / 105 - 640, z / 105 + 77); if (q > .3 && terra > .9) { mesa = passo(.3, .36, q) + passo(.46, .5, q); h += wD * mesa * 9; }
+      const o = R.n2(x / 90 + 910, z / 90 + 55); if (o > .42 && !mesa && terra > .9) { oasis = passo(.42, .62, o) * wD; h = lerp(h, MAR - 2, oasis); }
+    }
+    h = Math.max(6, Math.min(H - 12, Math.round(h)));
+    let bio = [BIOMA.CAMPINA, BIOMA.RUBRO, BIOMA.DUNAS, BIOMA.GEADA][a];
+    if (h <= MAR + 1) bio = BIOMA.PRAIA; else if (h > MAR + 29) bio = BIOMA.PICO;
+    return { h, bio, de: a, para: c, mis: mistura_, pesos, frio: wG > .5, mar: terra < .5, mesa, oasis };
   }
   // Cavernas numa grade de 4 em 4 interpolada: barato e contínuo entre chunks.
   const bruto = (x, y, z, o) => { o[0] = R.n3(x / 40, y / 24, z / 40); o[1] = R.n3(x / 40 + 71, y / 24 + 13, z / 40 - 37); o[2] = R.n3(x / 58 - 19, y / 27, z / 58 + 83); };
@@ -1669,7 +1794,7 @@ function gerador(seed) {
     const r = sorteio(mistura(seed ^ 0x3c6e, rx, rz)), q = r(); e = null;
     const x = rx * EST + 16 + (r() * 96 | 0), z = rz * EST + 16 + (r() * 96 | 0), { h, bio } = coluna(x, z);
     const plano = [[-4, -4], [4, -4], [-4, 4], [4, 4]].every(([a, b]) => Math.abs(coluna(x + a, z + b).h - h) <= 2);
-    if (q < .6 && plano && h > MAR + 2 && bio !== BIOMA.PICO && bio !== BIOMA.PRAIA && !cavado(x, h, z) && !minasPerto(x, z).some(m => Math.abs(m.x - x) < 16 && Math.abs(m.z - z) < 16))
+    if (q < .6 && plano && h > MAR + 2 && bio !== BIOMA.PICO && bio !== BIOMA.PRAIA && bio < BIOMA.TOXICO && !cavado(x, h, z) && !minasPerto(x, z).some(m => Math.abs(m.x - x) < 16 && Math.abs(m.z - z) < 16))
       e = { x, z, h, tipo: q < .38 ? 'ruina' : q < .49 ? 'fazendeiro' : 'minerador' };
     estruturas.set(k, e); return e;
   }
@@ -1714,15 +1839,26 @@ function gerador(seed) {
       const c = coluna(x0 + x, z0 + z), { h, bio } = c, mar = h <= MAR + 2; cols.push(c);
       const topo = bio === 2 || bio === 5 ? B.areia : bio === 3 ? B.relva_neve : bio === 4 ? (h > MAR + 36 ? B.relva_neve : B.rocha) : bio === 1 ? B.relva_ouro : B.relva;
       let sub = bio === 2 || bio === 5 ? B.areia : bio === 4 ? B.rocha : B.terra, chao = topo;
+      if (bio < 4 && c.mis > .06) {
+        const dose = Math.min(2, Math.max(0, Math.round((c.mis + R.n2((x0 + x) / 9 + 41, (z0 + z) / 9 - 8) * .16 + (acaso(seed + 77, x0 + x, z0 + z) - .5) * .03) * 4)));
+        if (dose) { const [m, n] = c.de < c.para ? [c.de, c.para] : [c.para, c.de]; chao = B['mix' + m + n + (c.de === m ? dose : 4 - dose)]; }
+      }
+      const ruido9 = R.n2((x0 + x) / 11 - 5, (z0 + z) / 11 + 23);
+      if (bio === BIOMA.TOXICO) { sub = B.rocha_toxica; chao = c.poca ? B.lodo_toxico : ruido9 > .02 || Math.abs(R.n2((x0 + x) / 29 + 200, (z0 + z) / 29)) < .07 ? B.rocha_toxica : B.limo; }
+      else if (bio === BIOMA.VULCAO) { sub = B.escoria; chao = c.brasa ? B.magma : h <= MAR + 2 ? B.cinza : ruido9 > .25 ? B.cinza : B.escoria; }
+      else if (c.mancha_t && ruido9 + c.mancha_t * .9 > .75) chao = ruido9 > .2 ? B.rocha_toxica : B.limo;
       // Manchas em degradê: relva, um anel de terra e o barro no miolo; musgo na pedra dos picos.
       const grao = (acaso(seed + 21, x0 + x, z0 + z) - .5) * .2, mancha = R.n2((x0 + x) / 27 + 311, (z0 + z) / 27 - 57) + grao;
       if ((bio === 0 || bio === 1) && h <= MAR + 16) { if (mancha > .46) { chao = B.barro; sub = B.barro; } else if (mancha > .36) chao = B.terra; }
       else if (bio === 4 && chao === B.rocha && mancha > .05) chao = B.rocha_musgo;
       // Debaixo d'água o fundo muda com a profundidade, com a borda falhada para fazer degradê.
       if (h < MAR) { const d = MAR - h, w = R.n2((x0 + x) / 23 - 130, (z0 + z) / 23 + 88) + grao; if (d >= 9) chao = w > .28 ? B.basalto : B.lodo; else if (d >= 5) chao = w > .2 ? B.cascalho : w < -.18 ? B.lodo : w < -.02 ? B.barro : B.areia; else if (d >= 3) chao = w > .26 ? B.cascalho : w < -.34 ? B.barro : B.areia; }
-      const fundo = 3 + (acaso(seed + 5, x0 + x, z0 + z) * 2 | 0), i0 = x | z << 4;
+      if (bio === 5 && c.frio && h >= MAR) { chao = B.relva_neve; sub = B.terra; }
+      if (c.mesa && h > MAR + 3) { chao = B.areia; sub = B.terra; }
+      if (c.oasis > .01 && h >= MAR && h <= MAR + 7 && acaso(seed + 79, x0 + x, z0 + z) < .35 + c.oasis * 2) chao = B.relva;
+      const fundo = bio === BIOMA.VULCAO || bio === BIOMA.TOXICO ? 40 : c.mesa ? 16 : 3 + (acaso(seed + 5, x0 + x, z0 + z) * 2 | 0), i0 = x | z << 4;
       for (let y = 0; y <= Math.max(h, MAR); y++) {
-        let id = y > h ? (y === MAR && c.bio === 5 && R.n2((x0 + x) / 360 + 200, (z0 + z) / 360) < -.2 ? B.gelo : AGUA) : y === h ? chao : y > h - fundo ? sub : B.rocha;
+        let id = y > h ? (y === MAR && c.bio === 5 && (v2 ? c.frio && !c.mar : R.n2((x0 + x) / 360 + 200, (z0 + z) / 360) < -.2) ? B.gelo : AGUA) : y === h ? chao : y > h - fundo ? (c.mesa && y > MAR + 2 ? [B.barro, B.areia, B.terra, B.areia, B.cascalho][(y >> 1) % 5] : sub) : B.rocha;
         if (y < 1 || (y === 1 && acaso(seed + 6, x0 + x, z0 + z) < .5)) id = B.matriz;
         else if (y <= h && oco(amostra(x, y, z, 0), amostra(x, y, z, 1), amostra(x, y, z, 2), y, h, mar)) id = y < 7 ? B.magma : 0;
         b[i0 | y << 8] = id;
@@ -1788,8 +1924,10 @@ function gerador(seed) {
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
       const rr = sorteio(mistura(seed ^ 0x2a11, cx + i, cz + j)), bx = (cx + i) * 16, bz = (cz + j) * 16;
       for (let n = 0; n < 9; n++) {
-        const x = bx + (rr() * 16 | 0), z = bz + (rr() * 16 | 0), q = rr(); rr(); rr(); const { h, bio } = coluna(x, z);
-        const dens = [.2, .75, .1, .42, 0, 0][bio] * (.55 + R.n2(x / 48 + 5, z / 48) * 1.6);
+        const x = bx + (rr() * 16 | 0), z = bz + (rr() * 16 | 0), q = rr(); rr(); rr(); const col_ = coluna(x, z), { h } = col_; let bio = col_.bio;
+        if (v2 && bio < 4) { let s = acaso(seed + 91, x, z), k = 0; while (k < 3 && (s -= col_.pesos[k]) > 0) k++; bio = k; }
+        if (v2 && bio === 1 && h < MAR + 10 && R.n2(x / 30 + 60, z / 30 - 20) > -.02 && R.n2(x / 210 - 33, z / 210 + 71) > .2) continue; // clareira em volta das poças do brejo
+        const dens = [.2, v2 ? .55 : .75, .1, .42, 0, 0, 0, 0][bio] * (.55 + R.n2(x / 48 + 5, z / 48) * 1.6);
         if (q > dens || (bio === 2 && h <= MAR + 2) || noPoco(x, z) || cavado(x, h, z)) continue;
         const [arv, caule] = [['lumeira', 'mar'], ['chorao', 'rubro'], ['bulbeira', 'duna'], ['cristalino', 'gelo']][bio], base = blocos[B['arv_' + arv]];
         por(x, h + 1, z, B['arv_' + arv]); for (let y = 2; y <= base.alto; y++) por(x, h + y, z, B['caule_' + caule]);
@@ -1812,10 +1950,38 @@ function gerador(seed) {
         }
       }
     }
+    // Lago de magma na cratera.
+    for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) { const c = cols[x + z * 16]; if (c.lava) for (let y = c.h + 1; y <= c.lava; y++) b[x | z << 4 | y << 8] = B.magma; }
+    // Pântano tóxico: agulhas tortas e arcos de rocha negra com limo por cima.
+    const GR = 26;
+    if (v2) for (let gi = Math.floor((x0 - 28) / GR); gi <= Math.floor((x0 + 44) / GR); gi++) for (let gj = Math.floor((z0 - 28) / GR); gj <= Math.floor((z0 + 44) / GR); gj++) {
+      const s = k => acaso(seed + 500 + k, gi, gj); if (s(0) > .78) continue;
+      const cx = (gi + .15 + s(1) * .7) * GR, cz = (gj + .15 + s(2) * .7) * GR, base = coluna(Math.round(cx), Math.round(cz));
+      if (base.bio !== BIOMA.TOXICO || base.tox > .85) continue;
+      const giro = s(3) * 6.2832, dx = Math.cos(giro), dz = Math.sin(giro), arco = s(4) < .28, alto = arco ? 9 + s(5) * 7 : 8 + s(5) * s(5) * 26, vao = arco ? 8 + s(6) * 6 : alto * (.25 + s(6) * .3), grosso = arco ? 2.3 : 2 + alto / 9;
+      for (let k = 0; k <= 40; k++) {
+        const t = k / 40, ang = t * Math.PI, av = arco ? -Math.cos(ang) * vao : t * t * vao, sobe = arco ? Math.sin(ang) * alto : t * alto;
+        const px = cx + dx * av, py = base.h - 1 + sobe, pz = cz + dz * av, r = arco ? grosso * (1.25 - Math.sin(ang) * .4) : Math.max(.7, grosso * (1 - t * .85));
+        for (let X = Math.floor(px - r); X <= px + r; X++) for (let Z = Math.floor(pz - r); Z <= pz + r; Z++) {
+          const lx = X - x0, lz = Z - z0; if (lx < 0 || lx > 15 || lz < 0 || lz > 15) continue;
+          for (let Y = Math.floor(py - r); Y <= py + r && Y < H - 1; Y++) if (Math.hypot(X - px, Y - py, Z - pz) <= r) {
+            const limo = R.n2(X / 4 + Y / 6, Z / 4 - Y / 3) > .42 || (Y - py > r * .6 && acaso(seed + 520 + Y, X, Z) < .6);
+            b[lx | lz << 4 | Y << 8] = limo ? B.musgo_toxico : B.rocha_toxica;
+          }
+        }
+      }
+    }
     // Plantas de superfície e vida das cavernas.
     let topo = 0;
     for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
-      const { h, bio } = cols[x + z * 16], i = x | z << 4, chao = b[i | h << 8], a = acaso(seed + 2, x0 + x, z0 + z), w = R.n2((x0 + x) / 23, (z0 + z) / 23 + 70);
+      const col_ = cols[x + z * 16], { h, bio } = col_, i = x | z << 4; let chao = b[i | h << 8]; const a = acaso(seed + 2, x0 + x, z0 + z), w = R.n2((x0 + x) / 23, (z0 + z) / 23 + 70);
+      if (blocos[chao].k.startsWith('mix')) { const k = blocos[chao].k, d = +k[5], q = d > 2 ? +k[4] : d < 2 ? +k[3] : +k[acaso(seed + 78, x0 + x, z0 + z) < .5 ? 3 : 4]; chao = [B.relva, B.relva_ouro, B.areia, B.relva_neve][q]; }
+      // Picos de gelo na Geada.
+      if (v2 && bio === 3 && h > MAR + 1 && chao === B.relva_neve && a > .9965 && R.n2((x0 + x) / 55, (z0 + z) / 55) > .15) for (let y = 1, alt = 3 + (a * 1e5 % 7 | 0); y <= alt && h + y < H; y++) if (!b[i | h + y << 8]) b[i | h + y << 8] = B.gelo;
+      if (bio === BIOMA.TOXICO && !col_.poca && blocos[chao]?.tipo === 1 && !b[i | h + 1 << 8]) {
+        const q = acaso(seed + 530, x0 + x, z0 + z), moita = R.n2((x0 + x) / 13 + 8, (z0 + z) / 13 - 3);
+        if (q < .006) b[i | h + 1 << 8] = B.arv_olho; else if (q < .016) b[i | h + 1 << 8] = B.arv_dedos; else if (q < .045 && moita > .2) b[i | h + 1 << 8] = B.arv_ampola;
+      }
       if (h > MAR && b[i | h + 1 << 8] === 0) {
         let p = 0;
         if (chao === B.relva) p = a < .1 + w * .25 ? B.capim : a > .985 ? B.flor_ambar : a > .975 ? B.arbusto : a > .97 ? B.flor_lilas : 0;
@@ -1888,7 +2054,7 @@ function horizonte(g, px, pz, raio, furo) {
     const d = Math.hypot((i + .5) * S + ox - px, (j + .5) * S + oz - pz); if (d < furo || d > raio) return null;
     const c = [canto(i, j), canto(i + 1, j), canto(i, j + 1), canto(i + 1, j + 1)];
     const h = Math.round((c[0].h + c[1].h + c[2].h + c[3].h) / 4), bio = c[0].bio, agua = h < MAR;
-    const tex = agua ? T.agua : bio === 2 || bio === 5 ? T.areia : bio === 3 ? T.neve : bio === 4 ? (h > MAR + 36 ? T.neve : T.rocha) : bio === 1 ? T.ouro_topo : T.relva_topo;
+    const tex = agua ? T.agua : bio === 6 ? T.limo : bio === 7 ? (c[0].brasa ? T.magma : T.escoria) : bio === 2 || bio === 5 ? T.areia : bio === 3 ? T.neve : bio === 4 ? (h > MAR + 36 ? T.neve : T.rocha) : bio === 1 ? T.ouro_topo : T.relva_topo;
     return { y: agua ? MAR + .85 : h + 1, tex, bio, agua };
   };
   const face = (d, x, y0, z, l, y1, tex, a) => {
@@ -1958,7 +2124,7 @@ class Mundo {
         if ((x < 15 && L[i + 1] < l) || (x && L[i - 1] < l) || (z < 15 && L[i + 16] < l) || (z && L[i - 16] < l) || (y && L[i - 256] < l)) this.por(x0 + x, y, z0 + z);
       }
       viz.forEach((v, d) => {
-        if (!v) return; const ate = Math.min(H - 1, Math.max(lim, v.topo + 1));
+        if (!v) return; const ate = Math.min(H - 1, Math.max(lim, v.topo + 1) + (k ? 15 : 0)); // luz de bloco passa da altura do terreno
         for (let y = 0; y <= ate; y++) for (let t = 0; t < 16; t++) {
           const a = d < 2 ? (d ? 0 : 15) | t << 4 : t | (d === 2 ? 15 : 0) << 4, e = d < 2 ? (d ? 15 : 0) | t << 4 : t | (d === 2 ? 0 : 15) << 4;
           const la = L[a | y << 8], le = v.l[k][e | y << 8];
@@ -2092,6 +2258,21 @@ function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f) {
   };
   const raizes = (tex, r) => { for (let k = 0; k < 5; k++) { const a = k * 1.2566 + .4; tubo([[0, .9, 0], [Math.cos(a) * r, .05, Math.sin(a) * r]], [.26, .06], tex, 5); } };
 
+  if (tipo === 'olho') {
+    // Cabeça redonda com um furo escuro, sobre tentáculos que se enrolam.
+    bola([0, .25, 0], .42, .32, .42, 'av_casca_duna', 41, false);
+    tubo([[0, .2, 0], [.04, .9, 0], [.08, 1.45, 0]], [.2, .15, .2], 'tox_amarelo', 7);
+    for (let k = 0; k < 6; k++) { const a = k * 1.047 + sorte(k), c = Math.cos(a), s_ = Math.sin(a); tubo([[.05, 1.15, 0], [c * .65, 1.3, s_ * .65], [c * 1.05, .9, s_ * 1.05], [c * 1.0, .55, s_ * 1.0], [c * .78, .66, s_ * .78]], [.11, .09, .07, .045, .02], 'tox_amarelo', 5); }
+    bola([.1, 2.15, 0], .86, .8, .86, 'tox_pele', 43); bola([.1, 2.45, 0], .72, .55, .72, 'tox_pele2', 47);
+    bola([.1, 2.55, .62], .3, .3, .16, 'tox_furo', 1, false); tubo([[.1, 2.55, .68], [.1, 2.55, .83]], [.34, .3], 'tox_pele2', 9); bola([.1, 2.55, .74], .22, .22, .07, 'tox_furo', 1, false);
+  } else if (tipo === 'dedos') {
+    for (let k = 0; k < 5; k++) { const a = k * 1.256 + sorte(k), r = k ? .34 : 0, alto = k ? .7 + sorte(k + 7) * .6 : 1.6, c = Math.cos(a) * r, s_ = Math.sin(a) * r;
+      tubo([[c * .4, 0, s_ * .4], [c, alto * .5, s_], [c * 1.5, alto, s_ * 1.5]], [.13, .12, .15], 'tox_dedo', 6); bola([c * 1.5, alto, s_ * 1.5], .17, .2, .17, 'tox_dedo', 3, false); }
+  } else if (tipo === 'ampola') {
+    bola([0, .3, 0], .85, .55, .85, 'rocha_toxica', 51, false);
+    for (let k = 0; k < 7; k++) { const a = k * .898 + sorte(k), r = .25 + (k % 3) * .22, alto = 1 + sorte(k + 9) * 1.5, c = Math.cos(a) * r, s_ = Math.sin(a) * r;
+      tubo([[c * .5, .5, s_ * .5], [c * 1.2, alto * .6 + .3, s_ * 1.2], [c * 1.05, alto + .3, s_ * 1.05]], [.09, .07, .06], 'tox_haste', 5); bola([c * 1.05, alto + .48, s_ * 1.05], .19, .23, .19, 'tox_ampola', 5, false); }
+  } else
   if (tipo === 'lumeira') {
     // Tronco torcido que se abre em três galhos, copas achatadas e vagens de Lume penduradas.
     const forq = [-.25, 3.9, .1];
@@ -2481,6 +2662,22 @@ P.mi_prisma = pintaCaixa('#14776c', '#d4fff6', 627, .95, .35, .22); P.mi_adamant
   P.av_gelo = pinta('#8fb8dc', '#c3e0f2', '#ffffff', 819, .1); P.av_gelo2 = pinta('#6890bf', '#96c0e0', '#dbf2ff', 821);
   P.av_oliva = pinta('#7c8f3a', '#aab84e', '#e3df82', 823);
   P.av_lume = pinta('#7fffe0', '#d4fff0', '#ffffff', 825, 1); P.av_fruto = pinta('#e8702c', '#ffa63d', '#ffe08a', 827, .45);
+}
+
+// Fronteiras: as duas pinturas em manchas, na proporção da dose.
+for (const [a, c, pa, pc] of [[0,1,"relva_topo","ouro_topo"],[0,2,"relva_topo","areia"],[0,3,"relva_topo","neve"],[1,2,"ouro_topo","areia"],[1,3,"ouro_topo","neve"],[2,3,"areia","neve"]]) for (let d = 1; d <= 3; d++) P['mix' + a + c + d] = (u, v) => {
+  const A = P[pa](u, v), C = P[pc](u, v), t = Math.max(0, Math.min(1, d / 4 + (suave(.32, .68, vfbm(u, v, 5, 900 + a * 13 + c * 7)) - .5) * .5));
+  return { c: mescla(A.c, C.c, t), h: A.h + (C.h - A.h) * t, e: A.e + (C.e - A.e) * t, l: 0 };
+};
+
+// Pântano tóxico e vulcão.
+{
+  const manchas = (a, b, s, e = .08, l = 0, f = 4) => (u, v) => { const n = vfbm(u, v, f, s), g = suave(.35, .65, n); return { c: mescla(hex(a), hex(b), g), h: g, e, l }; };
+  P.limo = manchas('#1f5220', '#57a02a', 911, .08, 0, 5); P.rocha_toxica = manchas('#08090a', '#1c211e', 913, .03);
+  P.musgo_toxico_lado = (u, v) => v > .72 + vn(u * 8, 0, 8, 915) * .2 ? P.limo(u, v) : P.rocha_toxica(u, v);
+  P.lodo_toxico = manchas('#4fae12', '#d6ff4a', 917, .2, .85, 3); P.escoria = manchas('#17141a', '#3a3138', 919, .05, 0, 5); P.cinza = manchas('#201d22', '#38333a', 921, .03, 0, 8);
+  P.tox_pele = manchas('#12584a', '#3fae72', 923, .25, .05, 6); P.tox_pele2 = manchas('#1c7a5a', '#7fd68a', 925, .25, .08, 6); P.tox_amarelo = manchas('#6f8f16', '#d5e24a', 927, .2, .1, 5);
+  P.tox_furo = manchas('#05080a', '#132017', 929, .02); P.tox_dedo = manchas('#8fc4bc', '#effff8', 931, .3, .2, 4); P.tox_ampola = manchas('#8a3ad0', '#f0b8ff', 933, .3, .8, 4); P.tox_haste = manchas('#261b33', '#4c3560', 935, .1);
 }
 
 D.folha_fruta = c => { c.drawImage(telas[Nucleo.T.folha_mar], 0, 0, 64, 64); for (const [x, y] of [[18, 20], [44, 30], [28, 48]]) { bola(c, x, y, 8, '#a8202c', '#ff7b72'); talo(c, x, y - 7, y - 12, '#4c7a35', 2, 2); } };
@@ -2996,18 +3193,18 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { temaLi
 /* ====================== MUNDO: CHUNKS, EDIÇÕES E SALVAMENTO ====================== */
 let R; const trabalhadores = [], fila = { ger: new Set(), mal: 0, chegou: [] };
 function abrirTrabalhadores() {
-  const src = document.getElementById('nucleo').textContent + `;let g;onmessage=({data:d})=>{if(d.t==='ini'){g=Nucleo.gerador(d.seed);return;}
+  const src = document.getElementById('nucleo').textContent + `;let g;onmessage=({data:d})=>{if(d.t==='ini'){g=Nucleo.gerador(d.seed,d.gen);return;}
     if(d.t==='hor'){const h=Nucleo.horizonte(g,d.px,d.pz,d.raio,d.furo);postMessage({t:'hor',e:d.e,h},h.sol?Nucleo.buffers({sol:h.sol}):[]);return;}
     if(d.t==='ger'){const r=g.gerar(d.cx,d.cz);postMessage({...d,...r},[r.b.buffer]);}else{const m=Nucleo.malhar(d.p,d.mato);postMessage({t:'mal',e:d.e,cx:d.p.cx,cz:d.p.cz,topo:d.p.maxY,m},Nucleo.buffers(m));}}`;
   const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
   for (let i = 0; i < 3; i++) { const w = new Worker(url); w.onmessage = e => { if (e.data.e === J.epoca) fila.chegou.push(e.data); }; trabalhadores.push(w); }
 }
 let vezT = 0; const mandar = (d, tr = []) => trabalhadores[vezT++ % trabalhadores.length].postMessage({ ...d, e: J.epoca }, tr);
-function abrirMundo(seed) {
+function abrirMundo(seed, gen = 2) {
   fecharCena();
   if (J.m) for (const c of J.m.c.values()) largarMalha(c);
-  Object.assign(J, { m: new Nucleo.Mundo(), seed, g: Nucleo.gerador(seed), epoca: (J.epoca || 0) + 1, mobs: [], solto: [], proj: [], part: [], quedas: [], raios: [], lz: novaArma(), tiro: null, bau: null, mapa: new Map(), cont: new Map(), ed: new Map(), cresce: new Map(), plantas: new Map(), solo: new Map(), fluxo: new Set(), fluxoLava: new Set(), peixes: [], barcos: [], rebanho: [], clima: novoClima(), pesca: null, chegada: null, chefeDia: 0, aveC: null, criativo: false, voa: false, pronto: false, lista: null, alvo: null, minera: null, livre: true });
-  fila.ger.clear(); fila.mal = 0; fila.chegou.length = 0; J.hor = null; J.horPede = false; R.horizonte(null); for (const w of trabalhadores) w.postMessage({ t: 'ini', seed });
+  Object.assign(J, { m: new Nucleo.Mundo(), seed, gen, g: Nucleo.gerador(seed, gen), epoca: (J.epoca || 0) + 1, mobs: [], solto: [], proj: [], part: [], quedas: [], raios: [], lz: novaArma(), tiro: null, bau: null, mapa: new Map(), cont: new Map(), ed: new Map(), cresce: new Map(), plantas: new Map(), solo: new Map(), fluxo: new Set(), fluxoLava: new Set(), peixes: [], barcos: [], rebanho: [], clima: novoClima(), pesca: null, chegada: null, chefeDia: 0, aveC: null, criativo: false, voa: false, pronto: false, lista: null, alvo: null, minera: null, livre: true });
+  fila.ger.clear(); fila.mal = 0; fila.chegou.length = 0; J.hor = null; J.horPede = false; R.horizonte(null); for (const w of trabalhadores) w.postMessage({ t: 'ini', seed, gen });
 }
 const largarMalha = c => { for (const k of ['sol', 'pla', 'agu', 'vid']) { R.soltar(c.g?.[k]); } c.g = null; };
 function instalar(c, m, topo) { largarMalha(c); c.g = {}; for (const k of ['sol', 'pla', 'agu', 'vid']) if (m[k]) c.g[k] = R.malha(m[k], c.cx, c.cz, topo, k); }
@@ -3053,6 +3250,8 @@ function por(x, y, z, id, sinc = true) {
   const cima = m.get(x, y + 1, z); if (TIPOS[cima] === 2 && cima !== B.corda && !SOLIDO[id]) quebrar(x, y + 1, z, true);
   // Espinheiro sem apoio desaba inteiro: cada gomo derruba o de cima.
   if (cima === B.espinheiro && id !== B.espinheiro && (!SOLIDO[id] || era === B.espinheiro)) quebrar(x, y + 1, z, true);
+  // Árvore do Véu que perde o chão tomba (no modo construtor, some inteira).
+  if (blocos[cima].arvore && blocos[cima].tronco && !SOLIDO[id]) J.criativo || !J.j ? quebrar(x, y + 1, z, true) : derrubarDoVeu(x, y + 1, z);
   // Baú de mina nunca aberto ainda não tem conteúdo: sorteia agora para não perder o saque.
   if (ehFogo(era) && !ehFogo(id) && J.j) J.j.fogueiras = J.j.fogueiras.filter(f => f.p.join() !== x + ',' + y + ',' + z);
   // Baú grande: o conteúdo cai quando a metade que o guarda é removida.
@@ -3082,13 +3281,13 @@ function lava() {
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 function salvar() {
   if (!J.id || !J.j) return; const ed = {}; for (const [k, m] of J.ed) { const u = new Uint8Array(m.size * 3); let i = 0; for (const [p, id] of m) { u[i++] = p & 255; u[i++] = p >> 8; u[i++] = id; } ed[k] = b64(u); }
-  const ok = gravar('m:' + J.id, { seed: J.seed, dif: J.dif, t: J.t, dia: J.dia, j: J.j, ed, cont: [...J.cont], mapa: [...J.mapa], barcos: J.barcos, clima: J.clima, criativo: J.criativo, voa: J.voa, chefeDia: J.mobs.some(m => m.d.chefe) ? 0 : J.chefeDia, rebanho: [...J.rebanho, ...J.mobs.filter(m => m.manso).map(guardaMob)], cresce: [...J.cresce], plantas: [...J.plantas], solo: [...J.solo], solto: [...J.solto, ...J.quedas.flatMap(madeiraNoChao)] });
+  const ok = gravar('m:' + J.id, { seed: J.seed, gen: J.gen, dif: J.dif, t: J.t, dia: J.dia, j: J.j, ed, cont: [...J.cont], mapa: [...J.mapa], barcos: J.barcos, clima: J.clima, criativo: J.criativo, voa: J.voa, chefeDia: J.mobs.some(m => m.d.chefe) ? 0 : J.chefeDia, rebanho: [...J.rebanho, ...J.mobs.filter(m => m.manso).map(guardaMob)], cresce: [...J.cresce], plantas: [...J.plantas], solo: [...J.solo], solto: [...J.solto, ...J.quedas.flatMap(madeiraNoChao)] });
   const l = ler('mundos', []), w = l.find(w => w.id === J.id); if (w) { w.dia = J.dia; w.nivel = J.j.nivel; w.em = Date.now(); gravar('mundos', l); }
   $('#aviso').hidden = ok; J.mudou = false; return ok;
 }
 function carregar(id) {
   const s = ler('m:' + id, null), w = ler('mundos', []).find(w => w.id === id); if (!s || !w) return aviso('Não foi possível ler este mundo.');
-  abrirMundo(s.seed); Object.assign(J, { id, dif: s.dif, t: s.t, dia: s.dia, cont: new Map(s.cont), mapa: new Map(s.mapa || []), cresce: new Map(s.cresce), plantas: new Map(s.plantas || []), solo: new Map(s.solo || []), solto: s.solto || [], barcos: s.barcos || [], rebanho: s.rebanho || [], clima: s.clima || novoClima(), chefeDia: s.chefeDia || 0, criativo: !!s.criativo, voa: !!s.voa }); J.j = { ...novoJogador([0, 60, 0]), ...s.j }; J.j.mod = { ...Nucleo.modulosNovos(), ...J.j.mod };
+  abrirMundo(s.seed, s.gen || 1); Object.assign(J, { id, dif: s.dif, t: s.t, dia: s.dia, cont: new Map(s.cont), mapa: new Map(s.mapa || []), cresce: new Map(s.cresce), plantas: new Map(s.plantas || []), solo: new Map(s.solo || []), solto: s.solto || [], barcos: s.barcos || [], rebanho: s.rebanho || [], clima: s.clima || novoClima(), chefeDia: s.chefeDia || 0, criativo: !!s.criativo, voa: !!s.voa }); J.j = { ...novoJogador([0, 60, 0]), ...s.j }; J.j.mod = { ...Nucleo.modulosNovos(), ...J.j.mod };
   for (const k in s.ed) { const t = atob(s.ed[k]), m = new Map(); for (let i = 0; i < t.length; i += 3) m.set(t.charCodeAt(i) | t.charCodeAt(i + 1) << 8, t.charCodeAt(i + 2)); J.ed.set(+k, m); }
   preservarBaus();
   if (J.j.inv.length === 32) J.j.inv.splice(8, 0, null); // a barra ganhou o nono espaço sem empurrar a mochila
@@ -5824,7 +6023,7 @@ function letreiros() {
 /* ---------- clima ---------- */
 // 3 é a Geada e 4 os Picos (neva); 2 são as Dunas (não chove).
 const biomaEm = (x, z) => J.g.coluna(Math.floor(x), Math.floor(z)).bio;
-const tempoEm = (x, z) => { const b = biomaEm(x, z); return b === 2 ? null : b === 3 || b === 4 ? 'neve' : 'chuva'; };
+const tempoEm = (x, z) => { const b = biomaEm(x, z); return b === 2 || b >= 6 ? null : b === 3 || b === 4 ? 'neve' : 'chuva'; };
 const exposto = (x, y, z) => { for (let Y = y + 1; Y < Nucleo.H; Y++) if (SOLIDO[J.m.get(x, Y, z)]) return false; return true; };
 function clima(dt) {
   const c = J.clima; if ((c.t -= dt) <= 0) { c.chove = !c.chove; c.t = c.chove ? sorte(90, 200) : sorte(300, 700); }
@@ -6745,7 +6944,7 @@ function camera(dt) {
 let ult = performance.now();
 function passoQuadro(dt) {
   if (J.j && (J.estado === 'jogo' || J.estado === 'tela' || J.estado === 'morto')) simular(dt); else if (!J.j) particulas(dt);
-  animarBau(dt); camera(dt); somChuva(); letreiros(); fumaca(); R.ceu(J.t, R.q.dist); if (J.j) chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
+  animarBau(dt); camera(dt); somChuva(); letreiros(); fumaca(); R.ceu(J.t, R.q.dist); arBiomas(); if (J.j) chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
   if (J.estado === 'jogo' && J.pronto) mostrarFalta();
   const a = J.estado === 'jogo' && J.pronto && !J.alvoMob && J.alvo; R.mMarca.visible = !!a; if (a) { const c = a.cx, s = [c[3] - c[0], c[4] - c[1], c[5] - c[2]]; R.mMarca.position.set((c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2); R.mMarca.scale.set(...s.map(v => v + .006)); R.mMarca.material.uniforms.uTam.value.set(...s); R.mMarca.material.uniforms.uProg.value = J.minera?.p || 0; }
   const fo = $('#forca'); fo.hidden = !J.tiro; if (J.tiro) { fo.style.setProperty('--v', forcaTiro()); fo.classList.toggle('cheio', forcaTiro() >= 1); }
@@ -6764,6 +6963,69 @@ try {
   if (TESTE) window.T = { CENA, abrirCena, menuInicial, abrigo, hostisPerto, perigo, dormir, faltaPara, mostrarFalta, J, R, U, OP, aplicarOpcoes, Nucleo, por, abertura, tema, quebrar, usar, atacar, criarMob, soltar, abrirTela, fecharTela, salvar, carregar, criarMundo, ferir, ganhar, quadro: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) passoQuadro(dt); }, simular: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) simular(dt); } };
   await carregarMenu(texturas);
 } catch (e) { console.error(e); $('#carregando')?.remove(); $('#falha').hidden = false; $('#falha p').textContent = 'O jogo precisa de WebGL 2 e não conseguiu iniciar: ' + e.message; }
+
+/* ---------- ar dos biomas raros: céu tingido, névoa, gases, vapor, fumaça e fagulhas ---------- */
+var arPronto;
+function arBiomas() { (arPronto ||= criarAr())(); }
+function criarAr() {
+  const N_ = 420, pos = new Float32Array(N_ * 3), cor = new Float32Array(N_ * 4), tam = new Float32Array(N_ * 2), gotas = [];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('cor', new THREE.BufferAttribute(cor, 4)); geo.setAttribute('tam', new THREE.BufferAttribute(tam, 2));
+  const nuvem = new THREE.Points(geo, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, uniforms: { uRuido: U.uRuido, uTela: { value: 800 } },
+    vertexShader: 'in vec4 cor; in vec2 tam; uniform float uTela; out vec4 vC; out float vS; void main(){ vec4 v=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*v; float d=max(1.,-v.z); gl_PointSize=min(520.,tam.x*uTela*projectionMatrix[1][1]*.5/d); vC=cor; vC.a*=smoothstep(2.,9.,d); vS=tam.y; }',
+    fragmentShader: 'precision highp float; uniform sampler2D uRuido; in vec4 vC; in float vS; out vec4 saida; void main(){ vec2 p=gl_PointCoord-.5; float n=texture(uRuido,p*.55+vec2(vS,vS*1.7)).r; float a=smoothstep(.5,.08,length(p)+(n-.5)*.35)*vC.a; if(a<.004) discard; saida=vec4(vC.rgb,a); }' }));
+  nuvem.frustumCulled = false; nuvem.renderOrder = 5;
+  const k = [0, 0]; let conta = 0, alvo = [0, 0];
+  const RODA = [[0, 0, 1], ...[30, 65].flatMap(r => [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.round(Math.cos(i * .785) * r), Math.round(Math.sin(i * .785) * r), r < 40 ? .9 : .7]))];
+  const medir = p => { alvo = [0, 0]; for (const [a, b, w] of RODA) { const c = J.g.coluna(Math.floor(p.x) + a, Math.floor(p.z) + b); if (c.bio >= 6) alvo[c.bio - 6] = Math.max(alvo[c.bio - 6], w); } };
+  const nascer = (p, i) => {
+    const bio = k[1] > k[0] ? 7 : 6;
+    for (let t = 0; t < 8; t++) {
+      const a = Math.random() * 6.283, r = 6 + Math.random() ** .8 * 62, x = Math.floor(p.x + Math.cos(a) * r), z = Math.floor(p.z + Math.sin(a) * r), c = J.g.coluna(x, z);
+      if (c.bio !== bio) continue;
+      const sorte = Math.random();
+      if (bio === 6) {
+        const bolha = c.poca && sorte < .8;
+        return sorte > .86 ? { x, y: c.h + 1.5 + Math.random() * 6, z, vx: .25, vy: .05, vz: .12, t: 0, vida: 6 + Math.random() * 5, t0: .22, t1: .12, c: [1.6, 2.6, .35], a: .9, s: Math.random() }
+          : { x, y: c.h + 1, z, vx: (Math.random() - .5) * .5, vy: bolha ? 1.1 : .35 + Math.random() * .5, vz: (Math.random() - .5) * .5, t: 0, vida: 5 + Math.random() * 5, t0: 1.2, t1: 6 + Math.random() * 6, c: bolha ? [.5, .95, .12] : [.16, .5, .16], a: bolha ? .3 : .2, s: Math.random() };
+      }
+      if (sorte < .32 && c.centro) { const [cx, cz] = c.centro; return { x: cx + (Math.random() - .5) * 8, y: 76 + Math.random() * 3, z: cz + (Math.random() - .5) * 8, vx: 1.5 + Math.random(), vy: 2.2 + Math.random() * 1.6, vz: .5, t: 0, vida: 9 + Math.random() * 6, t0: 6, t1: 26, c: sorte < .08 ? [.55, .1, .03] : [.075, .045, .045], a: .5, s: Math.random() }; }
+      if (!c.brasa && sorte < .7) continue;
+      return sorte > .55 ? { x: x + .5, y: c.h + 1, z: z + .5, vx: (Math.random() - .5) * 1.4, vy: 1.2 + Math.random() * 2.2, vz: (Math.random() - .5) * 1.4, t: 0, vida: 2 + Math.random() * 3, t0: .24, t1: .05, c: [4, 1.3, .12], a: 1, s: Math.random() }
+        : { x, y: c.h + 1, z, vx: .3, vy: .8 + Math.random(), vz: .1, t: 0, vida: 4 + Math.random() * 4, t0: 1, t1: 5 + Math.random() * 4, c: c.brasa ? [.5, .14, .05] : [.14, .09, .09], a: .22, s: Math.random() };
+    }
+    return null;
+  };
+  const tinge = (alvo_, cor_, f) => U[alvo_].value.lerp(cor_, f);
+  const CEU = [{ zen: v3(.015, .16, .055), hor: v3(.22, .62, .12), amb: v3(.12, .3, .1), sol: v3(1.4, 2.6, .7), luz: v3(1.1, 1.9, .65) }, { zen: v3(.10, .008, .006), hor: v3(.72, .10, .025), amb: v3(.3, .09, .06), sol: v3(3.2, .75, .25), luz: v3(1.9, .62, .35) }];
+  let antes = performance.now();
+  const passo_ = () => {
+    const agora = performance.now(), dt = Math.min(.1, (agora - antes) / 1000); antes = agora;
+    const p = R.cam.position, ceuAberto = U.uCeuCam.value;
+    if (conta++ % 20 === 0) medir(p);
+    for (let i = 0; i < 2; i++) k[i] += (alvo[i] - k[i]) * Math.min(1, dt * 1.4);
+    const dia = Math.max(.25, R.dia);
+    for (let i = 0; i < 2; i++) {
+      const f = k[i] * ceuAberto; if (f < .01) continue; const c = CEU[i];
+      for (const [nome, v, peso] of [['uZen', c.zen, .94], ['uHor', c.hor, .94], ['uAmb', c.amb, .7], ['uSolCor', c.sol, .8], ['uLuzCor', c.luz, .55]]) tinge(nome, v.clone().multiplyScalar(dia), f * peso);
+      U.uNev.value += (Math.max(U.uNev.value, i ? .0085 : .0105) - U.uNev.value) * f; U.uBruma.value += (.75 - U.uBruma.value) * f;
+    }
+    const forca = Math.max(k[0], k[1]), tela = R.r.domElement.height; nuvem.material.uniforms.uTela.value = tela;
+    for (let i = 0; i < N_; i++) {
+      let g = gotas[i];
+      if (g) { g.t += dt; if (g.t > g.vida) g = gotas[i] = null; }
+      if (!g && forca > .05 && Math.random() < dt * 1.5) { g = gotas[i] = nascer(p, i); if (g) g.t = 0; }
+      if (!g) { cor[i * 4 + 3] = 0; tam[i * 2] = 0; continue; }
+      const q = g.t / g.vida;
+      g.x += (g.vx + Math.sin(g.t * 1.3 + g.s * 9) * .25) * dt; g.y += g.vy * dt; g.z += (g.vz + Math.cos(g.t * 1.1 + g.s * 7) * .25) * dt;
+      pos[i * 3] = g.x; pos[i * 3 + 1] = g.y; pos[i * 3 + 2] = g.z;
+      cor[i * 4] = g.c[0]; cor[i * 4 + 1] = g.c[1]; cor[i * 4 + 2] = g.c[2]; cor[i * 4 + 3] = g.a * Math.min(1, q * 5) * (1 - q) * Math.min(1, forca * 1.4);
+      tam[i * 2] = g.t0 + (g.t1 - g.t0) * q; tam[i * 2 + 1] = g.s;
+    }
+    for (const n of ['position', 'cor', 'tam']) geo.attributes[n].needsUpdate = true;
+  };
+  return () => { if (!J.g) return; if (!nuvem.parent) R.ext.add(nuvem); passo_(); };
+}
 
 </script>
 </body>

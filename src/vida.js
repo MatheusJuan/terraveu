@@ -73,7 +73,7 @@ function letreiros() {
 /* ---------- clima ---------- */
 // 3 é a Geada e 4 os Picos (neva); 2 são as Dunas (não chove).
 const biomaEm = (x, z) => J.g.coluna(Math.floor(x), Math.floor(z)).bio;
-const tempoEm = (x, z) => { const b = biomaEm(x, z); return b === 2 ? null : b === 3 || b === 4 ? 'neve' : 'chuva'; };
+const tempoEm = (x, z) => { const b = biomaEm(x, z); return b === 2 || b >= 6 ? null : b === 3 || b === 4 ? 'neve' : 'chuva'; };
 const exposto = (x, y, z) => { for (let Y = y + 1; Y < Nucleo.H; Y++) if (SOLIDO[J.m.get(x, Y, z)]) return false; return true; };
 function clima(dt) {
   const c = J.clima; if ((c.t -= dt) <= 0) { c.chove = !c.chove; c.t = c.chove ? sorte(90, 200) : sorte(300, 700); }

@@ -109,7 +109,7 @@ ok('hortas selvagens aparecem no mapa, sobre terra arada', () => {
 ok('todo item é alcançável a partir das mãos vazias', () => {
   const tem = new Set(['felpa', 'couro', 'carne_crua', 'essencia', 'semente', 'espiga', 'lasca', 'peixe_cru', 'coroa_veu', 'barro', 'rocha_musgo', 'lodo', 'casco', 'casco_luz', 'tabua_musgo', 'viga_musgo', 'tronco_mar_musgo', 'tronco_rubro_musgo', 'cenoura', 'batata', 'abobora', 'algodao', 'semente_abobora', 'semente_algodao', 'muda_fruta', 'maca', 'muda_lumeira', 'muda_chorao', 'muda_cristalino', 'muda_bulbeira']); let nv = 0;
   for (const k in itens) if (itens[k].base) tem.add(k); // saem da colheita ou das versões comuns
-  const natural = 'relva relva_ouro terra rocha areia cascalho arv_lumeira arv_chorao arv_cristalino arv_bulbeira v_carvao v_cobre v_ferro v_prisma v_diamante flor_ambar flor_lilas cogumelo cogu_pao cogu_amargo trevo junco samambaia tufo_gelo capim_seco grama_praia musgo_lume arbusto espinheiro cristal corda viga basalto'.split(' ');
+  const natural = 'relva relva_ouro terra rocha areia cascalho arv_lumeira arv_chorao arv_cristalino arv_bulbeira v_carvao v_cobre v_ferro v_prisma v_diamante flor_ambar flor_lilas cogumelo cogu_pao cogu_amargo trevo junco samambaia tufo_gelo capim_seco grama_praia musgo_lume arbusto espinheiro cristal corda viga basalto limo rocha_toxica musgo_toxico lodo_toxico escoria cinza'.split(' ');
   const mod = N.modulosNovos(); let fab = 0; const paga = usa => Object.keys(usa).every(k => tem.has(k));
   for (let v = 0; v < 20; v++) {
     const pic = N.ferramenta(mod, 'pic').nivel;
@@ -159,6 +159,18 @@ ok('minas existem, com corda, baú e escora', () => {
   const g = N.gerador(5), m = [0, 1, 2, 3].flatMap(i => g.minasPerto(i * 400, 0))[0]; assert.ok(m);
   const s = m.seg.find(s => s.fim), le = (x, y, z) => g.gerar(x >> 4, z >> 4).b[x & 15 | (z & 15) << 4 | y << 8];
   assert.equal(le(m.x, m.h, m.z), B.corda); assert.equal(le(s.x + s.dx * s.n, m.y, s.z + s.dz * s.n), B.bau);
+});
+ok('mundos antigos mantêm o relevo antigo; os novos têm biomas raros', () => {
+  const velho = N.gerador(5, 1), novo = N.gerador(5), achou = new Set(); let antigos = 0;
+  for (let x = -2600; x <= 2600; x += 16) for (let z = -2600; z <= 2600; z += 16) { if (velho.coluna(x, z).bio >= 6) antigos++; const b = novo.coluna(x, z).bio; if (b >= 6) achou.add(b); }
+  assert.equal(antigos, 0); assert.deepEqual([...achou].sort(), [6, 7]);
+});
+ok('árvores e plantas grandes sempre nascem sobre bloco firme', () => {
+  let total = 0;
+  for (const seed of [5, 9]) { const g = N.gerador(seed);
+    for (let cx = -30; cx <= 30; cx += 3) for (let cz = -30; cz <= 30; cz += 3) { const { b } = g.gerar(cx, cz);
+      for (let i = 256; i < b.length; i++) if (N.blocos[b[i]].arvore) { total++; const s = N.blocos[b[i - 256]]; assert.ok(b[i - 256] && s.tipo === 1 && !s.arvore, seed + ': ' + N.blocos[b[i]].k + ' sobre ' + s.k); } } }
+  assert.ok(total > 100);
 });
 {
   const g = N.gerador(11), m = new N.Mundo(), t = { gerar: 0, luz: 0, malha: 0 }, bio = {}; let a;

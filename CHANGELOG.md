@@ -4,6 +4,22 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.50.0 | 23/12/2026 | Biomas grandes, pântano tóxico e vulcão
+
+### Novo
+- Biomas bem maiores, com a passagem de um para o outro em degradê no chão e nas árvores.
+- Mar aberto com arquipélagos.
+- Campina com lagoas, Bosque rubro com brejos, Dunas com mesas e oásis, Geada com lagos congelados e picos de gelo.
+- Pântano tóxico, raro, no coração das Dunas: rocha negra, limo, arcos de pedra e três plantas novas, com céu verde e gases.
+- Ilha vulcânica no meio do mar: cratera de magma, rios descendo o cone e chão rachado, com céu vermelho, vapor, fumaça e fagulhas.
+
+### Ajustado
+- O relevo novo vale para os mundos criados a partir desta versão; os antigos continuam como estavam.
+- Árvore do Véu que perde o chão embaixo dela tomba.
+
+### Corrigido
+- A luz de blocos altos agora atravessa a borda entre os pedaços do mapa.
+
 ## 1.49.0 | 23/12/2026 | Árvores do Véu
 
 ### Novo
