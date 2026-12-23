@@ -24,8 +24,8 @@
   const naRampa = (l, x, z) => { const a = l.giro + RAMPA, X = x - l.x, Z = z - l.z; return { u: X * Math.cos(a) + Z * Math.sin(a), v: Z * Math.cos(a) - X * Math.sin(a) }; };
   const descida = u => Math.max(0, Math.floor((u - RAIO.anel - .5) * .8));
   const dentroDaCratera = (l, x, y, z) => { const r = Math.hypot(x - l.x, z - l.z), { u, v } = naRampa(l, x, z); return r < RAIO.borda + 1.5 && y > l.y - 9 && y < l.y + CHIFRE + 4 || u > 0 && r < RAIO.rampa + 1 && Math.abs(v) < 4.5 && Math.abs(y - l.y + descida(u)) < 6; };
-  // Três garras de basalto na borda, atrás dos pousos: a coroa que se vê de longe. Bolas em fila, da base à ponta, torcendo todas para o mesmo lado.
-  const chifres = l => memo({ coluna: l }, 'chifres', () => POUSOS.flatMap(a => Array.from({ length: 27 }, (_, i) => { const k = i / 26, [x, z] = em(l, a + .26 * k * k, 20.9 + 2.5 * Math.sin(k * 2.7) - k * k * 1.2); return { x: x + .5, z: z + .5, y: l.y - 3 + k * (CHIFRE + 2), r: 2.6 * (1 - k) ** .75 + .5 }; })));
+  // Três garras de basalto na borda, ao lado dos pousos: a coroa que se vê de longe. Atrás do pouso fica livre, para a cauda dela. Bolas em fila, da base à ponta, torcendo todas para o mesmo lado.
+  const chifres = l => memo({ coluna: l }, 'chifres', () => POUSOS.flatMap(a => Array.from({ length: 27 }, (_, i) => { const k = i / 26, [x, z] = em(l, a + .4 + .26 * k * k, 20.9 + 2.5 * Math.sin(k * 2.7) - k * k * 1.2); return { x: x + .5, z: z + .5, y: l.y - 3 + k * (CHIFRE + 2), r: 2.6 * (1 - k) ** .75 + .5 }; })));
 
   function abrirCratera(l, { x0, z0, por, coluna, ruido, acaso, seed, B, MAR }) {
     const P_ = l.y - 1; let topo = 0;

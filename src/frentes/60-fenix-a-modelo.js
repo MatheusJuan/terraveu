@@ -57,8 +57,8 @@ const FX_JUNTAS = { bCorpo: 'bCorpo', corpo: 'corpo', ...Object.fromEntries([1, 
 // Cor da brasa pelo calor: 0 apagada, .6 em voo, 1 acordada, 1,6 antes do sopro. [r, g, b, luz], para o jeito LISA.
 const FX_cor = c => { const k = trava(c / .6), q = trava((c - .6) / .5), b = trava((c - 1.05) / .6); return [mistura(.02, .72, k) + q * .28, mistura(.012, .1, k) + q * .2 + b * .4, mistura(.016, .018, k) + q * .03 + b * .22, k * .5 + q * .4 + b * .5]; }, FX_ehBrasa = j => j[0] === 'b';
 // A luta escreve intenções em m.ch.pose; aqui elas viram movimento, suavizadas no estado visual (e), que não é do jogo.
-// voa: 1 no ar. bate: força da batida de asa. abre: asas em leque, para cima. mergulha: asas recolhidas. sopra: pescoço à frente. boca, crista: abertas. cansa: cabeça e asas caídas. cai: tombada. arfa: bico para cima (+) ou para baixo. rola: inclina na curva. olha, mira: giro e altura da cabeça.
-const FX_POSE = { voa: 0, bate: 0, abre: 0, mergulha: 0, sopra: 0, boca: 0, crista: 0, cansa: 0, cai: 0, arfa: 0, rola: 0, olha: 0, mira: 0 }, FX_PRESSA = { boca: 12, mergulha: 7, abre: 7, voa: 6, cai: 3.5, arfa: 9, rola: 5, olha: 6, crista: 8 }, FX_RETRATO = { abre: .45, crista: .7 };
+// voa: 1 no ar. bate: força da batida de asa. abre: asas em leque, para cima. mergulha: asas recolhidas. sopra: pescoço à frente. boca, crista: abertas. cansa: cabeça e asas caídas. cai: tombada. rabo: cauda erguida, por cima da borda. arfa: bico para cima (+) ou para baixo. rola: inclina na curva. olha, mira: giro e altura da cabeça.
+const FX_POSE = { voa: 0, bate: 0, abre: 0, mergulha: 0, sopra: 0, boca: 0, crista: 0, cansa: 0, cai: 0, rabo: 0, arfa: 0, rola: 0, olha: 0, mira: 0 }, FX_PRESSA = { boca: 12, mergulha: 7, abre: 7, voa: 6, cai: 3.5, arfa: 9, rola: 5, olha: 6, crista: 8 }, FX_RETRATO = { abre: .45, crista: .7 };
 const FX_TAM = 1.2, FX_mTam = new THREE.Matrix4().makeScale(FX_TAM, FX_TAM, FX_TAM); // esculpida menor e ampliada inteira no fim da pose
 const FX_SUMIDA = Object.fromEntries(Object.keys(FX_JUNTAS).map(j => [j, 1]));
 function FX_poseAve(e, m, t, por, M) {
@@ -91,7 +91,7 @@ function FX_poseAve(e, m, t, por, M) {
   }
   // Cauda: três correntes de lâminas que atrasam em relação ao corpo; pousada, desce até o chão e arrasta. Cada gomo guarda o ângulo que quer no mundo.
   for (let i = 0; i < 3; i++) {
-    const lado = i - 1, tam = lado ? 1.12 : 1.3, raiz = vA.set(0, .06, 1.15).applyMatrix4(M.corpo).y, cai_ = Math.asin(trava((raiz - .14) / (3.4 * tam), 0, .9)); let P = 'corpo', ant = arfa; for (let k = 0; k < 4; k++) { const onda = Math.sin(t * 1.9 + s - k * .8 + i * .7) * (.04 + k * .03), quer = mistura(cai_ * [1, .8, .5, .03][k], arfa * (.75 - k * .2) + Math.sin(f - 1.2 - k * .7) * .1 * bate + q.abre * .25, voa) * (1 - cai) + onda * mistura(k > 1 ? .15 : .4, 1, voa) * (1 - cai);
+    const lado = i - 1, tam = lado ? 1.12 : 1.3, raiz = vA.set(0, .06, 1.15).applyMatrix4(M.corpo).y, cai_ = Math.asin(trava((raiz - .14) / (3.4 * tam), 0, .9)); let P = 'corpo', ant = arfa; for (let k = 0; k < 4; k++) { const onda = Math.sin(t * 1.9 + s - k * .8 + i * .7) * (.04 + k * .03), quer = mistura(mistura(cai_ * [1, .8, .5, .03][k], [-.5, -.22, .05, .2][k], q.rabo), arfa * (.75 - k * .2) + Math.sin(f - 1.2 - k * .7) * .1 * bate + q.abre * .25, voa) * (1 - cai) + onda * mistura(k > 1 ? .15 : .4, 1, voa) * (1 - cai);
       por(k < 3 ? 'ra' + i + k : 'ol' + i, P, k ? 0 : lado * .24, k ? 0 : .06, k ? 1.55 : 1.15, quer - ant, (k ? lado * mistura(-.03, .05, voa) : lado * .32) + onda * .8 - q.rola * .12 * voa, 0, k ? .97 : tam); ant = quer; P = k < 3 ? 'ra' + i + k : P; }
   }
   for (const j in FX_JUNTAS) M[j].premultiply(FX_mTam);

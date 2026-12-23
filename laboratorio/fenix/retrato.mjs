@@ -2,6 +2,7 @@
 // Luz e brilho são aproximados: cor final, bloom e névoa só no jogo de verdade.
 //   node laboratorio/fenix/retrato.mjs <saida.png> poses              as poses principais, de 3/4
 //   node laboratorio/fenix/retrato.mjs <saida.png> pose <nome> [t]     uma pose de frente, 3/4, lado e costas
+//   node laboratorio/fenix/retrato.mjs <saida.png> luta <golpe> [t]    a luta de verdade, t segundos depois de o golpe começar, vista de fora e pelo jogador
 //   node laboratorio/fenix/retrato.mjs <saida.png> arena [vista]       cratera: cima, longe, anel ou jogador
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { pathToFileURL } from 'node:url'; import { jogo } from './nodo.mjs';
 
@@ -47,6 +48,11 @@ export function blocosNa(T, tela, x0, x1, z0, z1, y0 = 30) {
   const { J, Nucleo: N } = T; for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) for (let y = y0; y < 110; y++) { const id = J.m.get(x, y, z); if (!id || N.TIPOS[id] === 2) continue; for (const [n, u, w] of CUBO) { const o = J.m.get(x + n[0], y + n[1], z + n[2]); if (o && N.OP[o] || o === id) continue; const t = N.blocos[id].tex, k = n[1] > 0 ? t[1] ?? t[0] : n[1] < 0 ? t[2] ?? t[0] : t[0]; quadrado(tela, [x + .5, y + .5, z + .5], n, u, w, { cor: [1, 1, 1], tex: pintura(T, k), luz: N.LAVA[id] ? .8 : 0, e: .1, claro: .9 + T.acaso(3, x + y, z) * .2 }); } }
 }
 export function pecasNa(T, tela, lista) { const v = new T.THREE.Vector3(); for (const { M, cor, brilho = 0 } of lista) for (const [n, u, w] of CUBO) { const P = (a, b) => v.set(...n.map((q, i) => q * .5 + u[i] * a + w[i] * b)).applyMatrix4(M).toArray(), A = P(-.5, -.5), B = P(.5, -.5), C = P(.5, .5), D = P(-.5, .5), N = v.set(...n).transformDirection(M).toArray(); for (const V of [[A, B, C], [A, C, D]]) tela.tri({ v: V, n: N, cor, luz: brilho, e: 0 }); } }
+// Tudo o que o quadro mandou desenhar: as malhas esculpidas, com a cor de cada cópia, e as peças soltas.
+export function quadroNa(T, tela) {
+  T.R.pecasDe.length = 0; T.R.anota = true; T.desenharPecas(1 / 60); T.R.anota = false; const M = new T.THREE.Matrix4();
+  for (const F of Object.values(T.ESCULPIDOS)) for (const p of Object.values(F.partes || {})) p.malhas.forEach((o, jeito) => { for (let i = 0; i < (o?.count || 0); i++) { const c = o.geometry.attributes.iC.array; parteNa(T, tela, p, M.fromArray(o.instanceMatrix.array, i * 16).clone(), jeito === 1 ? [...c.slice(i * 4, i * 4 + 4)] : undefined); } }); pecasNa(T, tela, T.R.pecasDe);
+}
 
 /* ---------- comandos ---------- */
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -55,6 +61,10 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     T.mundo(2024); const F = T.Frentes.find(f => f.nome === 'fenix'), g = { ...T.J.g, seed: 2024, livre: () => true, acaso: T.acaso, MAR: T.Nucleo.MAR, BIOMA: T.Nucleo.BIOMA }, l = F.craterasPerto(g, 0, 0, 6).filter(c => c.tem)[0], C = [l.x + .5, l.y, l.z + .5]; T.perto(l.x, l.z, 6);
     const em = (a, r, y) => { const [x, z] = F.em(l, a, r); return [x + .5, l.y + y, z + .5]; }, V = { cima: [em(F.RAMPA, 34, 52), C, 50, 46], longe: [em(F.RAMPA + .5, 118, -8), [C[0], C[1] - 4, C[2]], 42, 86], anel: [em(F.RAMPA, 30, 13), [C[0], C[1] - 1, C[2]], 62, 34], jogador: [em(F.RAMPA, 16.5, 1.6), em(F.RAMPA + 2.6, 13, 3), 74, 34] };
     const tela = new Tela(1920, 1200, [.42, .1, .05]), [de, para, fov, R] = V[nome || 'cima']; tela.camera(de, para, fov); blocosNa(T, tela, l.x - R, l.x + R, l.z - R, l.z + R); folha(saida, [tela.rgb()], 1);
+  } else if (oque === 'luta') {
+    const { arena, acordar } = await import('./luta.mjs'); await arena(); acordar(T); const { J } = T, L = T.CH.m.ch.lugar, anda = (n, f) => { for (let i = 0; i < n && !f?.(); i++) { J.j.vida = 20; J.j.inv0 = 0; T.simular(1); } }; if (nome === 'ovo') { T.CH.m = null; J.mobs.length = 0; T.poe(.35, 15); anda(30); } else { T.poe(.5, 14); if (nome !== 'acorda') { anda(900, () => T.CH.m.ch.estado === 'ronda'); if (nome === 'brasa' || nome === 'renasce') { T.CH.m.vida = 1; T.ferirMob(T.CH.m.ch.partes[0], 50, 0, 0); anda(900, () => T.CH.m.ch.estado === 'brasa'); } else if (nome !== 'ronda') { T.FX_estado(T.CH.m.ch, 'ronda', { ordem: nome === 'cansada' ? 'rajada' : nome }); anda(900, () => T.CH.m.ch.estado === (nome === 'cansada' ? 'cansada' : nome)); } } anda(+(tempo ?? 1) * 60); }
+    const o = [J.j.p[0], J.j.p[1] + 1.6, J.j.p[2]], ave = T.CH.m ? [T.CH.m.p[0], T.CH.m.p[1] + 3, T.CH.m.p[2]] : [L.x, L.ninho + 1.6, L.z], g = Math.atan2(J.j.p[2] - L.z, J.j.p[0] - L.x) - .62; T.R.cam.position.set(...o);
+    folha(saida, [[[L.x + Math.cos(g) * 33, L.y + 20, L.z + Math.sin(g) * 33], [L.x, L.y + 3, L.z], 56], [o, ave.map((v, i) => i === 1 ? Math.min(v, o[1] + 6) : v), 74]].map(([de, para, fov]) => { const tela = new Tela(1500, 1000, [.42, .1, .05]).camera(de, para, fov); blocosNa(T, tela, L.x - 34 | 0, L.x + 34 | 0, L.z - 34 | 0, L.z + 34 | 0); quadroNa(T, tela); return tela.rgb(); }), 2);
   } else {
     const { POSES, posar } = await import('./poses.mjs'), I = new T.THREE.Matrix4(), chao = tela => { for (let x = -9; x <= 8; x++) for (let z = -9; z <= 8; z++) quadrado(tela, [x + .5, -.5, z + .5], [0, 1, 0], [1, 0, 0], [0, 0, -1], { cor: [1, 1, 1], tex: pintura(T, T.Nucleo.T.escoria), e: 0 }); },
       retratar = (tela, p, t) => { const { F } = posar(T, p, t); if (!p.q.voa) { chao(tela); T.monta(I, 4.4, .875, -2.5, 0, 0, 0, .6, 1.75, .4); pecasNa(T, tela, [{ M: I.clone(), cor: [.2, .55, .7] }]); } const cor = T.FX_cor(p.calor ?? .75); for (const j in F.juntas) parteNa(T, tela, F.partes[F.juntas[j]], F.M[j], T.FX_ehBrasa(j) ? cor : undefined); }, quadro = (p, t, giro, alto, w = 900, h = 760) => { const tela = new Tela(w, h, [.2, .15, .16]), { alvo, dist } = p; tela.camera([alvo[0] + Math.sin(giro) * Math.cos(alto) * dist, alvo[1] + Math.sin(alto) * dist, alvo[2] + Math.cos(giro) * Math.cos(alto) * dist], alvo, 42); retratar(tela, p, t); return tela.rgb(); };
