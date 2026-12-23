@@ -153,3 +153,9 @@ function CH_desenhaVerme(corpo, t, luz, dor, some) {
   const F = prepararModelo(ESCULPIDOS.sandworm); if (!F.fino) { F.fino = true; for (const p of Object.values(F.partes)) CH_texturaDoMundo(p); }
   CH_poseVerme(corpo, t, F.por); CH_PECAS.forEach((l, i) => { if (some?.(i) || corpo.a[i].e < .02) return; const L = luz(corpo.a[i], i), cor = dor?.(i) ? [1, .22, .18, .4] : null; for (const j of l) porParte(F.partes[CH_JUNTAS[j]], F.M[j], L, cor ? LISA : NO_MUNDO, cor); });
 }
+
+/* ---------- recompensa: a Presa ---------- */
+// Um dente inteiro do anel de dentro, encabado: curvo, com o fio claro e a raiz ainda acesa. Usa a pegada comum das lâminas.
+METAL.presa = { f: CH_DENTE, g: tom('#fff6de'), e: CH_DENTE_V, cabo: tom('#6e4630'), junta: CH_OCRE }; COR_MAT.presa = hex('#f0dfb8').map(v => v * v);
+FERRAMENTA.esp = (de => (mat, m) => mat !== 'presa' ? de(mat, m) : [...torno(0, 0, 0, [[-.32, .036], [-.3, .043], [-.1, .037], [-.06, .036]], m.cabo), ...[-.27, -.21, -.15].flatMap(y => torno(0, y, 0, [[0, .038], [.01, .047], [.03, .047], [.04, .038]], CORDA_)), ...bloco(0, -.35, 0, .1, .08, .1, CH_AREN, CH_CLARO, { b: .024 }),
+  ...bloco(0, -.035, 0, .25, .075, .12, CH_AREN, CH_CLARO, { b: .02 }), ...dois(ponta([.09, -.03, 0], [.2, .06, 0], .08, .08, CH_OCRE, [0, 0, 1])), ...haste([[0, 0, 0, .16, .09], [.01, .1, 0, .175, .085], [.0, .24, 0, .155, .072], [-.035, .4, 0, .12, .056], [-.1, .55, 0, .07, .04], [-.19, .68, 0, 0, 0]], (i, k) => k === 2 || k === 3 ? m.g : k === 0 || k === 5 ? m.e : m.f, HEX6, [0, 0, 1]), ...haste([[.005, .02, 0, .03, .1], [.0, .16, 0, .034, .092], [-.012, .28, 0, 0, 0]], CH_AMBAR, LOSANGO, [0, 0, 1])])(FERRAMENTA.esp);

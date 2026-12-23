@@ -28,7 +28,7 @@ function CH_mira(p) {
 // Tenta um giro por vez e devolve o golpe pronto, ou null. Nenhum buraco se abre a menos de 3 blocos de uma obra.
 function CH_tenta(tipo, alvo, yaw, v, pausa) {
   const dx = -Math.sin(yaw), dz = -Math.cos(yaw);
-  if (tipo === 'arco') { const o = { x: alvo[0] - dx * CH_ARCO_L, z: alvo[1] - dz * CH_ARCO_L, yaw }; return CH_livre(o.x, o.z, 3.2) && CH_faixa(o, -2, 26) ? CH_arco(o, CH_chao, v, pausa) : null; }
+  if (tipo === 'arco') { const o = { x: alvo[0] - dx * CH_ARCO_L, z: alvo[1] - dz * CH_ARCO_L, yaw }; return CH_livre(o.x, o.z, 3.2) && CH_livre(o.x + dx * 24, o.z + dz * 24, 2.6) && CH_faixa(o, -2, 26) ? CH_arco(o, CH_chao, v, pausa) : null; }
   if (tipo === 'engolida') { const o = { x: alvo[0], z: alvo[1], yaw }; return CH_livre(o.x, o.z, 3.2) && CH_faixa(o, 0, 10) ? CH_engolida(o, CH_chao, v, pausa) : null; }
   const d = tipo === 'entrada' ? 11 : 13, // o jorro tomba na frente do alvo, não em cima
      o = { x: alvo[0] - dx * d, z: alvo[1] - dz * d, yaw }; return CH_livre(o.x, o.z, 3.2) && CH_faixa(o, 0, tipo === 'entrada' ? 3 : 11) ? CH_jorro(o, CH_chao, v, pausa, v > 1.3 ? 4 : 3, tipo === 'entrada') : null;
@@ -140,7 +140,8 @@ function CH_desenhaLuta(m, t) {
 /* ---------- o sino ---------- */
 // Três toques seguidos acordam o Sandworm. Um ou dois só avisam: dá para desistir.
 function CH_tocaSino(a) {
-  const s = CH.sino, agora = U.uTempo.value, outro = CH_outro(); s.n = agora - s.t < 12 && agora >= s.t ? s.n + 1 : 1; s.t = agora; CH_som.sino(s.n); J.golpe = 1; const p = [a.x + .5, a.y, a.z + .5];
+  const s = CH.sino, outro = CH_outro(); s.n = s.t > 0 ? s.n + 1 : 1; s.t = 12; // segundos para o próximo toque valer
+  CH_som.sino(s.n); J.golpe = 1; const p = [a.x + .5, a.y, a.z + .5];
   for (let i = 0; i < 16; i++) { const g = i * VOLTA / 16; if (CH_solo(p[0] + Math.cos(g) * 6, p[2] + Math.sin(g) * 6).ok) CH_monte(p[0] + Math.cos(g) * 6, p[2] + Math.sin(g) * 6, .8, .16 + s.n * .14, .1, .25, .6); }
   const cala = t => { s.n = 0; recado(t); }; if (outro) return cala(outro.t === 'sandworm' ? 'Ele já está aqui' : 'Há outro chefe acordado. O sino não responde'); if (!J.dif && !J.criativo) return cala('No modo Calmo, o sino só canta');
   if ((CH.volta.sandworm || 0) > J.dia) return cala(`A areia descansa. O sino só acorda alguém no dia ${CH.volta.sandworm}`);

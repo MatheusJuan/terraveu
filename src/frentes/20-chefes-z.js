@@ -4,7 +4,7 @@ MOB.sandworm.ia = () => true; MOB.sandworm.aoFerir = (m, d) => { m.ch?.ferir(d, 
 novaFrente({
   nome: 'chefes',
   tick(dt) {
-    CH_efeitos(dt); if (!J.j) return;
+    CH_efeitos(dt); if (!J.j) return; CH.sino.t = Math.max(0, CH.sino.t - dt);
     // Recompensa que ficou por pagar: o golpe final já tinha sido dado quando o jogo foi fechado.
     if (CH.deve && !CH.m) { const { t, p } = CH.deve; CH_paga(t, p, 5); recado(`A recompensa ficou onde ${MOB[t].n} caiu`); }
     if (CH.retoma) { const r = CH.retoma; if (Math.hypot(r.centro[0] - J.j.p[0], r.centro[2] - J.j.p[2]) > CH_ARENA || J.estado === 'morto') CH.retoma = null; else if ((r.espera -= dt) <= 0) { CH.retoma = null; if (CH_LUTA[r.t].acorda(r.centro, r.vida)) recado(`${MOB[r.t].n} ainda está aqui`); } }
@@ -25,3 +25,9 @@ novaFrente({
   },
 });
 if (TESTE) queueMicrotask(() => Object.assign(window.T, { CH, CH_LUTA, CH_faseDe, CH_acordaVerme, CH_solo, CH_livre, CH_chao, CH_tenta, CH_arco, CH_engolida, CH_jorro, CH_novoCorpo, CH_tocaSino, CH_NA, CH_RAIO, CH_ESC, CH_LONGE, CH_MORTE, CH_desfezEm, MOB, criadas, ferirMob, MISSOES }));
+// Ícones próprios, no traço dos outros: contorno escuro, cor chapada e um brilho.
+function CH_icone(k, pinta) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'); c.lineJoin = c.lineCap = 'round'; const forma = (cor, l, fecha = true) => { c.beginPath(); for (const p of l) p.length === 2 ? (p === l[0] ? c.moveTo(...p) : c.lineTo(...p)) : c.quadraticCurveTo(...p); if (fecha) c.closePath(); c.fillStyle = cor; c.fill(); }; const contorno = (l, w = 5) => { c.beginPath(); for (const p of l) p.length === 2 ? (p === l[0] ? c.moveTo(...p) : c.lineTo(...p)) : c.quadraticCurveTo(...p); c.closePath(); c.strokeStyle = '#1c1730'; c.lineWidth = w; c.stroke(); }; pinta({ c, forma, contorno }); icones[k] = cv.toDataURL(); }
+CH_icone('presa_sandworm', ({ c, forma, contorno }) => {
+  const dente = [[24, 42], [22, 30, 34, 18], [44, 8, 58, 6], [54, 22, 46, 32], [40, 42, 32, 48]], cabo = [[8, 52], [22, 38], [28, 44], [14, 58]], guarda = [[16, 34], [22, 30], [38, 48], [33, 53]]; for (const l of [dente, cabo, guarda]) contorno(l);
+  forma('#7d4f2b', cabo); forma('#f0dfb8', dente); forma('#fffaf0', [[28, 40], [28, 30, 38, 20], [46, 12, 57, 7], [46, 18, 40, 26], [34, 34, 28, 40]]); forma('#ff9a2e', [[29, 43], [30, 36, 37, 30], [36, 38, 32, 45]]); forma('#b9824e', guarda); c.strokeStyle = '#e9d6b2'; c.lineWidth = 2; c.beginPath(); c.moveTo(20, 34); c.lineTo(33, 49); c.stroke();
+});

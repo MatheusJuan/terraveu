@@ -9,10 +9,10 @@ export const AJUDA = `(()=>{ const {J,R,U,Nucleo:N}=T, B=N.B, pausa=ms=>new Prom
   sino(){ const F=Frentes.find(f=>f.nome==='chefes'), g={...J.g,seed:J.seed,sorteio:N.sorteio,mistura:N.mistura,MAR:N.MAR,BIOMA:N.BIOMA,livre:()=>true}; return F.sinosPerto(g,J.j.p[0],J.j.p[2],4).sort((a,b)=>Math.hypot(a.x-J.j.p[0],a.z-J.j.p[2])-Math.hypot(b.x-J.j.p[0],b.z-J.j.p[2]))[0]; },
   cab(){ return T.CH.m?.ch; },
   // Areia aberta perto do sino, onde cabem os três golpes: [x, z].
-  arena(){ const s=Q.sino(); for(let r=16;r<34;r+=2) for(let i=0;i<16;i++){ const x=s.x+Math.cos(i*.3927)*r, z=s.z+Math.sin(i*.3927)*r; let n=0; for(let g=0;g<16;g++) n+=!!T.CH_tenta('arco',[x,z],g*.3927,1,3); if(n>2) return [x,z,n]; } return null; },
+  arena(){ const s=Q.sino(); for(let r=14;r<36;r+=1.5) for(let i=0;i<24;i++){ const x=s.x+Math.cos(i*.2618)*r, z=s.z+Math.sin(i*.2618)*r; if(!T.CH_livre(x,z,3)) continue; const n=t=>{ let k=0; for(let g=0;g<16;g++) k+=!!T.CH_tenta(t,[x,z],g*.3927,1,3); return k; }; if(n('arco')>3&&n('engolida')>2&&n('jorro')>2) return [x,z]; } return null; },
   chama(vida){ T.CH.volta={}; if(T.CH.m) T.J.mobs=T.J.mobs.filter(m=>m!==T.CH.m&&!m.de); T.CH.m=null; const m=T.CH_acordaVerme([J.j.p[0],J.j.p[1],J.j.p[2]],vida); return m; },
   // Põe o golpe pedido em aviso agora, na direção que couber.
-  golpe(tipo,v=1,pausa=3.7){ const c=Q.cab(), p=[J.j.p[0],J.j.p[2]]; for(let i=0;i<64;i++){ const g=T.CH_tenta(tipo,p,i*.785+(i>>3)*.1,v,pausa); if(g){ Object.assign(c,{estado:'aviso',t:0,golpe:g,pegou:false,emenda:false,antes:0,ant:null,busca:null,fila:[],re:9}); c.toca=[g.o.x+9,g.o.z+9]; return g.o; } } throw new Error('sem lugar para '+tipo); },
+  golpe(tipo,v=1,pausa=3.7){ const c=Q.cab(), p=[J.j.p[0],J.j.p[2]]; for(let i=0;i<64;i++){ const g=T.CH_tenta(tipo,p,i*.785+(i>>3)*.1,v,pausa); if(g){ Object.assign(c,{estado:'aviso',t:0,golpe:g,pegou:false,emenda:false,aberto:false,antes:0,ant:null,busca:null,fila:[],re:9}); c.toca=[g.o.x+9,g.o.z+9]; return g.o; } } throw new Error('sem lugar para '+tipo); },
   // Câmera de lado do golpe em curso.
   lado(f=9,d=20,h=6,alvoH=3,s=1,fov=60){ const o=Q.cab().golpe.o, dx=-Math.sin(o.yaw), dz=-Math.cos(o.yaw), X=o.x+dx*f, Z=o.z+dz*f, y=T.CH_chao(o.x,o.z); Q.camera([X-dz*d*s,y+h,Z+dx*d*s],[X,y+alvoH,Z],fov); },
   // Câmera livre: a do jogo continua mandando no resto, e o jogador aparece em terceira pessoa.

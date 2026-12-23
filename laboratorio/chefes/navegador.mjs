@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const EDGE = process.env.EDGE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'; export const dorme = ms => new Promise(f => setTimeout(f, ms));
 export async function abrir(html, { largura = 1280, altura = 720, busca = '', perfil } = {}) {
-  let porta = 0; for (let p = 9611; p <= 9619 && !porta; p++) if (!await fetch(`http://127.0.0.1:${p}/json`).then(() => 1, () => 0)) porta = p; if (!porta) throw new Error('portas 9611 a 9619 ocupadas');
+  let porta = 0; for (let i = 0; i < 9 && !porta; i++) { const p = 9611 + (process.pid + i) % 9; /* duas partes juntas começam em portas diferentes */ if (!await fetch(`http://127.0.0.1:${p}/json`).then(() => 1, () => 0)) porta = p; } if (!porta) throw new Error('portas 9611 a 9619 ocupadas');
   const meu = !perfil; perfil ??= fs.mkdtempSync(path.join(os.tmpdir(), 'terraveu-chefes-'));
   const p = spawn(EDGE, ['--headless=new', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio', '--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--allow-file-access-from-files', `--remote-debugging-port=${porta}`, '--user-data-dir=' + perfil, `--window-size=${largura},${altura}`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
   let alvo; for (let i = 0; i < 400 && !alvo; i++) { try { alvo = (await (await fetch(`http://127.0.0.1:${porta}/json`)).json()).find(t => t.type === 'page'); } catch {} if (!alvo) await dorme(50); } if (!alvo) { p.kill(); throw new Error('o Edge não abriu'); }
