@@ -88,34 +88,7 @@ function clima(dt) {
     for (let i = 0; i < 8; i++) part(x + sorte(.3, .7), y + .4, z + sorte(.3, .7), [.5, .5, .55], { v: [0, sorte(.6, 1.4), 0], g: 0, vida: 1.4, tam: .14 });
   }
 }
-const tetos = new Map(); let tetoT = 0;
-function teto(x, z, de) {
-  const k = x + ',' + z; let y = tetos.get(k);
-  if (y === undefined) { y = Math.min(Nucleo.H - 1, de + 16); while (y > de - 14) { const v = J.m.get(x, y, z); if (SOLIDO[v] || NIVEL[v]) break; y--; } tetos.set(k, y); }
-  return y;
-}
-const mod = (v, m) => (v % m + m) % m;
-function desenharChuva(t) {
-  const c = J.clima; if (!c || c.i < .02) return; const cam = R.cam.position, tipo = tempoEm(cam.x, cam.z); if (!tipo) return;
-  if (t - tetoT > .7 || t < tetoT) { tetos.clear(); tetoT = t; }
-  const nv = (c.n || 1) - 1, neve = tipo === 'neve', areia = tipo === 'areia', de = Math.floor(cam.y), dia = 3 + R.dia * 12;
-  const n = Math.round([areia ? [110, 520, 1300] : neve ? [260, 700, 1500] : [380, 700, 1200]][0][nv] * c.i);
-  const queda = areia ? [.3, .5, .8][nv] : neve ? [1.6, 2.6, 3.6][nv] : [17, 20, 25][nv], sopro = areia ? [6, 12, 21][nv] : neve ? [0, 5, 13][nv] : [.3, 4, 10][nv];
-  for (let i = 0; i < n; i++) {
-    const h = i * 7919 % 1000 / 1000, x = cam.x + mod(i * 5.37 + t * sopro * (.8 + h * .4) - cam.x, 22) - 11 + (neve ? Math.sin(t + i) * .3 : 0), z = cam.z + mod(i * 9.91 + h * 3 + t * sopro * .25 - cam.z, 22) - 11, y = cam.y + 9 - mod(t * queda + h * 16 - cam.y, 16) + (areia ? Math.sin(t * 3 + i) * .4 : 0);
-    if (y <= teto(Math.floor(x), Math.floor(z), de) + 1) continue;
-    const incl = neve || areia ? 0 : [.08, .28, .52][nv];
-    monta(mA, x, y, z, 0, 0, incl, areia ? .12 + nv * .1 : neve ? .06 : .022, areia ? .025 : neve ? .06 : .5, areia ? .025 : neve ? .06 : .022);
-    R.peca(mA, areia ? [.86, .62, .3] : neve ? [1, 1, 1] : [.45, .62, .9], [dia, 0, 0], { redondo: neve ? .9 : .2, brilho: neve ? .25 : .12 });
-  }
-}
-let somAgua = null;
-function somChuva() {
-  const c = Som.c; if (!c || !Som.ruido) return;
-  if (!somAgua) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = Som.ruido; s.loop = true; f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = .5; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(Som.fx); s.start(); somAgua = g; }
-  const liga = J.j && (J.estado === 'jogo' || J.estado === 'tela') && J.clima && tempoEm(J.j.p[0], J.j.p[2]) === 'chuva';
-  somAgua.gain.setTargetAtTime(liga ? J.clima.i * (J.livre ? .22 : .05) : 0, c.currentTime, .4);
-}
+// O que cai do céu e o som da chuva (desenharChuva e somChuva) ficam em frentes/40-clima.js.
 
 /* ---------- pássaros ---------- */
 const AVES = [C.creme, C.coral, C.anilc];
