@@ -20,6 +20,9 @@ try {
   const chega = await n.js(`(async()=>{ const espera=async()=>{ for(let i=0;i<1500&&!T.J.pronto;i++){ T.quadro(1); await new Promise(f=>setTimeout(f,8)); } }, abre=async id=>{ T.menuInicial(); T.J.id=null; T.carregar(id); T.J.semTrava=true; await espera(); }, obra=(dx)=>{ const [x,y,z]=T.J.j.p.map(Math.floor); T.por(x+dx,y+6,z,T.Nucleo.B.tabua); return T.Nucleo.chave(x+dx>>4,z>>4); };
     T.criarMundo('Chegada','77',0,0); T.J.semTrava=true; await espera(); const id=T.J.id, nasce={...T.J.protege}, a=obra(2); T.salvar(); const nova={nome:'nova',gerar:()=>0}; Frentes.push(nova); try { await abre(id); const chegou=T.J.protege.nova.includes(a), chefes=T.J.protege.chefes.length, n1=T.J.protege.nova.length, b=obra(40); T.salvar(); await abre(id); return { nasce, chegou, chefes, fixa:T.J.protege.nova.length===n1&&!T.J.protege.nova.includes(b), feito:[...T.J.ed.keys()].includes(b) }; } finally { Frentes.splice(Frentes.indexOf(nova),1); } })()`);
   confere('Frente nova num mundo já começado protege o que existia, e só ela', chega.nasce.chefes?.length === 0 && chega.chegou && chega.chefes === 0 && chega.fixa && chega.feito, chega);
+  // O Lume-gigante da 1.54 é árvore do Véu sem muda: o Lenhador o deixa de pé, e continua cortando as outras.
+  const lume = await n.js(`(()=>{ const {J}=T, {B,blocos,chave}=T.Nucleo, [x,,z]=J.j.p.map(Math.floor), ergue=(X,base,caule)=>{ for(let y=0;y<=blocos[base].alto-1;y++){ J.m.mudar(X,100+y,z,y?caule:base); J.ed.get(chave(X>>4,z>>4))?.delete(X&15|(z&15)<<4|100+y<<8); } return T.RO_arvore(X,100,z); }; return [ergue(x+2,B.arv_lume,B.caule_lume)&&1, ergue(x+5,B.arv_lumeira,B.caule_mar)?.muda]; })()`);
+  confere('Lenhador deixa o Lume-gigante, que não tem muda, e corta a lumeira', !lume[0] && lume[1] === 'muda_lumeira', lume);
   confere('sem erro na página', !n.erros.length, n.erros.slice(0, 3));
 } finally { await n.fechar(); }
 if (falhas.length) { console.log(falhas.length + ' falha(s)'); process.exitCode = 1; }

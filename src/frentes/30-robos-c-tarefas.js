@@ -64,7 +64,7 @@ Object.assign(RO_ACOES, {
 // As do Véu são reconhecidas pelos campos do bloco: arvore e tronco juntos. Só arvore também marca cristal gigante, trilho, vagonete e planta tóxica.
 const RO_veu = id => blocos[id].arvore && blocos[id].tronco ? blocos[id].arvore : '';
 function RO_arvore(x, y, z) {
-  const id = J.m.get(x, y, z), veu = RO_veu(id); if (veu) { const l = (!posto(x, y, z) || RO.mudas.has(chaveDe(x, y, z))) && arvoreDoVeu(x, y, z); return l ? { troncos: l, folhas: [], id, veu, muda: 'muda_' + veu } : null; }
+  const id = J.m.get(x, y, z), veu = RO_veu(id); if (veu) { const l = itens['muda_' + veu] /* o Lume-gigante não tem muda: fica de pé */ && (!posto(x, y, z) || RO.mudas.has(chaveDe(x, y, z))) && arvoreDoVeu(x, y, z); return l ? { troncos: l, folhas: [], id, veu, muda: 'muda_' + veu } : null; }
   if (RO.mudas.has(chaveDe(x, y, z))) {
     const troncos = [0, 1, 2, 3].map(h => [x, y + h, z]), folhas = []; if (!troncos.every(t => J.m.get(...t) === B.tronco_mar)) return null;
     for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let h = 2; h <= 4; h++) if (Math.abs(a) + Math.abs(b) + Math.abs(h - 3) <= 3 && [B.folha_mar, B.folha_fruta].includes(J.m.get(x + a, y + h, z + b))) folhas.push([x + a, y + h, z + b]);
