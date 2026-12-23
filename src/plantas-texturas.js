@@ -16,3 +16,15 @@ P.cg_pao = pintaCaixa('#6e4222', '#c8894a', 655, .2, 0, .2); P.cg_pao_base = pin
 P.cg_amargo = pintaCaixa('#3c1a5c', '#8b47b8', 659, .5, .05, .2); P.cg_amargo_ponto = pintaCaixa('#6d9a1e', '#cdf25a', 661, .7, .22, .25);
 P.mi_carvite = pintaCaixa('#0c0d14', '#3f4358', 621, .7, 0, .18); P.mi_cuprel = pintaCaixa('#7a3320', '#ffab74', 623, .9, 0, .16); P.mi_ferrite = pintaCaixa('#8a746f', '#fdf0e4', 625, .8, 0, .2);
 P.mi_prisma = pintaCaixa('#14776c', '#d4fff6', 627, .95, .35, .22); P.mi_adamante = pintaCaixa('#3f9fd0', '#ffffff', 629, .95, .3, .22);
+
+{
+  // Árvores do Véu. Folhagem em pinceladas largas: manchas suaves e poucas folhas claras. l: luz própria (o Lume acende à noite).
+  const pinta = (a, b, c, s, l = 0) => (u, v) => { const n = vfbm(u, v, 6, s), p = Nucleo.acaso(s + 1, (u * 8 + (v * 8 | 0) * .5) | 0, v * 8 | 0); let cor = mescla(hex(a), hex(b), n); if (p > .72) cor = mescla(cor, hex(c), .75); return { c: cor, h: n * .6 + (p > .72 ? .4 : 0), e: .08, l }; };
+  const casca = (a, b, s) => (u, v) => { const n = vn(u * 7, v * 2, 999, s), r = vn(u * 12, v * 1.5, 999, s + 2) > .7; return { c: mescla(mescla(hex(a), hex(b), n), hex('#140f22'), r ? .3 : 0), h: n * .5 + (r ? 0 : .3), e: .06 }; };
+  P.av_casca_mar = casca('#5d6f72', '#8a9a90', 801); P.av_casca_rubra = casca('#3a2440', '#5d3a5c', 803); P.av_casca_gelo = casca('#8796b4', '#c4d2e6', 805); P.av_casca_duna = casca('#8a5f45', '#c1906a', 807);
+  P.av_mar = pinta('#1d7a6e', '#35a88c', '#8fe3b4', 811); P.av_mar2 = pinta('#14605f', '#238a7c', '#55c8a4', 813);
+  P.av_rosa = pinta('#c2467e', '#ea6f9c', '#ffc0cf', 815); P.av_rosa2 = pinta('#93305f', '#bd4780', '#ee7fae', 817);
+  P.av_gelo = pinta('#8fb8dc', '#c3e0f2', '#ffffff', 819, .1); P.av_gelo2 = pinta('#6890bf', '#96c0e0', '#dbf2ff', 821);
+  P.av_oliva = pinta('#7c8f3a', '#aab84e', '#e3df82', 823);
+  P.av_lume = pinta('#7fffe0', '#d4fff0', '#ffffff', 825, 1); P.av_fruto = pinta('#e8702c', '#ffa63d', '#ffe08a', 827, .45);
+}

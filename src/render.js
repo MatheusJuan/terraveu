@@ -517,7 +517,7 @@ class Render {
   indice(n) { if (!this.idx || this.idx.count < n * 1.5) { const q = Math.ceil(Math.max(n / 4, 16384) * 1.5), a = new Uint32Array(q * 6); for (let i = 0; i < q; i++) a.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6); this.idx = new THREE.BufferAttribute(a, 1); } return this.idx; }
   malha(g, cx, cz, topo, tipo) {
     const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(g.p, 3)); b.setAttribute('aD', new THREE.BufferAttribute(g.d, 4)); b.setAttribute('aL', new THREE.BufferAttribute(g.l, 4, true));
-    b.setIndex(this.indice(g.n)); b.setDrawRange(0, g.n * 1.5); b.boundingSphere = new THREE.Sphere(v3(8, topo / 2, 8), Math.hypot(8, topo / 2, 8) + 1.5);
+    b.setIndex(this.indice(g.n)); b.setDrawRange(0, g.n * 1.5); b.boundingSphere = new THREE.Sphere(v3(8, topo / 2, 8), Math.hypot(8, topo / 2, 8) + (tipo === 'pla' ? 8 : 1.5)); // as copas passam do bloco que as desenha
     const m = new THREE.Mesh(b, tipo === 'agu' || tipo === 'vid' ? this.m.agua : this.m[tipo]); m.position.set(cx * 16, 0, cz * 16); m.updateMatrix(); m.matrixAutoUpdate = false; this[tipo].add(m); return m;
   }
   // O relevo distante é uma malha só, trocada inteira quando o jogador anda.

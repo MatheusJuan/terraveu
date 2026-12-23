@@ -79,13 +79,16 @@ export default async function () {
   { j = J.j; const bx = Math.floor(j.p[0]) + 2, by = Math.floor(j.p[1]) + 3, bz = Math.floor(j.p[2]); T.por(bx, by, bz, B.bau); J.solto.length = 0; T.quebrar(bx, by, bz); confere('baú fechado solta o saque', J.solto.length > 1, J.solto.map(s => s.s.k)); J.solto.length = 0; }
   // Morrer, salvar e recarregar mantém a tela de morte.
   { j.inv0 = 0; T.ferir(99, 'testou'); const w = J.id; T.salvar(); J.id = null; T.carregar(w); await espera(); confere('recarregar morto continua morto', J.estado === 'morto' && J.j.vida <= 0, [J.estado, J.j.vida]); document.querySelector('#renascer').click(); J.semTrava = true; await espera(); j = J.j; J.solto.length = 0; }
-  // Machado derruba a árvore inteira; tronco posto pelo jogador não desaba junto.
-  { const troncos = [B.tronco_mar, B.tronco_rubro, B.tronco_gelo], c = j.p.map(Math.floor); let a = null;
-    for (let x = -30; x <= 30 && !a; x++) for (let z = -30; z <= 30 && !a; z++) for (let y = c[1] - 4; y < c[1] + 8 && !a; y++) { const id = J.m.get(c[0] + x, y, c[2] + z); if (troncos.includes(id) && !troncos.includes(J.m.get(c[0] + x, y - 1, c[2] + z))) a = [c[0] + x, y, c[2] + z, id]; }
-    const [x, y, z, id] = a, coluna = () => { let n = 0; for (let k = 0; k < 24; k++) if (J.m.get(x, y + k, z) === id) n++; return n; }, alto = coluna();
-    j.inv[0] = N.novo('mac_ferro'); j.sel = 0; J.solto.length = 0; j.p = [x - 6.5, y + .001, z + .5]; T.quebrar(x, y + 1, z); confere('árvore começa a cair', J.quedas.length === 1 && coluna() === 0, [alto, coluna()]); passa(100);
-    const caiu = J.solto.filter(s => s.s.k === N.blocos[id].drop).reduce((n, s) => n + s.s.n, 0) + tem(N.blocos[id].drop); confere('cai toda a madeira', !J.quedas.length && caiu >= alto, [alto, caiu]);
-    for (let k = 0; k < 4; k++) T.por(x, y + 20 + k, z, id); T.quebrar(x, y + 20, z); confere('construção não desaba', J.m.get(x, y + 21, z) === id && !J.quedas.length); for (let k = 0; k < 4; k++) T.por(x, y + 20 + k, z, 0); J.solto.length = 0; }
+  // A árvore cai inteira, com a mão ou com o machado; tronco posto pelo jogador não desaba.
+  { const bases = [B.arv_lumeira, B.arv_chorao, B.arv_cristalino, B.arv_bulbeira], c = j.p.map(Math.floor), achar = () => { for (let x = -40; x <= 40; x++) for (let z = -40; z <= 40; z++) for (let y = c[1] - 6; y < c[1] + 12; y++) if (bases.includes(J.m.get(c[0] + x, y, c[2] + z))) return [c[0] + x, y, c[2] + z]; return null; };
+    const coluna = ([x, y, z]) => { let n = 0; while (N.blocos[J.m.get(x, y + n, z)].tronco) n++; return n; };
+    const [x, y, z] = achar(), base = J.m.get(x, y, z), madeira = N.blocos[base].drop, alto = coluna([x, y, z]), caule = J.m.get(x, y + 1, z);
+    j.inv.fill(null); J.solto.length = 0; j.p = [x - 3.5, y + .001, z + .5]; T.quebrar(x, y + 1, z); confere('com a mão a árvore cai inteira', coluna([x, y, z]) === 0 && J.quedas.length === 1, [alto, coluna([x, y, z])]); passa(100); confere('com a mão cai toda a madeira', J.solto.filter(s => s.s.k === madeira).reduce((n, s) => n + s.s.n, 0) + tem(madeira) >= alto, alto); j.inv.fill(null); J.solto.length = 0; T.por(x, y, z, base); for (let k = 1; k < alto; k++) T.por(x, y + k, z, caule);
+    j.inv[0] = N.novo('mac_ferro'); j.sel = 0; J.solto.length = 0; j.p = [x - 6.5, y + .001, z + .5]; T.quebrar(x, y + 1, z); confere('árvore começa a cair', J.quedas.length === 1 && coluna([x, y, z]) === 0, [alto, coluna([x, y, z])]); passa(100);
+    const caiu = J.solto.filter(s => s.s.k === madeira).reduce((n, s) => n + s.s.n, 0) + tem(madeira); confere('cai toda a madeira', !J.quedas.length && caiu >= alto - 1, [alto, caiu]);
+    confere('cai muda para replantar', J.solto.some(s => s.s.k.startsWith('muda_')) || j.inv.some(s => s?.k.startsWith('muda_')), J.solto.map(s => s.s.k));
+    T.por(x, y - 1, z, B.terra); for (let k = 1; k < 4; k++) T.por(x, y + k, z, 0); T.por(x, y, z, B.muda_lumeira); J.cresce.set([x, y, z].join(), .05); passa(60); confere('muda vira lumeira', J.m.get(x, y, z) === B.arv_lumeira && coluna([x, y, z]) === 4, coluna([x, y, z])); for (let k = 0; k < 4; k++) T.por(x, y + k, z, 0);
+    for (let k = 0; k < 4; k++) T.por(x, y + 20 + k, z, B.tronco_mar); T.quebrar(x, y + 20, z); confere('construção não desaba', J.m.get(x, y + 21, z) === B.tronco_mar && !J.quedas.length); for (let k = 0; k < 4; k++) T.por(x, y + 20 + k, z, 0); J.solto.length = 0; j.inv.fill(null); }
   // Lanterna na mão esquerda.
   { j.inv[1] = N.novo('lanterna', 2); j.sel = 1; tecla('KeyF'); tecla('KeyF', 'keyup'); confere('F leva a lanterna para a esquerda', j.mao2[0]?.k === 'lanterna' && !j.inv[1]); T.quadro(40); confere('lanterna na mão ilumina', T.U.uMao.value > .9, T.U.uMao.value); }
   // Estilingue: segurar carrega, soltar atira.

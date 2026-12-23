@@ -312,7 +312,16 @@ const colhe = id => { const b = blocos[id], it = emUso(id); return !b.nivel || (
 function quebrar(x, y, z, natural = false) {
   if (J.bau?.celulas.some(c => c[0] === x && c[1] === y && c[2] === z)) fimDoBau();
   const id = J.m.get(x, y, z), b = blocos[id], c = [x + .5, y + .4, z + .5]; if (!id) return; const pode = natural || colhe(id);
-  if (!natural && !J.criativo && emUso(id)?.ferr === 'mac' && derrubar(x, y, z, id)) return;
+  if (!natural && !J.criativo && derrubar(x, y, z, id)) return;
+  // Árvore do Véu que chega aqui (construtor ou quebra sem jogador) sai inteira.
+  if (b.tronco) {
+    const celulas = arvoreDoVeu(x, y, z);
+    if (celulas) {
+      for (const c of celulas) { por(...c, 0); J.cresce.delete(chaveDe(...c)); } Som.bloco(id, true); estilhaco(x, y, z, id, 14);
+      if (pode && !J.criativo) { soltar(novo(b.drop, celulas.length), [x + .5, y + .4, z + .5]); presentes(b.tronco, [x + .5, y + .6, z + .5]); }
+      return;
+    }
+  }
   const par = parDe(x, y, z, id);
   por(x, y, z, b.submersa ? B.agua : 0); if (par) por(...par, 0); Som.bloco(id, true); estilhaco(x, y, z, id, 14);
   if (b.k.startsWith('catre') && J.j.cama && [[x, y, z], par].some(p => p && String(p) === String(J.j.cama))) J.j.cama = null;
@@ -435,7 +444,35 @@ function desenharBau() {
   peca(dobradica, 0, .07, d + .02, .14, .17, .05, COR_MAT.cobre, { brilho: .15 });
   peca(mA, 0, .015, 0, w - .14, .03, d - .14, [.75, .45, .12], { brilho: t * .12, redondo: .2 });
 }
+// Árvore do Véu: da célula mirada até a base, e todos os caules acima dela.
+function arvoreDoVeu(x, y, z) {
+  const t = blocos[J.m.get(x, y, z)].tronco; let base = y;
+  while (base > 1 && blocos[J.m.get(x, base, z)].oca && blocos[J.m.get(x, base - 1, z)].tronco === t) base--;
+  if (blocos[J.m.get(x, base, z)].arvore !== t) return null;
+  const celulas = [[x, base, z]]; while (blocos[J.m.get(x, base + celulas.length, z)].oca && blocos[J.m.get(x, base + celulas.length, z)].tronco === t) celulas.push([x, base + celulas.length, z]);
+  return celulas;
+}
+// O que a árvore solta além da madeira: muda para replantar, gravetos e, na lumeira, a muda da macieira.
+function presentes(tipo, p) {
+  const d = (k, n) => soltar(novo(k, n), p);
+  d('muda_' + tipo, Math.random() < .25 ? 2 : 1); if (Math.random() < .8) d('graveto', 1 + (Math.random() * 2 | 0));
+  if (tipo === 'lumeira') { if (Math.random() < .35) d('muda_fruta', 1); if (Math.random() < .5) d('tronco_mar_musgo', 1); }
+  if (tipo === 'chorao') { if (Math.random() < .4) d('bagas', 1); if (Math.random() < .5) d('tronco_rubro_musgo', 1); }
+}
+function derrubarDoVeu(x, y, z) {
+  const celulas = arvoreDoVeu(x, y, z); if (!celulas) return false;
+  const [bx, by, bz] = celulas[0], id = J.m.get(bx, by, bz), tipo = blocos[id].arvore, luz = luzEm([bx + .5, by + 2.5, bz + .5]), chaves = new Set();
+  for (const [X, Y, Z] of celulas) { por(X, Y, Z, 0, false); J.cresce.delete(chaveDe(X, Y, Z)); for (const [u, v] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) chaves.add(chave(X + u >> 4, Z + v >> 4)); }
+  remalhar(chaves);
+  const dx = bx + .5 - J.j.p[0], dz = bz + .5 - J.j.p[2], dir = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dz) || 1];
+  const malha = R.malha(Nucleo.malharArvore(tipo, bx, bz, luz[0] * 17, luz[1] * 17, luz[2] * 17), 0, 0, 24, 'pla');
+  malha.position.set(bx + .5, by, bz + .5); malha.matrixAutoUpdate = true; malha.frustumCulled = false;
+  J.quedas.push({ o: [bx + .5, by, bz + .5], dir, pecas: celulas.map((c, i) => [0, i, 0, id]), t: 0, madeira: celulas.length, tronco: B[blocos[id].drop], folhas: 0, malha, tipo });
+  for (let i = 1; i < celulas.length && emUso(id)?.ferr === 'mac'; i++) usarFerr();
+  Som.bloco(id, true); Som.tom(90, 45, 1.1, .3, 'sawtooth'); return true;
+}
 function derrubar(x, y, z, id) {
+  if (blocos[id].tronco) return derrubarDoVeu(x, y, z);
   const a = acharArvore(x, y, z, id); if (!a) return false;
   const base = Math.min(...a.troncos.map(t => t[1])), chaves = new Set(), pecas = [];
   for (const [X, Y, Z] of [...a.troncos, ...a.folhas]) {
@@ -446,7 +483,7 @@ function derrubar(x, y, z, id) {
   // Cai para longe do jogador, num dos quatro lados.
   const dx = x + .5 - J.j.p[0], dz = z + .5 - J.j.p[2], dir = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dz) || 1];
   J.quedas.push({ o: [x + .5, base, z + .5], dir, pecas, t: 0, madeira: a.troncos.length, tronco: madeiraDe(id), folhas: a.folhas.length });
-  for (let i = 1; i < a.troncos.length; i++) usarFerr();
+  for (let i = 1; i < a.troncos.length && emUso(id)?.ferr === 'mac'; i++) usarFerr();
   Som.bloco(id, true); Som.tom(90, 45, 1.1, .3, 'sawtooth'); return true;
 }
 const DURA_QUEDA = 1.25;
@@ -471,6 +508,7 @@ function quedas(dt) {
   J.quedas = J.quedas.filter(q => {
     q.t += dt; if (q.t < DURA_QUEDA) return true;
     J.solto.push(...madeiraNoChao(q)); while (J.solto.length > 160) J.solto.shift();
+    if (q.malha) { R.soltar(q.malha); presentes(q.tipo, tombado(q, 0, q.madeira, 0)); }
     for (let i = 0; i < q.folhas; i++) { if (Math.random() < .03) soltar(novo('graveto'), tombado(q, ...q.pecas[q.madeira + i])); if (Math.random() < .015) soltar(novo('bagas'), tombado(q, ...q.pecas[q.madeira + i])); }
     for (let i = 0; i < q.pecas.length; i += 3) { const [x, y, z, id] = q.pecas[i]; const p = tombado(q, x, y, z), c = corMedia[blocos[id].tex[1]]; for (let k = 0; k < 2; k++) part(p[0], p[1], p[2], c, { v: [sorte(-2, 2), sorte(1, 4), sorte(-2, 2)], vida: sorte(.5, 1.1), tam: sorte(.08, .16) }); }
     Som.chiado(160, .5, .7, 1, 'lowpass'); Som.chiado(2600, .4, .25); return false;
@@ -479,6 +517,7 @@ function quedas(dt) {
 function desenharQuedas() {
   for (const q of J.quedas) {
     const a = anguloQueda(q), [dx, dz] = q.dir, rx = dz * a, rz = -dx * a, luz = luzEm([q.o[0] - q.dir[0], q.o[1] + 3, q.o[2] - q.dir[1]]);
+    if (q.malha) { q.malha.rotation.set(rx, 0, rz); continue; }
     for (const [x, y, z, id] of q.pecas) { const [topo, lado] = blocos[id].tex; monta(mA, ...tombado(q, x, y, z), rx, 0, rz, 1, 1, 1); R.peca(mA, [1, 1, 1], luz, { lado, topo, redondo: 0 }); }
   }
 }
@@ -567,7 +606,7 @@ function usar() {
       const o = J.m.get(X, Y, Z); if (Y >= Nucleo.H - 1 || (o && TIPOS[o] !== 3 && !blocos[o].troca)) return recado('Não há espaço para isso aqui');
       if (SOLIDO[id]) for (const e of [j, ...J.mobs]) if (e.p[0] + e.l > X && e.p[0] - e.l < X + 1 && e.p[1] + e.h > Y && e.p[1] < Y + 1 && e.p[2] + e.l > Z && e.p[2] - e.l < Z + 1) return;
     }
-    if (por(x, y, z, id)) { if (id === B.muda_fruta) J.cresce.set(chaveDe(x, y, z), 240); for (const c of celulas.slice(1)) por(...c); gastarMao(); Som.bloco(id, true); J.golpe = 1; if (ehBau(id)) J.cont.set(x + ',' + y + ',' + z, { t: 'bau', slots: Array(24).fill(null) }); if (s.k === 'catre') j.cama = [x, y, z]; if (s.k === 'fogueira') { marcaDe([x, y, z]); Som.forja(); recado('Fogueira marcada na bússola. Use-a para dar um nome.'); } if (s.k === 'bau_grande') J.cont.set(x + ',' + y + ',' + z, { t: 'bau', slots: Array(48).fill(null) }); if (s.k === 'letreiro') { const k = x + ',' + y + ',' + z; J.cont.set(k, { t: 'placa', texto: '' }); abrirTela('placa', k); } }
+    if (por(x, y, z, id)) { if (id === B.muda_fruta || blocos[id].muda) J.cresce.set(chaveDe(x, y, z), 240); for (const c of celulas.slice(1)) por(...c); gastarMao(); Som.bloco(id, true); J.golpe = 1; if (ehBau(id)) J.cont.set(x + ',' + y + ',' + z, { t: 'bau', slots: Array(24).fill(null) }); if (s.k === 'catre') j.cama = [x, y, z]; if (s.k === 'fogueira') { marcaDe([x, y, z]); Som.forja(); recado('Fogueira marcada na bússola. Use-a para dar um nome.'); } if (s.k === 'bau_grande') J.cont.set(x + ',' + y + ',' + z, { t: 'bau', slots: Array(48).fill(null) }); if (s.k === 'letreiro') { const k = x + ',' + y + ',' + z; J.cont.set(k, { t: 'placa', texto: '' }); abrirTela('placa', k); } }
   }
 }
 /* ---------- laser e energia do traje ---------- */
@@ -862,7 +901,9 @@ const MODELOS = (() => {
   };
 })();
 // Onde a mão fecha em cada coisa, no espaço do próprio item.
-const PEGA = { flor_ambar: [0, -.26, 0], flor_lilas: [0, -.26, 0], cogumelo: [0, -.18, .03], cogu_pao: [0, -.17, .03], cogu_amargo: [0, -.18, .03], corda: [0, -.27, .03], muda_fruta: [0, -.2, .06], espinheiro: [0, -.25, .03], porta: [.2, -.34, .05], placa_vidro: [.3, -.36, .05] };
+// As mudas do Véu seguram-se como a da macieira.
+for (const t of ['lumeira', 'chorao', 'cristalino', 'bulbeira']) MODELOS['muda_' + t] = MODELOS.muda_fruta;
+const PEGA = { muda_lumeira: [0, -.2, .06], muda_chorao: [0, -.2, .06], muda_cristalino: [0, -.2, .06], muda_bulbeira: [0, -.2, .06],  flor_ambar: [0, -.26, 0], flor_lilas: [0, -.26, 0], cogumelo: [0, -.18, .03], cogu_pao: [0, -.17, .03], cogu_amargo: [0, -.18, .03], corda: [0, -.27, .03], muda_fruta: [0, -.2, .06], espinheiro: [0, -.25, .03], porta: [.2, -.34, .05], placa_vidro: [.3, -.36, .05] };
 
 // alvo: para onde vai o fio da vara ou a bolsa do estilingue, em pontos do mundo.
 function pecaItem(k, base, luz, naMao, alvo) {
@@ -1535,7 +1576,7 @@ function cairCapsula() {
   const j = J.j, [px, , pz] = j.nasce, x = Math.floor(px - Math.sin(j.yaw) * 8), z = Math.floor(pz - Math.cos(j.yaw) * 8);
   for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) if (!J.m.chunk(x + a >> 4, z + b >> 4)) return;
   delete j.capPend;
-  const chao = (X, Z) => { let y = Nucleo.H - 2; while (y > 2 && !(SOLIDO[J.m.get(X, y, Z)] && !blocos[J.m.get(X, y, Z)].folha && !/tronco/.test(blocos[J.m.get(X, y, Z)].k))) y--; return y; };
+  const chao = (X, Z) => { let y = Nucleo.H - 2; while (y > 2 && !(SOLIDO[J.m.get(X, y, Z)] && !blocos[J.m.get(X, y, Z)].folha && !blocos[J.m.get(X, y, Z)].tronco && !/tronco/.test(blocos[J.m.get(X, y, Z)].k))) y--; return y; };
   const y = Math.max(chao(x, z), Nucleo.MAR), grava = (a, h, b, k) => por(x + a, y + h, z + b, k ? B[k] : 0, false);
   // Cratera: clareira queimada ao redor, com pedaços do casco espalhados.
   for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) {
@@ -1635,7 +1676,7 @@ function simular(dt) {
   if ((relAgua += dt) > .22) { relAgua = 0; if (J.fluxo.size) agua(); }
   if ((relLava += dt) > .6) { relLava = 0; if (J.fluxoLava.size) lava(); }
   if ((relForno += dt) > .25) { for (const [k, c] of J.cont) if (c.t === 'ger') { const [x, y, z] = k.split(',').map(Number); if (!J.m.chunk(x >> 4, z >> 4)) continue; const tipo = blocos[J.m.get(x, y, z)]?.gerador; if (tipo && Nucleo.tickGerador(geradorEm(k), tipo, J.t < .5 && ceuAberto(x, y, z), relForno) && Math.random() < .5) part(x + sorte(.2, .8), y + .95, z + sorte(.2, .8), [.5, 1.6, 2.2], { v: [sorte(-.3, .3), 1.1, sorte(-.3, .3)], g: 0, vida: .7, tam: .06, brilho: 1.3 }); } else if (c.t === 'forno') { const on = Nucleo.tickFornalha(c, relForno), [x, y, z] = k.split(',').map(Number); if (J.m.chunk(x >> 4, z >> 4)) { const id = J.m.get(x, y, z); const nome = blocos[id].k, base = nome.replace('_on', ''); if (ehProcessador(nome) && nome.endsWith('_on') !== on) por(x, y, z, B[on ? base + '_on' : base]); if (on && Math.random() < .5) part(x + sorte(.3, .7), y + 1.05, z + sorte(.3, .7), [.3, .28, .32], { v: [0, 1, 0], g: 0, vida: 1.2, tam: .14 }); } } if (J.tela) atualizarTela();
-    for (const [k, t] of J.cresce) { const r = t - relForno; if (r > 0) { J.cresce.set(k, r); continue; } const [x, y, z] = k.split(',').map(Number); if (!J.m.chunk(x >> 4, z >> 4)) continue; const id = J.m.get(x, y, z); J.cresce.delete(k); if (id === B.arbusto_vazio) por(x, y, z, B.arbusto); else if (blocos[id].cultura) avancar(x, y, z); else if (id === B.muda_fruta) brotarArvore(x, y, z); else if (id === B.folha_mar) por(x, y, z, B.folha_fruta); } relForno = 0; }
+    for (const [k, t] of J.cresce) { const r = t - relForno; if (r > 0) { J.cresce.set(k, r); continue; } const [x, y, z] = k.split(',').map(Number); if (!J.m.chunk(x >> 4, z >> 4)) continue; const id = J.m.get(x, y, z); J.cresce.delete(k); if (id === B.arbusto_vazio) por(x, y, z, B.arbusto); else if (blocos[id].cultura) avancar(x, y, z); else if (id === B.muda_fruta) brotarArvore(x, y, z); else if (blocos[id].muda) brotarDoVeu(x, y, z, B[blocos[id].muda]); else if (id === B.folha_mar) por(x, y, z, B.folha_fruta); } relForno = 0; }
   if ((relPovo += dt) > 1.4) { relPovo = 0; povoar(); } if ((relSalva += dt) > 25) { relSalva = 0; salvar(); }
 }
 const suav = { ceu: 1 };

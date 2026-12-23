@@ -4,6 +4,17 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.49.0 | 23/12/2026 | Árvores do Véu
+
+### Novo
+- Quatro árvores próprias do planeta, no lugar das copas de cubos: Lumeira na Campina, com vagens de Lume que acendem à noite; Chorão-do-véu no Bosque rubro; Cristalino na Geada; e Bulbeira nas Dunas, que antes não tinham árvore.
+- Toda árvore derrubada solta muda, que pode ser plantada e cresce de novo.
+
+### Ajustado
+- Quebrar o tronco derruba a árvore inteira, com a mão ou com ferramenta. O machado e a Serra continuam mais rápidos.
+- A muda de macieira agora também pode vir de uma Lumeira derrubada.
+- As copas não têm colisão: dá para passar e construir por dentro delas.
+
 ## 1.48.0 | 23/12/2026 | Matos de cada bioma
 
 ### Novo

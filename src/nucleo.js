@@ -182,6 +182,15 @@ bloco('tufo_gelo', 'Tufo de gelo', 'tufo_gelo', { ...MATO });
 bloco('capim_seco', 'Capim seco', 'capim_seco', { ...MATO });
 bloco('grama_praia', 'Grama-da-praia', 'grama_praia', { ...MATO });
 bloco('musgo_lume', 'Musgo-lume', 'musgo_lume', { ...CRUZ, tapete: true, troca: true, luz: [0, 5] });
+// Árvores do Véu: o bloco da base desenha a árvore inteira; os de caule só dão corpo ao tronco.
+for (const [k, caule, nome, copa, casca, madeira, alto] of [
+  ['lumeira', 'mar', 'Lumeira', 'av_mar', 'av_casca_mar', 'tronco_mar', 4], ['chorao', 'rubro', 'Chorão-do-véu', 'av_rosa', 'av_casca_rubra', 'tronco_rubro', 6],
+  ['cristalino', 'gelo', 'Cristalino', 'av_gelo', 'av_casca_gelo', 'tronco_gelo', 7], ['bulbeira', 'duna', 'Bulbeira', 'av_oliva', 'av_casca_duna', 'tronco_mar', 4]]) {
+  const o = { dureza: 1.8, ferr: 'mac', op: false, opac: 1, drop: madeira };
+  bloco('arv_' + k, nome, [copa, casca, casca], { ...o, arvore: k, tronco: k, alto });
+  bloco('caule_' + caule, nome, [copa, casca, casca], { ...o, oca: true, tronco: k });
+}
+for (const [k, nome] of [['lumeira', 'Muda de lumeira'], ['chorao', 'Muda de chorão'], ['cristalino', 'Muda de cristalino'], ['bulbeira', 'Muda de bulbeira']]) bloco('muda_' + k, nome, 'muda', { ...CRUZ, muda: 'arv_' + k });
 
 PL.montar({ blocos, B, T }); // volume das plantações e dos veios: só o desenho
 
@@ -200,7 +209,7 @@ const PILHA = 60;
 function item(k, n, o = {}) { itens[k] = { k, n, max: PILHA, ...o }; }
 for (const b of blocos) {
   if (b.vira && b.k !== b.vira.k) continue; // as outras direções não são itens
-  if (/^(ar|matriz|magma|fornalha_on|refinador_on|capim|cristal|gelo|arbusto.*|porta_.*|catre_.*|placa_.|bau_g.*|bau_ab|fogueira|fogueira_apagada|tocha_w.|letreiro_.|degrau_.*|escada_.*|cerca.*|arada.*|relva.*|folha_.*|v_.*|agua.*|magma[0-9]|alga|capim_mar|coral|trevo|samambaia|tufo_gelo|capim_seco|grama_praia|grao.|(cenoura|batata|abobora|algodao)[0-3]|muda_fruta)$/.test(b.k)) continue;
+  if (/^(ar|matriz|magma|fornalha_on|refinador_on|capim|cristal|gelo|arbusto.*|porta_.*|catre_.*|placa_.|bau_g.*|bau_ab|fogueira|fogueira_apagada|tocha_w.|letreiro_.|degrau_.*|escada_.*|cerca.*|arada.*|relva.*|folha_.*|v_.*|agua.*|magma[0-9]|alga|capim_mar|coral|trevo|samambaia|tufo_gelo|capim_seco|grama_praia|arv_.*|caule_.*|grao.|(cenoura|batata|abobora|algodao)[0-3]|muda_fruta)$/.test(b.k)) continue;
   item(b.k, b.n, { bloco: B[b.k] });
 }
 item('porta', 'Porta', { bloco: B.porta_x });
@@ -617,33 +626,18 @@ function gerador(seed) {
     const obras = estruturasPerto(x0 + 8, z0 + 8);
     for (const e of obras) erguer(e, por);
     const noPoco = (x, z) => perto.some(m => Math.abs(m.x - x) < 6 && Math.abs(m.z - z) < 6) || obras.some(e => Math.abs(e.x - x) < 8 && Math.abs(e.z - z) < 8);
-    // Árvores: cada chunk redesenha as dos vizinhos que o alcançam, então a ordem não importa.
-    const vazio = id => id === 0 || TIPOS[id] === 2;
+    // Árvores: cada uma é a base, que desenha tudo, e os caules em cima. As dos chunks vizinhos entram na conta da sombra.
+    const lumeiras = []; let copas = 0; // altura das copas desenhadas, que não são blocos
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
       const rr = sorteio(mistura(seed ^ 0x2a11, cx + i, cz + j)), bx = (cx + i) * 16, bz = (cz + j) * 16;
       for (let n = 0; n < 9; n++) {
-        const x = bx + (rr() * 16 | 0), z = bz + (rr() * 16 | 0), q = rr(), alt = rr(), torto = rr(), { h, bio } = coluna(x, z);
-        const dens = [.2, .75, 0, .42, 0, 0][bio] * (.55 + R.n2(x / 48 + 5, z / 48) * 1.6);
-        if (q > dens || noPoco(x, z) || cavado(x, h, z)) continue;
-        const folha = (X, Y, Z, id) => por(X, Y, Z, id, vazio);
-        if (bio === 0) {
-          const t = 5 + (alt * 3 | 0);
-          for (const [ox, oy, oz, rad] of [[0, t, 0, 3.1], [torto * 4 - 2 | 0, t + 2, (torto * 7 % 1) * 4 - 2 | 0, 2.2]])
-            for (let a = -3; a <= 3; a++) for (let c = -3; c <= 3; c++) for (let e = -1; e <= 2; e++)
-              if (a * a + c * c + e * e * 2.6 < rad * rad + acaso(seed, x + a * 7, z + c * 13 + e) * 1.5 - .7) folha(x + ox + a, h + oy + e, z + oz + c, B.folha_mar);
-          for (let y = 1; y <= t + 1; y++) por(x, h + y, z, y <= (torto * 11 % 1) * 6 - 3 ? B.tronco_mar_musgo : B.tronco_mar);
-        } else if (bio === 1) {
-          const t = 7 + (alt * 5 | 0);
-          for (let a = -3; a <= 3; a++) for (let c = -3; c <= 3; c++) {
-            const d = Math.hypot(a, c), cai = acaso(seed + 1, x + a, z + c);
-            if (d < 3.3) for (let y = t + 2 - (d * .7 | 0); y >= t - 1 - (d > 2 ? cai * 4 | 0 : 0); y--) folha(x + a, h + y, z + c, B.folha_rubra);
-          }
-          for (let y = 1; y <= t; y++) por(x, h + y, z, y <= (torto * 13 % 1) * 6 - 3 ? B.tronco_rubro_musgo : B.tronco_rubro);
-        } else {
-          const t = 8 + (alt * 5 | 0);
-          for (let y = 3; y <= t + 2; y++) { const rad = Math.max(.6, (t + 2 - y) * .34 + (y % 2) * .9); for (let a = -3; a <= 3; a++) for (let c = -3; c <= 3; c++) if (a * a + c * c <= rad * rad) folha(x + a, h + y, z + c, B.folha_gelo); }
-          for (let y = 1; y <= t; y++) por(x, h + y, z, B.tronco_gelo);
-        }
+        const x = bx + (rr() * 16 | 0), z = bz + (rr() * 16 | 0), q = rr(); rr(); rr(); const { h, bio } = coluna(x, z);
+        const dens = [.2, .75, .1, .42, 0, 0][bio] * (.55 + R.n2(x / 48 + 5, z / 48) * 1.6);
+        if (q > dens || (bio === 2 && h <= MAR + 2) || noPoco(x, z) || cavado(x, h, z)) continue;
+        const [arv, caule] = [['lumeira', 'mar'], ['chorao', 'rubro'], ['bulbeira', 'duna'], ['cristalino', 'gelo']][bio], base = blocos[B['arv_' + arv]];
+        por(x, h + 1, z, B['arv_' + arv]); for (let y = 2; y <= base.alto; y++) por(x, h + y, z, B['caule_' + caule]);
+        if (bio === 0) lumeiras.push([x, z]);
+        if (i === 0 && j === 0) copas = Math.max(copas, Math.min(H - 2, h + 11));
       }
     }
     // Hortas selvagens: um canteiro pequeno e maduro, com a cultura típica do bioma.
@@ -687,7 +681,7 @@ function gerador(seed) {
         else if (!b[i | h + 1 << 8]) {
           // Cogumelo-pão na sombra das árvores da Campina; Amargoso no chão do Bosque rubro.
           const c = acaso(seed + 5, x0 + x, z0 + z); let sombra = false;
-          if (bio === 0 && chao === B.relva && c < .07) for (let y = h + 3; y < Math.min(H, h + 16) && !sombra; y++) sombra = !!b[i | y << 8];
+          if (bio === 0 && chao === B.relva && c < .07) sombra = lumeiras.some(([X, Z]) => Math.hypot(X - x0 - x, Z - z0 - z) <= 3.2);
           if (sombra) b[i | h + 1 << 8] = B.cogu_pao; else if (bio === 1 && (chao === B.relva || chao === B.relva_ouro) && c < .014) b[i | h + 1 << 8] = B.cogu_amargo;
         }
       }
@@ -702,7 +696,7 @@ function gerador(seed) {
       }
       for (let y = H - 1; y > topo; y--) if (b[i | y << 8]) { topo = y; break; }
     }
-    return { b, topo };
+    return { b, topo: Math.max(topo, copas) };
   }
   function nascer() {
     for (let r = 0; r < 400; r += 6) for (let a = 0; a < 8; a++) {
@@ -760,7 +754,7 @@ function horizonte(g, px, pz, raio, furo) {
     }
     // Copas, para os bosques não sumirem ao longe.
     const sorte_ = acaso(77, x, z);
-    if (!c.agua && sorte_ < [.3, .75, 0, .45, 0, 0][c.bio]) { const l = 4 + (sorte_ * 40 % 3 | 0), a = x + (sorte_ * 97 % 4 | 0), b = z + (sorte_ * 53 % 4 | 0); caixa(a, c.y + 3, b, l, 4 + (sorte_ * 71 % 3 | 0), c.bio === 1 ? T.folha_rubra : c.bio === 3 ? T.folha_gelo : T.folha_mar); }
+    if (!c.agua && sorte_ < [.3, .75, 0, .45, 0, 0][c.bio]) { const l = 4 + (sorte_ * 40 % 3 | 0), a = x + (sorte_ * 97 % 4 | 0), b = z + (sorte_ * 53 % 4 | 0); caixa(a, c.y + 3, b, l, 4 + (sorte_ * 71 % 3 | 0), c.bio === 1 ? T.av_rosa : c.bio === 3 ? T.av_gelo : T.av_mar); }
   }
   return { sol: sol.fim(), topo };
 }
@@ -904,6 +898,87 @@ class Saida {
   }
   fim() { return this.n ? { n: this.n, p: this.p.slice(0, this.n * 3), d: this.d.slice(0, this.n * 4), l: this.l.slice(0, this.n * 4) } : null; }
 }
+// Árvore inteira desenhada a partir do bloco da base, em triângulos (o material das plantas mostra os dois lados).
+function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f) {
+  const sorte = k => acaso(k, X, Z);
+  const gira = sorte(901) * 6.2832, esc = .86 + sorte(902) * .28, cg = Math.cos(gira), sg = Math.sin(gira);
+  const P = p => [x + .5 + (p[0] * cg - p[2] * sg) * esc, y + p[1] * esc, z + .5 + (p[0] * sg + p[2] * cg) * esc];
+  // centro: ponto de dentro da peça, para saber para que lado a face olha (e sombrear).
+  const tri = (a, b, c, tex, centro) => {
+    const A = P(a), B_ = P(b), C = P(c), O = P(centro);
+    const u = [B_[0] - A[0], B_[1] - A[1], B_[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+    let nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0]; const m = Math.hypot(nx, ny, nz) || 1;
+    if (nx * ((A[0] + B_[0] + C[0]) / 3 - O[0]) + ny * ((A[1] + B_[1] + C[1]) / 3 - O[1]) + nz * ((A[2] + B_[2] + C[2]) / 3 - O[2]) < 0) nx = -nx, ny = -ny, nz = -nz;
+    const luz = Math.max(95, Math.min(255, 185 + 75 * (nx * .45 + ny * .8 + nz * .35) / m)) | 0, t = T[tex];
+    const V = (p, tu, tv) => pla.v(p[0], p[1], p[2], t, 6, tu, tv, s, q, f, luz);
+    V(A, 0, 0); V(B_, 16, 0); V(C, 8, 16); V(C, 8, 16);
+  };
+  const anel = (c, r, n, giro) => Array.from({ length: n }, (_, k) => [c[0] + Math.cos(k / n * 6.2832 + giro) * r, c[1], c[2] + Math.sin(k / n * 6.2832 + giro) * r]);
+  // Tubo facetado ao longo de pontos, com raio em cada um: tronco, galhos, raízes, cordões.
+  const tubo = (pts, raios, tex, n = 6) => {
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = anel(pts[i], raios[i], n, i * .25), b = anel(pts[i + 1], raios[i + 1], n, (i + 1) * .25), meio = pts[i].map((v, j) => (v + pts[i + 1][j]) / 2);
+      for (let k = 0; k < n; k++) { const l = (k + 1) % n; tri(a[k], a[l], b[k], tex, meio); tri(b[k], a[l], b[l], tex, meio); }
+    }
+  };
+  // Bola de 80 faces levemente irregular: tufos de folhagem, frutos, vagens.
+  const FI = 1.618, VS = [[-1, FI, 0], [1, FI, 0], [-1, -FI, 0], [1, -FI, 0], [0, -1, FI], [0, 1, FI], [0, -1, -FI], [0, 1, -FI], [FI, 0, -1], [FI, 0, 1], [-FI, 0, -1], [-FI, 0, 1]];
+  const FS = [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  const bola = (c, rx, ry, rz, tex, semente, fino = true) => {
+    const un = v => { const m = Math.hypot(...v); return v.map(e => e / m); };
+    const ponto = v => { const d = un(v), j = fino ? .86 + acaso(semente, Math.round(d[0] * 40), Math.round(d[1] * 40) * 97 + Math.round(d[2] * 40)) * .3 : 1; return [c[0] + d[0] * rx * j, c[1] + d[1] * ry * j, c[2] + d[2] * rz * j]; };
+    for (const f of FS) {
+      const [a, b, d] = f.map(i => un(VS[i])), meio = (p, r) => un([p[0] + r[0], p[1] + r[1], p[2] + r[2]]);
+      const lista = fino ? [[a, meio(a, b), meio(d, a)], [b, meio(b, d), meio(a, b)], [d, meio(d, a), meio(b, d)], [meio(a, b), meio(b, d), meio(d, a)]] : [[a, b, d]];
+      for (const t of lista) tri(ponto(t[0]), ponto(t[1]), ponto(t[2]), tex, c);
+    }
+  };
+  const raizes = (tex, r) => { for (let k = 0; k < 5; k++) { const a = k * 1.2566 + .4; tubo([[0, .9, 0], [Math.cos(a) * r, .05, Math.sin(a) * r]], [.26, .06], tex, 5); } };
+
+  if (tipo === 'lumeira') {
+    // Tronco torcido que se abre em três galhos, copas achatadas e vagens de Lume penduradas.
+    const forq = [-.25, 3.9, .1];
+    raizes('av_casca_mar', 1.25); tubo([[0, 0, 0], [.3, 1.5, .1], [.12, 2.7, -.1], forq], [.6, .44, .38, .34], 'av_casca_mar', 7);
+    for (const [c, r, meio] of [[[-2.3, 6.1, .2], 1.95, [-1.5, 4.9, .1]], [[2.1, 6.9, -.5], 1.7, [.9, 5.2, -.3]], [[.1, 8.5, .7], 2.1, [-.5, 6.2, .5]]]) {
+      tubo([forq, meio, c], [.3, .2, .12], 'av_casca_mar');
+      bola(c, r, r * .55, r, 'av_mar', 11); bola([c[0], c[1] - r * .25, c[2]], r * 1.12, r * .28, r * 1.12, 'av_mar2', 13); bola([c[0] + .3, c[1] + r * .42, c[2] - .2], r * .58, r * .34, r * .58, 'av_mar', 17);
+      for (let k = 0; k < 3; k++) { const a = k * 2.1 + r, px = c[0] + Math.cos(a) * r * .72, pz = c[2] + Math.sin(a) * r * .72, comp = .9 + k * .35, py = c[1] - r * .35;
+        tubo([[px, py, pz], [px, py - comp, pz]], [.025, .025], 'av_casca_mar', 4); bola([px, py - comp - .16, pz], .15, .22, .15, 'av_lume', 1, false); }
+    }
+  } else if (tipo === 'chorao') {
+    // Cúpula larga com véus de folhas caindo pela borda.
+    const topo = [.35, 6.3, 0];
+    raizes('av_casca_rubra', 1.4); tubo([[0, 0, 0], [-.35, 2, 0], [-.15, 4.2, .1], topo], [.62, .4, .3, .22], 'av_casca_rubra', 7);
+    for (const a of [0, 2.1, 4.2]) tubo([[-.15, 4.2, .1], [Math.cos(a) * 1.8, 6.1, Math.sin(a) * 1.8]], [.18, .08], 'av_casca_rubra', 5);
+    bola([.35, 6.8, 0], 3.1, 1.25, 3.1, 'av_rosa2', 21); bola([.35, 7.5, 0], 2.3, 1.15, 2.3, 'av_rosa', 23); bola([.1, 8.35, .2], 1.2, .75, 1.2, 'av_rosa', 27);
+    for (let k = 0; k < 18; k++) {
+      const a = k * .349 + sorte(k) * .2, r = 2.55 + (k % 3) * .22, comp = 1.6 + sorte(k + 40) * 2.2, cx = .35 + Math.cos(a) * r, cz = Math.sin(a) * r, tx = -Math.sin(a) * .26, tz = Math.cos(a) * .26;
+      const y0 = 6.6, y1 = y0 - comp * .55, y2 = y0 - comp, fx = .35 + Math.cos(a) * (r + .28), fz = Math.sin(a) * (r + .28), tex = k % 2 ? 'av_rosa' : 'av_rosa2', dentro = [.35, y1, 0];
+      tri([cx - tx, y0, cz - tz], [cx + tx, y0, cz + tz], [fx + tx * .7, y1, fz + tz * .7], tex, dentro); tri([cx - tx, y0, cz - tz], [fx + tx * .7, y1, fz + tz * .7], [fx - tx * .7, y1, fz - tz * .7], tex, dentro); tri([fx - tx * .7, y1, fz - tz * .7], [fx + tx * .7, y1, fz + tz * .7], [fx, y2, fz], tex, dentro);
+      if (k % 4 === 0) bola([fx, y2 - .1, fz], .13, .18, .13, 'av_lume', 1, false);
+    }
+  } else if (tipo === 'cristalino') {
+    // Pinheiro de gelo: saias em estrela e uma agulha de cristal no alto.
+    raizes('av_casca_gelo', 1); tubo([[0, 0, 0], [.05, 2.5, 0], [0, 7.5, 0]], [.5, .3, .1], 'av_casca_gelo', 6);
+    [[1.6, 2.6], [2.9, 2.2], [4.1, 1.8], [5.2, 1.45], [6.2, 1.1], [7.05, .8]].forEach(([h, r], i) => {
+      const fora = anel([0, h - .25, 0], r, 12, i * .5).map((p, k) => k % 2 ? [p[0] * .5, h + .2, p[2] * .5] : p), alto = [0, h + 1.35, 0], baixo = [0, h + .35, 0];
+      for (let k = 0; k < 12; k++) { const a = fora[k], b = fora[(k + 1) % 12]; tri(a, b, alto, i % 2 ? 'av_gelo' : 'av_gelo2', [0, h, 0]); tri(a, b, baixo, 'av_gelo2', [0, h + 1, 0]); }
+    });
+    const agulha = (base, ponta, r) => { const meio = base.map((v, j) => v + (ponta[j] - v) * .3); tubo([base, meio, ponta], [r * .4, r, .01], 'av_lume', 5); };
+    agulha([0, 7.9, 0], [0, 10.2, 0], .3); for (let k = 0; k < 3; k++) { const a = k * 2.1; agulha([Math.cos(a) * .9, 0, Math.sin(a) * .9], [Math.cos(a) * 1.55, .9 + k * .2, Math.sin(a) * 1.55], .17); }
+  } else {
+    // Bulbeira das Dunas: tronco que guarda água, palmas arqueadas e frutos.
+    tubo([[0, 0, 0], [0, .7, 0], [.05, 1.9, 0], [.2, 3.1, .05], [.25, 4.4, .1]], [.7, 1.05, .78, .34, .26], 'av_casca_duna', 9);
+    const c = [.25, 4.4, .1];
+    for (let k = 0; k < 9; k++) {
+      const a = k * .698 + sorte(k) * .25, sobe = k % 2 ? 1.25 : .7, r = k % 2 ? 2.2 : 2.9, dx = Math.cos(a), dz = Math.sin(a), lx = -dz, lz = dx;
+      const em = (d, h, larg) => [[c[0] + dx * d + lx * larg, c[1] + h, c[2] + dz * d + lz * larg], [c[0] + dx * d - lx * larg, c[1] + h, c[2] + dz * d - lz * larg]];
+      const passos = [em(.15, 0, .14), em(r * .4, sobe, .42), em(r * .75, sobe * .8, .36), em(r, sobe * .05, .03)];
+      for (let i = 0; i < 3; i++) { const [a0, a1] = passos[i], [b0, b1] = passos[i + 1], d = [c[0], c[1] - 3, c[2]]; tri(a0, a1, b1, 'av_oliva', d); tri(a0, b1, b0, 'av_oliva', d); }
+    }
+    for (let k = 0; k < 5; k++) { const a = k * 1.256; bola([c[0] + Math.cos(a) * .42, 4.05 - (k % 2) * .22, c[2] + Math.sin(a) * .42], .24, .29, .24, 'av_fruto', 3, false); }
+  }
+}
 // nf: bits 0-2 = face (6 = planta), bits 3-4 = balanço (1 folha, 2 topo de planta), bit 5 = bloco de modelo.
 function malhar(P, mato = true) {
   const OP = VEDA; // na malha, só cubo inteiro esconde o vizinho; no resto do jogo os modelos que eram cubo seguem contando como opacos
@@ -937,6 +1012,8 @@ function malhar(P, mato = true) {
   for (let y = 0; y <= maxY; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
     const i = x + 1 + (z + 1) * 18 + (y + 1) * 324, id = b[i]; if (!id) continue;
     const tipo = TIPOS[id], def = blocos[id];
+    if (def.oca) continue;
+    if (def.arvore) { desenharArvore(pla, def.arvore, x, y, z, X0 + x, Z0 + z, (LS[i] || LS[i + 324]) * 17, LQ[i] * 17, LF[i] * 17); continue; }
     if (tipo === 1) {
       let exposta = false;
       for (let d = 0; d < 6; d++) {
@@ -1006,7 +1083,10 @@ function malhar(P, mato = true) {
 }
 const buffers = m => [m.sol, m.pla, m.agu, m.vid].filter(Boolean).flatMap(g => [g.p.buffer, g.d.buffer, g.l.buffer]);
 
-return { CAMA, H, MAR, TEX, T, TIPO, blocos, B, TIPOS, OP, OPAC, SOLIDO, FOLHA, AGUA, NIVEL, LAVA, horizonte, colisao, itens, receitas, GERADOR, CAP_GERADOR, SAIDA, novoGerador, tickGerador, REFINO, VEL_MK2, MODULOS, ARMA, MK, MELHORIA, BLINDAGEM, defesaDe, REPAROS, modulosNovos, ferramenta, converter, aceitaForno, FUSAO, QUEIMA, T_FUSAO, MATERIAIS, PILHA,
+// Uma árvore solta, com a origem no meio da base: é o que tomba quando ela é derrubada.
+function malharArvore(tipo, X, Z, s, q, f) { const m = new Saida(); desenharArvore(m, tipo, -.5, 0, -.5, X, Z, s, q, f); return m.fim(); }
+
+return { malharArvore, CAMA, H, MAR, TEX, T, TIPO, blocos, B, TIPOS, OP, OPAC, SOLIDO, FOLHA, AGUA, NIVEL, LAVA, horizonte, colisao, itens, receitas, GERADOR, CAP_GERADOR, SAIDA, novoGerador, tickGerador, REFINO, VEL_MK2, MODULOS, ARMA, MK, MELHORIA, BLINDAGEM, defesaDe, REPAROS, modulosNovos, ferramenta, converter, aceitaForno, FUSAO, QUEIMA, T_FUSAO, MATERIAIS, PILHA,
   novo, contar, guardar, tirar, podeFazer, clicar, tickFornalha, sorteio, mistura, acaso, sementeDe, ruido, gerador, saque, BIOMA, NOME_BIOMA, Mundo, chave, DIR, FACES, malhar, buffers };
 })();
 if (typeof module !== 'undefined') module.exports = Nucleo;

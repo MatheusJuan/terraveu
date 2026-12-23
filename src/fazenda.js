@@ -106,6 +106,13 @@ function usarFazenda() {
   }
   return false;
 }
+// Muda de árvore do Véu: só cresce com espaço para o tronco inteiro.
+function brotarDoVeu(x, y, z, base) {
+  const { alto, tronco } = blocos[base];
+  for (let h = 1; h < alto; h++) if (SOLIDO[J.m.get(x, y + h, z)]) return J.cresce.set(chaveDe(x, y, z), 60);
+  const caule = blocos.findIndex(b => b.oca && b.tronco === tronco);
+  por(x, y, z, base); for (let h = 1; h < alto; h++) por(x, y + h, z, caule);
+}
 // Muda que virou árvore.
 function brotarArvore(x, y, z) {
   for (let h = 1; h < 5; h++) if (SOLIDO[J.m.get(x, y + h, z)]) return J.cresce.set(chaveDe(x, y, z), 60);
