@@ -8,6 +8,7 @@ export async function pegar(frente) {
   for (const t = Date.now(); ; await espera(2500)) {
     if (Date.now() - t > 12e5) throw new Error('vinte minutos sem conseguir a vez do navegador'); const d = dono(); if (d && (d.idade > 6e4 || !vivo(d.pid))) { try { fs.unlinkSync(ARQ); } catch {} continue; }
     if (d || livre() < ABRE) continue; try { fs.writeFileSync(ARQ, JSON.stringify({ frente, pid: process.pid, desde: new Date().toISOString() }), { flag: 'wx' }); } catch { continue; }
+    await espera(300); if (dono()?.pid !== process.pid) continue; // duas sessões podem limpar a mesma trava vencida ao mesmo tempo: fica quem ainda for o dono
     const bate = setInterval(() => { try { fs.utimesSync(ARQ, new Date(), new Date()); } catch {} }, 5000), solta = () => { clearInterval(bate); if (dono()?.pid === process.pid) try { fs.unlinkSync(ARQ); } catch {} }; bate.unref?.(); process.once('exit', solta); return solta;
   }
 }
