@@ -218,12 +218,12 @@ const QUAL = {
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const U = {
   uTempo: { value: 0 }, uSol: { value: v3(0, 1, 0) }, uLuz: { value: v3(0, 1, 0) }, uLuzCor: { value: v3() }, uSolCor: { value: v3() }, uAmb: { value: v3() }, uZen: { value: v3() }, uHor: { value: v3() }, uPor: { value: v3() },
-  uNev: { value: .008 }, uBruma: { value: 0 }, uFecha: { value: 0 }, uCob: { value: 0 }, uCorT: { value: v3() }, uCam: { value: v3() }, uSM: { value: new THREE.Matrix4() }, uSombra: { value: null }, uTex: { value: null }, uNrm: { value: null }, uAlt: { value: null }, uRelevo: { value: 1 }, uRuido: { value: null },
+  uNev: { value: .008 }, uBruma: { value: 0 }, uFecha: { value: 0 }, uCob: { value: 0 }, uMolha: { value: 0 }, uPingo: { value: 0 }, uCorT: { value: v3() }, uCam: { value: v3() }, uSM: { value: new THREE.Matrix4() }, uSombra: { value: null }, uTex: { value: null }, uNrm: { value: null }, uAlt: { value: null }, uRelevo: { value: 1 }, uRuido: { value: null },
   uMao: { value: 0 }, uMaoP: { value: v3() }, uCorte: { value: new THREE.Vector3(0, 0, -1) }, uAgua: { value: 0 }, uNoite: { value: 0 }, uCeuCam: { value: 1 }, uCena: { value: null }, uProf: { value: null }, uRes: { value: new THREE.Vector2() }, uPV: { value: new THREE.Matrix4() }, uIPV: { value: new THREE.Matrix4() }, uSombraTx: { value: 1 / 2048 },
 };
 const COMUM = /* glsl */`
 precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray;
-uniform float uTempo,uNev,uBruma,uFecha,uCob,uAgua,uNoite,uCeuCam,uSombraTx,uMao; uniform vec3 uCorT; uniform vec3 uSol,uLuz,uLuzCor,uSolCor,uAmb,uZen,uHor,uPor,uCam,uMaoP; uniform mat4 uSM,uPV,uIPV; uniform vec2 uRes;
+uniform float uTempo,uNev,uBruma,uFecha,uCob,uMolha,uPingo,uAgua,uNoite,uCeuCam,uSombraTx,uMao; uniform vec3 uCorT; uniform vec3 uSol,uLuz,uLuzCor,uSolCor,uAmb,uZen,uHor,uPor,uCam,uMaoP; uniform mat4 uSM,uPV,uIPV; uniform vec2 uRes;
 uniform sampler2D uRuido;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 ceuBase(vec3 d){
@@ -317,6 +317,8 @@ void main(){
   vec3 alb=t.rgb*t.rgb;
   if(int(vUv.z+.5)==MAGMA){ vec2 p=vW.xz*.09+vW.y*.07; float a=texture(uRuido,p+uTempo*.006).r,b=texture(uRuido,p*2.1-uTempo*.011+a*.35).g; float k=smoothstep(.36,.68,a*.55+b*.45); cor=vec4(nevoa(mix(vec3(.09,.012,.006),mix(vec3(1.5,.17,.015),vec3(3.2,1.0,.1),k*k),k),vW,1.),1.); return; }
   vec4 m=textureGrad(uNrm,uv,gx,gy); vec2 x=m.xy*2.-1.; x*=1.6*smoothstep(70.,8.,dist);
+  // Chão úmido só onde a coluna vê o céu: a luz cheia (15) cai já no primeiro bloco coberto.
+  if(uMolha>0.&&!planta){ float s=uMolha*smoothstep(.94,1.,vL.x), cima=max(NO[vN].y,0.), poca=s*cima*smoothstep(.46,.66,texture(uRuido,vW.xz*.037+.21).r); alb*=1.-s*(.2+.18*cima)-.14*poca; m.z=mix(m.z,.9,s*(.25+.25*cima)+poca*.45); x*=1.-.6*poca; }
   alb*=(1.-.3*cava)*(1.-.4*tapa);
   vec3 N=planta?normalize(vec3(0.,1.,0.)+normalize(uCam-vW)*.35):normalize(NO[vN]+TU[vN]*x.x+TV[vN]*x.y);
   float g=texture(uRuido,vW.xz*.013).r; alb*=.72+.56*g; if(planta||vB==1) alb*=.8+.4*texture(uRuido,vW.xz*.05+.5).g;
@@ -392,6 +394,8 @@ void main(){ vec4 p=uIPV*vec4(vUv*2.-1.,1.,1.); vec3 d=normalize(p.xyz/p.w-uCam)
 in vec3 vW; in vec3 vUv; in vec4 vL; flat in int vN; flat in int vB; out vec4 cor; uniform sampler2D uCena,uProf; uniform sampler2DArray uTex; ${LUZES} ${FS_CEU}
 vec3 mundoDe(vec2 uv,float z){ vec4 p=uIPV*vec4(vec3(uv,z)*2.-1.,1.); return p.xyz/p.w; }
 float onda(vec2 p){ return texture(uRuido,p*.021+uTempo*vec2(.0065,.004)).r*1.5+texture(uRuido,p*.06-uTempo*vec2(.006,.011)).g*.62+texture(uRuido,p*.17+uTempo*vec2(.013,-.01)).g*.16; }
+// Anéis dos pingos de chuva: um por célula, cada um no seu tempo.
+vec2 aneis(vec2 p){ vec2 s=vec2(0.); for(int k=0;k<3;k++){ vec2 q=p*(1.25+float(k)*.55)+float(k)*7.3,c=floor(q),f=fract(q)-.5; float h=fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453),u=uTempo*(.9+.5*h)+h*9.,t=fract(u),v=fract(sin(h*91.7+floor(u)*3.17)*7919.31); vec2 d=f-(vec2(v,fract(v*57.))-.5)*.5; float r=length(d),R=t*.3; s+=d/max(r,.01)*sin((r-R)*46.)*smoothstep(.09,0.,abs(r-R))*(1.-t)*step(fract(v*31.),uPingo); } return s; }
 float caust(vec2 p){ float a=texture(uRuido,p*.045+uTempo*.009).b,b=texture(uRuido,p*.057-uTempo*.008+.4).b; return pow(1.-min(a,b),7.)*2.4; }
 void main(){
   vec2 uv=gl_FragCoord.xy/uRes; float z0=texture(uProf,uv).r; if(gl_FragCoord.z>z0) discard;
@@ -408,7 +412,7 @@ void main(){
     if(texture(uTex,vUv).a>.5){ vec2 e=abs(fract(vUv.xy)-.5); c=mix(c,vec3(.5,.72,.78)*(uAmb*1.3*ceu+uLuzCor*.3*ceu+vec3(1.4,.85,.4)*vL.y*vL.y+.02),max(e.x,e.y)>.41?1.:.18); }
     cor=vec4(nevoa(c,vW,vL.x),1.); return;
   }
-  if(vN==2){ float e=.22,a=onda(vW.xz); N=normalize(vec3(a-onda(vW.xz+vec2(e,0.)),e*1.15,a-onda(vW.xz+vec2(0.,e)))); N=normalize(mix(N,vec3(0.,1.,0.),smoothstep(20.,140.,dist)*.75)); }
+  if(vN==2){ float e=.22,a=onda(vW.xz); N=normalize(vec3(a-onda(vW.xz+vec2(e,0.)),e*1.15,a-onda(vW.xz+vec2(0.,e)))); N=normalize(mix(N,vec3(0.,1.,0.),smoothstep(20.,140.,dist)*.75)); if(uPingo>0.&&dist<26.) N=normalize(N+vec3(aneis(vW.xz),0.).xzy*.6*smoothstep(26.,8.,dist)*smoothstep(.94,1.,vL.x)); }
   else { const vec3 K[6]=vec3[6](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1)); float a=onda(vec2(vW.x+vW.z,vW.y*.5+uTempo*1.6)*1.4); N=normalize(K[vN]+(a-1.1)*.35); }
   bool baixo=vN==2?uCam.y<vW.y:uAgua>.5; if(baixo) N=-N; float vn=dot(V,N); if(vn>-.02) N=normalize(N-V*(vn+.02));
   vec3 fundo=mundoDe(uv,z0); float esp=length(fundo-vW); vec2 suv=uv+N.xz*.055*min(esp*.5,1.)/(1.+dist*.06); suv=clamp(suv,.002,.998);
@@ -512,7 +516,7 @@ class Render {
       raios: this.mat(VERT.tela, FRAG.raios, { m: semProf }, { uA: { value: null }, uZ: { value: null }, uTela: { value: v3() } }),
       fim: this.mat(VERT.tela, FRAG.fim, { m: semProf }, { uV: { value: null }, uVol: { value: 0 }, uA: { value: null }, uB: { value: null }, uR: { value: null }, uExp: { value: 1 }, uDano: { value: 0 }, uBrilho: { value: 1 }, uPx: { value: new THREE.Vector2() } }),
       volume: this.mat(VERT.tela, FRAG.volume, { m: semProf, defines: { PASSOS: Math.max(8, this.q.vel) } }, { uZ: { value: null }, uForca: { value: 1 } }),
-      fxaa: this.mat(VERT.tela, FRAG.fxaa, { m: semProf }, { uA: { value: null }, uPx: { value: new THREE.Vector2() } }),
+      fxaa: this.mat(VERT.tela, FRAG.fxaa, { m: semProf }, { uA: { value: null }, uPx: { value: new THREE.Vector2() } }), ...this.materiaisExtras(),
     };
     this.mPec.material = this.m.pec; this.sol.traverse(o => { if (o.isMesh) o.material = this.m.sol; }); this.lon.traverse(o => { if (o.isMesh) o.material = this.m.longe; }); this.pla.traverse(o => { if (o.isMesh) o.material = this.m.pla; }); for (const s of [this.agu, this.vid]) s.traverse(o => { if (o.isMesh) o.material = this.m.agua; });
     this.sm?.depthTexture.dispose(); this.sm?.dispose();
@@ -520,6 +524,9 @@ class Render {
     this.sm = new THREE.WebGLRenderTarget(q.sombra, q.sombra, { depthTexture: dt, format: THREE.RedFormat }); U.uSombra.value = dt; U.uSombraTx.value = 1 / q.sombra;
     this.escala = q.escala; this.quadros = 0; this.tamanho();
   }
+  // Ganchos da chuva (src/frentes/40-clima.js): materiais próprios e o que é desenhado sobre a cena pronta, já com água e vidro.
+  materiaisExtras() { return {}; }
+  sobreCena(cena) {}
   // 0 = a distância da qualidade escolhida. O relevo ao longe e o alcance da câmera acompanham.
   distancia(d) {
     const base = QUAL[this.nomeQ], dist = d || base.dist, longe = dist > base.dist ? Math.max(base.longe, dist * 16 + 220) : base.longe;
@@ -586,6 +593,7 @@ class Render {
     if (this.agu.children.length) { this.r.setRenderTarget(this.b); r.clear(); this.passe(m.copia, this.b, { uA: this.a.texture }); r.render(this.agu, cam); cena = this.b; }
     // O vidro lê a cena já com a água, para ela aparecer atrás da janela.
     if (this.vid.children.length) { const de = cena; r.setRenderTarget(this.tv); r.clear(); this.passe(m.copia, this.tv, { uA: de.texture }); U.uCena.value = de.texture; r.render(this.vid, cam); U.uCena.value = this.a.texture; cena = this.tv; }
+    this.sobreCena(cena);
     const s = v3().copy(U.uSol.value).multiplyScalar(300).add(cam.position).project(cam), f = v3(); cam.getWorldDirection(f); const vis = f.dot(U.uSol.value) > 0 && !U.uAgua.value ? suave(1.5, .9, Math.max(Math.abs(s.x), Math.abs(s.y))) * suave(-.1, .08, U.uSol.value.y) : 0;
     this.passe(m.raios, this.ra, { uA: cena.texture, uZ: this.a.depthTexture, uTela: v3(s.x * .5 + .5, s.y * .5 + .5, vis) });
     let de = cena; this.bl.forEach((t, i) => { m.desce.uniforms.uPx.value.set(1 / de.width, 1 / de.height); this.passe(m.desce, t, { uA: de.texture, uLim: i ? 0 : .85 }); de = t; });
