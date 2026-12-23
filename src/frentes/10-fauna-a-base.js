@@ -32,11 +32,13 @@ function FA_caca(m, dt, { dist }, ve, larga, dura = 5) {
 }
 // Golpe em três tempos: arma (é o aviso), acerta uma vez e recupera. O golpe do momento fica em m.golpe e a pose lê m.golpeT.
 function FA_armar(m, nome) { m.golpe = nome; m.golpeT = 0; m.acertou = false; const g = m.d.golpes[nome]; if (g.som) Som.tom(...g.som); }
+// Parede no caminho segura o golpe: do meio do corpo até o peito da presa não pode haver bloco sólido. Mato e flor não contam.
+function FA_alcanca(m) { const a = [m.p[0], m.p[1] + Math.min(1.1, m.h * .6), m.p[2]], d = [J.j.p[0], J.j.p[1] + 1, J.j.p[2]].map((v, i) => v - a[i]), n = Math.ceil(Math.hypot(...d) / .2); for (let i = 1; i < n; i++) if (SOLIDO[J.m.get(...a.map((v, k) => Math.floor(v + d[k] * i / n)))]) return false; return true; }
 function FA_golpear(m, dt, { dx, dy, dz, dh }) {
   const g = m.d.golpes[m.golpe]; if (!g) return false; m.golpeT += dt;
-  if (!m.acertou && m.golpeT >= g.arma) { m.acertou = true; m.bote = 1; g.solta?.(m, dx, dz, dh); const frente = dh < .6 || (-Math.sin(m.yaw) * dx - Math.cos(m.yaw) * dz) / dh > (g.cone ?? .3); if (!g.corre && dh < g.alcance && Math.abs(dy) < (g.alto ?? 1.8) && frente) FA_acertar(m, g, dx, dz, dh); }
+  if (!m.acertou && m.golpeT >= g.arma) { m.acertou = true; m.bote = 1; g.solta?.(m, dx, dz, dh); const frente = dh < .6 || (-Math.sin(m.yaw) * dx - Math.cos(m.yaw) * dz) / dh > (g.cone ?? .3); if (!g.corre && dh < g.alcance && Math.abs(dy) < (g.alto ?? 1.8) && frente && FA_alcanca(m)) FA_acertar(m, g, dx, dz, dh); }
   // Golpe de corrida ou salto: vale encostar enquanto dura.
-  if (g.corre && m.acertou && !m.pegou && m.golpeT < g.arma + g.corre && dh < g.alcance && Math.abs(dy) < 1.7) { m.pegou = true; FA_acertar(m, g, dx, dz, dh); m.v[0] *= -.35; m.v[2] *= -.35; } // bate e volta, sem atravessar a presa
+  if (g.corre && m.acertou && !m.pegou && m.golpeT < g.arma + g.corre && dh < g.alcance && Math.abs(dy) < 1.7 && FA_alcanca(m)) { m.pegou = true; FA_acertar(m, g, dx, dz, dh); m.v[0] *= -.35; m.v[2] *= -.35; } // bate e volta, sem atravessar a presa
   if (m.golpeT > g.arma + g.volta) { m.golpe = null; m.pegou = false; m.espera = g.pausa ?? .5; } return true;
 }
 function FA_acertar(m, g, dx, dz, dh) { const n = dh || 1, k = g.empurra ?? 6; ferir(g.dano, `foi vencido por ${m.d.um}`, dx / n * k, dz / n * k); g.efeito?.(m); }

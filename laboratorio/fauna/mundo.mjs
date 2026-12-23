@@ -17,10 +17,10 @@ const FT = `window.FT = {
   // Arena plana e vazia no bioma onde se está, para testar comportamento sem o relevo no meio.
   arena(r = 12) { const { J, por, Nucleo: { B } } = T, [x, y, z] = J.j.p.map(Math.floor), base = J.m.get(x, y - 1, z) || B.terra; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let c = -1; c < 5; c++) { const id = c < 0 ? base : 0; if (J.m.get(x + a, y + c, z + b) !== id) por(x + a, y + c, z + b, id, false); } J.solto.length = 0; J.mobs.length = 0; },
 };`;
-export async function mundo({ semente = '2024', dif = 1, criativo = 0, qual = 'alta', porta, L, A } = {}) {
-  const b = await abrir(pathToFileURL(path.join(SAIDA, 'fauna.html')).href + '?teste', { porta, L, A });
+export async function mundo({ arquivo = 'fauna.html', semente = '2024', dif = 1, criativo = 0, qual = 'alta', porta, L, A } = {}) {
+  const b = await abrir(pathToFileURL(path.join(SAIDA, arquivo)).href + '?teste', { porta, L, A });
   try {
-    await b.espera(`document.body?.classList.contains('ok') && window.T && window.FA_T`); await b.js(`T.OP.qual = '${qual}'; T.R.qualidade('${qual}'); T.R.ajustar = () => {}; 0`); await b.js(FT);
+    await b.espera(`document.body?.classList.contains('ok') && window.T ${arquivo === 'fauna.html' ? '&& window.FA_T' : ''}`); await b.js(`T.OP.qual = '${qual}'; T.R.qualidade('${qual}'); T.R.ajustar = () => {}; 0`); await b.js(FT);
     await b.js(`(async () => { T.criarMundo('Fauna', '${semente}', ${dif}, ${criativo}); T.J.semTrava = true; window.requestAnimationFrame = () => 0; await FT.pronto(); T.J.t = .2; })()`); return b;
   } catch (e) { console.log(b.erros); await b.fechar(); throw e; }
 }
