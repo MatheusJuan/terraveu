@@ -17,6 +17,7 @@ Frente 30 do pacote 2. Tudo mora em `src/frentes/30-robos*`, sem mexer em arquiv
 - **Caminho:** busca em grade, até 3.000 células, refeita quando um bloco novo fecha a passagem. Anda, sobe um bloco e desce até três; quem voa corta em linha reta. Porta só no sentido da folha. Água, lava e fogo contam como parede.
 - **Energia:** a estação puxa 9 por segundo do gerador com mais carga a até 4 blocos, ou da célula posta nela. Cada bloco andado custa 0,12, mais o custo da tarefa. Ele volta com o dobro do gasto do caminho de reserva.
 - **Mundo descarregado:** o robô para. Só trabalha com a estação, os cantos da área e o baú carregados. A Sentinela, que acompanha o dono, depende só do pedaço onde está.
+- **Árvores:** o Lenhador reconhece as do Véu pelos campos do bloco (`arvore`, `tronco`, `muda`) e as antigas por `acharArvore`, então o mesmo código roda na 1.48 e na 1.49. Precisa dos encaixes `arvoreDoVeu`, `presentesDe` e `tombarDoVeu`, que estão no `ensaio-pacote-2`. O que o jogador pôs ou plantou fica de pé: `posto()` e o registro `RO.mudas` separam uma da outra.
 - **Multiplayer:** nenhuma decisão usa a câmera. `RO_dono(r)` é o único lugar que diz quem é o dono.
 
 ## Acrescentar um robô
@@ -29,7 +30,7 @@ Frente 30 do pacote 2. Tudo mora em `src/frentes/30-robos*`, sem mexer em arquiv
 ## Ferramentas
 
 ```
-node teste-robos.mjs                                 testes, em dois navegadores
+node teste-robos.mjs                                 testes, em dois navegadores (~1 min); a parte `veu` só vale por inteiro da 1.49 em diante
 node laboratorio/robos/montar.cjs <pasta>            laboratorio.html e robos.html (prévia) com a música ao lado
 node laboratorio/robos/vistas.mjs [pasta] [robô]     vistas múltiplas, trabalho, rostos e escala
 node laboratorio/robos/capturas.mjs <pasta> [grupo]  fotos reais na base de demonstração
@@ -42,5 +43,5 @@ A saída padrão fica em `laboratorio/robos/saida/`, fora do git. Portas 9621 a 
 
 - A bancada comum mostra todas as receitas do jogo, então os robôs aparecem lá sem exigir o reparo do fabricador. O material refinado é o que segura. Para travar também lá, `listarReceitas` precisaria de um encaixe no código comum.
 - `RO_colheita` repete a conta de `colher()`, da fazenda, sem missões nem recado. Se uma mudar, a outra muda junto.
-- A muda do jogo é uma só, a macieira de lumeira: é ela que o Lenhador replanta em qualquer bioma.
+- Na 1.48 a muda do jogo é uma só, a macieira de lumeira: é ela que o Lenhador replanta. Da 1.49 em diante cada árvore do Véu volta na mesma espécie.
 - Hostis só procuram o jogador. A Sentinela apanha de quem encosta nela e do estilhaço que a acerta.
