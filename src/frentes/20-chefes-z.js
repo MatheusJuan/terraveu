@@ -11,7 +11,7 @@ novaFrente({
     // O motor pode tirar o chefe do mundo (longe demais, noite dormida); e um chefe chamado por ovo entra na luta por aqui.
     if (CH.m && !J.mobs.includes(CH.m)) CH_some(CH.m); let m = CH.m || J.mobs.find(m => CH_LUTA[m.t] && !m.de);
     if (m && !m.ch) { if (J.mobs.some(o => o !== m && o.d.chefe && !o.de)) { CH_some(m); recado('Um chefe de cada vez'); m = null; } else CH_LUTA[m.t].monta(m, [...m.p]); }
-    if (m) { CH_LUTA[m.t].pensa(m, dt); if (CH.m) CH_LUTA[m.t].toca(m, dt); } CH_vermeTiros(dt); CH_gelos(dt); CH_vigiaToca(dt);
+    if (m) { CH_envenena(m, dt); CH_LUTA[m.t].pensa(m, dt); if (CH.m) CH_LUTA[m.t].toca(m, dt); } CH_vermeTiros(dt); CH_gelos(dt); CH_vigiaToca(dt);
     // O Manto segura a queda: conta no máximo a que tira 3 de vida.
     if (J.j.veste[1]?.k === 'manto_coruja') J.j.pico = Math.min(J.j.pico, J.j.p[1] + 6.7);
     // Combinado com a frente do clima: ela lê J.chefeAreia, de 0 a 1. Sem ela, ninguém lê.

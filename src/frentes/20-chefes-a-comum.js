@@ -81,6 +81,10 @@ function CH_pedaco(m, i) {
   const s = { t: m.t, de: m, i, p: [...m.p], v: [0, 0, 0], l: 0, h: 0, yaw: 0, alvoYaw: 0, pensa: 0, anda: 0, fase: 0, dor: 0, espera: 0, medo: 0, chao: true, d: { n: m.d.n, chefe: true, vida: m.d.vida, l: 0, h: 0, xp: 0, voz: m.d.voz, cai: [], pecas: m.d.pecas, ia: () => true, aoFerir: (s, d) => { m.ch?.ferir(d, i); return 0; } } };
   Object.defineProperty(s, 'vida', { get: () => m.vida, set() {} }); Object.defineProperty(s, 'veneno', { get: () => 0, set: v => { m.veneno = v; } }); return s;
 }
+// Prepara a cabeça da luta. A vida nunca chega a zero, senão ferirMob mataria do jeito comum: quem decide a derrota é a luta (c.fatal).
+// Pelo mesmo motivo o veneno do laser é contado aqui: 2 por segundo, como nas outras criaturas.
+const CH_QUASE = .01, CH_chefe = (m, c) => { m.ch = c; c.veneno = c.tique = 0; Object.defineProperty(m, 'veneno', { configurable: true, get: () => 0, set: v => { c.veneno = v; } }); return c; };
+function CH_envenena(m, dt) { const c = m.ch; if (!(c.veneno > 0) || c.fatal) return; c.veneno -= dt; if ((c.tique += dt) < 1) return; c.tique = 0; m.vida -= 2; for (let i = 0; i < 5; i++) part(m.p[0] + sorte(-1, 1), m.p[1] + sorte(.5, m.h || 1), m.p[2] + sorte(-1, 1), [.6, 2.4, .2], { v: [0, 1.2, 0], g: 0, brilho: 1, vida: .7 }); if (m.vida <= 0) c.ferir(0, 0); }
 // Tira do mundo o chefe e os pedaços dele.
 const CH_some = m => { J.mobs = J.mobs.filter(o => o !== m && o.de !== m); if (CH.m === m) { CH.m = null; CH.tiros.length = CH.gelo.length = 0; } };
 // Recompensa por conta própria: o caminho comum contaria como vitória sobre o Guardião do Véu.

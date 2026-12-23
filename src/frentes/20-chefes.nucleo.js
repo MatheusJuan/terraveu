@@ -85,9 +85,9 @@
       bloco('ninho', 'Ninho', 'ninho', { tipo: 4, dureza: .6, ferr: 'mac', caixas: [[0, 0, 0, 16, 7, 16]] });
     },
     itens({ item, itens }) {
-      delete itens.sino_areia; for (const k of ['pingente']) delete itens[k]; for (const k of ['arenito', 'costela', 'gelo_antigo', 'gelo_lume', 'ninho']) itens[k].achado = true; // achado: não vem de receita
-      item('presa_sandworm', 'Presa do Sandworm', { max: 1, ferr: 'esp', mat: 'presa', nivel: 1, vel: 9, dano: 12, dur: 1600, achado: true, info: 'Lâmina deixada pelo Sandworm. Corta mais que o prisma.' });
-      item('manto_coruja', 'Manto do Urso-coruja', { max: 1, veste: 1, def: 6.4, dur: 2000, mat: 'coruja', achado: true, info: 'Penas que seguram a queda: nenhuma tira mais de 3 de vida' });
+      delete itens.sino_areia; for (const k of ['pingente']) delete itens[k]; for (const [k, de] of [['arenito', 'costelas do sino, nas Dunas'], ['costela', 'costelas do sino, nas Dunas'], ['gelo_antigo', 'toca do Urso-coruja'], ['gelo_lume', 'toca do Urso-coruja'], ['ninho', 'toca do Urso-coruja']]) itens[k].achado = de;
+      item('presa_sandworm', 'Presa do Sandworm', { max: 1, ferr: 'esp', mat: 'presa', nivel: 1, vel: 9, dano: 12, dur: 1600, achado: 'Sandworm', info: 'Lâmina deixada pelo Sandworm. Corta mais que o prisma.' });
+      item('manto_coruja', 'Manto do Urso-coruja', { max: 1, veste: 1, def: 6.4, dur: 2000, mat: 'coruja', achado: 'Urso-coruja', info: 'Penas que seguram a queda: nenhuma tira mais de 3 de vida' });
     },
     gerar(g) {
       let topo = 0; for (const s of sinosPerto(g, g.x0 + 8, g.z0 + 8)) if (Math.abs(s.x - g.x0 - 8) < 14 && Math.abs(s.z - g.z0 - 8) < 19) topo = Math.max(topo, erguerSino(s, g));

@@ -11,13 +11,13 @@ function CH_acordaVerme(centro, vida) {
 }
 function CH_montaVerme(m, centro) {
   const j = J.j, a = sorte(6.28); CH.m = m; CH.solo.clear(); m.l = m.h = 0; m.p = [centro[0], centro[1] - 6, centro[2]]; m.yaw = m.alvoYaw = 0; m.v = [0, 0, 0];
-  const c = m.ch = { estado: 'chega', t: 0, centro: [...centro], toca: [j.p[0] + Math.cos(a) * 30, j.p[2] + Math.sin(a) * 30], vel: [0, 0], corpo: CH_novoCorpo(), dor: Array(CH_NA).fill(0), golpe: null, vez: 0, fila: [], fase: 0, sem: 0, longe: 0, pegou: false, gira: Math.random() < .5 ? 1 : -1, passo: 0, busca: null, fatal: false, aberto: false, ferir: (d, i) => CH_fereVerme(m, d, i) };
+  const c = CH_chefe(m, { estado: 'chega', t: 0, centro: [...centro], toca: [j.p[0] + Math.cos(a) * 30, j.p[2] + Math.sin(a) * 30], vel: [0, 0], corpo: CH_novoCorpo(), dor: Array(CH_NA).fill(0), golpe: null, vez: 0, fila: [], fase: 0, sem: 0, longe: 0, pegou: false, gira: Math.random() < .5 ? 1 : -1, passo: 0, busca: null, fatal: false, aberto: false, ferir: (d, i) => CH_fereVerme(m, d, i) });
   c.partes = Array.from({ length: CH_NA - 1 }, (_, i) => CH_pedaco(m, i + 1)); J.mobs.push(...c.partes); return m;
 }
 function CH_fereVerme(m, d, i) {
   const c = m.ch, q = c.corpo.a[i], fora = c.fatal || !['golpe', 'aviso', 'ronda'].includes(c.estado); if (fora) { if (d > 0 && c.estado !== 'morre') CH_som.pedra(); return; }
   if (d > 0) { d *= c.aberto ? 1.25 : .5; m.vida -= d; m.dor = 0; c.dor[i] = .22; c.aberto ? CH_som.carne() : CH_som.pedra(); if (c.aberto) Som.tom(90, 48, .3, .3, 'sawtooth'); CH_jorra(q.x, q.y + .6, q.z, c.aberto ? 9 : 4, { forca: 4, abre: .9, tam: .2, chao: CH_chao(q.x, q.z) }); }
-  if (m.vida <= 0) { m.vida = 0; m.veneno = 0; c.fatal = true; }
+  if (m.vida <= 0) { m.vida = CH_QUASE; c.fatal = true; }
 }
 
 /* ---------- escolha do golpe ---------- */

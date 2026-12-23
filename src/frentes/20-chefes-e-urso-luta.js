@@ -39,12 +39,12 @@ function CH_acordaUrso(centro, vida) {
 }
 function CH_montaUrso(m, centro) {
   const t = CH_FR.tocaDaRegiao(CH_contexto(), centro[0], centro[2]), casa = t && Math.hypot(t.x - centro[0], t.z - centro[2]) < 60 ? t : null; CH.m = m; m.p[1] += .5;
-  const c = m.ch = { estado: 'acorda', t: 0, toca: casa, centro: [...centro], pose: { dorme: 1 }, golpe: null, vez: 0, fase: 0, fora: 0, preso: 0, aberto: false, pegou: false, fatal: false, vel: 0, bateu: 0, antes: 0, ferir: d => CH_fereUrso(m, d), manda: k => { c.ordem = k; }, get pos() { return m.p; } };
+  const c = CH_chefe(m, { estado: 'acorda', t: 0, toca: casa, centro: [...centro], pose: { dorme: 1 }, golpe: null, vez: 0, fase: 0, fora: 0, preso: 0, aberto: false, pegou: false, fatal: false, vel: 0, bateu: 0, antes: 0, ferir: d => CH_fereUrso(m, d), manda: k => { c.ordem = k; }, get pos() { return m.p; } });
   m.yaw = m.alvoYaw = casa ? Math.atan2(-casa.dx, -casa.dz) : sorte(6.28); visual.delete(m); const e = estadoVisual(m, 0, () => 1); e.qdorme = 1; return m;
 }
 function CH_fereUrso(m, d) {
   const c = m.ch; if (c.fatal || c.estado === 'acorda' && c.t < 1) return; if (d > 0) { d *= c.aberto ? 1.25 : .6; m.vida -= d; m.dor = .13; c.aberto ? CH_som.carne() : Som.chiado(700, .14, .4, .8); Som.tom(120, 60, .22, .3, 'sawtooth'); CH_penas(m.p[0], m.p[1] + 2.4, m.p[2], c.aberto ? 7 : 3); }
-  if (m.vida <= 0) { m.vida = 0; m.veneno = 0; c.fatal = true; c.estado = 'morre'; c.t = 0; c.antes = 0; m.v = [0, 0, 0]; CH.deve = { t: m.t, p: [...m.p] }; CH_som.pio(1); recado('O Urso-coruja caiu'); }
+  if (m.vida <= 0) { m.vida = CH_QUASE; c.fatal = true; c.estado = 'morre'; c.t = 0; c.antes = 0; m.v = [0, 0, 0]; CH.deve = { t: m.t, p: [...m.p] }; CH_som.pio(1); recado('O Urso-coruja caiu'); }
 }
 // Penas soltas: caem devagar, girando.
 const CH_penas = (x, y, z, n, forca = 2) => { for (let i = 0; i < n; i++) part(x + sorte(-1, 1), y + sorte(-.8, .8), z + sorte(-1, 1), i % 3 ? [.86, .92, 1] : [.34, .42, .56], { v: [sorte(-forca, forca), sorte(.4, forca), sorte(-forca, forca)], g: 1.6, vida: sorte(1.2, 2.4), tam: sorte(.12, .24) }); };
