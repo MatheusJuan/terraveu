@@ -23,7 +23,7 @@ export const AJUDA = `(()=>{ const {J,R,U,Nucleo:N}=T, B=N.B, pausa=ms=>new Prom
   hud(v){ document.body.classList.toggle('semhud',!v); if(!Q.css){ Q.css=document.createElement('style'); Q.css.textContent='body.semhud>*:not(#jogo):not(script):not(#hud){visibility:hidden!important} body.semhud #hud>*:not(#chefe){visibility:hidden!important}'; document.head.append(Q.css); } } }; return 1; })()`;
 const BOT = fs.readFileSync(path.join(AQUI, 'bot.js'), 'utf8');
 export async function cena({ largura = 1280, altura = 720, dif = 1, criativo = 0, seed = '2024', qual = 'media', rapido = false, html, perfil, menu = 0 } = {}) {
-  const n = await abrir(html || montar(), { largura, altura, busca: '?teste', perfil }); await n.espera(`window.T?.CH && document.body.classList.contains('ok')`); await dorme(menu * 1000); // o menu prepara um modelo por quadro
+  const n = await abrir(html || montar(), { largura, altura, busca: '?teste', perfil }); const PRONTA = `window.T?.CH && document.body.classList.contains('ok')`; await n.espera(PRONTA, 75).catch(async () => { console.log('       a página não abriu em 75 s (máquina ocupada?): recarregando'); await n.ir(); await n.espera(PRONTA, 150); }); await dorme(menu * 1000); // o menu prepara um modelo por quadro
   n.assume = () => n.js(`T.OP.qual='${qual}'; T.R.qualidade('${qual}'); T.R.ajustar=()=>{}; T.OP.guia=0; T.OP.som=.7; T.aplicarOpcoes(); window.requestAnimationFrame=()=>0; if(${rapido}) T.R.desenhar=()=>{}; ${AJUDA}; ${BOT}; 0`); await n.assume();
   n.mundo = (d = dif, c = criativo) => n.js(`(async()=>{ T.criarMundo('Chefes ${dif}','${seed}',${d},${c}); T.J.semTrava=true; await Q.pronto(); T.J.t=.2; T.J.clima.chove=false; T.J.clima.t=1e9; return 1; })()`); return n;
 }
