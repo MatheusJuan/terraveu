@@ -16,7 +16,7 @@ const NOVOS = ['fujao', 'raposa', 'tatu', 'cabra', 'caranguejo', 'mariposa', 'co
 
 if (parte === 'nucleo') {
   const req = createRequire(import.meta.url), N = req('./src/nucleo.js'), FR = req('./src/frentes.js'), F = FR.find(f => f.nome === 'fauna'), soma = b => { let h = 2166136261; for (const v of b) h = Math.imul(h ^ v, 16777619); return h >>> 0; };
-  confere('a fauna não cria bloco nem mexe no terreno', !F.blocos && !F.gerar && !F.itens && N.blocos.at(-1).k === 'caixote', `${N.blocos.length} blocos no jogo, limite 256`); confere('uma textura só, a da aranha', F.texturas.join() === 'fa_vitrea' && N.TEX.length <= 256, `${N.TEX.length} texturas`);
+  confere('a fauna não cria bloco nem mexe no terreno', !F.blocos && !F.gerar && !F.itens && !N.blocos.some(b => b.k.startsWith('fa_')), `${N.blocos.length} blocos no jogo, limite 256`); confere('uma textura só, a da aranha', F.texturas.join() === 'fa_vitrea' && N.TEX.length <= 256, `${N.TEX.length} texturas`);
   const conta = [], g = N.gerador(N.sementeDe('2024')); for (let x = -6; x < 6; x++) for (let z = -6; z < 6; z++) conta.push(soma(g.gerar(x, z).b)); FR.splice(FR.indexOf(F), 1); const puro = N.gerador(N.sementeDe('2024')); let k = 0, dif = 0; for (let x = -6; x < 6; x++) for (let z = -6; z < 6; z++) if (soma(puro.gerar(x, z).b) !== conta[k++]) dif++; confere('144 chunks iguais com e sem a frente', !dif, `${dif} diferentes`);
 }
 
