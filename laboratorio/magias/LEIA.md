@@ -7,7 +7,7 @@ Biblioteca de feitiços desenhados em 3D no mundo. Mora em `src/frentes/45-magia
 | `45-magias-a-sinais.js` | os doze sinais, as malhas, o traço (`MG_anel`, `MG_fio`, `MG_grao`) e as luzes | sim |
 | `45-magias-b-tempo.js` | fases, medidas padrão (`MG_PADRAO`), quem é atingido, campo de gravidade | sim |
 | `45-magias-c-feiticos.js` | o desenho de cada feitiço (`MG_DESENHO`) e a paleta do Véu | sim |
-| `45-magias-d-desenho.js` | shader, malhas instanciadas e as quatro vagas de luz | |
+| `45-magias-d-desenho.js` | shader, malhas instanciadas e as cinco vagas de luz | |
 | `45-magias-z.js` | encaixe no jogo: lançar, andar, soar, ferir, portal | |
 
 ## Lançar um feitiço
@@ -50,7 +50,7 @@ Anel e fio são o aviso. Grão é enfeite: só desenhe com `OP.particulas` ligad
 
 ## Limites conhecidos
 
-- São quatro luzes no mundo inteiro. Pedindo mais, acendem as que mais pesam perto da câmera.
+- São quatro luzes de feitiço no mundo inteiro, mais uma de ambiente. Pedindo mais, acendem as que mais pesam perto da câmera.
 - A luz não faz sombra e atravessa parede. Por isso o alcance é curto.
 - Água e vidro não recebem a luz.
 - Uma magia dentro da água, vista de fora, aparece por cima dela.
