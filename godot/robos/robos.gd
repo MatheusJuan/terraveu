@@ -39,6 +39,8 @@ static func liga() -> void:
 	Frentes.nova({"nome": "robos", "tick": tick, "desenhar": desenhar, "usar": usar, "tela": tela, "aoMudar": aoMudar, "guardar": guardar, "abrir": abrir})
 
 # ---------- pequenas ----------
+# J.R e J.OP: o que no original mora fora do J. Enquanto não existirem no estado, devolve null.
+static func doJogo(n: String): return (load("res://base/estado.gd") as Script).get(n)
 static func problema(est) -> bool: return RO_ESTADOS.has(est) and RO_ESTADOS[est].size() > 4 and RO_ESTADOS[est][4] == 1
 static func deChave(k: String) -> Array: return Array(k.split(",")).map(func(v): return int(v))
 static func chaveDe(x, y, z) -> String: return "%d,%d,%d" % [x, y, z]
@@ -61,7 +63,7 @@ static func RO_ligados(dono: String) -> int:
 		if r.lig and r.dono == dono: n += 1
 	return n
 static func RO_vivo(r: Dictionary) -> Dictionary:
-	r._ = {"pensa": randf_range(.2, 1), "evita": {}, "rota": null, "i": 0}
+	r._ = {"pensa": randf_range(.2, 1), "evita": {}, "rota": null, "i": 0, "busca": null}
 	return r
 # O tipo do robô, já com a especialização dele. Sem nenhuma, é o próprio RO_TIPOS.
 static var _feitos := {}
@@ -150,105 +152,197 @@ static func RO_passa(r: Dictionary, x: int, y: int, z: int, dx, dz) -> bool: ret
 static func RO_pisa(x: int, y: int, z: int) -> bool:
 	var id: int = J.m.pegar(x, y - 1, z)
 	return SOLIDO[id] and RO_topo(x, y - 1, z) <= 1 and not blocos[id].k.begins_with("espinheiro")
-# Vizinhos de uma célula, para quem voa e para quem anda (sobe um bloco, desce até três): [x, y, z, custo].
-static func RO_vizinhos(r: Dictionary, voa: bool, x: int, y: int, z: int) -> Array:
-	var l := []
-	var aqui: bool = blocos[J.m.pegar(x, y, z)].has("porta")
-	if voa:
-		for q in DIR:
-			var a: int = q[0]
-			var c: int = q[2]
-			if RO_passa(r, x + a, y + q[1], z + c, a, c) and (not aqui or RO_porta(x, y, z, a, c)): l.append([x + a, y + q[1], z + c, 1 + (1.5 if J.m.pegar(x + a, y + q[1], z + c) else 0.0)])
-		return l
-	for q in RO_LADOS:
-		var a: int = q[0]
-		var c: int = q[1]
-		var X := x + a
-		var Z := z + c
-		if a and c:
-			if RO_livre(r, X, y, Z) and RO_pisa(X, y, Z) and RO_livre(r, X, y, z) and RO_livre(r, x, y, Z): l.append([X, y, Z, 1.42])
-			continue
-		if aqui and not RO_porta(x, y, z, a, c): continue
-		if RO_passa(r, X, y, Z, a, c):
-			if X == r.e[0] and Z == r.e[2] and y == r.e[1]:
-				l.append([X, y, Z, 1.0])
-				continue
-			for d in 4:
-				if not RO_passa(r, X, y - d, Z, a, c): break
-				if RO_pisa(X, y - d, Z):
-					l.append([X, y - d, Z, 1 + d * .4])
-					break
-		elif RO_livre(r, x, y + 1, z) and RO_livre(r, X, y + 1, Z) and RO_pisa(X, y + 1, Z): l.append([X, y + 1, Z, 1.6])
-	return l
-# Busca em grade até a primeira célula que serve. Devolve os pontos do caminho (Vector3) ou null.
-static func RO_rota(r: Dictionary, alvo: Array, serve: Callable):
-	var voa: bool = true if RO_TIPOS[r.t].get("voa") else false
-	var s := [floori(r.p.x), floori(r.p.y + .15), floori(r.p.z)]
-	var L := 24
-	var X := PackedInt32Array([s[0]])
-	var Y := PackedInt32Array([s[1]])
-	var Z := PackedInt32Array([s[2]])
-	var DE := PackedInt32Array([-1])
-	var G := PackedFloat64Array([0.0])
-	var F := PackedFloat64Array([RO_dist(s[0], s[1], s[2], alvo) * 1.25])
-	var FIM := PackedByteArray([0])
-	var nos := {64 + 64 * 128 + s[1] * 16384: 0}
-	var heap := PackedInt32Array([0])
+# Busca em grade até a primeira célula que serve. Mesma ordem de visita do original; cada célula é classificada uma vez só, que é o que custa caro aqui.
+const LARG := 83
+const ALT := 57
+static var _tipo := PackedByteArray() # por bloco: 2 livre, 4 porta no eixo x, 8 porta no outro, 16 dá para pisar em cima, 32 não é ar
+static func _tipos() -> void:
+	_tipo.resize(256)
+	for id in blocos.size():
+		var b: Dictionary = blocos[id]
+		var topo := 0.0
+		for q in colisao[id]: topo = maxf(topo, q[4])
+		_tipo[id] = (0 if SOLIDO[id] or NIVEL[id] or LAVA[id] or ehFogo(id) else 2) | ((4 if b.porta.eixo == "x" else 8) if b.get("porta") else 0) | (16 if SOLIDO[id] and topo <= 1 and not b.k.begins_with("espinheiro") else 0) | (32 if id else 0)
+class Busca:
+	var X := PackedInt32Array()
+	var Y := PackedInt32Array()
+	var Z := PackedInt32Array()
+	var DE := PackedInt32Array()
+	var G := PackedFloat64Array()
+	var F := PackedFloat64Array()
+	var FIM := PackedByteArray()
+	var nos := {}
+	var heap := PackedInt32Array()
+	var cel := PackedByteArray() # tipo de cada célula em volta, com 1 de "já vi"
+	var voa := false
 	var q := 0
-	while heap.size() and q < RO_NOS:
-		q += 1
-		var n := heap[0]
-		var u := heap[heap.size() - 1]
-		heap.remove_at(heap.size() - 1)
-		if heap.size():
-			var i := 0
-			while true:
-				var c := i * 2 + 1
-				if c >= heap.size(): break
-				if c + 1 < heap.size() and F[heap[c + 1]] < F[heap[c]]: c += 1
-				if F[heap[c]] >= F[u]: break
-				heap[i] = heap[c]
-				i = c
-			heap[i] = u
-		if FIM[n]: continue
-		FIM[n] = 1
-		if serve.call(X[n], Y[n], Z[n]):
-			var l := []
-			var k := n
-			while k >= 0:
-				l.push_front([X[k], Y[k], Z[k]])
-				k = DE[k]
-			return RO_alisar(r, voa, l)
-		for w in RO_vizinhos(r, voa, X[n], Y[n], Z[n]):
-			if absi(w[0] - s[0]) > L + 16 or absi(w[2] - s[2]) > L + 16 or absi(w[1] - s[1]) > L: continue
-			var k: int = (w[0] - s[0] + 64) + (w[2] - s[2] + 64) * 128 + w[1] * 16384
-			var g: float = G[n] + w[3]
-			var o: int = nos.get(k, -1)
-			if o >= 0:
-				if G[o] <= g: continue
-				FIM[o] = 1
-			var novo_ := X.size()
-			X.append(w[0])
-			Y.append(w[1])
-			Z.append(w[2])
-			DE.append(n)
-			G.append(g)
-			F.append(g + RO_dist(w[0], w[1], w[2], alvo) * 1.25)
-			FIM.append(0)
-			nos[k] = novo_
-			heap.append(novo_)
-			var i := heap.size() - 1
-			while i:
-				var p := (i - 1) >> 1
-				if F[heap[p]] <= F[novo_]: break
-				heap[i] = heap[p]
-				i = p
-			heap[i] = novo_
-	return null
+	var pronta := false
+	var fim := -1
+	var sx := 0
+	var sy := 0
+	var sz := 0
+	var ex := 0
+	var ey := 0
+	var ez := 0
+	var alvo: Array
+	var serve: Callable
+	func _init(r: Dictionary, a: Array, s: Callable) -> void:
+		if Robos._tipo.is_empty(): Robos._tipos()
+		alvo = a
+		serve = s
+		voa = true if Robos.RO_TIPOS[r.t].get("voa") else false
+		sx = floori(r.p.x)
+		sy = floori(r.p.y + .15)
+		sz = floori(r.p.z)
+		ex = r.e[0]
+		ey = r.e[1]
+		ez = r.e[2]
+		cel.resize(LARG * LARG * ALT)
+		_poe(sx, sy, sz, 0.0, -1)
+	func _c(x: int, y: int, z: int) -> int:
+		var i := (x - sx + 41) + (z - sz + 41) * LARG + (y - sy + 28) * LARG * LARG
+		var f := cel[i]
+		if f: return f
+		var id: int = J.m.pegar(x, y, z)
+		f = Robos._tipo[id] | 1
+		if id == Robos.ESTACAO and x == ex and y == ey and z == ez: f |= 2
+		cel[i] = f
+		return f
+	func _poe(x: int, y: int, z: int, g: float, de: int) -> void:
+		if absi(x - sx) > 40 or absi(z - sz) > 40 or absi(y - sy) > 24: return
+		var k := (x - sx + 64) + (z - sz + 64) * 128 + y * 16384
+		var o: int = nos.get(k, -1)
+		if o >= 0:
+			if G[o] <= g: return
+			FIM[o] = 1
+		var n := X.size()
+		var dx: float = x - alvo[0]
+		var dy: float = y - alvo[1]
+		var dz: float = z - alvo[2]
+		var f := g + sqrt(dx * dx + dy * dy + dz * dz) * 1.25
+		X.append(x)
+		Y.append(y)
+		Z.append(z)
+		DE.append(de)
+		G.append(g)
+		F.append(f)
+		FIM.append(0)
+		nos[k] = n
+		heap.append(n)
+		var i := heap.size() - 1
+		while i:
+			var p := (i - 1) >> 1
+			if F[heap[p]] <= f: break
+			heap[i] = heap[p]
+			i = p
+		heap[i] = n
+	# Visita até tantas células. true: terminou, com ou sem caminho.
+	func anda(quantas: int) -> bool:
+		while quantas > 0 and not pronta:
+			quantas -= 1
+			if heap.is_empty() or q >= RO_NOS:
+				pronta = true
+				break
+			q += 1
+			var n := heap[0]
+			var u := heap[heap.size() - 1]
+			heap.remove_at(heap.size() - 1)
+			var tam := heap.size()
+			if tam:
+				var i := 0
+				var fu := F[u]
+				while true:
+					var c := i * 2 + 1
+					if c >= tam: break
+					if c + 1 < tam and F[heap[c + 1]] < F[heap[c]]: c += 1
+					if F[heap[c]] >= fu: break
+					heap[i] = heap[c]
+					i = c
+				heap[i] = u
+			if FIM[n]: continue
+			FIM[n] = 1
+			var x := X[n]
+			var y := Y[n]
+			var z := Z[n]
+			if serve.call(x, y, z):
+				fim = n
+				pronta = true
+				break
+			var g := G[n]
+			var aqui := _c(x, y, z) & 12
+			if voa:
+				for d in DIR:
+					var a: int = d[0]
+					var c: int = d[2]
+					var f := _c(x + a, y + d[1], z + c)
+					if (f & 2 or f & 4 and not c or f & 8 and not a) and (not aqui or aqui & 4 and not c or aqui & 8 and not a): _poe(x + a, y + d[1], z + c, g + (2.5 if f & 32 else 1.0), n)
+				continue
+			for d in RO_LADOS:
+				var a: int = d[0]
+				var c: int = d[1]
+				var x2 := x + a
+				var z2 := z + c
+				var f := _c(x2, y, z2)
+				if a and c:
+					if f & 2 and _c(x2, y - 1, z2) & 16 and _c(x2, y, z) & 2 and _c(x, y, z2) & 2: _poe(x2, y, z2, g + 1.42, n)
+					continue
+				if aqui and not (aqui & 4 and not c or aqui & 8 and not a): continue
+				if f & 2 or f & 4 and not c or f & 8 and not a:
+					if x2 == ex and z2 == ez and y == ey:
+						_poe(x2, y, z2, g + 1, n)
+						continue
+					var h := 0
+					while true:
+						if _c(x2, y - h - 1, z2) & 16:
+							_poe(x2, y - h, z2, g + (1 + h * .4), n)
+							break
+						h += 1
+						if h > 3: break
+						f = _c(x2, y - h, z2)
+						if not (f & 2 or f & 4 and not c or f & 8 and not a): break
+				elif _c(x, y + 1, z) & 2 and _c(x2, y + 1, z2) & 2 and f & 16: _poe(x2, y + 1, z2, g + 1.6, n)
+		return pronta
+	func caminho(r: Dictionary):
+		if fim < 0: return null
+		var l := []
+		var k := fim
+		while k >= 0:
+			l.append([X[k], Y[k], Z[k]])
+			k = DE[k]
+		l.reverse()
+		return Robos.RO_alisar(r, voa, l)
+# Anda as buscas de r._.busca com o fôlego deste quadro, dividido entre todos. 0: procurando; 1: achou, e a rota está em r._.rota; -1: não há caminho.
+static var folego := 0
+static func RO_buscar(r: Dictionary, dt: float) -> int:
+	var v: Dictionary = r._
+	var pode := clampi(folego, int(20 * maxf(1, dt * 60)), int(140 * maxf(1, dt * 60)))
+	while v.busca.size():
+		var b: Busca = v.busca[0]
+		var antes := b.q
+		var acabou := b.anda(pode)
+		pode -= b.q - antes
+		folego -= b.q - antes
+		if not acabou: return 0
+		var l = b.caminho(r)
+		if l != null:
+			v.busca = null
+			v.rota = l
+			v.i = 0
+			return 1
+		v.busca.pop_front()
+		if pode <= 0 and v.busca.size(): return 0
+	v.busca = null
+	return -1
+# A busca inteira de uma vez. Quem pode esperar usa a Busca aos poucos, como RO_ir.
+static func RO_rota(r: Dictionary, alvo: Array, serve: Callable):
+	var b := Busca.new(r, alvo, serve)
+	b.anda(RO_NOS + 1)
+	return b.caminho(r)
 # Células viram posições. Quem voa corta caminho em linha reta quando nada está no meio.
 static func RO_alisar(r: Dictionary, voa: bool, l: Array) -> Array:
-	var p := l.map(func(c): return RO_doca(r) if c[0] == r.e[0] and c[1] == r.e[1] and c[2] == r.e[2] else Vector3(c[0] + .5, c[1] + .3 if voa else c[1] - 1 + RO_topo(c[0], c[1] - 1, c[2]), c[2] + .5))
-	if not voa or p.size() < 3: return p.slice(1) if p.size() > 1 else p
+	var p := l.map(func(c): return [r.e[0] + .5, r.e[1] + RO_PISO, r.e[2] + .5] if c[0] == r.e[0] and c[1] == r.e[1] and c[2] == r.e[2] else [c[0] + .5, c[1] + .3 if voa else c[1] - 1 + RO_topo(c[0], c[1] - 1, c[2]), c[2] + .5])
+	var v := func(q): return Vector3(q[0], q[1], q[2])
+	if not voa or p.size() < 3: return (p.slice(1) if p.size() > 1 else p).map(v)
 	var o := []
 	var i := 0
 	while i < p.size() - 1:
@@ -256,14 +350,19 @@ static func RO_alisar(r: Dictionary, voa: bool, l: Array) -> Array:
 		while j > i + 1 and not _reta(p[i], p[j]): j -= 1
 		o.append(p[j])
 		i = j
-	return o
-static func _reta(a: Vector3, b: Vector3) -> bool:
-	var n := ceili((b - a).length() / .3)
+	return o.map(v)
+static func _reta(a: Array, b: Array) -> bool: # em 64 bits: na beira do bloco, o Vector3 arredondaria diferente
+	var dx: float = b[0] - a[0]
+	var dy: float = b[1] - a[1]
+	var dz: float = b[2] - a[2]
+	var n := ceili(sqrt(dx * dx + dy * dy + dz * dz) / .3)
 	for i in range(1, n):
-		var q := a + (b - a) * (float(i) / n)
+		var x: float = a[0] + dx * i / n
+		var y: float = a[1] + dy * i / n
+		var z: float = a[2] + dz * i / n
 		for u in [[-.32, -.32], [.32, -.32], [-.32, .32], [.32, .32]]:
 			for h in [0, .7]:
-				if J.m.pegar(floori(q.x + u[0]), floori(q.y + h), floori(q.z + u[1])): return false
+				if J.m.pegar(floori(x + u[0]), floori(y + h), floori(z + u[1])): return false
 	return true
 static func RO_virar(r: Dictionary, x: float, z: float, dt: float) -> void: r.yaw += voltas(atan2(r.p.x - x, r.p.z - z) - r.yaw) * minf(1, dt * 8)
 # Anda pela rota. true: chegou. Se um bloco novo fechou o caminho, a rota cai e é refeita no quadro seguinte.
@@ -310,23 +409,28 @@ static func RO_ir(r: Dictionary, f: Dictionary, dt: float) -> String:
 	var alvo: Array = f.p if f.get("p") else r.e
 	var k: String = f.a + str(alvo)
 	if v.get("rk") != k or v.rota == null:
-		var alc: float = A.get("alc", 1.5)
-		var cima: bool = A.get("cima", false) and RO_TIPOS[r.t].get("voa", false)
-		var longe := func(x, y, z) -> bool: return x != r.e[0] or z != r.e[2] or y != r.e[1] or RO_naDoca(r)
-		v.rk = k
-		v.i = 0
-		if "serve" in A.get("_funcoes", []): v.rota = RO_rota(r, alvo, func(x, y, z): return RoTarefas.serve(f.a, x - alvo[0], y - alvo[1], z - alvo[2]) and longe.call(x, y, z))
-		elif A.get("casa"): v.rota = RO_rota(r, alvo, func(x, y, z): return x == alvo[0] and y == alvo[1] and z == alvo[2])
-		else:
-			# Quem voa trabalha bem em cima do alvo; se houver um teto ali, serve o lado.
-			v.rota = RO_rota(r, alvo, func(x, y, z): return x == alvo[0] and z == alvo[2] and y == alvo[1] + 1) if cima and not SOLIDO[J.m.pegar(alvo[0], alvo[1] + 1, alvo[2])] else null
-			var folgas := [f.folga, 0] if f.get("folga") else [0]
-			for folga in folgas: # distância mínima preferida, para alvo largo
-				if v.rota != null: break
-				v.rota = RO_rota(r, alvo, func(x, y, z):
-					var d := RO_dist(x, y, z, alvo)
-					return d <= alc and d >= folga and y >= alvo[1] - (0 if cima else 1) and longe.call(x, y, z))
-		if v.rota == null: return "bloqueado"
+		if v.get("rk") != k or not v.get("busca"):
+			var alc: float = A.get("alc", 1.5)
+			var cima: bool = A.get("cima", false) and RO_TIPOS[r.t].get("voa", false)
+			var longe := func(x, y, z) -> bool: return x != r.e[0] or z != r.e[2] or y != r.e[1] or RO_naDoca(r)
+			var l := []
+			if "serve" in A.get("_funcoes", []): l = [func(x, y, z): return RoTarefas.serve(f.a, x - alvo[0], y - alvo[1], z - alvo[2]) and longe.call(x, y, z)]
+			elif A.get("casa"): l = [func(x, y, z): return x == alvo[0] and y == alvo[1] and z == alvo[2]]
+			else:
+				# Quem voa trabalha bem em cima do alvo; se houver um teto ali, serve o lado.
+				if cima and not SOLIDO[J.m.pegar(alvo[0], alvo[1] + 1, alvo[2])]: l.append(func(x, y, z): return x == alvo[0] and z == alvo[2] and y == alvo[1] + 1)
+				for folga in [f.folga, 0] if f.get("folga") else [0]: # distância mínima preferida, para alvo largo
+					l.append(func(x, y, z):
+						var d := RO_dist(x, y, z, alvo)
+						return d <= alc and d >= folga and y >= alvo[1] - (0 if cima else 1) and longe.call(x, y, z))
+			v.rk = k
+			v.i = 0
+			v.rota = null
+			v.busca = l.map(func(q): return Busca.new(r, alvo, q))
+		r.anda = 0.0
+		match RO_buscar(r, dt):
+			0: return "indo"
+			-1: return "bloqueado"
 	return "chegou" if RO_andar(r, dt) else "indo"
 
 # ---------- itens ----------
@@ -733,6 +837,7 @@ static func RO_pular(r: Dictionary, dt: float) -> void:
 	else: r.chao = false
 # Pulo a jato, para alcançar o dono ou voltar: evita que ele se perca ou fique preso.
 static func RO_saltar(r: Dictionary, ate: Vector3) -> void:
+	r._.busca = null
 	var d: float = (ate - r.p).length()
 	r._.salto = {"de": r.p, "ate": ate, "t": 0.0, "dur": .5 + minf(1.6, d * .05), "alto": 1.6 + minf(6, d * .16)}
 	r._.rota = null
@@ -745,6 +850,7 @@ static func RO_saltar(r: Dictionary, ate: Vector3) -> void:
 # ---------- ligação com o jogo ----------
 static func tick(dt: float) -> void:
 	t += dt
+	folego = int(140 * maxf(1, dt * 60))
 	for r in lista.duplicate(): RO_passo(r, dt)
 	RoTarefas.RO_tiros(dt)
 	if mira and t > mira.ate: mira = null

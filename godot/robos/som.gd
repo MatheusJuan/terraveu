@@ -77,7 +77,8 @@ static func _onda(d: PackedFloat32Array) -> AudioStreamWAV:
 	w.data = b
 	return w
 static func _solta(w: AudioStreamWAV, vol: float, atraso: float) -> void:
-	var geral: float = J.OP.get("som", 1.0) if J.OP else 1.0
+	var op = Robos.doJogo("OP")
+	var geral: float = op.get("som", 1.0) if op is Dictionary else 1.0
 	if vol * geral <= .0005: return
 	var arv := Engine.get_main_loop() as SceneTree
 	if atraso > 0:

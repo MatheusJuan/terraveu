@@ -43,7 +43,7 @@ static func OF_desenhaTerminal(e: Array, yaw: float, t: float) -> void:
 			var feito := OfRegras.OF_feito(o, q)
 			var agora: bool = o.estudo != null and o.estudo.t == q
 			var X := (x - 1) * -.2
-			var Z := -.12 + i * .12
+			var Z: float = -.12 + i * .12
 			var liga: bool = i > 0 and OfRegras.OF_feito(o, ramo[1][i - 1])
 			ponto(painel, X, .044, Z, .05, .014, .05, Vector3(.3, 1.5, 1.2) if feito else Vector3(1.9, 1.1, .3) if agora else Vector3(.16, .2, .27), 1.1 * (.8 + sin(t * 5) * .5 if agora else 1.0) if feito or agora else .15, .9)
 			if i: ponto(painel, X, .042, Z - .06, .014, .008, .06, Vector3(.25, 1.1, .9) if liga else Vector3(.13, .16, .22), .8 if liga else .1, .2)
