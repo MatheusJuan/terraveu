@@ -80,11 +80,11 @@ const RO_podePlantar = (x, y, z) => RO_vazio(x, y, z) && RO_solo(J.m.get(x, y - 
 // A madeira do corte. Com a chave ligada, o Serrador entrega em tábuas, na conta exata da receita de sempre; tronco sem receita de tábua sai como é.
 const RO_madeira = (r, a) => { const k = blocos[a.id].drop, n = a.troncos.length, t = RO_T(r).serra && r.op.tabua && receitas.find(q => q.k === 'tabua' && q.usa[k]); return [t ? ['tabua', n / t.usa[k] * t.n] : [k, n]]; };
 RO_TIPOS.lenhador = {
-  n: 'Lenhador', cor: '#ff9a3c', vel: 2, tom: .7, slots: 9, precisaArea: true, op: {}, // sempre replanta a mesma espécie: decisão de Hualter, 23/12/2026
+  n: 'Lenhador', cor: '#ff9a3c', vel: 2, tom: .7, slots: 9, precisaArea: true, op: {},
   reserva: k => RO_ehMuda(k) ? 8 : 0,
   decidir(r) {
     const v = r._, bases = []; let foge = false; v.nao ??= new Map();
-    if (r.falta.length) {
+    if (r.falta.length) { // sempre replanta, em qualquer modo: decisão de Hualter, 23/12
       // Cada toco guarda a espécie dele: [x, y, z, muda]. Vale o mais perto que já tem muda, na bagagem ou no baú.
       r.falta = r.falta.filter(p => RO_podePlantar(p[0], p[1], p[2])); const l = r.falta.filter(p => !RO_foge(r, p.slice(0, 3))), p = RO_perto(r, l.filter(p => RO_tem(r, p[3])));
       if (p) return { a: 'mudar', p: p.slice(0, 3), k: p[3] }; const b = RO_bau(r), q = b && RO_vagas(r) && l.find(p => contar(b, p[3])); if (q) return { a: 'abastecer', p: deChave(r.bau), k: q[3], n: 4 };
