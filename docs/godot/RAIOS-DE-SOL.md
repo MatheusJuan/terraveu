@@ -27,17 +27,11 @@ A matriz dizia "Raios de sol: igual", e não era verdade. A foto que sustentava 
 | Crepúsculo, Alta | 2,47 e 2,46 | 20,98 e 21,03 | 0,47 e 0,42 |
 | Sol às costas, Alta | 0 e 0 | 1,81 e 1,83 | 2,50 e 2,45 |
 
-## Custo, de frente para o sol
+## Custo
 
-Intel UHD, máquina parada, candidata anterior contra a versão nova, uma volta de oito segundos por cena.
+**Correção de 24/12, 10h:** a tabela que estava aqui, com 44 e 48 FPS na Alta em 1920 × 1080, não vale. A medida deixava o Godot baixar a resolução quando o quadro passava de 30 ms, e a queda ficava para as cenas seguintes. Com a resolução travada, a mesma versão faz perto de 30 FPS nessa situação. Os números em 1280 × 720 não foram afetados.
 
-| | Antes | Agora |
-|---|---|---|
-| Média, 1280 × 720 | 90 FPS | 86 FPS |
-| Média, 1920 × 1080 | 57 FPS | 54 FPS |
-| Alta, 1920 × 1080 | 44 FPS | 48 FPS |
-
-Fora do sol, a perda ficou entre 3% e 10% na Média, e na Alta foi de 9% a menos a 14% a mais. Depois dessa medida entrou a correção do item 4, que não foi medida sozinha. Uma comparação nova com o original foi descartada, porque outras tarefas rodavam ao mesmo tempo.
+Os valores novos, por qualidade e resolução e com o custo de cada passe, estão em [ALPHA-0.2.0.md](ALPHA-0.2.0.md).
 
 ## O que ainda difere
 

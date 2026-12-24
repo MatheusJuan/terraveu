@@ -1,6 +1,7 @@
 // O executável da alfa pelo caminho de quem joga: menu, criar mundo, acordar, andar, olhar, quebrar, recolher, pôr, mochila, terceira pessoa, pausar, salvar e sair, fechar, abrir de novo e continuar.
 // Teclado e mouse chegam à janela pelo Windows, numa área de trabalho à parte (mesa.ps1). Não cobre o mouse preso no jogo, a perda de foco nem o som.
 //   node godot/ferramentas/prova-alfa.mjs <executável> [pasta das fotos]
+//   node godot/ferramentas/prova-alfa.mjs <executável> --salvo=<pasta com saves/>     só abre uma cópia de mundos já gravados, por outra versão, anda, salva e reabre
 import fs from 'node:fs'; import path from 'node:path'; import readline from 'node:readline'; import { GODOT } from './comum.mjs'; import { rodar } from './abrir-godot.mjs';
 const exe = path.resolve(process.argv[2]), S = path.join(GODOT, 'saida/prova-alfa', String(Date.now())), dorme = ms => new Promise(f => setTimeout(f, ms)), falhas = []; fs.mkdirSync(S, { recursive: true });
 const confere = (n, ok, info) => { console.log(ok ? 'ok    ' : 'FALHOU', n, info === undefined ? '' : JSON.stringify(info)?.slice(0, 220)); if (!ok) falhas.push(n); return ok; };
@@ -17,6 +18,14 @@ async function sessao(faz) {
   } }); const erros = resto.join('\n').match(/.*(SCRIPT ERROR|^ERROR).*/gm) || []; confere('fecha pelo X e sai com 0', codigo === 0, codigo); confere('sem erro no registro', !erros.length, [...new Set(erros)].slice(0, 4)); return est;
 }
 let antes, ouvidas = []; const resto_teclas = () => ouvidas.splice(0);
+const velho = process.argv.find(x => x.startsWith('--salvo='))?.slice(8);
+if (velho) {
+  fs.cpSync(velho, path.join(S, 'salvo'), { recursive: true }); const lista = () => JSON.parse(fs.readFileSync(path.join(S, 'salvo/saves/mundos.json'), 'utf8')), w = lista()[0], arq = path.join(S, 'salvo/saves/m-' + w.id + '.json'), blocos = () => Object.entries(JSON.parse(fs.readFileSync(arq, 'utf8'))).filter(([k]) => /^ed/.test(k)).map(([k, v]) => k + JSON.stringify(v)).join(), ed = blocos(); let onde;
+  const entra = async m => { await m.ate(e => e.estado === 'menu'); await m.clica('Jogar'); await dorme(500); await m.clica(w.nome); confere('o mundo antigo abre', await m.ate(e => e.pronto && e.p && e.estado === 'jogo', 40), [w.nome, m.e.estado]); await dorme(600); };
+  await sessao(async m => { await entra(m); confere('de pé no chão', await m.ate(e => e.chao), m.e.p); const de = [...m.e.p]; await m.manda('desce W'); for (let i = 0; i < 12; i++) { await m.tecla('Espaco', 300); await dorme(500); } await m.manda('sobe W'); await dorme(500); confere('anda pelo mundo', Math.hypot(m.e.p[0] - de[0], m.e.p[2] - de[2]) > 3, [de, m.e.p]); await m.ate(e => e.chao); await dorme(300); onde = [...m.e.p]; await m.tecla('Esc'); await m.ate(e => e.estado === 'pausa'); await dorme(300); await m.clica('Salvar e sair'); await m.ate(e => e.estado === 'menu'); confere('nada falta', !m.e.faltas.length, m.e.faltas); });
+  confere('o que foi construído continua igual no arquivo', blocos() === ed, ed.length + ' letras'); await sessao(async m => { await entra(m); confere('no mesmo lugar', m.e.p.every((v, i) => Math.abs(v - onde[i]) < .6), [onde, m.e.p]); });
+  console.log(falhas.length ? falhas.length + ' falha(s): ' + falhas.join('; ') : 'mundo antigo no executável: tudo certo'); process.exit(falhas.length ? 1 : 0);
+}
 await sessao(async m => {
   confere('abre no menu', await m.ate(e => e.estado === 'menu'), m.e.botoes.map(b => b[0])); await m.clica('Jogar'); await m.clica('Criar mundo'); await m.clica('Criar e entrar');
   confere('o mundo novo abre', await m.ate(e => e.pronto && e.p, 40), m.e.estado); if (m.e.estado === 'historia') await m.clica('Acordar'); confere('começa a jogar', await m.ate(e => e.estado === 'jogo'), m.e.estado); await dorme(600);

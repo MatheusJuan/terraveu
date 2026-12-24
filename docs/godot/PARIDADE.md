@@ -14,12 +14,12 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas. [paridade/
 | [paridade/robos](paridade/robos.md) | 29 | 4 | 0 | 0 |
 | [paridade/tela](paridade/tela.md) | 22 | 2 | 0 | 0 |
 | [paridade-161/mundo](paridade-161/mundo.md) | 16 | 2 | 0 | 0 |
-| [paridade-161/ar](paridade-161/ar.md) | 15 | 0 | 1 | 0 |
+| [paridade-161/ar](paridade-161/ar.md) | 15 | 1 | 0 | 0 |
 | [paridade-161/jogador](paridade-161/jogador.md) | 11 | 0 | 0 | 0 |
 | [paridade-161/oficios](paridade-161/oficios.md) | 7 | 0 | 0 | 0 |
 | [paridade-161/veu](paridade-161/veu.md) | 9 | 0 | 0 | 0 |
 | [paridade-161/tela](paridade-161/tela.md) | 12 | 0 | 0 | 0 |
-| **Total** | **252** | **27** | **1** | **1** |
+| **Total** | **252** | **28** | **0** | **1** |
 
 ## Tudo o que não está igual
 
@@ -53,4 +53,4 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas. [paridade/
 | paridade/tela | Trilhas, ambiente, brisa, vento e chuva | parcial | Gravados do jogo em laço, com os mesmos níveis e a mesma escolha de faixa. Brisa, vento e chuva passam por filtro que se mexe, com as frequências do original. Medidos por barramento; ninguém ouviu a mistura |
 | paridade-161/mundo | Bloco que esta versão não conhece, num salvamento | parcial (a mais) | O original quebra ao malhar (`malhar()`, conferido); aqui fica o terreno, e a troca continua guardada |
 | paridade-161/mundo | Entrada em parcelas da 1.60.1 | parcial (adaptado) | Só o limite de 2,5 ms por quadro; ver abaixo |
-| paridade-161/ar | Desempenho com o vento e a lava | falta | Não medido. As fotos de sol marcaram de 8 a 18 quadros por segundo com o computador dividido e gravando imagem: não serve de medida |
+| paridade-161/ar | Desempenho com o vento e a lava | parcial | Com o vento, sete cenas em quatro qualidades e duas resoluções, acima do original em todas as comparadas: [ALPHA-0.2.0.md](../ALPHA-0.2.0.md). A lava não tem cena própria na medida |

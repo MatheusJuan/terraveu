@@ -22,7 +22,7 @@ Fotos de 0 a 255, na mesma câmera, hora e instante. "Vitrine": blocos arrumados
 | Cenas naturais, com a malha da frente mundo (`ce4bad1`) | igual | Floresta em dois instantes: 0,94 e 0,94, com 46% da imagem mudando nos dois lados, forma 0,998. Minas: 0,60 e 0,60. Vulcão: 1,57 de perto e 1,48 de longe; o que sobra é a fumaça, que é sorteada |
 | Raios, luz no ar e brilho: `nascer`, `nascer-alta`, `crepusculo-alta` | igual | Tabela abaixo |
 | Peças, itens e criaturas com as camadas novas | igual | Fotos refeitas dos dois lados: peças 0,87 de dia, 0,82 de noite, 0,73 com magia, 0,58 na mão; criaturas 2,01 de manhã e 1,10 à tarde |
-| Desempenho com o vento e a lava | falta | Não medido. As fotos de sol marcaram de 8 a 18 quadros por segundo com o computador dividido e gravando imagem: não serve de medida |
+| Desempenho com o vento e a lava | parcial | Com o vento, sete cenas em quatro qualidades e duas resoluções, acima do original em todas as comparadas: [ALPHA-0.2.0.md](../ALPHA-0.2.0.md). A lava não tem cena própria na medida |
 
 ## Raios de sol, cada efeito isolado
 
