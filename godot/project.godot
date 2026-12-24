@@ -84,6 +84,10 @@ uCeuCam={
 "type": "float",
 "value": 1.0
 }
+uAlcance={
+"type": "float",
+"value": 112.0
+}
 uFecha={
 "type": "float",
 "value": 0.0

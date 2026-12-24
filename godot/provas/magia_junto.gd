@@ -69,6 +69,7 @@ func _vai() -> void:
 	confere("Guardião luta e apanha pela Vida", gu.vida < 1900 and Chefes.CH.m != null, "vida %.0f, fase %d" % [gu.vida, gu.ch.fase])
 	gu.vida = 1000.0
 	quadros(1500, gu, 4.0)
+	confere("robô não minera no Observatório", Chefes.CH_arenaEm(meio.x, meio.y, meio.z) and not Chefes.CH_arenaEm(meio.x + 200, meio.y, meio.z))
 	confere("e na segunda fase", gu.ch.fase >= 1, "vida %.0f, fase %d" % [gu.vida, gu.ch.fase])
 
 	Frentes.abrir()
@@ -80,6 +81,30 @@ func _vai() -> void:
 	var fx: Dictionary = Fenix.FX_acorda(ninho)
 	quadros(2400, fx, 3.0)
 	confere("Fênix luta e apanha pela Vida", fx.vida < fx.d.vida and Chefes.CH.m != null, "vida %.0f de %.0f" % [fx.vida, fx.d.vida])
+	confere("nem na cratera", Chefes.CH_arenaEm(ninho.x, ninho.y, ninho.z) and not Chefes.CH_arenaEm(ninho.x + 200, ninho.y, ninho.z))
+	# A Pluma, pelo botão direito e pelo dano de verdade.
+	J.mobs = []
+	Chefes.abrir(null)
+	J.j.inv[0] = Itens.novo("pluma_fenix")
+	J.j.sel = 0
+	J.usou = 0.0
+	J.alvo = null
+	Jogador_.usar()
+	confere("a Pluma acende na mão", Fenix.FX.pluma == Fenix.FX_PLUMA.acesa)
+	var sofre := func(motivo: String) -> float:
+		J.j.vida = 20.0
+		J.j.inv0 = 0.0
+		J.estado = "jogo"
+		Jogador_.ferir(2, motivo)
+		return 20.0 - J.j.vida
+	confere("  acesa, fogo e lava não ferem", sofre.call("queimou") == 0 and sofre.call("virou brasa na lava") == 0)
+	confere("  mordida ainda fere", sofre.call("foi mordido") > 0)
+	Fenix.FX.pluma = -10.0
+	confere("  fria, o fogo volta a ferir", sofre.call("queimou") > 0)
+	Guardiao.GU_acorda(ninho) # fecha com luta e magia vivas
+	Magias.MG_lanca("portal", ninho, {"cria": "espreita", "dir": [0, 0, 1]})
 	print(" ".join(estados.keys()))
 	print("Tudo certo." if not ruins else "%d falhas" % ruins)
-	quit(1 if ruins else 0) # de propósito, sem limpar nada: a luta segue viva, como em quem fecha a janela no meio dela
+	MagiaFora.troca = {}
+	Fecho.soltar() # o mesmo que a cena principal faz ao sair; a luta e as magias seguem vivas
+	quit(1 if ruins else 0)

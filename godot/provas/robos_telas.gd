@@ -6,17 +6,7 @@ const X0 := P.X0
 const Y := P.Y
 const Z0 := P.Z0
 var KO := P.chave(0, -5)
-func _init() -> void: _vai.call_deferred()
-func _vai() -> void:
-	var no := Node.new()
-	root.add_child(no)
-	Blocos.carregar()
-	Tela_.monta(no)
-	var p: Pagina = Tela_.pagina
-	p.parado = true
-	p.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	p.size = Vector2(1280, 720)
-	P.roda(self, ["custo", "robo", "mochila", "opcoes", "todos", "pesquisa", "mesa", "especial", "nome"])
+func _init() -> void: P.roda(self, ["custo", "robo", "mochila", "opcoes", "todos", "pesquisa", "mesa", "especial", "nome"])
 
 func q(s: String) -> Elem: return Tela_.pagina.q(s)
 func todos_(s: String) -> Array: return Tela_.pagina.todos(s)
