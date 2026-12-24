@@ -54,7 +54,7 @@ func limpa() -> void:
 	J.solto.clear()
 func roda() -> void:
 	cena = load("res://cenas/alfa.tscn").instantiate()
-	cena.op = {"qualidade": "media"}
+	cena.op = {"teste": "1", "qualidade": "media"} # mudo, e sem a abertura
 	root.add_child(cena)
 	await process_frame
 	Salvar.criarMundo("Robôs", "100", 1)
