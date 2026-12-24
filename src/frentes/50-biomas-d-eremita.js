@@ -46,3 +46,11 @@ function BI_iaEremita(m, dt, c) {
   let vel = 0; if (!(m.fecha > 0)) { m.espia = 0; vel = FA_passeio(m, .55) * 1.6; if (vel && !caminhoSeco(m, m.alvoYaw)) { m.alvoYaw += 1.7; vel = 0; } } FA_mover(m, dt, vel, c, { gira: 3, borda: 2 }); return true;
 }
 FA_criar('eremita', { n: 'Eremita de cristal', um: 'um Eremita de cristal', gruta: true, teto: 4, bando: [1, 2], vida: 9, l: .3, h: .7, vel: .9, xp: 3, voz: [240, 160], cai: [['lasca', 1, 3], ['peixe_cru', 0, 1]], ia: BI_iaEremita, aoFerir: (m, d) => m.fecha > 0 && !(m.espia > 0) ? d * .25 : d, nasce: l => FA_naGruta(l.x, l.y, l.z) ? 2.6 : 0, pecas: FA_cores('#ff86ad', '#f1c9ae', '#b59b8c') }, 'Carrega um geodo nas costas e fecha a porta com a garra. Espere quieto e ele espia para ver se você já foi.', 'Cavernas de cristal');
+// povoar() só tenta de 24 blocos para longe, e o salão mal passa disso: quem ficasse no centro dele não veria nenhum. Aqui a busca é dentro do salão, no chão.
+BI_NASCEM.push({ t: 'eremita', tenta(vagas) {
+  const j = J.j, s = Math.random() < .12 && J.g.cavernasPerto(j.p[0], j.p[2]).find(s => s.tipo === 'cristal' && Math.hypot((j.p[0] - s.x) / s.ax, (j.p[2] - s.z) / s.az) < 1.5 && j.p[1] < s.y + s.alto + 8); if (!s) return;
+  for (let i = 0; i < 12 && vagas > 0; i++) {
+    const a = sorte(6.28), d = Math.sqrt(Math.random()) * .85, x = Math.floor(s.x + Math.cos(a) * s.ax * d), z = Math.floor(s.z + Math.sin(a) * s.az * d); if (!J.m.chunk(x >> 4, z >> 4)) continue; let y = Math.floor(s.y) + 8; while (y > s.y - 4 && !SOLIDO[J.m.get(x, y - 1, z)]) y--;
+    const p = [x + .5, y + .02, z + .5]; if (J.m.get(x, y, z) || J.m.get(x, y + 1, z) || !FA_naGruta(x, y, z) || Math.hypot(...p.map((v, k) => v - j.p[k])) < 16 || !livreEm(p, .45, 1) || sobreAgua(...p)) continue; criarMob('eremita', p); return;
+  }
+} });
