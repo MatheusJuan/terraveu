@@ -98,6 +98,7 @@ A página dos raios dizia 44 e 48 FPS na Alta em 1920 × 1080. **Não valem:** a
 - **Pela cena principal:** 30 criaturas, quatro chefes lutando, nove robôs, telas, clima, viagem, golpe, trilho, covis, morrer e renascer. Tudo certo.
 - **Pelo executável, com teclado e mouse:** 36 de 36, do menu ao mundo salvo e reaberto.
 - **Mundo de versão anterior, no executável:** dois mundos da 1.57, um aberto direto e outro exportado pela prévia dos raios e importado aqui. Abrem, andam por terreno novo, salvam e reabrem; as 162 e as 168 trocas de bloco que existiam continuam iguais. Pela cena, outro mundo da 1.57 foi conferido bloco a bloco, com 3.163 blocos construídos.
+- **Partida longa automática:** 16 minutos de jogo em oito mundos, com 16 tarefas. Nenhuma queda, nenhum erro de script, nenhum mundo perdeu nada ao salvar e reabrir. Numa sessão de 5 minutos, a memória foi de 374 MB a um pico de 547 e terminou em 508; nas medidas logo após reabrir, ela para de subir. Memória de vídeo e sessão mais longa não foram medidas. Abrir telas prendeu o jogo por 70 a 120 ms com três jogos rodando juntos.
 - **Lutas:** contra o Sandworm e o Urso, golpe a golpe, iguais ao original até a derrota.
 
 Num mundo antigo, o que foi construído não muda, mas a pedra em volta ganha as transições novas. É o jogo original que decide assim.

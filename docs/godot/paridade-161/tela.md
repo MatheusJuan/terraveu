@@ -23,7 +23,7 @@ Referência: Marmota 1.61.0 (`8fc1906`), a partir da 1.57.0 (`150dabf`). Branch 
 
 **Parciais da 1.57 fechados junto, na branch `hualter/godot-161-tela-parciais`:** dados técnicos, desfoque do modo fotografia, eco de caverna nos efeitos gravados e a janela do Windows ao importar e exportar. As provas estão em [paridade/tela.md](../paridade/tela.md). Seguem parciais ali o vídeo em AVI e a mistura de som, que ninguém ouviu.
 
-**Igual ao original, para não parecer defeito:** em 1280 × 720 o menu não cabe inteiro, "Sair do jogo" fica cortado e surge uma barra de rolagem. No navegador é assim também.
+**Diferente de propósito:** no original, em 1280 × 720, o menu não cabe inteiro, "Sair do jogo" fica cortado e surge uma barra de rolagem. Nesta edição o logo encolhe em janela baixa e tudo cabe (`BAIXA_CSS`, em `telas.mjs`). Em 960 × 540 a lista ainda rola.
 
 ## Como refazer
 
