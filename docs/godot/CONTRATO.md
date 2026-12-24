@@ -27,7 +27,9 @@ Funções com prefixo de frente (`FA_`, `CH_`, `RO_`, `OF_`, `MG_`, `BI_`, `FX_`
 - `J` (`godot/base/estado.gd`) tem os mesmos campos do `J` do jogo, em `static var`. `J.j` é o jogador, um Dictionary com os mesmos nomes. `J.m` é o `Mundo`; `J.g`, o gerador.
 - Criatura, item no chão, tiro e baú são Dictionary com os campos do original: `m.p`, `m.v`, `m.vida`, `m.t`, `m.d`. **`p` e `v` são `Vector3`**, e `m.p[0]` funciona, também para escrever.
 - Map e Set viram Dictionary com a mesma chave: `J.cont["12,40,-3"]`. `J.ed[chave][posição] = número do bloco`, com `chave = (cx + 32768) * 65536 + (cz + 32768)` e `posição = x | z << 4 | y << 8`.
-- Mundo: `J.m.pegar(x, y, z)`, `J.m.luz(x, y, z, k)`, `J.m.chunk(cx, cz)`. Trocar bloco no jogo é sempre `Blocar.por(x, y, z, id, vira)`.
+- Mundo: `J.m.pegar(x, y, z)`, `J.m.luz(x, y, z, k)`, `J.m.chunk(cx, cz)`. Trocar bloco no jogo é sempre `Blocar.por(x, y, z, id, sinc)`; `sinc` redesenha já.
+- Mover: `Fisica.eixo(J.m, corpo, eixo, passo)` e `Fisica.degrau(J.m, corpo, eixo, antes, passo)`. `corpo` é o próprio Dictionary do jogador ou da criatura, com `p`, `v`, `l`, `h` e `chao`.
+- O que no original mora fora do `J`: `J.R` (`noite`, `dia`, `dano`, `expAlvo`, `ms`), `J.OP` (opções), `J.cursor` (item preso ao mouse) e `J.foto`.
 - Gerador: `J.g.coluna(x, z)` devolve `{ h, bio, serra, ... }`; `cavernasPerto`, `minasPerto`, `estruturasPerto`, `sumidouro` e os lugares das frentes têm o nome do original.
 - Tabelas: `Dados.ler("MOB")`, `Dados.ler("itens")`. Falta alguma? `node godot/ferramentas/dados.mjs NOME`. **Número nunca é redigitado.**
 - Encaixe: `Frentes.nova({ nome, tick, desenhar, usar, tela, aoMudar, guardar, abrir })`, chamado na função `static func liga()` da classe da frente. O laço chama `liga()` de todas ao abrir.
