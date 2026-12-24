@@ -1,7 +1,7 @@
 // Abre a prévia no mundo de teste e põe na página o ajudante FT: ir a um bioma, chamar uma criatura e enquadrar a câmera.
 import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { abrir } from './edge.mjs';
 export const AQUI = path.dirname(fileURLToPath(import.meta.url)), SAIDA = path.join(AQUI, 'saida');
-const FT = `window.FT = {
+export const FT = `window.FT = {
   dorme: ms => new Promise(f => setTimeout(f, ms)),
   // Carrega sem desenhar: com a placa de vídeo dividida entre vários navegadores, desenhar cada passo levava minutos.
   async pronto() { const { J, R } = T; R.desenhar = () => {}; try { for (const t = Date.now(); !J.pronto && Date.now() - t < 120000; await FT.dorme(12)) T.quadro(1); if (!J.pronto) throw new Error('mundo não carregou'); for (let n = -1, igual = 0, i = 0; igual < 10 && i < 200; i++) { T.quadro(1); await FT.dorme(40); const q = R.sol.children.length; igual = q === n ? igual + 1 : 0; n = q; } } finally { delete R.desenhar; } },
