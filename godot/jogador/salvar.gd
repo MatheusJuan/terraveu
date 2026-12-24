@@ -351,7 +351,7 @@ static func importar(texto: String) -> Dictionary:
 	var p = Dados.inteiros(q.data)
 	if not p is Dictionary or p.get("formato") != FORMATO or p.get("versao") != 1 or not p.get("mundos") is Array or not p.mundos: return {"n": 0, "erro": "O arquivo não tem mundos do Terravéu."}
 	var aqui: String = Dados.ler("VERSAO")
-	if p.get("jogo") and _maior(str(p.jogo), aqui): return {"n": 0, "erro": "Estes mundos são da versão %s, mais nova que esta (%s). Atualize o jogo antes de importar." % [p.jogo, aqui]}
+	if p.get("jogo") and _maior(str(p.jogo), aqui): return {"n": 0, "erro": "Estes mundos são da versão %s do jogo original, mais nova que a %s, que esta edição acompanha." % [p.jogo, aqui]}
 	if not p.mundos.all(_inteiro): return {"n": 0, "erro": "Há um mundo incompleto no arquivo. Nada foi importado."}
 	var lista: Array = ler("mundos", [])
 	var usados := lista.map(func(m): return m.id)

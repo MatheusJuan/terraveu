@@ -23,7 +23,7 @@ func _initialize() -> void:
 	Salvar.pasta = "user://prova-jogador"
 	Itens.sorteioFixo = -1.0
 	var so := OS.get_cmdline_user_args() # partes a rodar; sem nenhuma, todas
-	for p in ["tabelas", "cenas", "mira", "itens", "fornos", "quebra", "dano", "arvores", "maos", "bateria", "receitas", "cliques", "maquinas", "golpes", "sono", "mundos"]:
+	for p in ["tabelas", "cenas", "mira", "itens", "fornos", "quebra", "dano", "arvores", "maos", "bateria", "receitas", "cliques", "maquinas", "cresce", "golpes", "sono", "mundos"]:
 		if so and not p in so: continue
 		daParte = 0
 		contas = 0
@@ -377,6 +377,43 @@ func _forno(o: Dictionary, slots: Array) -> Dictionary:
 	f.merge(o, true)
 	return f
 
+# plantio() e o laço de Receitas.maquinas juntos, como em simular(): a lista de acontecimentos vem do gabarito.
+func cresce() -> void:
+	lugar()
+	J.relPlantio = 0.0
+	J.g = Blocar.gerador(100, 4) # a chuva pergunta o bioma
+	J.clima = {"i": 0.0}
+	var c: Dictionary = G.cresce
+	var fixa := func(antes: Dictionary, rel: float) -> void: # o tempo do estágio seguinte é sorteado: confere a faixa e põe o do gabarito
+		for k in J.cresce:
+			var p := Construir.deChave(k)
+			if J.cresce[k] <= antes.get(k, 0.0) + 1 or not J.m.chunk(p[0] >> 4, p[2] >> 4) or not Itens.blocos[J.m.pegar(p[0], p[1], p[2])].get("cultura"): continue
+			igual("sorteio de 45 a 80 em " + k, J.cresce[k] >= 45 - rel and J.cresce[k] <= 80 - rel, true)
+			J.cresce[k] = 62.5 - rel
+	for n in range(0, int(c.tiques) + 1):
+		for q in c.faz.get(str(n), []):
+			match q[0]:
+				"por": Blocar.por(q[1], q[2], q[3], Jogador_.B[q[4]] if q[4] else 0, false)
+				"plantar": Fazenda.plantar(q[1], q[2], q[3], q[4])
+				"cresce": J.cresce[q[1]] = float(q[2])
+				"solo": J.solo[q[1]] = float(q[2])
+				"chove": J.clima.i = q[1]
+				"dormir":
+					var antes := {}
+					for k in J.cresce: antes[k] = 0.0
+					Fazenda.dormirPlantas()
+					fixa.call(antes, 0.0)
+		Fazenda.plantio(.25)
+		var antes := J.cresce.duplicate()
+		Receitas.maquinas(.25)
+		fixa.call(antes, .25)
+		if n % 10 == 0:
+			var ed := {}
+			for k in J.ed:
+				ed[str(k)] = {}
+				for i in J.ed[k]: ed[str(k)][str(i)] = J.ed[k][i]
+			igual("crescer, tique %d" % n, [J.cresce, J.plantas, J.solo, ed], c.l[n / 10])
+
 func maquinas() -> void:
 	var B := Jogador_.B
 	var S := func(k: String, n: int): return Itens.novo(k, n)
@@ -554,7 +591,7 @@ func mundos() -> void:
 	var texto := FileAccess.get_file_as_string(PASTA + "exportado.json")
 	var de: Dictionary = Dados.inteiros(JSON.parse_string(texto))
 	var aqui: String = Dados.ler("VERSAO")
-	for q in [["{ quebrado", "O arquivo não é um JSON válido."], ["[1]", "O arquivo não tem mundos do Terravéu."], [texto.replace('"jogo":"%s"' % aqui, '"jogo":"9.0.0"'), "Estes mundos são da versão 9.0.0, mais nova que esta (%s). Atualize o jogo antes de importar." % aqui], [texto.replace('"cont":[', '"cont_":['), "Há um mundo incompleto no arquivo. Nada foi importado."]]:
+	for q in [["{ quebrado", "O arquivo não é um JSON válido."], ["[1]", "O arquivo não tem mundos do Terravéu."], [texto.replace('"jogo":"%s"' % aqui, '"jogo":"9.0.0"'), "Estes mundos são da versão 9.0.0 do jogo original, mais nova que a %s, que esta edição acompanha." % aqui], [texto.replace('"cont":[', '"cont_":['), "Há um mundo incompleto no arquivo. Nada foi importado."]]:
 		igual("recusa", Salvar.importar(q[0]), {"n": 0, "erro": q[1]})
 	igual("recusado não grava", Salvar.ler("mundos", []), [])
 	igual("importar", Salvar.importar(texto), {"n": de.mundos.size(), "erro": ""})
