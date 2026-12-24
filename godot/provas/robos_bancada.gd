@@ -8,10 +8,17 @@ static var feitas := 0
 static var forno := 0.0
 static var fez := {} # tarefas que chegaram ao fim, por ação
 const CALADAS := ["Ar.", "Som.", "Tela_.", "Corpo_."] # desenho, som e aviso que ainda não chegaram não mudam a conta
-# Roda as partes pedidas depois de "--", ou todas, e sai com 1 se alguma falhou.
-static func roda(prova: SceneTree, partes: Array) -> void:
+# Roda as partes pedidas depois de "--", ou todas, com a página do jogo montada, e sai com 1 se alguma falhou.
+static func roda(prova: SceneTree, partes: Array) -> void: _roda.call_deferred(prova, partes)
+static func _roda(prova: SceneTree, partes: Array) -> void:
 	Blocos.carregar()
 	Texturas.info = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/texturas/info.json")) # a cor média de cada bloco, para as lascas
+	var no := Node.new()
+	prova.root.add_child(no)
+	Tela_.monta(no)
+	Tela_.pagina.parado = true
+	Tela_.pagina.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	Tela_.pagina.size = Vector2(1280, 720)
 	EnsaioPor.liga()
 	Robos.liga()
 	Oficina.liga()
@@ -24,10 +31,6 @@ static func roda(prova: SceneTree, partes: Array) -> void:
 	var faz_falta := Falta.vistas.keys().filter(func(n): return not CALADAS.any(func(q): return n.begins_with(q)))
 	if faz_falta: print("PARCIAL, com função de outra frente ainda vazia: ", ", ".join(faz_falta))
 	print("robôs: %d provas, %d falhas" % [feitas, falhas])
-	J.g = null # o que é desta prova não pode sobrar em static: o Godot cai ao encerrar, com o script já solto
-	J.m = null
-	Robos.abrir(null)
-	Frentes.lista.clear()
 	prova.quit(1 if falhas else 0)
 class Gerador: # o robô só pergunta ao gerador a altura do terreno
 	var h := Y
@@ -54,6 +57,7 @@ static func natural(x: int, y: int, z: int, k) -> void: # sem registro de ediç�
 	J.ed.get(Construir.chave((X0 + x) >> 4, (Z0 + z) >> 4), {}).erase(i)
 static func chave(x: int, z: int, y := 0) -> String: return "%d,%d,%d" % [X0 + x, Y + y, Z0 + z]
 static func limpa() -> void:
+	if J.tela: Tela_.fecharTela()
 	var b := PackedByteArray()
 	b.resize(36864)
 	for i in 256:

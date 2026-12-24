@@ -13,7 +13,8 @@ Original: `src/frentes/45-magias-*.js`, `60-fenix*.js` e `80-guardiao*.js`, na 1
 | Salvar e reabrir no meio | `node godot/ferramentas/vez.mjs leve provas/magia_salva.gd` |
 | Com as classes de verdade das outras frentes | `node godot/ferramentas/vez.mjs leve provas/magia_junto.gd` |
 | Observatório e cratera no mundo gerado | `node godot/ferramentas/vez.mjs leve provas/magia_mundo.gd` |
-| Fotos | `PROVA=magia_cena node godot/ferramentas/vez.mjs tela "node godot/provas/magia-tela.mjs <pasta> [nomes]"` |
+| Fotos na cena principal, com as câmeras das aprovadas | `PROVA=magia_arena SEGUNDOS=150 node godot/ferramentas/vez.mjs tela "node godot/provas/magia-tela.mjs --direto=2024 --teste --qualidade=media --pasta=<pasta> --parte=luta"`, e `lugar`, `fenix` ou `olhos` (primeira pessoa) |
+| Fotos em chão liso | `PROVA=magia_cena node godot/ferramentas/vez.mjs tela "node godot/provas/magia-tela.mjs <pasta> [nomes]"` |
 
 A luta usa o mesmo mundo, o mesmo sorteio e o mesmo jogador roteirizado dos dois lados.
 
@@ -26,10 +27,10 @@ A luta usa o mesmo mundo, o mesmo sorteio e o mesmo jogador roteirizado dos dois
 | Fases, aviso, trava, golpe, empurrão, mira do feixe, campo que puxa | igual | Quadro a quadro, nos seis feitiços |
 | Quem é atingido | igual | 960 lugares |
 | Vagas de luz, com a de fundo | igual | 240 quadros, em ordem |
-| Luz das magias no terreno e nas peças | parcial | A conta entrega as cinco vagas ao shader da frente ar. Vista só no chão liso das fotos |
+| Luz das magias no terreno e nas peças | igual | Nas mesmas fotos: a cor média da arena bate com a do jogo, com e sem luta |
 | Portal: apanha, quebra e solta criatura | igual | Dentro da luta do Guardião, e com a `Vida` de verdade batendo e movendo a criatura |
 | Sombra da criatura crescendo no portal | parcial | Usa o `Boneco` da frente vida, no clipe parado, com a mesma cor chapada. Sem comparação com o original |
-| Sons das magias, do Guardião e da Fênix | parcial | Os mesmos tons e tempos do original são pedidos a `Som`, que a frente tela ainda não entregou. Ninguém ouviu |
+| Sons das magias, do Guardião e da Fênix | parcial | Os mesmos tons e tempos do original são pedidos a `Som`, da frente tela. Ninguém ouviu |
 | Plano do Guardião: fases, ordem, golpes, onde nasce cada magia | igual | 200 casos |
 | Guardião: luta inteira | igual | 7.932 quadros, 132 s. Estado, lugar, vida, magias no ar e sorteios. Maior diferença de 0,0003. Os 32 avisos e golpes saem na mesma hora, com o mesmo dano |
 | Guardião: pose e linha do Véu | igual | 24 juntas em 30 instantes, maior diferença de 0,00002 bloco |
@@ -41,7 +42,8 @@ A luta usa o mesmo mundo, o mesmo sorteio e o mesmo jogador roteirizado dos dois
 | Fênix: garras e limite da cratera | igual | 81 garras e 300 pontos |
 | Fênix: duas quedas, pluma, cratera que se apaga | igual | `magia_salva.gd` |
 | Pluma: 45 s acesa, 90 s fria | parcial | A conta está provada. Falta `Jogador_.ferir` perguntar a `Fenix.FX_protege`, pedido à frente jogador |
-| Aparência do Guardião, da Fênix e do fogo | parcial | Fotos em chão liso, comparadas a olho com as aprovadas. Sem diferença medida, e não na arena de verdade |
+| Aparência do Observatório, do Guardião e das magias | igual | Onze fotos na cena principal, no mesmo lugar e com as mesmas câmeras das aprovadas. Em seis delas, medidas no miolo sem HUD: diferença média de 4,5 a 8,8 em 255, e cor média a no máximo 4 em cada canal. O que sobra é partícula, sorteio da magia e a floresta ao longe, que mudou na 1.57 |
+| Aparência da Fênix, do ovo, do magma e do fogo | parcial | Quatro fotos na cratera de verdade, comparadas a olho com o vídeo aprovado, sem a mesma câmera |
 | Observatório e cratera no mundo gerado | igual | Semente 2024: mesmo lugar, e nenhum bloco diferente em 3,9 milhões. Dois toques no selo chamam o Guardião; chegar ao ninho acorda a Fênix |
 | Robô não minera nas arenas do Guardião e da Fênix | igual | `Chefes.CH_arenaEm` responde sim no Observatório e na cratera, e não a 200 blocos |
 

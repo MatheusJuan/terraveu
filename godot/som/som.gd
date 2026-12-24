@@ -48,6 +48,15 @@ static func monta(pai: Node) -> void:
 		_info = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/som/som.json"))
 		_bytes = FileAccess.get_file_as_bytes("res://gerado/som/som.gz").decompress(int(_info.bytes), FileAccess.COMPRESSION_GZIP)
 	volumes()
+static func desmonta() -> void:
+	no = null
+	_multi = null
+	_amb = null
+	_tema = null
+	_eco = null
+	_lacos.clear()
+	_ondas.clear()
+	_feitos.clear()
 static func _varios(b: String, n: int) -> AudioStreamPlaybackPolyphonic:
 	var p := AudioStreamPlayer.new()
 	p.bus = b
@@ -277,7 +286,6 @@ static func musica(dt = null):
 	for n in ["calma", "caverna", "batalha", "chefe", "chefe_furia"]:
 		_laco("trilha:" + n, .9 if n == _faixa else 0.0, "Musica", minf(1, dt * (8.0 if n in ["batalha", "chefe", "chefe_furia"] else 1.6)))
 	_ambiente(dt)
-	_chuva()
 
 # ---------- ambiente ----------
 # O que cada lugar toca: níveis dos leitos e [voz, intervalo médio em segundos]. É a função cena() de criarSomAmbiente.
@@ -351,10 +359,6 @@ static func _ambiente(dt: float) -> void:
 		if _espera[v[0]] <= 0:
 			_espera[v[0]] = v[1] * Base.sorte(.5, 1.6)
 			_toca(_onda("amb:" + v[0]), 1.0, _amb)
-# Chuva (src/frentes/40-clima.js): fecha debaixo de teto e some no fundo da terra.
-static func _chuva() -> void:
-	var c = J.clima
-	var forte := 0.0
-	if J.j and c and J.estado in ["jogo", "tela"] and c.get("i", 0) > .02 and J.g and J.g.has_method("coluna"):
-		if _lugar and not int(_lugar.bio) in [2, 3, 4]: forte = float(c.i) * (.8 + .2 * float(c.get("n", 1))) * (1.0 if J.livre else .25) * (0.0 if J.caverna else 1.0)
-	_laco("laco:chuva", minf(forte, 1.4), "Efeitos", .05)
+# Chuva e vento (src/frentes/40-clima.js): a frente do ar diz a força a cada quadro. O teto abafa: corta e baixa o volume.
+static func chuva(forte = 0.0, _corte = null) -> void: _laco("laco:chuva", clampf(forte, 0, 1.4), "Efeitos", .05)
+static func vento(forte = 0.0, _freq = null) -> void: _laco("leito:vento", clampf(forte, 0, 1.0), "Efeitos", .04)
