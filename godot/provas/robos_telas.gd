@@ -6,7 +6,7 @@ const X0 := P.X0
 const Y := P.Y
 const Z0 := P.Z0
 var KO := P.chave(0, -5)
-func _init() -> void: P.roda(self, ["custo", "robo", "mochila", "opcoes", "todos", "pesquisa", "mesa", "especial", "nome"])
+func _init() -> void: P.roda(self, ["custo", "fabricador", "robo", "mochila", "opcoes", "todos", "pesquisa", "mesa", "especial", "nome"])
 
 func q(s: String) -> Elem: return Tela_.pagina.q(s)
 func todos_(s: String) -> Array: return Tela_.pagina.todos(s)
@@ -75,6 +75,26 @@ func mochila() -> void:
 	P.confere("Tela: Shift + clique devolve para a mochila", P.conta("semente", [J.j.inv]) == 30 and P.conta("semente", [r.slots]) == 0, r.slots)
 	Tela_.fecharTela()
 	P.confere("Fechar a tela volta ao jogo", J.tela == null and J.estado == "jogo" and q(".painel") == null, J.estado)
+
+func fabricador() -> void:
+	var usa := {}
+	for q in Dados.ler("receitas"): usa[q.k] = q
+	var pede := ["semeador", "lenhador", "carregador", "pescador", "cuidador", "sentinela", "escavador", "explorador", "construtor"].map(func(t): return int(usa["robo_" + t].estagio))
+	P.confere("Progressão: cinco robôs e a estação no reparo 2, quatro no 3", int(usa.robo_estacao.estagio) == 2 and pede.count(2) == 5 and pede.count(3) == 4, pede)
+	P.limpa()
+	J.j.fab = 2
+	P.por(12, 0, 10, "fabricador")
+	Tela_.abrirTela("fab", P.chave(12, 10))
+	clica('[data-grupo=Robôs]')
+	var n := todos_(".receitas .rec").size()
+	P.da([["cobre", 20], ["ferro", 20], ["placa_vidro", 2], ["regador", 1], ["celula", 1]])
+	Tela_.atualizarTela()
+	for nome in ["Estação de robô", "Semeador"]:
+		var b := todos_(".receitas .rec").filter(func(e): return nome in _limpo(e))
+		if b: Tela_.pagina.clicar(b[0], {"botao": 0, "shift": false})
+	var tem := func(k: String) -> int: return P.conta(k, [J.j.inv])
+	P.confere("Fabricador: grupo Robôs com oito receitas, fabrica a estação e o Semeador e cobra o material", n == 8 and tem.call("robo_estacao") == 1 and tem.call("robo_semeador") == 1 and tem.call("cobre") == 12 and tem.call("ferro") == 13 and tem.call("regador") + tem.call("celula") + tem.call("placa_vidro") == 0, [n, J.j.inv])
+	Tela_.fecharTela()
 
 func ligadas() -> Array: # [opção: valor escolhido] na tela aberta
 	return todos_("[data-op-robo]").map(func(g): return "%s:%s" % [g.dado("op-robo"), "/".join(g.criancas.filter(func(b): return b.tem("on")).map(func(b): return _limpo(b)))])

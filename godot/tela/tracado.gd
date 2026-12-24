@@ -527,6 +527,7 @@ class Corrida:
 		var x := 0.0
 		var i := 0
 		var esp := false # há espaço pendente, colapsado
+		var antes := false # o espaço ficou antes de uma caixa que abriu: ainda dá para quebrar ali
 		while i < pecas.size():
 			var p: Array = pecas[i]
 			var linha: Array = linhas[-1]
@@ -551,8 +552,8 @@ class Corrida:
 						if pecas[j][0] == "(": break
 						j += 1
 					var hifen: bool = linha.size() > 0 and linha[-1][0].size() > 5 and linha[-1][0][5]
-					var cola: bool = p[0] == "p" and not esp and x > 0 and _ultimo(linha) == "p" and not hifen
-					if not reto and x > 0 and x + s + junto > w + .02 and not cola and (esp or hifen or p[0] == "c" or _ultimo(linha) == "c"):
+					var cola: bool = p[0] == "p" and not esp and not antes and x > 0 and _ultimo(linha) == "p" and not hifen
+					if not reto and x > 0 and x + s + junto > w + .02 and not cola and (esp or antes or hifen or p[0] == "c" or _ultimo(linha) == "c"):
 						var abre := []
 						while linha and linha[-1][0][0] == "(": abre.push_front(linha.pop_back())
 						linhas.append([])
@@ -572,10 +573,12 @@ class Corrida:
 					linha.append([p, x, s])
 					x += p[2]
 					esp = false
+					antes = false
 				_:
 					if p[0] == "(" and esp and x > 0: # o espaço fica fora da caixa
 						x += Tracado.espaco(p[1].pai)
 						esp = false
+						antes = true
 					linha.append([p, x])
 					x += p[2]
 			i += 1

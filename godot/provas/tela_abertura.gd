@@ -75,9 +75,26 @@ func _vai() -> void:
 		e.pressed = true
 		Input.parse_input_event(e)
 		await get_tree().process_frame
+	await quadros(2)
 	diz(Tela_.busca == "tocha" and J.estado == "tela", "digitar na busca não fecha a tela: \"%s\"" % Tela_.busca)
 	await foto("6-busca")
 	Tela_.fecharTela()
+	J.cont["1,1,1"] = {"t": "placa", "texto": ""}
+	Tela_.abrirTela("placa", "1,1,1")
+	await quadros(5)
+	for c in "mina":
+		var e := InputEventKey.new()
+		e.unicode = c.unicode_at(0)
+		e.keycode = c.to_upper().unicode_at(0) as Key
+		e.physical_keycode = e.keycode
+		e.pressed = true
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+	await quadros(2)
+	await tecla(KEY_ENTER)
+	await quadros(2)
+	diz(J.cont["1,1,1"].texto == "mina" and J.estado == "jogo", "placa: campo nasce com foco, Enter grava \"%s\" e fecha" % J.cont["1,1,1"].texto)
+	J.cont.erase("1,1,1")
 	Jogador_.morrer("caiu")
 	await quadros(30)
 	diz(J.estado == "morto", "morte")
@@ -130,6 +147,7 @@ func _vai() -> void:
 	for i in 1500:
 		await get_tree().process_frame
 		if J.pronto: break
-	diz(J.estado == "jogo" and J.pronto, "reabriu o mundo pela lista")
+	diz(J.estado == "jogo" and J.pronto, "reabriu o mundo pela lista (%s, pronto %s, carga %s)" % [J.estado, J.pronto, J.cargaV])
+	await foto("10-reaberto")
 	print("FALTAS: ", ", ".join(Falta.vistas.keys()))
 	get_tree().quit()

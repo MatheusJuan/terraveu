@@ -128,8 +128,7 @@ func _mostra(q: Mundo.Chunk) -> void:
 		match String(m.name):
 			"planta": m.visible = d < maxf(4, dist * .62)
 			"arv": m.visible = d < inteira
-			"arvL": m.visible = d >= inteira and d <= dist + .5
-			_: m.visible = d <= dist + .5
+			"arvL": m.visible = d >= inteira and d <= dist + .5 # chão e água ficam até o chunk sair da memória
 
 func _vizinhos(k: Vector2i) -> bool:
 	for i in range(-1, 2):

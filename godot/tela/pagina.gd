@@ -794,7 +794,9 @@ func _por_campo(e: Elem) -> void:
 		l.focus_entered.connect(func(): if focado != e: focar(e))
 		l.gui_input.connect(func(ev):
 			if ev is InputEventKey and ev.pressed and ev.keycode in [KEY_TAB, KEY_ENTER, KEY_KP_ENTER] and tecla(ev): l.accept_event())
+		l.z_index = 1 # os elementos da página têm índice de desenho maior que o de um filho
 		add_child(l)
+		if focado == e: l.grab_focus() # focar() veio antes de o campo existir
 	var c: LineEdit = e.campo
 	var q := Tracado.moldura(e)
 	var r := retangulo(e)

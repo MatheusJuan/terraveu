@@ -46,6 +46,18 @@ func _initialize() -> void:
 			t.atualizar(ir)
 			await process_frame
 	diz(J.m.pegar(x, 80, z) == Blocos.num.tijolo and not is_same(J.m.chunk(x >> 4, z >> 4), q), "ir longe e voltar traz a edição de volta")
+	# Renascer e viajar levam o jogador para longe e põem J.pronto em falso: a cena chama recarregar(), a carga recomeça e avisa de novo.
+	for ir in [p + Vector3(-600, 0, 0), p]:
+		J.cargaV = 0.0
+		abriu[0] = false
+		t.recarregar()
+		ini = Time.get_ticks_msec()
+		var andou := false
+		while not abriu[0] and Time.get_ticks_msec() - ini < 12000:
+			t.atualizar(ir)
+			andou = andou or J.cargaV > 0 and J.cargaV < 1
+			await process_frame
+		diz(abriu[0] and andou and t.cheio and J.m.chunk(floori(ir.x) >> 4, floori(ir.z) >> 4) != null, "renascer ou viajar: a carga recomeça do zero e abre de novo", [abriu[0], andou, t.cheio])
 	diz(Terreno.arvore(Blocos.num.arv_lumeira, 3, 4, [15, 0, 0]).get_surface_count() == 1, "árvore solta tem malha")
 	root.remove_child(t) # espera as outras linhas de execução
 	t.free()
