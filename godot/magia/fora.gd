@@ -74,7 +74,7 @@ static func camera() -> Vector3:
 const BONECO := "res://vida/boneco.gd"
 static func boneco_existe(t: String) -> bool: return ResourceLoader.exists(BONECO) and load(BONECO).existe(t)
 static func boneco(t: String) -> Node3D: return load(BONECO).novo(t)
-static func nev() -> float: return troca.nev if troca.has("nev") else Tela.atual.ceu.u.uNev if Tela.atual else 0.0
+static func nev() -> float: return troca.nev if troca.has("nev") else Tela.atual.ceu.u.get("uNev", 0.0) if is_instance_valid(Tela.atual) and Tela.atual.ceu else 0.0 # antes do primeiro quadro o céu ainda não tem névoa
 static func longe() -> float: # R.q.longe: até onde vai o relevo distante
 	var R = (J as Script).get("R")
 	return R.get("longe", 304.0) if R is Dictionary else 304.0
