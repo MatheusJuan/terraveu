@@ -3,7 +3,7 @@
 //   node godot/ferramentas/pipeline.mjs modelos      só as etapas pedidas, nesta ordem: texturas, tabelas, pecas, modelos, telas, som, nativo, importar, conferir, exportar
 // As texturas vêm antes de tudo o que guarda o número delas. Programas e variáveis: docs/godot/INSTALAR.md
 import fs from 'node:fs'; import path from 'node:path'; import { spawn, spawnSync } from 'node:child_process'; import { AQUI, GODOT, GERADO, EXE } from './comum.mjs';
-const node = (...l) => () => { for (const a of l) { const [arq, ...args] = a.split(' '); roda(process.execPath, [path.join(GODOT, arq), ...args]); } }, roda = (exe, args, filtro) => { const r = spawnSync(exe, args, { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 }), t = (r.stdout + r.stderr).replace(/\x1b\[[\d;]*m/g, ''); const l = t.split(/\r?\n/).filter(x => x.trim() && (!filtro || filtro.test(x))); if (l.length) console.log(l.join('\n')); if (r.status) throw new Error(path.basename(args.find(a => /\.(mjs|gd)$/.test(a)) || exe) + ' saiu com ' + r.status); return t; };
+const VEZ = path.join(AQUI, 'vez.mjs'), node = (...l) => () => { for (const a of l) { const [arq, ...args] = a.split(' '); const f = path.join(GODOT, arq); if (/TERRAVEU_COM_VEZ\).*peça a vez/.test(fs.readFileSync(f, 'utf8'))) roda(process.execPath, [VEZ, 'tela', `node "${f}" ${args.join(' ')}`]); /* estas só rodam pela fila dos testes gráficos */ else roda(process.execPath, [f, ...args]); } }, roda = (exe, args, filtro) => { const r = spawnSync(exe, args, { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 }), t = (r.stdout + r.stderr).replace(/\x1b\[[\d;]*m/g, ''); const l = t.split(/\r?\n/).filter(x => x.trim() && (!filtro || filtro.test(x))); if (l.length) console.log(l.join('\n')); if (r.status) throw new Error(path.basename(args.find(a => /\.(mjs|gd)$/.test(a)) || exe) + ' saiu com ' + r.status); return t; };
 // O Godot guarda as opções de importação ao lado do arquivo. Aqui elas são escritas antes: nada de LOD, compressão, corte de trilha ou otimizador, para o modelo chegar inteiro.
 const OPCOES = `[remap]
 
@@ -37,7 +37,7 @@ function importar() {
   const p = path.join(GERADO, 'modelos'); for (const f of fs.readdirSync(p).filter(f => f.endsWith('.glb'))) { const i = path.join(p, f + '.import'); if (!fs.existsSync(i) || !fs.readFileSync(i, 'utf8').includes('importar/modelo.gd')) fs.writeFileSync(i, OPCOES); }
   const t = roda(EXE, ['--headless', '--path', GODOT, '--import'], /ERROR|WARNING|at:/); if (/SCRIPT ERROR|Parse Error/.test(t)) throw new Error('a importação teve erro de script'); console.log('importação: feita');
 }
-const VEZ = path.join(AQUI, 'vez.mjs'), ETAPAS = {
+const ETAPAS = {
   texturas: node('ferramentas/texturas.mjs'),
   tabelas: node('ferramentas/dados.mjs', 'ferramentas/mundo.mjs', 'jogador/dados.mjs', 'oficios/dados.mjs', 'ferramentas/fichas-robos.mjs dados'),
   pecas: node('corpo/partes.mjs', 'corpo/icones.mjs', 'ar/partes.mjs', 'ar/geada.mjs'),
