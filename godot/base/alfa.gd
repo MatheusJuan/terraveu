@@ -12,19 +12,22 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("=", true, 1)
 		op[p[0]] = p[1] if p.size() > 1 else "1"
+	if op.has("pasta"): Salvar.pasta = op.pasta
+	elif op.has("teste") or op.has("direto"): Salvar.pasta = OS.get_environment("TEMP").path_join("terraveu-alfa-teste") # teste não escreve onde se joga
 	get_tree().auto_accept_quit = false
 	if op.has("teste"): AudioServer.set_bus_mute(0, true)
 	Blocos.carregar()
 	add_child(tela)
 	if op.has("qualidade"): J.OP.qual = op.qualidade
-	if J.OP.qual == null or not Tela.QUAL.has(J.OP.qual): J.OP.qual = "media"
+	if not Tela.QUAL.has(J.OP.qual): # primeira vez: pelo tipo de placa, como no original
+		J.OP.qual = "alta" if RegEx.create_from_string("(?i)NVIDIA|GeForce|Radeon RX|Arc|Apple M").search(RenderingServer.get_video_adapter_name()) else "media"
 	Malhas.preparar(Tela.QUAL[J.OP.qual].relevo)
 	Partes.cam = tela.camera
 	Boneco.raiz = tela.mundo
 	Laco.liga()
 	tela.mundo.add_child(MagiasDesenho.new())
 	Laco.tente(Tela_, "monta", [self])
-	if op.has("pasta"): Salvar.pasta = op.pasta
+	if op.has("qualidade"): J.OP.qual = op.qualidade # vale mais que a opção salva
 	if op.has("relato"):
 		Entrada.solto = true
 		add_child(load("res://roteiros/relato.gd").new())
@@ -44,7 +47,7 @@ func _troca_mundo() -> void:
 	terreno = Terreno.new()
 	terreno.mundo = J.m
 	tela.mundo.add_child(terreno)
-	terreno.pronto.connect(func(): J.pronto = true, CONNECT_ONE_SHOT)
+	terreno.pronto.connect(func(): J.pronto = true)
 	aplicar_qualidade()
 
 func aplicar_qualidade() -> void:
@@ -55,6 +58,7 @@ func aplicar_qualidade() -> void:
 func _process(dt: float) -> void:
 	if J.epoca != _epoca: _troca_mundo()
 	Laco.quadro(dt)
+	if terreno and J.j and not J.pronto and terreno.aberto(): terreno.recarregar()
 	if terreno and J.j: terreno.atualizar(tela.camera.global_position if J.pronto else J.j.p)
 	if op.has("quadros") and (J.pronto or not op.has("direto")):
 		_n += 1

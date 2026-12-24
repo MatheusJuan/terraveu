@@ -1,6 +1,6 @@
 extends SceneTree
 # Robôs, mesa, terminal e telas dentro da alfa, no mundo de verdade, e o custo por quadro. Fotos em godot/saida/robos/:
-#   node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs nove,mesa robos_foto"      partes: nove mesa telas custo
+#   node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs nove,mesa robos_foto"      partes: nove mesa marcas telas custo
 const TIPOS := ["semeador", "cuidador", "pescador", "lenhador", "carregador", "construtor", "explorador", "escavador", "sentinela"]
 const FAZ := {"semeador": "regar", "cuidador": "tosar", "pescador": "pescar", "lenhador": "cortar", "carregador": "pegar", "construtor": "assentar", "escavador": "minerar"}
 var X := 0
@@ -24,14 +24,16 @@ func espera(n: int) -> void:
 		await process_frame
 func olha(de: Vector3, para: Vector3, fov := 50.0) -> void: # relativo à mesa de provas
 	var d := para - de
-	J.j.p = Vector3(X, Y, Z) + de - Vector3(0, 1.6, 0)
+	J.j.p = Vector3(X + .5, Y, Z + .5) + de - Vector3(0, 1.6, 0) # meio bloco, como em teste-oficina.mjs
 	J.j.v = Vector3.ZERO
+	J.j.pico = J.j.p.y # posto no lugar, não caiu até ele
 	J.j.yaw = atan2(-d.x, -d.z)
 	J.j.pit = atan2(d.y, Vector2(d.x, d.z).length())
 	J.OP.fov = fov
 	Corpo_.fov = fov
 func foto(nome: String, n := 14) -> void:
 	await espera(n)
+	if J.estado == "morto": print("FALHOU: o jogador morreu antes da foto ", nome)
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute("res://saida/robos")
 	root.get_texture().get_image().save_png("res://saida/robos/%s.png" % nome)
@@ -52,7 +54,7 @@ func limpa() -> void:
 	J.solto.clear()
 func roda() -> void:
 	cena = load("res://cenas/alfa.tscn").instantiate()
-	cena.op = {"teste": "1", "qualidade": "media"}
+	cena.op = {"teste": "1", "qualidade": "media"} # mudo, e sem a abertura
 	root.add_child(cena)
 	await process_frame
 	Salvar.criarMundo("Robôs", "100", 1)
@@ -67,7 +69,7 @@ func roda() -> void:
 			var y := 120
 			while y > 1 and not J.m.pegar(X + x, y, Z + z): y -= 1
 			Y = maxi(Y, y + 1)
-	J.j.p.y = Y + 30
+	J.j.merge({"p": Vector3(X + .5, Y + .5, Z + .5), "pico": Y}, true)
 	limpa()
 	J.j.sel = 8 # mão vazia
 	await espera(30)
@@ -100,15 +102,14 @@ func roda() -> void:
 		Oficina.o.modulos[chave(4, -5)] = {"m": "pesquisa", "yaw": 0.0}
 		Oficina.o.estudo = {"t": "cuidador", "resta": 60.0, "pago": []}
 		for q in [["ferro", 8], ["cobre", 8], ["celula", 1], ["regador", 1], ["placa_vidro", 2]]: Itens.guardar(J.j.inv, Itens.novo(q[0], q[1]))
-		olha(Vector3(-1.3, 1.95, -2.2), Vector3(.05, .95, -5), 50)
+		olha(Vector3(-1.15, 1.95, -2.35), Vector3(.05, .95, -5), 50)
 		await espera(10)
 		var k := chave(0, -5)
 		print("oficina pronta: ", Oficina.pronta(k), " escolheu: ", Oficina.OF_escolhe(k, "semeador"))
 		for passo in 4:
-			J.j.v = Vector3.ZERO
-			Oficina.OF_encaixa(k)
+			if not Oficina.OF_encaixa(k): print("FALHOU encaixe ", passo, J.j.inv)
 			for i in 900:
-				olha(Vector3(-1.3, 1.95, -2.2), Vector3(.05, .95, -5), 50)
+				olha(Vector3(-1.15, 1.95, -2.35), Vector3(.05, .95, -5), 50)
 				await espera(1)
 				if Oficina.OF_vis(k).T == null or Oficina.OF_vis(k).T > (5.3 if passo else 4.6): break
 			Tela_.estado("foto")
@@ -116,12 +117,36 @@ func roda() -> void:
 			Tela_.estado("jogo")
 			for i in 900:
 				if Oficina.OF_vis(k).T == null: break
-				olha(Vector3(-1.3, 1.95, -2.2), Vector3(.05, .95, -5), 50)
+				olha(Vector3(-1.15, 1.95, -2.35), Vector3(.05, .95, -5), 50)
 				await espera(1)
 		Tela_.estado("foto")
 		await foto("mesa-pronto", 5)
 		olha(Vector3(3.2, 1.8, -3), Vector3(4.5, .8, -4.6), 50)
 		await foto("terminal", 10)
+	if quer("marcas"):
+		limpa()
+		Tela_.estado("jogo")
+		var r := robo("semeador", 3, -6, {"area": {"x0": X - 3, "x1": X + 1, "z0": Z - 7, "z1": Z - 4, "y": Y}})
+		por(4, 0, -6, "bau")
+		r.bau = chave(4, -6)
+		J.cont[r.bau] = {"t": "bau", "slots": range(24).map(func(_i): return null)}
+		var g := robo("sentinela", -4, -3, {"est": "lutando"})
+		g.p = Vector3(X - 2.5, Y, Z - 2.5)
+		g.yaw = -PI / 2
+		Robos.mostra = {"r": r, "ate": Robos.t + 99}
+		olha(Vector3(-1, 3.4, 1.5), Vector3(0, 0, -4.5), 60)
+		await espera(4)
+		Tela_.estado("foto")
+		var alvo := {"p": Vector3(X + 2.5, Y, Z - 2.5), "h": 1.2, "l": .4}
+		Robos.tiros = [.2, .5, .8].map(func(t): return {"r": g, "m": alvo, "de": g.p + Vector3(0, .62, 0), "t": t})
+		await foto("marcas-e-tiros", 8)
+		Robos.tiros = []
+		Tela_.estado("jogo")
+		Robos.RO_marcar(r, "area")
+		Robos.mira.a = [X - 2, Y - 1, Z - 3]
+		olha(Vector3(-1, 3.4, 1.5), Vector3(0, 0, -4.5), 60)
+		await foto("marcando-area", 4)
+		Robos.mira = null
 	if quer("telas"):
 		limpa()
 		J.OP.fov = 74

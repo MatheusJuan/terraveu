@@ -643,7 +643,7 @@ static func RO_recuar(r: Dictionary, dt: float) -> bool:
 		v.i = 0
 		v.aRota = true
 		v.rota = null
-		v.busca = [Robos.Busca.new(r, r.e, func(x, y, z): return x == r.e[0] and y == r.e[1] and z == r.e[2])] if Robos.RO_chunk(r.e[0], r.e[2]) and Robos.RO_dist(r.p.x, r.p.y, r.p.z, r.e) < 20 else []
+		v.busca = [Robos.Busca.new(r, r.e, {"ponto": r.e})] if Robos.RO_chunk(r.e[0], r.e[2]) and Robos.RO_dist(r.p.x, r.p.y, r.p.z, r.e) < 20 else []
 	if v.rota == null and v.busca != null:
 		r.anda = 0.0
 		if Robos.RO_buscar(r, dt) == 0: return true
@@ -675,7 +675,7 @@ static func RO_seguir(r: Dictionary, p: Vector3, longe: float, dt: float, luta :
 		v.ate = p
 		var a := [floori(p.x), floori(p.y + .1), floori(p.z)]
 		v.busca = []
-		if d < 16: v.busca = [Robos.Busca.new(r, a, func(x, y, z): return Robos.RO_dist(x, y, z, a) <= longe and (x != a[0] or z != a[2])) if longe else Robos.Busca.new(r, a, func(x, y, z): return x == a[0] and y == a[1] and z == a[2])]
+		if d < 16: v.busca = [Robos.Busca.new(r, a, {"alc": longe, "aoLado": true} if longe else {"ponto": a})]
 	if v.busca != null:
 		var deu := Robos.RO_buscar(r, dt)
 		if deu < 0:
@@ -748,18 +748,10 @@ static func RO_cavavel(r: Dictionary, x: int, y: int, z: int) -> bool:
 	for d in Robos.DIR: # parede de água ou lava fica de pé
 		var q := get_(x + d[0], y + d[1], z + d[2])
 		if Robos.NIVEL[q] or Robos.LAVA[q]: return false
-	return not _arena(x, y, z)
+	return not Chefes.CH_arenaEm(x, y, z)
 static func _dureza(b: Dictionary) -> float:
 	var d = b.get("dureza", 0)
 	return INF if d is String or d == null else float(d)
-static func _arena(x: int, y: int, z: int) -> bool:
-	if not _classe.has("Chefes"):
-		_classe.Chefes = null
-		for c in ProjectSettings.get_global_class_list():
-			if c["class"] == "Chefes": _classe.Chefes = load(c.path)
-	var C = _classe.Chefes
-	return true if C and C.has_method("CH_arenaEm") and C.call("CH_arenaEm", x, y, z) else false
-static var _classe := {}
 # Beirada da área em ordem, começando pelo canto mais perto da estação.
 static func RO_beira(r: Dictionary) -> Array:
 	var a: Dictionary = r.area
