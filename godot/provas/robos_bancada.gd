@@ -15,6 +15,7 @@ static func roda(prova: SceneTree, partes: Array) -> void:
 	EnsaioPor.liga()
 	Robos.liga()
 	Oficina.liga()
+	Vida.carregar()
 	var so := OS.get_cmdline_user_args()
 	for p in so if so else partes:
 		var t := Time.get_ticks_msec()
@@ -23,6 +24,10 @@ static func roda(prova: SceneTree, partes: Array) -> void:
 	var faz_falta := Falta.vistas.keys().filter(func(n): return not CALADAS.any(func(q): return n.begins_with(q)))
 	if faz_falta: print("PARCIAL, com função de outra frente ainda vazia: ", ", ".join(faz_falta))
 	print("robôs: %d provas, %d falhas" % [feitas, falhas])
+	J.g = null # o que é desta prova não pode sobrar em static: o Godot cai ao encerrar, com o script já solto
+	J.m = null
+	Robos.abrir(null)
+	Frentes.lista.clear()
 	prova.quit(1 if falhas else 0)
 class Gerador: # o robô só pergunta ao gerador a altura do terreno
 	var h := Y
@@ -64,6 +69,7 @@ static func limpa() -> void:
 	J.clima = {"chove": false, "i": 0, "t": 9e9}
 	J.seed = 2024
 	J.t = .2
+	J.R.merge({"noite": 0.0, "dia": 1.0}, true)
 	J.dif = 1
 	J.criativo = false
 	J.voa = false
@@ -153,6 +159,7 @@ static func mudou(f: Dictionary, vale: Callable) -> Array: # [x, y, z, era, é],
 	return l
 static func passo(dt: float) -> void:
 	J.usou = maxf(0, J.usou - dt)
+	if J.tecla: Jogador_.jogador(dt)
 	if J.mobs: Vida.mobs(dt)
 	if J.quedas: Construir.quedas(dt)
 	if J.solto: Jogador_.soltos(dt)
@@ -213,3 +220,13 @@ static func naMao(k = null, n := 1) -> void:
 	J.j.sel = 1 if k else 0
 static func da(l: Array) -> void: # [[item, quantos], ...] na mochila
 	for q in l: Itens.guardar(J.j.inv, Itens.novo(q[0], q[1]))
+static func noite() -> void:
+	J.t = .7
+	J.R.merge({"noite": 1.0, "dia": 0.0}, true)
+static func bicho(t: String, x: float, z: float, o := {}) -> Dictionary:
+	var m := Vida.criarMob(t, Vector3(X0 + x + .5, Y + .05, Z0 + z + .5))
+	m.merge(o, true)
+	return m
+static func so(tipos: Array) -> void: # tira os bichos que o mundo pôs e mantém o jogador vivo
+	J.mobs = J.mobs.filter(func(m): return m.t in tipos)
+	J.j.vida = 20

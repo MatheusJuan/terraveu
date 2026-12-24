@@ -45,6 +45,7 @@ class Chao:
 		return {"h": h, "bio": finge if finge else Regiao.bioma(x, z), "poca": true}
 
 var terreno: Terreno
+var _nivel := ""
 func _abre_mundo() -> void:
 	Regiao.carregar()
 	Blocos.carregar()
@@ -61,6 +62,16 @@ func _abre_mundo() -> void:
 
 func _no_mundo(c: Dictionary) -> void:
 	terreno.visible = true
+	var nivel: String = c.get("qual", "media")
+	if nivel != _nivel:
+		_nivel = nivel
+		J.OP.qual = nivel
+		var q := tela.qualidade(nivel, 7)
+		tela._escala_cheia = 0.0
+		tela.escala = 1.0
+		tela.ajustar()
+		Malhas.preparar(q.relevo, q.ssr)
+		terreno.mudar_qualidade(7, q.mato, q.longe)
 	tela.camera.position = _v(c.p)
 	tela.camera.rotation = Vector3(c.olhar, c.giro, 0)
 	tela.camera.fov = 74

@@ -120,7 +120,7 @@ static func letreiros() -> Array:
 		var s := cam.unproject_position(p) / tam * 100
 		if s.x > 0 and s.x < 100 and s.y > 0 and s.y < 100: r.append([q[0], s.x, s.y])
 	return r
-static func _camera() -> Camera3D: return (Engine.get_main_loop() as SceneTree).root.get_camera_3d()
+static func _camera() -> Camera3D: return Partes.camera() # a da Tela fica num SubViewport
 
 # ---------- clima ----------
 # 3 é a Geada e 4 os Picos (neva); 2 são as Dunas (não chove).
@@ -683,10 +683,7 @@ static func usarVida() -> bool:
 static func viver(dt: float) -> void: Laco.viver(dt)
 # O desenhar das frentes é chamado pelo laço, não aqui.
 static func desenharVida(t: float) -> void:
-	desenharAves(t)
-	Laco.tente(Ar, "desenharChuva", [t])
-	if not J.j: return
-	Laco.tente(Vida, "desenharPeixes")
+	if not J.j: return # aves e peixes: VidaDesenho; chuva: Ar.arTempo
 	desenharBarcos(t)
 	Mercado.desenharMercadores(t)
 	if not J.estado in ["menu", "morto"]: desenharLinha(t)

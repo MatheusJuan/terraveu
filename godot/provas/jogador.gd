@@ -1,6 +1,7 @@
 extends SceneTree
 # Repete no Godot as entradas de godot/jogador/gabarito.mjs e compara com o que o jogo original respondeu.
 #   node godot/jogador/dados.mjs && node godot/jogador/gabarito.mjs && node godot/ferramentas/vez.mjs leve provas/jogador.gd [-- partes] && node godot/jogador/gabarito.mjs volta
+# A página da tela não é montada: redesenhá-la a cada um dos 2.400 cliques levaria minutos. Por isso Tela_ reclama de página nula, e as regras seguem.
 const PASTA := "res://gerado/provas/jogador/"
 const L := 36864
 var G: Dictionary
@@ -15,6 +16,8 @@ func _initialize() -> void:
 	G = Dados.inteiros(JSON.parse_string(FileAccess.get_file_as_string(PASTA + "gabarito.json")))
 	bytes = FileAccess.get_file_as_bytes(PASTA + "mundo.bin")
 	Blocos.carregar()
+	Texturas.carregar()
+	Salvar.pasta = "user://prova-jogador"
 	Itens.sorteioFixo = -1.0
 	var so := OS.get_cmdline_user_args() # partes a rodar; sem nenhuma, todas
 	for p in ["tabelas", "cenas", "mira", "itens", "fornos", "quebra", "dano", "arvores", "maos", "bateria", "receitas", "cliques", "maquinas", "golpes", "sono", "mundos"]:
@@ -27,6 +30,8 @@ func _initialize() -> void:
 		ruins += daParte
 		print("%-9s %6d comparações, %d diferenças, maior desvio %.6f, %d ms" % [p, contas, daParte, maior, Time.get_ticks_msec() - t])
 	print("jogador: ", "TUDO IGUAL" if not ruins else "%d DIFERENÇAS" % ruins)
+	Frentes.lista.clear() # Callables de classe vivos no fechamento derrubam o Godot
+	J.mobs = []
 	quit(1 if ruins else 0)
 
 func erro(onde: String, a, b) -> void:
@@ -281,6 +286,15 @@ func bateria() -> void:
 	for n in range(1, 301):
 		Jogador_.soltos(1 / 60.0)
 		if n % 10 == 0: igual("itens no chão, quadro %d" % n, [J.solto.map(func(o): return [o.s.k, o.s.n] + v(o.p) + [o.id]), j.inv.slice(0, 5)], G.soltos[n / 10 - 1], 1e-3)
+
+	# O chão some debaixo de um item parado: ele tem de cair.
+	j = lugar([-30, 11.0001, -30])
+	Jogador_.soltar(Itens.novo("terra", 1), [2.5, 11.5, 2.5], [0, 0, 0])
+	for n in 120: Jogador_.soltos(1 / 60.0)
+	var parado: float = J.solto[0].p.y
+	J.m.mudar(2, 10, 2, 0)
+	for n in 60: Jogador_.soltos(1 / 60.0)
+	igual("item cai quando o chão some", [parado, J.solto[0].p.y], [11.0001, 10.0001], 1e-3)
 
 # ---------- 11 ----------
 func receitas() -> void:
