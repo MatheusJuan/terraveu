@@ -1,0 +1,17 @@
+// O gerador em C++ contra src/nucleo.js, bloco a bloco:  node godot/provas/mundo-nativo.mjs [chunks por mundo]   Antes: node godot/ferramentas/nativo.mjs prova
+import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+const N = createRequire(import.meta.url)('../../src/nucleo.js'), OBRA = path.join(path.dirname(fileURLToPath(import.meta.url)), '../nativo/obra'), QUANTOS = +(process.argv[2] || 24), F = Object.fromEntries(createRequire(import.meta.url)('../../src/frentes.js').map(f => [f.nome, f])); let ruins = 0, vistos = 0;
+for (const [semente, geracao] of [[100, 4], [2024, 4], [-7731, 4], [55, 3], [55, 2], [55, 1]]) {
+  // Metade ao acaso, metade em cima dos lugares raros, que é onde o porte erraria sem ninguém ver.
+  const g = N.gerador(semente, geracao), r = N.sorteio(semente), l = [], poe = (x, z) => l.push([x >> 4, z >> 4]), ctx = { ...g, seed: semente, versao: geracao, livre: () => true, acaso: N.acaso, sorteio: N.sorteio, mistura: N.mistura, MAR: N.MAR, H: N.H, BIOMA: N.BIOMA };
+  for (let i = 0; i < 12; i++) { const x = r() * 6000 - 3000 | 0, z = r() * 6000 - 3000 | 0; for (const m of g.minasPerto(x, z).slice(0, 1)) poe(m.x, m.z); for (const s of g.cavernasPerto(x, z).slice(0, 1)) { poe(s.x, s.z); poe(s.ent[0], s.ent[2]); } for (const e of g.estruturasPerto(x, z).slice(0, 1)) poe(e.x, e.z); }
+  const s = g.acharSumidouro(0, 0); if (s) for (const a of [0, 20, -20]) poe(s.x + a, s.z + a);
+  let achados = [0, 0, 0, 0]; for (let x = -2400; x <= 2400 && achados.some(v => v < 2); x += 320) for (let z = -2400; z <= 2400; z += 320) [F.chefes.sinosPerto(ctx, x, z), F.chefes.tocasPerto(ctx, x, z), F.fenix.craterasPerto(ctx, x, z).filter(c => c.anel), F.guardiao.perto(ctx, x, z)].forEach((q, k) => { if (q[0] && achados[k] < 2) { achados[k]++; for (const d of [0, 18, -18]) poe(q[0].x + d, q[0].z + d); } });
+  while (l.length < QUANTOS * 2) poe(r() * 8000 - 4000 | 0, r() * 8000 - 4000 | 0);
+  const sai = path.join(OBRA, `chunks${semente}_${geracao}.bin`), p = spawnSync(path.join(OBRA, 'prova.exe'), [semente, geracao, sai, ...l.flat()].map(String), { encoding: 'utf8', windowsHide: true }); if (p.status) { console.log('prova.exe caiu:', p.status, p.stderr); process.exit(1); }
+  const u = fs.readFileSync(sai), t = performance.now(); let nTopo = 0, nBlocos = 0, primeiro = '';
+  l.forEach(([cx, cz], i) => { const c = g.gerar(cx, cz), d = i * 36868 + 4; vistos++; if (u.readInt32LE(d - 4) !== c.topo) { nTopo++; primeiro ||= `topo em ${cx},${cz}: ${u.readInt32LE(d - 4)} aqui, ${c.topo} no jogo`; } let k = 0; for (let q = 0; q < 36864; q++) if (u[d + q] !== c.b[q]) { if (!k++) primeiro ||= `chunk ${cx},${cz}, bloco ${q & 15},${q >> 8},${q >> 4 & 15}: ${N.blocos[u[d + q]].k} aqui, ${N.blocos[c.b[q]].k} no jogo`; } if (k) { nBlocos++; } });
+  ruins += +!!(nTopo || nBlocos); console.log(nTopo || nBlocos ? 'FALHOU' : 'ok', `semente ${semente}, geração ${geracao}: ${l.length} chunks, ${nBlocos} com bloco trocado, ${nTopo} com outro topo, com ${achados} de sino, toca, cratera e observatório; C++ ${p.stdout.trim()}, jogo ${((performance.now() - t) / l.length).toFixed(1)} ms`, primeiro);
+}
+for (const f of fs.readdirSync(OBRA)) if (/^chunks.*bin$/.test(f)) fs.rmSync(path.join(OBRA, f));
+console.log(ruins ? 'gerador nativo: ' + ruins + ' mundos com diferença' : `gerador nativo: igual em ${vistos} chunks`); process.exit(+!!ruins);
