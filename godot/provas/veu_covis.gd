@@ -68,7 +68,7 @@ func _mundo(seed_: int, em: Vector2) -> void:
 	var c := Vector2i(floori(em.x) >> 4, floori(em.y) >> 4)
 	for a in range(-2, 3):
 		for b in range(-2, 3):
-			var u: PackedByteArray = J.g._n.gerar(c.x + a, c.y + b)
+			var u = J.g._n.gerar(c.x + a, c.y + b)
 			J.m.entrar(c.x + a, c.y + b, u.slice(0, 36864), u[36864])
 func _nasce(p: Vector3) -> void:
 	J.j = Base.novoJogador(p)
