@@ -76,10 +76,10 @@ func _notification(q: int) -> void:
 
 func sair() -> void:
 	if J.id: Salvar.salvar()
-	Frentes.lista.clear() # Callables de classe vivos no fechamento derrubam o programa
 	J.mobs = []
 	get_tree().quit()
 
 func _exit_tree() -> void:
 	Malhas.materiais.clear()
 	Texturas.soltar()
+	Fecho.soltar() # por último: sem isto o Godot cai depois de fechar
