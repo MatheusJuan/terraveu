@@ -573,7 +573,7 @@ static func CH_desenhaToca(t: float) -> void:
 	var v: Dictionary = Chefes.CH.vigia
 	if not v.toca: return
 	var T: Dictionary = v.toca
-	var cam := (Engine.get_main_loop() as SceneTree).root.get_camera_3d()
+	var cam := Ve.camera()
 	var olho: Vector3 = cam.global_position if cam else J.j.p
 	if Ve.hip(T.x - olho.x, T.z - olho.z) > 60: return
 	var n := CH_ninho(T)
