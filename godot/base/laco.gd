@@ -4,7 +4,7 @@ const DIA := 840.0
 static var _r := {"agua": 0.0, "lava": 0.0, "forno": 0.0, "povo": 0.0, "salva": 0.0, "hud": 0.0, "ver": 0.0}
 static var tempo := 0.0 # U.uTempo
 # Magias primeiro: o desenhar dela limpa as listas do quadro, que as outras enchem.
-static var frentes := ["Magias", "Vida", "Inimigos", "Chefes", "Guardiao", "Fenix", "Robos", "Oficina", "Ar", "Oficios", "Fazenda", "Mercado"]
+static var frentes := ["Magias", "Vida", "Inimigos", "Chefes", "Guardiao", "Fenix", "Robos", "Oficina", "Ar"]
 
 # Liga as frentes que já existem: cada classe com liga() se registra em Frentes.
 static func liga() -> void:
