@@ -80,6 +80,7 @@ func solta_ci(e: Elem) -> void:
 	if e.ci: Pintura.solta(e)
 # As variáveis estáticas vivem mais que o servidor de vídeo e o de som: o que é deles sai antes.
 func _exit_tree() -> void:
+	esvaziar_gaveta()
 	if raiz: raiz.soltar()
 	raiz = null
 	Pintura.larga()
@@ -131,6 +132,9 @@ func _estilo(e: Elem, pai: Dictionary, casar: bool) -> void:
 				f.cs = {"display": "none"}
 				_marca(e)
 			continue
+		if _volta and f == _volta.p and e._sig == _volta.sig and is_same(cs, _volta.cs):
+			_volta.ok = true
+			continue
 		_estilo(f, cs, casar)
 func _pseudos(e: Elem, cs: Dictionary) -> void:
 	for nome in ["before", "after"]:
@@ -170,6 +174,7 @@ func atualizar() -> void:
 	var t0 := Time.get_ticks_usec()
 	if _tudo:
 		_tudo = false
+		esvaziar_gaveta()
 		Css.vw = size.x
 		Css.vh = size.y
 		css.limpar()
@@ -292,7 +297,7 @@ func _absolutos(e: Elem) -> void:
 	for f in e.filhos:
 		if f.tag == "#t" or Tracado.some(f): continue
 		if Tracado.fora(f): Tracado.poe_absoluto(f)
-		_absolutos(f)
+		if not _pronto(f): _absolutos(f)
 
 # ---------- pintura ----------
 func _no_de(e: Elem) -> RID:
@@ -326,7 +331,7 @@ func _pintar(e: Elem, no: RID, ordem: int, tudo := false) -> void:
 		if e.ci.has("s"): Pintura.rolagem(e)
 		if e.filhos.any(func(f): return f.tag == "#t"): Pintura.conteudo(e)
 	_por_campo(e)
-	if e.filhos.is_empty(): return
+	if e.filhos.is_empty() or _pronto(e): return
 	var no_ := _no_de(e.filhos[0])
 	var i := 0
 	for f in e.filhos:
@@ -356,6 +361,82 @@ func _apagar(e: Elem) -> void:
 	_vivos.erase(e)
 	e.anim = {}
 	if e.ci: Pintura.solta(e)
+
+# ---------- gaveta ----------
+# O painel que fecha sai da página inteiro, com estilo, traçado e desenho, e volta na hora se a mesma tela abrir de novo. A chave é o html que o montou.
+var _gaveta := {} # html → {p: painel, sig, cs: do pai quando saiu, w, h}
+var _volta := {} # o que está voltando agora; ok: o estilo de dentro ainda vale
+func _pronto(e: Elem) -> bool: return not _volta.is_empty() and e == _volta.p and _volta.get("ok", false) and e._feito and e.w == _volta.w and e.h == _volta.h
+func guardar(t: Elem) -> void:
+	var v = t.fonte
+	if v == null or t.filhos.size() != 1 or _tudo: return _joga(t)
+	var p := t.filhos[0]
+	_cursor_em(null)
+	focar(null)
+	_descansa(p)
+	atualizar() # nada fica pendente lá dentro
+	if not p.ci.has("r") or fixos.keys().any(func(f): return _dentro_de(f, {p: true})): return _joga(t)
+	_destaca(p)
+	_trans = _trans.filter(func(d): return d.e.pag)
+	RenderingServer.canvas_item_set_parent(p.ci.r, RID())
+	p.pai = null
+	t.filhos.clear()
+	t.fonte = null
+	t._filhos_mudaram()
+	_gaveta[v] = {"p": p, "sig": t._sig, "cs": t.cs, "w": p.w, "h": p.h}
+	if _gaveta.size() > 3: _larga(_gaveta.keys()[0])
+func _joga(t: Elem) -> void: t.html = ""
+func tirar(t: Elem, v: String) -> bool:
+	if _tudo or not _gaveta.has(v): return false
+	_volta = _gaveta[v]
+	_gaveta.erase(v)
+	var p: Elem = _volta.p
+	t.esvaziar()
+	t.entrar(p)
+	t.fonte = v
+	t._filhos_mudaram()
+	p._pcs = null # pendura de novo
+	atualizar()
+	_volta = {}
+	_acorda(p)
+	return true
+func esvaziar_gaveta() -> void: for v in _gaveta.keys(): _larga(v)
+func _larga(v: String) -> void:
+	var p: Elem = _gaveta[v].p
+	_gaveta.erase(v)
+	p._pagina(self)
+	p.soltar()
+func _descansa(e: Elem) -> void: # como nasceu: sem cursor em cima, sem rolagem
+	if e.sobre or e.preso or e.foco:
+		e.sobre = false
+		e.preso = false
+		e.foco = false
+		sujar(e)
+	if e.rola:
+		e.rola = 0
+		if e.ci.has("s"): Pintura.rolagem(e)
+	for f in e.filhos: _descansa(f)
+func _destaca(e: Elem) -> void:
+	if _vivos.has(e) or e.anim:
+		var som: bool = _vivos.get(e, {}).has("som")
+		_vivos.erase(e)
+		e.anim = {}
+		if e.ci.has("r"):
+			Pintura.lugar(e)
+			Pintura.opacidade(e)
+			if som: Pintura.caixa(e)
+	if e.campo:
+		e.campo.queue_free()
+		e.campo = null
+	if _apertado == e: _apertado = null
+	if _arrasta == e: _arrasta = null
+	e.pag = null
+	for f in e.filhos: _destaca(f)
+func _acorda(e: Elem) -> void: # animação e campo de texto recomeçam, como num painel novo
+	if not e.ci.has("r"): return
+	_anima(e)
+	_por_campo(e)
+	for f in e.filhos: _acorda(f)
 
 # ---------- animação ----------
 static func _seg(s: String) -> float: return s.to_float() / 1000.0 if s.ends_with("ms") else s.to_float()

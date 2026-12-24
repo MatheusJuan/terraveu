@@ -149,5 +149,29 @@ func _vai() -> void:
 		if J.pronto: break
 	diz(J.estado == "jogo" and J.pronto, "reabriu o mundo pela lista (%s, pronto %s, carga %s)" % [J.estado, J.pronto, J.cargaV])
 	await foto("10-reaberto")
+	Tela_.pausar()
+	await quadros(3)
+	await clica("#pausa [data-faz=sair]")
+	var vistas := {}
+	for k in 7: # os cenários se revezam sozinhos: aqui a hora da troca é adiantada
+		for i in 900:
+			await get_tree().process_frame
+			if not CenaMenu.falta and not CenaMenu.c.is_empty(): break
+		await quadros(45)
+		vistas[CenaMenu.c.get("nome", str(CenaMenu.c.cam))] = true
+		await foto("menu-%d" % k)
+		if k: # o sorteio cai sempre no vizinho, para passar pelas sete
+			for s in 500:
+				seed(s)
+				if randi() % 6 == 0:
+					seed(s)
+					break
+			CenaMenu.trocarCena()
+		else:
+			CenaMenu.t = 37.0
+			await quadros(3)
+			diz(not p.q("#veu").oculto and not p.q("#veu").tem("fora") and CenaMenu.falta > 0, "troca de cenário: a imagem do antigo segura a tela")
+			await foto("menu-troca")
+	diz(vistas.size() == 7, "%d regiões diferentes no menu" % vistas.size())
 	print("FALTAS: ", ", ".join(Falta.vistas.keys()))
 	get_tree().quit()

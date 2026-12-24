@@ -83,7 +83,7 @@ func _mede(e: Elem, o: Vector2, l: Array) -> void:
 				b = minf(b, g[2] - al.x)
 				c = maxf(c, g[1] + g[3])
 				d = maxf(d, g[2] + al.y)
-			if f.cru.ends_with(" ") and e.filhos[-1] != f and not f.solto: c += Tracado.espaco(e) # o espaço do fim conta na medida do navegador
+			if f.cru.ends_with(" ") and e.filhos[-1] != f and not f.solto and (e.filhos[e.filhos.find(f) + 1].tag == "#t" or e.filhos[e.filhos.find(f) + 1].y < d): c += Tracado.espaco(e) # o espaço antes do vizinho, se ele não desceu de linha # o espaço do fim conta na medida do navegador
 			l.append(["\"" + f.cru.strip_edges().left(40), o.x + f.x + a, o.y + f.y + b, c - a, d - b] if f.frags else ["\"" + f.cru.strip_edges().left(40), 0, 0, 0, 0])
 func _letras() -> void:
 	var pior := {}

@@ -25,6 +25,15 @@ func _v() -> void:
 		regua = minf(regua, Time.get_ticks_usec() - r0)
 	print("régua: um milhão de voltas em %.0f ms" % (regua / 1000))
 	for q in [["mochila", func(): Tela_.abrirTela("mao")], ["bau", func(): Tela_.abrirTela("bau", "1,1,1")], ["fab", func(): Tela_.abrirTela("fab", "5,1,1")], ["mapa", func(): Tela_.abrirTela("mapa")], ["diario", func(): Tela_.abrirTela("diario")]]:
+		var ini := Time.get_ticks_usec()
+		q[1].call()
+		p.atualizar()
+		print("%-8s 1ª vez %.0f ms" % [q[0], (Time.get_ticks_usec() - ini) / 1000.0])
+		for i in 60: # a lista comprida termina de entrar
+			await process_frame
+			Tela_._completa()
+		Tela_.fecharTela()
+		p.atualizar()
 		var m := [1e9, 1e9, 1e9, 1e9, 1e9]
 		for i in 6:
 			var t := Time.get_ticks_usec()

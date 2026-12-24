@@ -390,10 +390,10 @@ static func _ordena(a: Dictionary, b: Dictionary) -> bool: return a.esp < b.esp 
 # Quem tem style="" (e tudo dentro dele) fica fora da divisão: a HUD troca --v a cada quadro e encheria a memória.
 func resolve(casadas: Array, linha: Dictionary, pai: Dictionary) -> Dictionary:
 	var l: Array = casadas[0]
-	var puro: bool = linha.is_empty() and pai.get("_puro", true)
+	var puro: bool = (linha.is_empty() or pai.is_empty()) and pai.get("_puro", true) # o corpo tem style="" com as opções, e muda pouco: sem ele no cache, ninguém embaixo entra
 	var ch := ""
 	if puro:
-		ch = "%d:%s" % [pai.get("_id", 0), casadas[1]]
+		ch = "%d:%s" % [pai.get("_id", 0), casadas[1]] + (str(linha) if linha else "")
 		if _cache.has(ch): return _cache[ch]
 	var d := {}
 	for r in l: d.merge(r.d, true)

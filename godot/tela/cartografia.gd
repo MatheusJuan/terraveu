@@ -123,7 +123,7 @@ static func minimapa() -> void:
 	if not e.pintor.is_valid(): e.pintor = _mini
 	if not e.ci.has("c"): return
 	var j: Dictionary = J.j
-	var agora := [snappedf(j.p[0], .05), snappedf(j.p[2], .05), snappedf(j.yaw, .004), O.miniZoom, O.miniGira, O.miniForma, j.fogueiras.size(), j.get("cama"), _novos.size(), J.epoca]
+	var agora := [snappedf(j.p[0], .05), snappedf(j.p[2], .05), snappedf(j.yaw, .004), O.miniZoom, O.miniGira, O.miniForma, j.fogueiras.hash(), j.get("postoFav"), j.get("cama"), _novos.size(), J.epoca]
 	if agora == _antes: return
 	_antes = agora
 	RS.canvas_item_clear(e.ci.c)

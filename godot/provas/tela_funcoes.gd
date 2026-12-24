@@ -72,48 +72,81 @@ func _vai() -> void:
 	var tot := 0
 	for n in CENAS:
 		if args and not n in args: continue
-		var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PASTA + n + "-1280.json"))
-		_estado()
-		if J.tela: Tela_.fecharTela()
-		Tela_.fecharRoda(false)
-		if n in ["mundos", "opcoes", "atualizacoes", "novo"]: Tela_.estado("menu")
-		var t0 := Time.get_ticks_usec()
-		CENAS[n].call()
-		var mc := (Time.get_ticks_usec() - t0) / 1000.0
-		t0 = Time.get_ticks_usec()
-		p.atualizar()
-		var ms := (Time.get_ticks_usec() - t0) / 1000.0
-		# Só a parte que esta cena monta: a tela, o menu ou a HUD.
-		var raiz: String = "#menu" if n in ["mundos", "opcoes", "atualizacoes", "novo", "pausa"] else "#roda" if n == "roda" else "#hud" if n.begins_with("hud") else "#tela"
-		var meu := []
-		var o := p.retangulo(p.q(raiz)).position
-		_mede(p.q(raiz), o - Vector2(p.q(raiz).x, p.q(raiz).y), meu)
-		var deles := _parte(g.caixas, raiz)
-		var ruins := []
-		var i := 0
-		for b in meu:
-			var a = null
-			var k := i
-			while k < mini(i + 160, deles.size()):
-				if deles[k][0] == b[0]:
-					a = deles[k]
-					break
-				k += 1
-			tot += 1
-			if a == null:
-				ruins.append("SOBRA %s" % [b])
-				continue
-			for x in range(i, k): if not deles[x][0].begins_with("\"") or true: if deles[x][3] > 0: ruins.append("FALTA %s" % [deles[x]])
-			i = k + 1
-			var d := 0.0
-			for e in range(1, 5): d = maxf(d, absf(a[e] - b[e]))
-			if d > FOLGA and a[3] > 0: ruins.append("%s  certo %s  meu %s" % [a[0], a.slice(1), b.slice(1).map(func(v): return snappedf(v, .1))])
-			else: bons += 1
-		print("%s: %d diferenças em %d (chamar %.0f ms, estilo %.0f, traçado %.0f, tudo %.0f)" % [n, ruins.size(), meu.size(), mc, p.medido.get("estilo", 0) / 1000.0, p.medido.get("traca", 0) / 1000.0, ms])
-		for r in ruins.slice(0, 40 if detalha else 5): print("    ", r)
+		var de_tela: bool = not n in ["mundos", "opcoes", "atualizacoes", "novo", "pausa", "roda", "hud", "hud_luta"]
+		for vez in 2 if de_tela else 1: # a segunda vez vem da gaveta, depois de mexer em tudo
+			if vez: _bagunca()
+			var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PASTA + n + "-1280.json"))
+			_estado()
+			if J.tela: Tela_.fecharTela()
+			Tela_.fecharRoda(false)
+			if n in ["mundos", "opcoes", "atualizacoes", "novo"]: Tela_.estado("menu")
+			var t0 := Time.get_ticks_usec()
+			CENAS[n].call()
+			var mc := (Time.get_ticks_usec() - t0) / 1000.0
+			t0 = Time.get_ticks_usec()
+			p.atualizar()
+			var ms := (Time.get_ticks_usec() - t0) / 1000.0
+			# Só a parte que esta cena monta: a tela, o menu ou a HUD.
+			var raiz: String = "#menu" if n in ["mundos", "opcoes", "atualizacoes", "novo", "pausa"] else "#roda" if n == "roda" else "#hud" if n.begins_with("hud") else "#tela"
+			var meu := []
+			var o := p.retangulo(p.q(raiz)).position
+			_mede(p.q(raiz), o - Vector2(p.q(raiz).x, p.q(raiz).y), meu)
+			var deles := _parte(g.caixas, raiz)
+			var ruins := []
+			var i := 0
+			for b in meu:
+				var a = null
+				var k := i
+				while k < mini(i + 160, deles.size()):
+					if deles[k][0] == b[0]:
+						a = deles[k]
+						break
+					k += 1
+				tot += 1
+				if a == null:
+					ruins.append("SOBRA %s" % [b])
+					continue
+				for x in range(i, k): if not deles[x][0].begins_with("\"") or true: if deles[x][3] > 0: ruins.append("FALTA %s" % [deles[x]])
+				i = k + 1
+				var d := 0.0
+				for e in range(1, 5): d = maxf(d, absf(a[e] - b[e]))
+				if d > FOLGA and a[3] > 0: ruins.append("%s  certo %s  meu %s" % [a[0], a.slice(1), b.slice(1).map(func(v): return snappedf(v, .1))])
+				else: bons += 1
+			print("%s%s: %d diferenças em %d (chamar %.0f ms, estilo %.0f, traçado %.0f, tudo %.0f)" % [n, " de novo" if vez else "", ruins.size(), meu.size(), mc, p.medido.get("estilo", 0) / 1000.0, p.medido.get("traca", 0) / 1000.0, ms])
+			for r in ruins.slice(0, 40 if detalha else 5): print("    ", r)
+	if not args: # cada ladrilho do mapa, ponto a ponto
+		var iguais := 0
+		var pontos := 0
+		for q in JSON.parse_string(FileAccess.get_file_as_string(PASTA + "ladrilhos.json")):
+			var b := Cartografia.ladrilho(q[0]).get_data()
+			for i in 64:
+				pontos += 1
+				var d := 0
+				for k in 4: d = maxi(d, absi(b[i * 4 + k] - int(q[1][i * 4 + k])))
+				iguais += int(d <= 1)
+		print("mapa: %d de %d pontos com a cor do jogo" % [iguais, pontos])
+		if iguais != pontos: tot += 1
 	print("%d de %d caixas iguais às do jogo" % [bons, tot])
 	print("FALTAS: ", ", ".join(Falta.vistas.keys()))
 	quit(0 if bons == tot else 1)
+static func _bagunca() -> void:
+	var p := Tela_.pagina
+	Tela_.fecharTela()
+	p.atualizar()
+	J.j.vida = 3
+	J.j.pontos = 0
+	J.j.inv.reverse()
+	Tela_.abrirTela("mochila")
+	p.atualizar()
+	p._cursor_em(p.q("#tela .esp"))
+	Tela_.acaoTela("filtro")
+	Tela_.busca = "pedra"
+	Tela_.listarReceitas()
+	p.atualizar()
+	Tela_.aba("talentos")
+	p.atualizar()
+	Tela_.fecharTela()
+	p.atualizar()
 static func _estado() -> void:
 	var e: Dictionary = Dados.inteiros(JSON.parse_string(FileAccess.get_file_as_string(PASTA + "estado.json")))
 	J.m = Mundo_.new()
@@ -157,5 +190,5 @@ func _mede(e: Elem, o: Vector2, l: Array) -> void:
 				b = minf(b, g[2] - al.x)
 				c = maxf(c, g[1] + g[3])
 				d = maxf(d, g[2] + al.y)
-			if f.cru.ends_with(" ") and e.filhos[-1] != f and not f.solto: c += Tracado.espaco(e)
+			if f.cru.ends_with(" ") and e.filhos[-1] != f and not f.solto and (e.filhos[e.filhos.find(f) + 1].tag == "#t" or e.filhos[e.filhos.find(f) + 1].y < d): c += Tracado.espaco(e) # o espaço antes do vizinho, se ele não desceu de linha
 			l.append(["\"" + f.cru.strip_edges().left(40), o.x + f.x + a, o.y + f.y + b, c - a, d - b])
