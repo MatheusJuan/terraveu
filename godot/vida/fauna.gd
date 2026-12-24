@@ -152,7 +152,7 @@ static func FA_iaRaposa(m: Dictionary, dt: float, c: Dictionary) -> bool:
 	var susta := 1.6 if j.get("agacha") else 5.5 if pressa > 2 else 3.2
 	m.curiosa = maxf(0, m.curiosa - dt)
 	m.senta = false
-	if c.nada or m.manso and not m.medo > 0 or VidaCriacao.atraido(m) != null: return false
+	if c.nada or m.manso and not m.medo > 0 or F.atraido(m) != null: return false
 	if c.dist < susta and not m.medo > .8:
 		m.medo = 2.6
 		m.curiosa = 0.0
@@ -421,7 +421,7 @@ static func FA_iaCabra(m: Dictionary, dt: float, c: Dictionary) -> bool:
 			elif c.dh > 6: vel = m.d.vel * 1.4
 		Vida.FA_mover(m, dt, vel, c, {"gira": 9.0, "borda": 4})
 		return true
-	if not c.nada and m.chao and VidaCriacao.atraido(m) == null:
+	if not c.nada and m.chao and F.atraido(m) == null:
 		if m.pulaT == null: m.pulaT = F.sorte(2, 6)
 		m.pulaT -= dt
 		if m.pulaT <= 0:

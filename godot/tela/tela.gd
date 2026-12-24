@@ -65,6 +65,7 @@ static func monta(cena: Node) -> void:
 	marcas = S("#rumos").criancas
 	S("#menu").atributo("inert", false)
 	for s in ["#estudio", "#carregando"]: if S(s): S(s).sair()
+	Som.monta(cena)
 	Menus.liga(fonte.mudancas)
 	_ouve()
 	aplicarOpcoes()

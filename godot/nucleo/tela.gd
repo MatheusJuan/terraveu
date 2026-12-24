@@ -91,9 +91,10 @@ func _ready() -> void:
 	sol.shadow_enabled = true
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sol.directional_shadow_max_distance = 112
-	# Os números de sombra() no jogo: o ponto anda um quarto de bloco na direção do sol e um pouco na da face, e a borda se espalha por uns 10 cm.
-	sol.shadow_bias = .2
-	sol.shadow_normal_bias = 1.2
+	# O viés é o do jogo, em onde_ha_sombra() (shaders/comum.gdshaderinc): o do motor muda de uma faixa para a outra.
+	sol.shadow_bias = 0
+	sol.shadow_normal_bias = 0
+	sol.directional_shadow_fade_start = .95
 	sol.shadow_blur = 1.6
 	mundo.add_child(sol)
 	var q := MeshInstance3D.new()
@@ -173,6 +174,7 @@ func qualidade(nome: String, dist := 0) -> Dictionary:
 	RenderingServer.directional_shadow_atlas_set_size(q.sombra, false)
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if q.sombra == 2048 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	sol.directional_shadow_max_distance = minf(q.dist * 16, 120)
+	RenderingServer.global_shader_parameter_set("uAlcance", minf(q.dist * 16, 120))
 	camera.far = maxf(700, q.longe * 1.5)
 	nev = 1.3 / q.longe
 	nev_perto = 1.12 / (q.dist * 16)

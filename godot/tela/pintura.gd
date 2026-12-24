@@ -465,6 +465,7 @@ static func origem(e: Elem) -> Vector2:
 static func lugar(e: Elem) -> void:
 	var t: String = e.anim.get("transform", str(e.cs.get("transform", "")))
 	var p := Vector2(e.x, e.y)
+	if e.pag and e.pag.fixos.has(e): p = e.pag.retangulo(e).position
 	var m := Transform2D(0, p)
 	if t != "" and t != "none" or e.cs.has("translate"):
 		var o := origem(e)

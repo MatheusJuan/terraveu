@@ -13,6 +13,7 @@ varying vec4 vL;
 varying flat int vN;
 varying flat int vB;
 varying vec3 vSol;
+varying float vLonge;
 const vec3 NO[7] = vec3[7](vec3(1, 0, 0), vec3(-1, 0, 0), vec3(0, 1, 0), vec3(0, -1, 0), vec3(0, 0, 1), vec3(0, 0, -1), vec3(0, 1, 0));
 const vec3 TU[7] = vec3[7](vec3(0, 0, -1), vec3(0, 0, 1), vec3(1, 0, 0), vec3(1, 0, 0), vec3(1, 0, 0), vec3(-1, 0, 0), vec3(1, 0, 0));
 const vec3 TV[7] = vec3[7](vec3(0, 1, 0), vec3(0, 1, 0), vec3(0, 0, -1), vec3(0, 0, 1), vec3(0, 1, 0), vec3(0, 1, 0), vec3(0, 0, 1));
@@ -58,9 +59,10 @@ void fragment() {
 			vec3 N = planta ? normalize(vec3(0., 1., 0.) + normalize(cam - vW) * .35) : normalize(NO[vN] + TU[vN] * x.x + TV[vN] * x.y);
 			alb *= .72 + .56 * texture(uRuido, vW.xz * .013).r; if (planta || vB == 1) alb *= .8 + .4 * texture(uRuido, vW.xz * .05 + .5).g;
 			iluminar(alb, N, vW, cam, vL, m.z, m.w, planta || vB == 1, fixa, sol); nevoa(vW, cam, vL.x, passa, junta);
+			vLonge = longe_da_sombra(vW, CAMERA_POSITION_WORLD); LIGHT_VERTEX = (VIEW_MATRIX * vec4(onde_ha_sombra(vW, planta || vB == 1 ? vec3(0., .4, 0.) : N, vLonge), 1.)).xyz;
 		}
 		ALBEDO = vec3(1.); EMISSION = fixa * passa + junta; vSol = sol * passa;
 	}
 }
 
-void light() { DIFFUSE_LIGHT += vSol * ATTENUATION; }
+void light() { DIFFUSE_LIGHT += vSol * mix(ATTENUATION, 1., smoothstep(.85, .97, vLonge)); }

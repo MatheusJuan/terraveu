@@ -13,7 +13,7 @@ Original: `src/jogo.js` e a parte de itens de `src/nucleo.js`, na 1.57.0. Porte:
 
 Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, escada, torre, água, lava, corda, espinheiro, árvores, porta, cama, baús e máquinas, e um pedaço em x = 5000.
 
-**O que ainda acusa:** 62 diferenças, todas de funções vazias de outras frentes. São 14 de `Tela_.estado`, que não grava `J.estado`, e 48 de `Vida.ferirMob`, que não tira vida. Com um substituto de uma linha para cada uma, a prova dá zero.
+**Resultado:** zero diferenças no projeto inteiro, com `Blocar`, `J.g` do recorte, vida, aparência e telas das outras frentes, sem substituto nenhum. A prova não monta a página da tela, então `Tela_` avisa de página nula no caminho. Quatro números alterados de propósito foram todos percebidos.
 
 ## Pela cena da alfa
 
@@ -37,7 +37,7 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 | Cliques na mochila, baú, forno, refinador e gerador | igual | 2.400 cliques, com botão direito e Shift |
 | Fornalha, fogueira, refinador, geradores | igual | 480 e 400 tiques por caso |
 | `Receitas.maquinas`: fornos, geradores e arbusto | igual | 200 tiques, com máquina fora do mundo carregado |
-| Muda, plantação e folha de fruta que crescem | falta provar | Chama a frente oficios |
+| Muda, plantação e folha de fruta que crescem | parcial | `Receitas.maquinas` conta o tempo e chama a frente oficios, que prova o resto |
 | Receitas, baús por perto, `organizar`, reparos, módulos, armadura, talentos | igual | 40 mochilas sorteadas e 19 obras |
 | Bateria, laser, estilingue, comer, itens no chão, `largar`, mão esquerda | igual | Quadro a quadro |
 | `abrigo` | igual | Quatro casos |
@@ -47,7 +47,7 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 | Salvar sem parar o quadro, `Salvar.salvar(true)` | igual | Grava o mesmo arquivo. Num mundo com 300 chunks mexidos, segurou o quadro por 15 a 21 ms, contra 157 a 196 ms esperando o disco, na mesma volta e com a máquina ocupada |
 | Recusa de arquivo quebrado, incompleto ou de versão mais nova | igual | Mesmas mensagens de `desktop/mundos.cjs`. Nada é gravado |
 | Arquivo estragado no disco | igual | A cópia `.bak` assume, e o estragado fica guardado ao lado |
-| `criarMundo` | parcial | Cria, salva e reabre pela cena da alfa. O terreno ainda é o recorte da POC |
+| `criarMundo` | parcial | Cria, salva e reabre pela cena da alfa. `Blocar.gerador` ainda devolve o recorte da POC, então só a semente 100 tem terreno |
 | Mundo antigo: módulos, fabricador, nono espaço da barra e cama | igual | Um mundo sem esses campos, conferido no original |
 
 ## Diferenças de propósito

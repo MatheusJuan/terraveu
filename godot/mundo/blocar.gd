@@ -15,9 +15,9 @@ static func _carrega() -> void:
 	for i in _bl.size(): _OP[i] = 1 if _bl[i].get("op") else 0
 
 # O J.g de um mundo. protege: { frente: [chaves de chunk] }, como no jogo.
-static func gerador(semente: int, geracao := 4, protege := {}): return GeradorRecorte.new(semente, geracao, protege)
+static func gerador(semente: int, geracao := 4, protege := {}) -> GeradorMundo: return GeradorMundo.new(semente, geracao, protege)
 
-# src/jogo.js:573. A malha não é refeita aqui: J.m.mudar() suja as fatias e o Terreno as refaz no mesmo quadro ou no seguinte.
+# src/jogo.js:573. A malha não é refeita aqui: J.m.mudar() anota os chunks tocados, e o Terreno os refaz no quadro seguinte.
 static func por(x: int, y: int, z: int, id: int, sinc := true) -> bool:
 	_carrega()
 	var m: Mundo = J.m
