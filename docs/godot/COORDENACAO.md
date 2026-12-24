@@ -56,3 +56,20 @@ Pedido de Hualter, 24/12/2026, 01h53; prazo 7h30 a 8h. Regras no [CONTRATO.md](C
 - 05h35: **terceira candidata validada** (`c0535`): 180 scripts, zero erro; prova geral certa; executável 31 de 31 em três mundos. Matriz: 177 iguais, 28 parciais, 0 faltando. Medida com a máquina parada (três voltas na Média, duas na Baixa) no `RELATORIO.md`; a das 3h55 foi descartada, com a máquina ocupada. Os mundos de teste foram movidos para `saves-de-prova-24-12`, na cópia privada do aplicativo. Conflito em `som.gd`: ficou a versão da tela, com o vento corrigido em 1,8 dB pela prova do ar.
 - 05h41: **quarta candidata validada** (`c0541`), sobre a terceira: sons a 48 kHz (o vento bate com o navegador até 0,1 dB), viagem que abre com os nove pedaços de perto e relevo distante sem pedido em curso, como no original. Prova geral certa; executável 31 de 31 em dois mundos. A medida de desempenho do relatório é da `c0515`; só mudaram som, vídeo, telas e a regra da carga depois dela.
 - 06h25: **quinta candidata validada e medida** (`c0600`): importar e exportar mundos, sair, F11, e o menu que fecha sem cair. 181 scripts, zero erro; prova geral certa; executável 36 de 36 em quatro mundos. Medida definitiva no `RELATORIO.md`, com todas as sessões paradas; as das 3h55 e das 5h15 foram descartadas. As nove frentes encerraram.
+
+## Porte da 1.61.0 (pedido de 24/12, 8h37)
+
+Integração em `terraveu-godot-161`, branch `hualter/godot-1.61`: a alfa com os raios de sol (`3835d45`) mais o `src/` do Marmota em `8fc1906`. A alfa e a prévia dos raios não recebem nada daqui.
+
+| Módulo | Branch, na pasta da frente | Sessão |
+|---|---|---|
+| mundo: gerador, blocos novos, malha, covis | `hualter/godot-161-mundo` | `local_d025fa4b-c252-48f6-81f3-3e01b887c49c` |
+| ar: texturas, lava, vento, peça sólida | `hualter/godot-161-ar` | `local_74ef45d3-4830-4816-82ae-c16d5f27dde8` |
+| jogador: golpes, ferramentas, trilho, saves | `hualter/godot-161-jogador` | `local_c08866f7-5ef0-4d4a-b9f6-02cd7742f828` |
+| oficios: pose dos golpes, itens e ícones de mina | `hualter/godot-161-oficios` | `local_67ff3555-c6d7-479c-b3a2-be83c32b5e1a` |
+| veu: areia de fronteira, covis e lutas | `hualter/godot-161-veu` | `local_0309ebd8-8fad-4fc1-99e5-8802cc90f98b` |
+| tela: arco de recuperação, textos, som do golpe | `hualter/godot-161-tela` | `local_cf027668-4685-463d-8812-0b4aa36efd37` |
+
+- Juntar: `bash godot/ferramentas/juntar.sh mundo ar jogador oficios veu tela`, nesta pasta. O script já usa o prefixo `161-`.
+- Fichas em `docs/godot/paridade-161/`. Candidata em pasta nova de `terraveu-previas`, com pasta de mundos própria.
+- Medir só com todas as sessões paradas: às 9h08 abri as seis no meio de uma medida e ela não valeu.
