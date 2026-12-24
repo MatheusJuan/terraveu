@@ -15,7 +15,7 @@ const partes = {
   '@@THREE@@': url(tres.replaceAll('"./three.core.min.js"', '"three-nucleo"')),
   '@@THREE_NUCLEO@@': url(ler('vendor/three.core.min.js')),
   '@@NUCLEO@@': ler('src/objetos.js') + ler('src/plantas.js') + ler('src/frentes.js').replace('//@@FRENTES_NUCLEO@@', () => frentes('.nucleo.js')) + ler('src/nucleo.js'),
-  '@@RENDER@@': ler('src/render.js').replace('//@@OBJETOS_TEXTURAS@@', () => ler('src/objetos-texturas.js')).replace('//@@PLANTAS_TEXTURAS@@', () => ler('src/plantas-texturas.js')).replace('//@@FRENTES_TEXTURAS@@', () => frentes('.texturas.js')),
+  '@@RENDER@@': ler('src/render.js').replace('//@@MINERIO_TEXTURA@@', () => ler('src/minerio-textura.js')).replace('//@@LAVA_TEXTURA@@', () => ler('src/lava-textura.js')).replace('//@@OBJETOS_TEXTURAS@@', () => ler('src/objetos-texturas.js')).replace('//@@PLANTAS_TEXTURAS@@', () => ler('src/plantas-texturas.js')).replace('//@@FRENTES_TEXTURAS@@', () => frentes('.texturas.js')),
   '@@JOGO@@': ler('src/jogo.js').replace('//@@FIGURAS@@', () => ler('src/figuras.js')).replace('//@@FRENTES@@', () => frentes('.js', ['.nucleo.js', '.texturas.js'])).replace('//@@VIDA@@', () => ler('src/vida.js')).replace('//@@FAZENDA@@', () => ler('src/fazenda.js')).replace('//@@MERCADO@@', () => ler('src/mercado.js')).replace('//@@CENARIOS@@', () => ler('src/cenarios.js')).replace('//@@CARGA@@', () => ler('src/carga.js')).replace('//@@OBJETOS@@', () => ler('src/objetos-visual.js')).replace('//@@FOTO@@', () => ler('src/foto.js')),
   '@@MUDANCAS@@': ler('CHANGELOG.md'),
   '@@CENAS@@': CENARIOS.map(c => base64(`cenarios/${c}.bin`)).join(' '),

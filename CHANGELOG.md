@@ -4,6 +4,73 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.61.0 | 24/12/2026 | Cinco blocos de paisagem
+
+### Adicionado
+- Arenito em camadas nos barrancos e mesas das Dunas.
+- Folhas caídas em manchas no chão do Bosque rubro.
+- Ardósia em veios deitados nas encostas dos Picos.
+- Obsidiana em manchas no chão do Vulcão.
+- Neve compactada na Geada.
+- Os cinco podem ser quebrados, guardados e usados para construir. O terreno mantém o mesmo formato, e o que você já tinha construído não muda.
+- Mundo salvo com esses blocos colocados não abre corretamente em versão anterior à 1.61.0.
+
+### Interno
+- O teste do executável dá mais tempo ao disco e à abertura e fechamento do jogo, para não falhar em máquina lenta.
+
+## 1.60.1 | 24/12/2026 | Menos engasgos e a risca na base dos blocos
+
+### Ajustado
+- Menos engasgos ao andar pelo mundo: os pedaços novos do mapa agora entram aos poucos.
+- Menos trabalho para desenhar cada quadro. Na qualidade Alta, a sombra passa a ser refeita a cada dois quadros, como já era na Média e na Ultra.
+
+### Corrigido
+- Blocos com capim em cima mostravam uma risca da cor do capim na base da parede, quando vistos de perto.
+
+## 1.60.0 | 24/12/2026 | Véu polido: minérios, cristais, lava e biomas em degradê
+
+### Adicionado
+- Trilho e vagonete agora são recolhidos e postos onde você quiser. São cenário e não têm receita.
+- Vagonete posto sobre um trilho se alinha a ele.
+
+### Ajustado
+- Minérios refeitos: peças lapidadas em camadas saltam da pedra, cada um com seu formato, entre pontinhos do próprio minério.
+- Cristais do subsolo, pequenos e gigantes, com pintura nova, facetas que recebem luz e reflexo.
+- Vulcão com degradê no chão: barro avermelhado junto da lava, faixas de pedra no cone e anéis de cinza, terra e areia até a praia.
+- Picos e encostas com degradê de pedra: cascalho e musgo embaixo, pedra bruta no alto e um pouco de basalto.
+- Cavernas e sumidouro com o mesmo degradê de pedra: pedra bruta e cascalho no fundo, musgo mais perto do alto, basalto raro.
+- A lava ganhou uma pintura nova, que escorre nas paredes e deriva nas poças.
+- Trilho de mina: dormentes de madeira, trilhos e cintas de ferro e rebites de cobre, no mesmo material das vigas.
+- Vagonete de mina: caçamba de madeira de viga com cintas de ferro e rebites de cobre, rodas de ferro e minério dentro. Os dois recebem sol e sombra.
+- O vagonete recolhido devolve o próprio vagonete, não mais carvite.
+
+## 1.59.0 | 24/12/2026 | Capim em três alturas e árvores ao vento
+
+### Adicionado
+- As árvores balançam com o vento: o pé fica firme, a copa vai e volta e as folhas tremem, inclusive nas árvores distantes.
+- O capim nasce baixo, médio ou alto. O alto, com espigas, forma touceiras e chega perto da altura dos olhos; o baixo forra o chão.
+- Vale também nos mundos já salvos. Onde há teto logo acima, o alto fica médio.
+
+## 1.58.0 | 24/12/2026 | Golpes com peso
+
+### Adicionado
+- Cada arma tem movimentos próprios, que se alternam: golpe de lado, revés, por cima, estocada e soco. No ar, caindo, o golpe é sempre por cima.
+- Todo golpe de arma branca tem tempo de recuperação, mostrado num arco em volta da mira: mão 0,5 s, lâmina 0,7 s, picareta, pá e enxada 0,9 s, machado 1,1 s.
+- O dano sai quando a arma chega, depois do preparo; as armas pesadas demoram mais.
+
+### Ajustado
+- Lâminas, machados e a Presa do Sandworm causam mais dano, para acompanhar o ritmo novo.
+- Força: agora dá +6% de dano e −6% de recuperação por nível. Continua sem valer para a multiferramenta.
+- Ferramentas começam mais lentas e cada material é um salto que se sente. Cavar e cortar com a mão ficou mais demorado.
+- Ferramentas fabricadas rendem 15% mais que o mesmo nível da multiferramenta, mas continuam quebrando.
+
+## 1.57.1 | 24/12/2026 | Covis de chefe consertados
+
+### Corrigido
+- O sino do Sandworm que fica na faixa entre dois biomas acordava o verme, e ele desistia sem atacar.
+- Alguns observatórios do Guardião nasciam com a entrada que não dava para subir a pé.
+- Na cratera da Fênix, quem caía no magma entre o ninho e a beira podia ficar um pouco longe demais da saída.
+
 ## 1.57.0 | 24/12/2026 | Construtor mais completo e florestas ao longe
 
 ### Adicionado

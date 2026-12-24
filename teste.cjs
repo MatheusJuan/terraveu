@@ -39,7 +39,7 @@ ok('números de bloco: os 256 primeiros são para sempre, e passar deles não mu
   const velho = mundo(256), g = N.guardarEd(velho); assert.equal(JSON.stringify(g), JSON.stringify(antigo(velho))); assert.ok(!('edAlto' in g)); igual(N.abrirEd(JSON.parse(JSON.stringify(g))), velho); assert.equal(JSON.stringify(N.guardarEd(N.abrirEd(g))), JSON.stringify(g));
   const largo = mundo(65536); largo.set(N.chave(50, 50), new Map([[7, 256], [8, 65535]])); const l = JSON.parse(JSON.stringify(N.guardarEd(largo))); igual(N.abrirEd(l), largo); assert.equal(l.ed[N.chave(50, 50)], ''); // chunk só com bloco novo continua contando como construído
   // Um jogo com 60 blocos a mais, de duas frentes que chegam fora de ordem.
-  const FR = require('./src/frentes.js'), cam = require.resolve('./src/nucleo.js'), cache = require.cache[cam], extra = (nome, lote, n) => ({ nome, lote, blocos: ({ bloco }) => { for (let i = 0; i < n; i++) bloco(nome + i, 'Teste', 'rocha', { luz: [0, 12] }); } }), novas = [extra('aa_depois', 2, 20), extra('zz_antes', 1, 40)];
+  const FR = require('./src/frentes.js'), cam = require.resolve('./src/nucleo.js'), cache = require.cache[cam], extra = (nome, lote, n) => ({ nome, lote, blocos: ({ bloco }) => { for (let i = 0; i < n; i++) bloco(nome + i, 'Teste', 'rocha', { luz: [0, 12] }); } }), ult = Math.max(0, ...FR.map(f => f.lote || 0)), novas = [extra('aa_depois', ult + 2, 20), extra('zz_antes', ult + 1, 40)];
   FR.unshift(...novas); delete require.cache[cam]; let G; try { G = require('./src/nucleo.js'); } finally { FR.splice(0, 2); require.cache[cam] = cache; }
   assert.equal(nomes(G.blocos.slice(0, 256)), PUBLICADOS); assert.deepEqual([G.B.zz_antes0, G.B.zz_antes39, G.B.aa_depois0, G.blocos.length], [N.blocos.length, N.blocos.length + 39, N.blocos.length + 40, N.blocos.length + 60]);
   const a = N.gerador(77).gerar(2, -3), b = G.gerador(77).gerar(2, -3); assert.ok(b.b instanceof Uint16Array && a.b.every((v, i) => v === b.b[i]) && a.topo === b.topo);
@@ -54,7 +54,7 @@ ok('cada frente respeita o que já estava construído quando ela chegou, e só i
   try { const g = N.gerador(5, 3, { f: [N.chave(2, 0)], q: [N.chave(4, 0)] }); for (let cx = 0; cx < 5; cx++) g.gerar(cx, 0); assert.deepEqual(visto, [[0, true, true], [1, true, false], [2, false, false], [3, true, false], [4, true, true]]); assert.deepEqual(outra, [true, true, true, true, false]); } finally { F.splice(F.indexOf(f), 2); }
 });
 ok('toda textura tem pintura dentro do trecho que roda em Worker', () => {
-  const fs = require('node:fs'), ler = c => fs.readFileSync(__dirname + '/src/' + c, 'utf8'), frentes = fim => fs.readdirSync(__dirname + '/src/frentes').sort().filter(f => f.endsWith(fim)).map(f => ler('frentes/' + f)).join('\n'), r = ler('render.js').replace('//@@OBJETOS_TEXTURAS@@', () => ler('objetos-texturas.js')).replace('//@@PLANTAS_TEXTURAS@@', () => ler('plantas-texturas.js')).replace('//@@FRENTES_TEXTURAS@@', () => frentes('.texturas.js')), corte = n => r.indexOf('/* ====================== ' + n);
+  const fs = require('node:fs'), ler = c => fs.readFileSync(__dirname + '/src/' + c, 'utf8'), frentes = fim => fs.readdirSync(__dirname + '/src/frentes').sort().filter(f => f.endsWith(fim)).map(f => ler('frentes/' + f)).join('\n'), r = ler('render.js').replace('//@@OBJETOS_TEXTURAS@@', () => ler('objetos-texturas.js')).replace('//@@PLANTAS_TEXTURAS@@', () => ler('plantas-texturas.js')).replace('//@@MINERIO_TEXTURA@@', () => ler('minerio-textura.js')).replace('//@@FRENTES_TEXTURAS@@', () => frentes('.texturas.js')), corte = n => r.indexOf('/* ====================== ' + n);
   const { P, D } = new Function(ler('objetos.js') + ler('plantas.js') + ler('frentes.js').replace('//@@FRENTES_NUCLEO@@', () => frentes('.nucleo.js')) + ler('nucleo.js').replace("typeof module !== 'undefined'", 'false').replace(/if \(typeof module.*$/m, '') + r.slice(corte('TEXTURAS'), corte('SHADERS')) + ';return { P, D };')();
   assert.deepEqual(N.TEX.filter(k => !P[k] && !D[k]), []);
   for (const k of [...require('./src/objetos.js').TEX, 'bancada_topo', 'bancada_lado', 'forno_lado', 'forno_aceso', 'abobora_lado', 'abobora_topo', 'abobora_cara']) for (const u of [.05, .5, .77]) { const o = P[k](u, .4); assert.ok([...o.c, o.h, o.e, o.l || 0].every(Number.isFinite), k); }
@@ -156,7 +156,7 @@ ok('todo item é alcançável a partir das mãos vazias', () => {
   for (const k of Object.keys(QUEIMA)) assert.ok(itens[k], k);
 });
 ok('multiferramenta: módulos, fogueira e conversão de mundos antigos', () => {
-  const mod = N.modulosNovos(); assert.deepEqual(N.ferramenta(mod, 'pic'), { ferr: 'pic', mat: 'madeira', nivel: 1, vel: 2, dano: 2 });
+  const mod = N.modulosNovos(); assert.deepEqual(N.ferramenta(mod, 'pic'), { ferr: 'pic', mat: 'madeira', nivel: 1, vel: 1, dano: 2 });
   const inv = [N.novo('pic_ferro'), N.novo('pao', 2), N.novo('mac_pedra')], bau = [N.novo('pic_cobre'), N.novo('esp_prisma')];
   assert.equal(N.converter(mod, [inv, bau]), 4); assert.deepEqual([mod.pic, mod.mac, mod.esp, mod.pa], [4, 2, 5, 1]); assert.deepEqual(inv.map(s => s?.k), ['pic_ferro', 'pao', 'mac_pedra']);
   assert.ok(N.aceitaForno({ fogueira: true }, 'carne_crua') && N.aceitaForno({ fogueira: true }, 'tronco_mar')); assert.ok(!N.aceitaForno({ fogueira: true }, 'ferro_bruto') && N.aceitaForno({ fab: true }, 'ferro_bruto'));

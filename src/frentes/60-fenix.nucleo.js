@@ -3,7 +3,7 @@
 {
   // Alturas a partir do piso do anel (o bloco de cima fica em MAR + PISO). O cume é rebaixado: lá em cima o cone é estreito e íngreme demais para lutar ou subir a pé.
   const PISO = 26, TERCO = Math.PI * 2 / 3, FOLGA = 54, CELA = 480; // CELA: a mesma grade em que o núcleo sorteia os vulcões
-  const RAIO = { ninho: 2.6, ponta: 4.4, lago: 8.6, beira: 10.2, anel: 19, borda: 22.4, rampa: 47 };
+  const RAIO = { ninho: 2.9, ponta: 4.4, lago: 8.6, beira: 10.2, anel: 19, borda: 22.4, rampa: 47 };
   // Ângulos a partir do giro da cratera: línguas de pedra com um pilar atrás, pousos entre elas e a rampa, que sobe do lado oposto ao rio de lava.
   const LINGUAS = [0, TERCO, 2 * TERCO], POUSOS = LINGUAS.map(a => a + TERCO / 2), RAMPA = TERCO / 4, POUSO = { r: 14.6, alto: 3.3, degrau: 4.7 }, PILAR = { r: 16.4, raio: 1.4 }, CHIFRE = 17;
   const vistos = new WeakMap(), memo = (g, k, faz) => { let m = vistos.get(g.coluna); if (!m) vistos.set(g.coluna, m = new Map()); if (!m.has(k)) m.set(k, faz()); return m.get(k); };

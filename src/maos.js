@@ -62,16 +62,18 @@ function desenharMaos(t, s) {
   // Posição na tela: acompanha a proporção, para o item ficar sempre no canto de baixo.
   const lado = Math.tan(R.cam.fov * Math.PI / 360) * .6 * Math.min(R.cam.aspect, 2.4);
   if (esq) { const { p, r, e } = seguraDe('lanterna'), m = naTela(-lado * p[0] + bx, p[1] + by + Math.sin(t * 2.1) * .006, p[2], r[0], -r[1], r[2], e); pecaItem('lanterna', m, luz, true); segurar('lanterna', m, -1, luz); }
-  if (!dir) return bracoNaTela(v3().setFromMatrixPosition(naTela(lado * .62 + bx - g * .2, -.31 + by - desce - g * .02, -.62 - g * .2, 0, 0, 0, 1)), v3(-1, 0, 0).applyQuaternion(R.cam.quaternion), 1, luz); // vazia: polegar para dentro, dorso para cima, na linha do antebraço
+  const soco = !dir && J.atq ? poseAtaque(J.atq, J.atq.p) : { x: -g * .2, y: -g * .02, z: -g * .2 };
+  if (!dir) return bracoNaTela(v3().setFromMatrixPosition(naTela(lado * .62 + bx + soco.x, -.31 + by - desce + soco.y, -.62 + soco.z, 0, 0, 0, 1)), v3(-1, 0, 0).applyQuaternion(R.cam.quaternion), 1, luz); // vazia: polegar para dentro, dorso para cima, na linha do antebraço
   const k = dir.k, it = itens[k], { p, r, e } = seguraDe(k);
   if (k === 'multi') return multiNaTela(t, lado, bx, by - desce, co, g, luz);
   if (it.ferr) {
     // O golpe das ferramentas tem pose própria, sem o balanço genérico da mão.
-    const pose = q => { const o = poseGolpe(it.ferr, q); return naTela(lado * p[0] + o.x + bx - co * .22, p[1] + o.y + by - desce, p[2] + o.z, r[0] + o.rx, r[1], r[2] + o.rz, e); }, q = J.golpe > 0 ? 1 - J.golpe : 0, agora = pose(q); pecaItem(k, agora, luz, true); segurar(k, agora, 1, luz);
+    const atq = J.atq, pose = q => { const o = atq ? poseAtaque(atq, q) : poseGolpe(it.ferr, q); return naTela(lado * p[0] + o.x + bx - co * .22, p[1] + o.y + by - desce, p[2] + o.z, r[0] + o.rx, r[1] + (o.ry || 0), r[2] + o.rz, e); }, q = atq ? atq.p : J.golpe > 0 ? 1 - J.golpe : 0, agora = pose(q);
+    const de0 = atq ? atq.antes : .22, ate0 = atq ? atq.fim + .2 : .8; pecaItem(k, agora, luz, true); segurar(k, agora, 1, luz);
     // Rastro: liga as posições anteriores da ponta, afinando.
-    if (q > .28 && q < .8) { const cor = COR_MAT[it.mat].map(v => Math.min(1, v * .8 + .25)), [p0, p1] = PONTA[it.ferr];
+    if (q > de0 + .06 && q < ate0) { const cor = COR_MAT[it.mat].map(v => Math.min(1, v * .8 + .25)), [p0, p1] = PONTA[it.ferr];
       for (let n = 0; n < 4; n++) { const ponto = p0.map((v, i) => v + (p1[i] - v) * n / 4); let de = v3(...ponto).applyMatrix4(agora);
-        for (let i = 1; i <= 9 && q - i * .03 > .22; i++) { const ate = v3(...ponto).applyMatrix4(pose(q - i * .03)), d = ate.clone().sub(de), L = d.length(); if (L > .001) { const x = (.034 - n * .006) * (1 - i / 10); mC.compose(de.clone().addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L * 1.1, x, x)); R.peca(mC, cor, luz, { mao: true, redondo: .6, brilho: (1 - i / 10) * .5 }); } de = ate; } } }
+        for (let i = 1; i <= 9 && q - i * .03 > de0; i++) { const ate = v3(...ponto).applyMatrix4(pose(q - i * .03)), d = ate.clone().sub(de), L = d.length(); if (L > .001) { const x = (.034 - n * .006) * (1 - i / 10); mC.compose(de.clone().addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L * 1.1, x, x)); R.peca(mC, cor, luz, { mao: true, redondo: .6, brilho: (1 - i / 10) * .5 }); } de = ate; } } }
     return;
   }
   let m; const x = bx - g * .16, y = by - desce - g * .06;
@@ -87,6 +89,7 @@ function desenharMaos(t, s) {
 // A multiferramenta aponta para a frente; ao trabalhar, treme e solta um feixe até o alvo.
 function multiNaTela(t, lado, bx, by, co, g, luz) {
   const { p, r, e } = SEGURA.multi, a = J.alvo, feixe = !!J.minera && a && J.modo !== 'esp' && J.modo !== 'las', tr = feixe ? Math.sin(t * 61) * .005 : 0, corte = J.modo === 'esp' ? g : 0;
+  if (J.atq && !feixe) { const o = poseAtaque(J.atq, J.atq.p), m = naTela(lado * p[0] + bx - co * .22 + o.x, p[1] + by + o.y, p[2] + o.z, r[0] + o.rx * .7, r[1] + (o.ry || 0), r[2] + o.rz * .7, e); pecaItem('multi', m, luz, true); return segurar('multi', m, 1, luz); }
   const pose = naTela(lado * p[0] + bx - co * .22 + tr - corte * .18, p[1] + by + tr, p[2] - g * .05, r[0] - corte * .7, r[1] + corte * 1.1, r[2] - corte * .5, e); pecaItem('multi', pose, luz, true); segurar('multi', pose, 1, luz);
   if (!feixe) return;
   const de = v3(0, 0, -.46).applyMatrix4(pose), ate = v3(a.x + .5 + a.n[0] * .5, a.y + .5 + a.n[1] * .5, a.z + .5 + a.n[2] * .5), d = ate.sub(de), L = d.length();
