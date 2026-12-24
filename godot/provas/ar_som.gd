@@ -66,7 +66,11 @@ func _roda() -> void:
 	ve("Som leva o corte aonde se pede", absf(filtro("Chuva").cutoff_hz - 620) < 5 and absf(filtro("Vento").cutoff_hz - 500) < 2, "%.0f e %.0f Hz" % [filtro("Chuva").cutoff_hz, filtro("Vento").cutoff_hz])
 	ve("cada um no seu barramento, e os dois nos efeitos", Som._lacos["laco:chuva"].bus == "Chuva" and Som._lacos["vento"].bus == "Vento" and AudioServer.get_bus_send(AudioServer.get_bus_index("Chuva")) == "Efeitos" and AudioServer.get_bus_send(AudioServer.get_bus_index("Vento")) == "Efeitos")
 	Som._lacos["laco:chuva"].volume_db = -6
-	Som._lacos["vento"].volume_db = linear_to_db(.4 / sqrt(2.4))
+	for i in 400: # o volume do vento é o que o próprio Som escolhe
+		var era: float = Som._lacos["vento"].volume_db
+		Som.vento(.4, 500.0)
+		if i > 60 and absf(Som._lacos["vento"].volume_db - era) < .001: break
+		await process_frame
 	for c in [["debaixo do teto", 620.0], ["beira do teto", 2361.0], ["céu aberto", 8990.0]]:
 		var r := await grava("Chuva", func(): return c[1])
 		var pior := 0.0
