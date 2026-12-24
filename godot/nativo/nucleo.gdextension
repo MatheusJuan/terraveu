@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol = "terraveu_nucleo"
+compatibility_minimum = "4.6"
+reloadable = false
+
+[libraries]
+windows.debug.x86_64 = "res://nativo/bin/nucleo.dll"
+windows.release.x86_64 = "res://nativo/bin/nucleo.dll"
