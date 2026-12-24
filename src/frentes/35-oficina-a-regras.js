@@ -71,3 +71,11 @@ function OF_curso(T, bau, topoBau, topo, alvo = [0, 0]) {
   return { x: em(0), z: em(1), y, aberta: 1 - OF_liso(q.desce, q.pega, T) + OF_liso(q.encaixa, q.larga, T), leva: T >= q.desce + .15 && T < q.encaixa };
 }
 const OF_certo = T => Math.abs(T - OF_T.encaixa) <= .32; // janela do toque opcional
+
+/* ---------- registros nos baús de lugar ---------- */
+// De que lugar é um baú, pela mesma conta que o gerador usou para pô-lo ali. g: o gerador do mundo.
+function OF_lugarDe(g, x, y, z) {
+  if (g.estruturasPerto(x, z).some(s => s.tipo === 'ruina' && x === s.x - 2 && y === s.h + 1 && z === s.z - 2)) return 'ruina';
+  if (g.minasPerto(x, z).some(m => m.seg.some(s => s.fim && x === s.x + s.dx * s.n && z === s.z + s.dz * s.n && y === m.y + (s.sobe || 0)))) return 'mina';
+  return g.cavernasPerto(x, z).some(s => s.tipo === 'vila' && Math.abs(x - s.x) <= 17 && z >= s.z - 21 && z <= s.z + 17 && y > s.y && y <= s.y + 20) ? 'vila' : null;
+}

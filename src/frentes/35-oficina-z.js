@@ -2,7 +2,8 @@
 novaFrente({
   nome: 'oficina', tick: OF_tique, desenhar: OF_desenha, // o botão direito passa por OF_usar, chamado pelos robôs: a estação é deles
   tela(tipo, k) { if (tipo === 'pesquisa') OF_telaPesquisa(k); else if (tipo === 'montagem') OF_telaMontagem(k); else return false; return true; },
-  aoMudar(x, y, z, era) {
+  aoMudar(x, y, z, era, id) {
+    if (ehBau(era) && !ehBau(id) && J.j) OF_bauDeLugar(x, y, z); // quebrado sem abrir: roda antes de o jogo sortear o que cai
     if (era === B.robo_estacao) OF_tiraModulo(chaveDe(x, y, z), true); for (const [k, v] of OF_cenas) { const e = deChave(k); if (Math.abs(x - e[0]) < 3 && Math.abs(z - e[2]) < 3 && y >= e[1] - 1 && y < e[1] + 3) v.sujo = true; }
   },
   guardar: () => OF.o,

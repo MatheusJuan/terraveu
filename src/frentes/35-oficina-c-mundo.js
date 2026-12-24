@@ -26,7 +26,13 @@ function OF_heranca() { const l = [...RO.lista.map(r => r.t), ...[J.j.inv, ...[.
 const OF_mod = k => OF.o.modulos[k];
 // O módulo que está na mira: vale o corpo desenhado, que passa do bloco da estação.
 function OF_naMira() { const o = olho(), f = frente(); let perto = Math.min(4.6, J.alvo ? J.alvo.t + .6 : 9), quem = null; for (const k in OF.o.modulos) { const [x, y, z] = deChave(k), h = raioCaixa(o, f, [x + .12, y, z + .12, x + .88, y + (OF_mod(k).m === 'pesquisa' || OF_mod(k).t ? 1.2 : .5), z + .88]); if (h && h.t < perto) { perto = h.t; quem = k; } } return quem; }
+// Primeiro baú de ruína, mina e vila: guarda o saque de sempre mais um registro, e deixa a abertura seguir. Vale para quem abre e para quem quebra.
+function OF_bauDeLugar(x, y, z) {
+  const k = chaveDe(x, y, z); if (J.cont.has(k) || posto(x, y, z) || !OF_primeiro(OF.o, OF_lugarDe(J.g, x, y, z))) return;
+  const slots = Nucleo.saque(J.seed, x, y, z), i = slots.findIndex(s => !s); if (i < 0) soltar(novo('registro_automato'), [x + .5, y + 1, z + .5]); else slots[i] = novo('registro_automato'); J.cont.set(k, { t: 'bau', slots }); J.mudou = true; efeito('diario'); recado('Há um registro de autômato aqui. Leve-o ao terminal de pesquisa');
+}
 function OF_usar(a, s) {
+  if (a && ehBau(a.id)) OF_bauDeLugar(a.x, a.y, a.z);
   const k = OF_naMira() || (a?.id === B.robo_estacao && OF_mod(chaveDe(a.x, a.y, a.z)) ? chaveDe(a.x, a.y, a.z) : null); if (k) { OF_abreModulo(k); return true; }
   const m = s && itens[s.k]?.modulo; if (s?.k === 'registro_automato') { recado('Leve o registro a um terminal de pesquisa'); return true; } if (!m) return false;
   if (a?.id !== B.robo_estacao) { recado('Use o módulo numa estação de robô livre'); return true; } const e = chaveDe(a.x, a.y, a.z); if (RO_em(e)) { recado('Esta estação já é de um robô'); return true; }
