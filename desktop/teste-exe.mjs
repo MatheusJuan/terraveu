@@ -14,7 +14,8 @@ const resumo = `JSON.stringify({seed:T.J.seed,ed:[...T.J.ed].map(([k,m])=>[k,[..
 const janela = (a, cmd) => execFileSync('powershell', ['-NoProfile', '-Command', `Add-Type -Name J -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindowAsync(System.IntPtr h, int c); [DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();'; $p = Get-Process -Id ${a.processo.pid}; ${cmd}`], { stdio: 'ignore' });
 // O Chromium só prende o mouse na janela da frente, e o Windows pode abrir a do teste atrás das outras.
 const frente = async (a, mostrar) => { janela(a, `if ($p.MainWindowHandle -ne [W.J]::GetForegroundWindow()) { [W.J]::ShowWindowAsync($p.MainWindowHandle, 6); Start-Sleep -Milliseconds 500; [W.J]::ShowWindowAsync($p.MainWindowHandle, ${mostrar}) }`); await dorme(900); };
-const salvarDuas = `(async()=>{T.salvar();await new Promise(f=>setTimeout(f,300));const ok=T.salvar();return ok+','+!document.querySelector('#aviso').hidden})()`;
+// A gravação vai para o disco um pouco depois, e o erro só aparece no salvamento seguinte. Em máquina lenta isso passa de 300 ms: repete até o esperado, por até 15 s.
+const salvarAte = esperado => `(async()=>{let r;const fim=performance.now()+15000;do{T.salvar();await new Promise(f=>setTimeout(f,300));const ok=T.salvar();r=ok+','+!document.querySelector('#aviso').hidden}while(r!=='${esperado}'&&performance.now()<fim);return r})()`;
 fs.mkdirSync(saida, { recursive: true });
 
 // 1. Um mundo feito no navegador, exportado pela página avulsa sem mexer no original.
@@ -67,7 +68,7 @@ const pacote = path.join(saida, 'pacote.json'); let original;
   const c = spawn(EXE, ['--teste', '--oculto', '--mute-audio', '--dados=' + dados], { stdio: 'ignore' }); for (let i = 0; i < 100 && c.exitCode === null; i++) await dorme(100); confere('abrir de novo volta para a mesma partida', c.exitCode === 0 && a.processo.exitCode === null && (!COMPLETO || await a.js('!document.hidden')), c.exitCode); if (c.exitCode === null) c.kill();
   await a.cmd('DOMStorage.enable'); const nativo = await a.cmd('DOMStorage.getDOMStorageItems', { storageId: { securityOrigin: 'app://terraveu', isLocalStorage: true } });
   confere('localStorage do Chromium vazio', nativo.result?.entries.length === 0, nativo); const id = await a.js('T.J.id'), arq = path.join(dados, 'saves-teste', `m-${id}.json`); confere('mundo em arquivo', fs.existsSync(arq), arq);
-  fs.mkdirSync(arq + '.tmp'); confere('disco com erro mostra o aviso do jogo', await a.js(salvarDuas) === 'false,true'); fs.rmdirSync(arq + '.tmp'); confere('aviso some quando volta a gravar', await a.js(salvarDuas) === 'true,false');
+  fs.mkdirSync(arq + '.tmp'); confere('disco com erro mostra o aviso do jogo', await a.js(salvarAte('false,true')) === 'false,true'); fs.rmdirSync(arq + '.tmp'); confere('aviso some quando volta a gravar', await a.js(salvarAte('true,false')) === 'true,false');
   const marca = await a.js(`(()=>{const p=T.J.j.p.map(Math.floor);T.por(p[0]+2,p[1]+3,p[2]+2,T.Nucleo.B.vidro);return JSON.stringify([...T.J.ed].map(([k,m])=>[k,m.size]))})()`), nEd = JSON.parse(marca).reduce((s, [, n]) => s + n, 0);
   confere('sem erros na página', !a.erros.length, a.erros);
   if (COMPLETO) janela(a, '$p.CloseMainWindow()'); else await a.js(`[...document.querySelectorAll('#inicio button')].find(b => b.textContent === 'Sair do jogo').click()`).catch(() => {}); // mesmo caminho do Alt+F4: a casca fecha a janela
