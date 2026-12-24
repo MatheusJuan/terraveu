@@ -30,6 +30,10 @@ ok('objetos com frente: números antigos intactos, direção e item original', (
   }
 });
 
+ok('texturas: cada nome é usado uma vez só', () => {
+  // Nome repetido faz a pintura de quem vem depois cobrir a de quem veio antes (o arenito do bloco cobriu a pele do Sandworm na 1.61.0).
+  assert.deepEqual(N.TEX.filter((t, i) => N.TEX.indexOf(t) !== i), []);
+});
 ok('números de bloco: os 256 primeiros são para sempre, e passar deles não muda os mundos salvos', () => {
   // Falhou aqui? Um bloco novo entrou antes dos que já estão em mundos salvos. Ele precisa vir por uma frente com `lote` (src/frentes/LEIA.md).
   const nomes = l => require('node:crypto').createHash('sha1').update(l.map(b => b.k).join()).digest('hex').slice(0, 12), PUBLICADOS = 'e2e3483f2bd6'; assert.equal(nomes(N.blocos.slice(0, 256)), PUBLICADOS);

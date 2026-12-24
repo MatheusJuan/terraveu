@@ -4,6 +4,11 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.61.1 | 24/12/2026 | A pele do Sandworm de volta
+
+### Corrigido
+- O Sandworm tinha ficado com as faixas do bloco de arenito. Ele voltou à pele de antes, e o bloco continua igual.
+
 ## 1.61.0 | 24/12/2026 | Cinco blocos de paisagem
 
 ### Adicionado

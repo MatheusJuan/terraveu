@@ -1,8 +1,8 @@
 // Blocos de paisagem: um para cada bioma que ficava liso demais. O terreno é o mesmo de antes; só troca de que ele é feito.
 frente({
-  nome: 'blocos', texturas: ['arenito', 'folhico', 'ardosia', 'obsidiana', 'neve_dura'],
+  nome: 'blocos', texturas: ['arenito_bloco', 'folhico', 'ardosia', 'obsidiana', 'neve_dura'],
   lote: 1, blocos({ bloco }) {
-    bloco('arenito', 'Arenito', ['areia', 'arenito', 'areia'], { dureza: 1.4, ferr: 'pic' });
+    bloco('arenito', 'Arenito', ['areia', 'arenito_bloco', 'areia'], { dureza: 1.4, ferr: 'pic' });
     bloco('folhico', 'Folhas caídas', ['folhico', 'terra', 'terra'], { dureza: .6, ferr: 'pa' });
     bloco('ardosia', 'Ardósia', 'ardosia', { dureza: 2, ferr: 'pic', nivel: 1 });
     bloco('obsidiana', 'Obsidiana', 'obsidiana', { dureza: 6, ferr: 'pic', nivel: 3 });

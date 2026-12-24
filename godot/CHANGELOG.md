@@ -14,3 +14,5 @@ Formato: `## versão | data | título`, depois as seções `### Adicionado`, `##
 
 ### Ajustado
 - Pedaços novos do mapa entram com menos engasgos.
+- Sandworm com a pele de antes: o bloco de arenito tinha a textura de mesmo nome (correção da 1.61.1 do original).
+

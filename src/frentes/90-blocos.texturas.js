@@ -1,6 +1,6 @@
 // Pinturas dos blocos de paisagem (90-blocos.nucleo.js).
 // Arenito: faixas de sedimento de larguras diferentes, onduladas, com a divisa em sombra.
-P.arenito = (u, v) => { const w = v + (vfbm(u, v, 3, 1201) - .5) * .07, cortes = [0, .13, .22, .41, .5, .69, .76, .9, 1], tons = ['#d9a865', '#b97c45', '#e8c084', '#a86a3c', '#d39a5a', '#f0d29c', '#c08750', '#dcae6c'];
+P.arenito_bloco = (u, v) => { const w = v + (vfbm(u, v, 3, 1201) - .5) * .07, cortes = [0, .13, .22, .41, .5, .69, .76, .9, 1], tons = ['#d9a865', '#b97c45', '#e8c084', '#a86a3c', '#d39a5a', '#f0d29c', '#c08750', '#dcae6c'];
   const k = ((w % 1) + 1) % 1; let i = 0; while (i < 7 && k > cortes[i + 1]) i++; const d = Math.min(k - cortes[i], cortes[i + 1] - k), g = vfbm(u, v, 20, 1203), s = suave(0, .022, d);
   return { c: mescla(hex('#7d4a2c'), mescla(hex(tons[i]), hex('#8f5a34'), Math.abs(g - .5) * .7), .25 + .75 * s), h: s * .6 + g * .3 + (i % 2) * .1, e: .08 }; };
 // Folhas caídas: BL_folhas do bosque rubro espalhadas sobre a terra.
