@@ -21,6 +21,7 @@ var com_sobre := {} # chaves que aparecem com :hover ou :active: só esses eleme
 var _peso := 0
 var _cache := {}
 var _relativas := {} # chave → regras que olham para irmãos ou filhos: essas são conferidas uma a uma
+var com_pseudo := {} # chaves que têm ::before ou ::after
 var _atributos := {} # atributos que algum seletor cita
 var _casados := {} # assinatura → [regras, número]
 var _assina := {}
@@ -72,6 +73,7 @@ func _regra(cab: String, corpo: String, largo_max: float) -> void:
 		regras.append(r)
 		var c: Dictionary = sel.partes[0][1]
 		var k := chave_de(c)
+		if sel.pseudo in ["before", "after"]: com_pseudo[k] = true
 		var alvo := _relativas if _relativa(sel.partes) else por_chave
 		if not alvo.has(k): alvo[k] = []
 		alvo[k].append(r)
@@ -92,9 +94,11 @@ func _relativa(partes: Array) -> bool:
 			if ps[0] == "has": for x in ps[1]: _relativa(x)
 	return sim
 static func chave_de(c: Dictionary) -> String: return "#" + c.id if c.id else "." + c.cl[0] if c.cl else c.tag if c.tag else "*"
-func muda_com_cursor(e: Elem) -> bool:
-	if com_sobre.has("*") or com_sobre.has(e.tag) or e.id and com_sobre.has("#" + e.id): return true
-	for c in e.classes: if com_sobre.has("." + c): return true
+func muda_com_cursor(e: Elem) -> bool: return _tem_chave(com_sobre, e)
+func tem_pseudo(e: Elem) -> bool: return _tem_chave(com_pseudo, e)
+static func _tem_chave(l: Dictionary, e: Elem) -> bool:
+	if l.has("*") or l.has(e.tag) or e.id and l.has("#" + e.id): return true
+	for c in e.classes: if l.has("." + c): return true
 	return false
 
 # Corta no separador, sem entrar em parênteses nem aspas.
