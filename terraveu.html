@@ -1427,6 +1427,19 @@ frente({
   },
 });
 
+// Oficina de autômatos: só itens e duas receitas. Nenhum bloco: os módulos funcionam dentro da estação de robô livre.
+frente({
+  nome: 'oficina',
+  itens({ item, receita, receitas }) {
+    item('modulo_pesquisa', 'Terminal de pesquisa', { max: 4, modulo: 'pesquisa', info: 'Use numa estação de robô livre para estudar os projetos dos autômatos. Volta inteiro para a mochila' });
+    item('modulo_montagem', 'Mesa de montagem', { max: 4, modulo: 'montagem', info: 'Use na estação de robô livre do centro da oficina. Volta inteira para a mochila' });
+    item('registro_automato', 'Registro de autômato', { max: 4, achado: 'primeiro baú de ruína, mina e vila abandonada', info: 'Anotações de quem montou autômatos antes de você. No terminal, termina na hora o projeto que você escolher' });
+    // Mesmo grupo e mesmo reparo da estação. As receitas que já existem ficam como estão.
+    const fab = (k, usa) => { receita(k, 1, usa, 'fab', 'Robôs'); receitas.at(-1).estagio = 2; };
+    fab('modulo_pesquisa', { tabua: 10, pedra: 6 }); fab('modulo_montagem', { tabua: 8, pedra: 12 }); // só madeira e pedra: o metal fica para os robôs
+  },
+});
+
 // Fênix de Obsidiana: a cratera onde ela dorme e a recompensa. Uma cratera em cada três tem uma.
 // Nada aqui sabe da luta: o jogo pergunta onde fica cada lugar, com as mesmas contas que o geraram. Nenhum bloco novo.
 {
@@ -8744,7 +8757,7 @@ Object.assign(ESCULPIDOS, {
 const RO_LUZES = { semeador: [['corpo', 0, .015, .365, .07], ['bico', 0, -.095, 0, .05]], lenhador: [['corpo', .11, .12, .3, .05], ['corpo', -.11, .12, .3, .05]], sentinela: [['antena', 0, .145, .034, .05], ['miolo', 0, 0, .22, .06]] };
 function RO_desenhar(r, t, dt) {
   const c = R.cam.position, d = Math.hypot(r.p[0] - c.x, r.p[2] - c.z); if (d > 80 || !RO_chunk(r.p[0], r.p[2])) return; const v = r._; v.s ??= sorte(9); r.fase ??= v.s;
-  const F = prepararModelo(ESCULPIDOS['robo_' + r.t]), luz = luzEm([r.p[0], r.p[1] + .5, r.p[2]]), base = monta(v.base ??= M(), ...r.p, 0, r.yaw, 0, 1, 1, 1), fora = F.pose(estadoVisual(r, dt, F.ritmo), r, t, F.por, F.M); desenharJuntas(F, base, luz, null, fora); RO_acender(r, F, base, luz, t); RO_TIPOS[r.t].extra?.(r, F, base, luz, t);
+  const F = prepararModelo(ESCULPIDOS['robo_' + r.t]), luz = luzEm([r.p[0], r.p[1] + .5, r.p[2]]), base = monta(v.base ??= M(), ...r.p, 0, r.yaw, 0, 1, 1, 1), fora = F.pose(estadoVisual(r, dt, F.ritmo), r, t, F.por, F.M); desenharJuntas(F, base, luz, null, fora); if (r.esp) OF_desenhaEsp(r, F, base, luz); RO_acender(r, F, base, luz, t); RO_TIPOS[r.t].extra?.(r, F, base, luz, t);
 }
 // Rosto e luzes: a parte que fala. Serve também para o laboratório e a tela.
 function RO_acender(r, F, base, luz, t) {
@@ -8940,8 +8953,10 @@ const RO_ESTADOS = {
 const RO_em = k => RO.lista.find(r => r.k === k), RO_dono = r => J.j; // um jogador por enquanto: com rede, só esta função muda
 const RO_donoAqui = 'local', RO_ligados = dono => RO.lista.filter(r => r.lig && r.dono === dono).length;
 const RO_vivo = r => (r._ = { pensa: sorte(.2, 1), evita: new Map(), rota: null, i: 0 }, r);
+// O tipo do robô, já com a especialização dele. Sem nenhuma, é o próprio RO_TIPOS.
+const RO_feitos = {}, RO_T = r => { const T = RO_TIPOS[r.t], e = OF_ESP[r.t]?.[r.esp]; return e ? RO_feitos[r.t + r.esp] ??= Object.assign(Object.create(T), e.muda, { esp: e, tempo: e.tempo, gasto: e.gasto, sem: e.sem, op: { ...T.op, ...e.op } }) : T; };
 const RO_doca = r => [r.e[0] + .5, r.e[1] + RO_PISO, r.e[2] + .5], RO_naDoca = r => Math.hypot(r.p[0] - r.e[0] - .5, r.p[1] - r.e[1] - RO_PISO, r.p[2] - r.e[2] - .5) < .12;
-const RO_criar = (t, e, o) => { const T = RO_TIPOS[t], r = RO_vivo({ t, k: e.join(), e: [...e], p: [0, 0, 0], yaw: 0, bat: 50, vida: T.vida || 0, slots: Array(T.slots).fill(null), cel: [null], area: null, bau: null, de: null, para: null, lig: true, op: { ...T.op }, dono: RO_donoAqui, est: 'esperando', tarefa: null, falta: [], agua: 0, ...o }); r.p = RO_doca(r); RO.lista.push(r); J.mudou = true; return r; };
+const RO_criar = (t, e, o) => { const T = RO_T({ t, ...o }), r = RO_vivo({ t, k: e.join(), e: [...e], p: [0, 0, 0], yaw: 0, bat: 50, vida: T.vida || 0, slots: Array(T.slots).fill(null), cel: [null], area: null, bau: null, de: null, para: null, lig: true, op: { ...T.op }, dono: RO_donoAqui, est: 'esperando', tarefa: null, falta: [], agua: 0, ...o }); r.p = RO_doca(r); RO.lista.push(r); J.mudou = true; return r; };
 // Som com distância: quem está longe não ouve o robô trabalhar.
 function RO_som(p, f) { const o = J.j.p, v = 1 - Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) / 20; if (v > 0) f(v * v); }
 function RO_estado(r, est) {
@@ -9010,7 +9025,7 @@ function RO_alisar(r, voa, l) {
 }
 const RO_virar = (r, x, z, dt) => { const d = voltas(Math.atan2(r.p[0] - x, r.p[2] - z) - r.yaw); r.yaw += d * Math.min(1, dt * 8); };
 // Anda pela rota. true: chegou. Se um bloco novo fechou o caminho, a rota cai e é refeita no quadro seguinte.
-function RO_andar(r, dt, vel = RO_TIPOS[r.t].vel) {
+function RO_andar(r, dt, vel = RO_T(r).vel) {
   const v = r._; let resta = vel * dt, andou = 0;
   while (v.rota && v.i < v.rota.length && resta > 1e-6) {
     const q = v.rota[v.i], d = q.map((x, k) => x - r.p[k]), n = Math.hypot(...d);
@@ -9076,10 +9091,10 @@ function RO_executar(r, dt) {
     if (q === 'bloqueado') { r.tarefa = null; r.anda = 0; v.evita.set(String(f.p || r.e), RO.t + 15); v.pensa = .4; v.preso = (v.preso || 0) + 1;
       // Muitas recusas seguidas: não é aquele alvo, é ele que está preso. Avisa, tenta com calma e, quem cava, é puxado pela estação.
       if (A.casa || f.a === 'depositar' || f.a === 'abastecer' || v.preso > 5) { RO_estado(r, 'bloqueado'); v.pensa = 3; if (RO_TIPOS[r.t].resgata && v.preso > 8 && !RO_naDoca(r)) { v.preso = 0; r.bat = Math.max(0, r.bat - 8); RO_saltar(r, RO_doca(r)); } } return; }
-    f.f = 1; f.t = 0; r.anda = 0;
+    f.f = 1; f.t = 0; r.anda = 0; const k = RO_T(r).tempo?.[f.a]; if (k) f.dur = (f.dur ?? A.dur) * k; // o ritmo da especialização
   }
   if (f.p) RO_virar(r, f.p[0] + .5, f.p[2] + .5, dt); f.t += dt; A.durante?.(r, f, dt); if (f.t < (f.dur ?? A.dur)) return;
-  r.tarefa = null; v.rk = null; r.bat = Math.max(0, r.bat - (f.gasto ?? A.gasto ?? 0)); A.fim(r, f); J.mudou = true;
+  r.tarefa = null; v.rk = null; r.bat = Math.max(0, r.bat - (f.gasto ?? A.gasto ?? 0) * (RO_T(r).gasto?.[f.a] ?? 1)); A.fim(r, f); J.mudou = true;
 }
 // Quem anda não fica no ar se tirarem o chão dele. Caiu em água, em lava ou fundo demais: a estação o puxa de volta.
 function RO_afunda(r, dt) {
@@ -9093,15 +9108,15 @@ function RO_soterrado(r, dt) {
 }
 // O que fazer agora: uma tarefa, ou o nome do estado em que ele fica.
 function RO_decidir(r) {
-  const T = RO_TIPOS[r.t], v = r._, doca = RO_naDoca(r); if (v.evita.size > 60) v.evita.clear();
+  const T = RO_T(r), v = r._, doca = RO_naDoca(r); if (v.evita.size > 60) v.evita.clear();
   if (r.lig && r.bat < RO_reserva(r)) v.recarga = true;
   const q = !r.lig ? 'desligado' : v.recarga ? 'voltando' : T.precisaArea && !r.area ? 'sem_area' : T.decidir(r);
   if (typeof q !== 'string') return q; if (doca) return q === 'voltando' ? 'carregando' : q;
   return { a: 'voltar', est: RO_ESTADOS[q][4] ? q : 'voltando' };
 }
 function RO_passo(r, dt) {
-  const v = r._, T = RO_TIPOS[r.t]; if (!RO_ativo(r)) { r.anda = 0; return; }
-  if (RO_chunk(r.e[0], r.e[2]) && J.m.get(...r.e) !== B.robo_estacao) return RO_desfazer(r);
+  const v = r._, T = RO_T(r); if (!RO_ativo(r)) { r.anda = 0; return; }
+  if (RO_chunk(r.e[0], r.e[2]) && J.m.get(...r.e) !== B.robo_estacao) return RO_desfazer(r); if (r.com) return OF_desperta(r, dt); // recém-montado: acorda antes de trabalhar
   const doca = RO_naDoca(r); let veio = 0; if (doca && r.bat < RO_BAT) { veio = RO_puxar(r, Math.min(RO_CARGA * dt, RO_BAT - r.bat)); r.bat += veio; }
   if (v.salto && !T.acompanha) return RO_pular(r, dt); if (!doca && !v.salto && (RO_soterrado(r, dt) || !T.voa && RO_afunda(r, dt))) return;
   if (T.passo?.(r, dt, doca)) return;
@@ -9113,7 +9128,7 @@ function RO_passo(r, dt) {
 }
 
 /* ---------- colocar e recolher ---------- */
-const RO_itemDe = r => ({ ...novo('robo_' + r.t), c: r.bat }); // a carga vai junto: recolocar não vira energia de graça
+const RO_itemDe = r => ({ ...novo('robo_' + r.t), c: r.bat, ...(r.nome && { nome: r.nome }), ...(r.esp && { esp: r.esp }), ...(r.com && { dorme: 1 }) }); // a carga vai junto: recolocar não vira energia de graça
 const RO_tudo = r => [RO_itemDe(r), ...r.slots, ...r.cel].filter(Boolean);
 function RO_tirar(r) { RO.lista.splice(RO.lista.indexOf(r), 1); if (RO.mira?.r === r) RO.mira = null; if (RO.mostra?.r === r) RO.mostra = null; J.mudou = true; if (J.tela?.t === 'robo' && J.tela.k === r.k) fecharTela(); }
 // Estação quebrada: robô, bagagem e célula caem ali.
@@ -9121,10 +9136,10 @@ function RO_desfazer(r) { const l = RO_tudo(r), p = r.e.map(v => v + .5); RO_tir
 function RO_recolher(r) { const l = RO_tudo(r); RO_tirar(r); for (const s of l) { const q = guardar(J.j.inv, s); if (q) soltar({ ...s, n: q }, J.j.p); } RO_som(r.p, v => Som.tom(700, 260, .25, .2 * v, 'triangle')); recado(`${RO_TIPOS[r.t].n}: de volta à mochila`); }
 // Área inicial: um quadrado em volta da estação, se couber sem invadir outro robô. O baú mais perto já fica escolhido.
 function RO_colocar(t, e, s) {
-  const T = RO_TIPOS[t], cheio = RO_ligados(RO_donoAqui) >= RO_MAX, r = RO_criar(t, e, { bat: Math.min(RO_BAT, s?.c ?? 50), yaw: J.j.yaw + Math.PI, lig: !cheio });
+  const T = RO_T({ t, esp: s?.esp }), cheio = RO_ligados(RO_donoAqui) >= RO_MAX, r = RO_criar(t, e, { bat: Math.min(RO_BAT, s?.c ?? 50), yaw: J.j.yaw + Math.PI, lig: !cheio, ...(s?.nome && { nome: s.nome }), ...(s?.esp && { esp: s.esp }), ...(s?.dorme && { com: OF_novoDespertar() }) });
   if (T.precisaArea && !T.semInicio) { const a = { x0: e[0] - 4, x1: e[0] + 4, z0: e[2] - 4, z1: e[2] + 4, y: e[1] }; if (!RO_ocupada(r, a)) r.area = a; }
   let menor = 6; for (const [k, c] of J.cont) { if (c.t !== 'bau') continue; const q = deChave(k), d = RO_dist(...q, e); if (d < menor && RO_marcasDe(T).includes('bau') && /^bau/.test(blocos[J.m.get(...q)].k)) { menor = d; r.bau = k; } }
-  recado(cheio ? `Limite de ${RO_MAX} robôs ligados: este ficou desligado` : T.semInicio ? `${T.n} a postos. Marque a área na tela do robô` : RO_marcasDe(T).includes('de') ? `${T.n} a postos. Escolha origem e destino na tela do robô` : r.area && !r.bau ? `${T.n} a postos. Falta escolher o baú, na tela do robô` : `${T.n} a postos. Botão direito para configurar`);
+  recado(cheio ? `Limite de ${RO_MAX} robôs ligados: este ficou desligado` : r.com ? `${T.n} na estação. Ele acorda assim que houver energia` : T.semInicio ? `${T.n} a postos. Marque a área na tela do robô` : RO_marcasDe(T).includes('de') ? `${T.n} a postos. Escolha origem e destino na tela do robô` : r.area && !r.bau ? `${T.n} a postos. Falta escolher o baú, na tela do robô` : `${T.n} a postos. Botão direito para configurar`);
   RO_som(r.p, v => [440, 660, 990].forEach((f, i) => Som.tom(f * (T.tom || 1), f * (T.tom || 1), .14, .18 * v, 'triangle', i * .09))); RO.mostra = r.area && { r, ate: RO.t + 6 }; return r;
 }
 
@@ -9132,7 +9147,8 @@ function RO_colocar(t, e, s) {
 const RO_LADO = 17, RO_ALCANCE = 16; // maior lado da área e distância da estação
 const RO_quadro = (a, b) => ({ x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[2], b[2]), z1: Math.max(a[2], b[2]), y: Math.round((a[1] + b[1]) / 2) + 1 });
 function RO_problema(r, a) {
-  const lado = RO_TIPOS[r.t].lado || RO_LADO, min = RO_TIPOS[r.t].ladoMin || 1; if (RO.mira?.a && Math.min(a.x1 - a.x0, a.z1 - a.z0) + 1 < min) return `A área precisa de pelo menos ${min} × ${min} blocos`; if (a.x1 - a.x0 >= lado || a.z1 - a.z0 >= lado) return `A área vai até ${lado} × ${lado} blocos`;
+  const T = RO_T(r), lado = T.lado || RO_LADO, min = T.ladoMin || 1; if (RO.mira?.a && Math.min(a.x1 - a.x0, a.z1 - a.z0) + 1 < min) return `A área precisa de pelo menos ${min} × ${min} blocos`; if (a.x1 - a.x0 >= lado || a.z1 - a.z0 >= lado) return `A área vai até ${lado} × ${lado} blocos`;
+  if (RO.mira?.a && T.largo && Math.min(a.x1 - a.x0, a.z1 - a.z0) >= T.largo) return `A ponte vai até ${lado} de comprimento e ${T.largo} de largura`;
   if (Math.max(Math.abs(a.x0 - r.e[0]), Math.abs(a.x1 - r.e[0]), Math.abs(a.z0 - r.e[2]), Math.abs(a.z1 - r.e[2])) > RO_ALCANCE || Math.abs(a.y - r.e[1]) > RO_ALCANCE) return `Fique a até ${RO_ALCANCE} blocos da estação`;
   const o = RO_ocupada(r, a); return o ? o.dono !== r.dono ? 'Esta área é de outra pessoa' : `Já há outro robô deste tipo nesta área` : '';
 }
@@ -9169,7 +9185,7 @@ novaFrente({
   desenhar(t) { const dt = trava(t - RO.tD, 0, .1); RO.tD = t; for (const r of RO.lista) RO_desenhar(r, t, dt); RO_farol(); RO_desenharTiros(); RO_desenharMarcas(t); },
   usar(a, s) {
     if (RO.mira) { RO_marcou(a); J.golpe = 1; J.usou = 9; return true; } // um clique, uma marca: segurar o botão não repete (o próximo clique zera J.usou)
-    if (J.j.agacha) return false; const it = s && itens[s.k], r = RO_naMira() || (a?.id === B.robo_estacao && RO_em(chaveDe(a.x, a.y, a.z)));
+    if (J.j.agacha) return false; if (OF_usar(a, s)) return true; /* terminal ou mesa da oficina numa estação livre */ const it = s && itens[s.k], r = RO_naMira() || (a?.id === B.robo_estacao && RO_em(chaveDe(a.x, a.y, a.z)));
     if (r) {
       if (s?.k === 'celula' && s.c >= 1 && r.bat < RO_BAT - 1) { const q = Math.min(s.c, RO_BAT - r.bat); s.c -= q; r.bat += q; J.golpe = 1; J.mudou = true; Som.tom(300, 900, .25, .25, 'triangle'); recado(`${RO_TIPOS[r.t].n}: bateria em ${Math.floor(r.bat)}%`); } else abrirTela('robo', r.k);
       return true;
@@ -9221,7 +9237,7 @@ RO_TIPOS.semeador = {
       if (b.arada && !J.m.get(x, y + 1, z)) { RO_foge(r, [x, y + 1, z]) ? foge = true : vazias.push([x, y + 1, z]); return true; } return SOLIDO[id];
     });
     // Numa horta grande sempre há algo maduro: a cada oito tarefas a rega passa na frente.
-    const v_ = r._, rega = () => { v_.semRega = 0; const s = RO_perto(r, verdes.filter(([x, y, z]) => !molhado(x, y - 1, z))); if (!s) return null; if (r.agua > 0) return { a: 'regar', p: s }; const f = RO_agua(r); return f && !RO_foge(r, f) ? { a: 'encher', p: f } : null; };
+    const v_ = r._, rega = () => { v_.semRega = 0; if (RO_T(r).tanque === 0) return null; const s = RO_perto(r, verdes.filter(([x, y, z]) => !molhado(x, y - 1, z))); if (!s) return null; if (r.agua > 0) return { a: 'regar', p: s }; const f = RO_agua(r); return f && !RO_foge(r, f) ? { a: 'encher', p: f } : null; };
     if ((v_.semRega = (v_.semRega || 0) + 1) > 8) { const q = rega(); if (q) return q; }
     const p = RO_perto(r, prontas); if (p) return RO_vagas(r) < 2 && !RO_cabe(r.slots, RO_colheita(...p, blocos[J.m.get(...p)].cultura.c)) ? RO_descarregar(r) || 'bau_cheio' : { a: 'colher', p };
     const v = RO_perto(r, vazias); let falta = false;
@@ -9232,7 +9248,7 @@ RO_TIPOS.semeador = {
     }
     return rega() || RO_descarregar(r) || (falta ? 'sem_semente' : foge ? 'bloqueado' : 'esperando');
   },
-  ficha: r => [['Tanque', r.agua / RO_TANQUE, `${r.agua} de ${RO_TANQUE} regas${r.agua || RO_agua(r) ? '' : ' · sem água por perto'}`]],
+  ficha: r => RO_T(r).tanque === 0 ? [] : [['Tanque', r.agua / (RO_T(r).tanque || RO_TANQUE), `${r.agua} de ${RO_T(r).tanque || RO_TANQUE} regas${r.agua || RO_agua(r) ? '' : ' · sem água por perto'}`]],
   opcoes: r => [['cultura', 'Plantar', [['', 'O que tiver'], ...Object.entries(CULTURAS).map(([c, d]) => [c, d.n])]]],
 };
 Object.assign(RO_ACOES, {
@@ -9245,9 +9261,9 @@ Object.assign(RO_ACOES, {
     const c = RO_SEMENTES()[k]; if (!c || J.m.get(x, y, z) || !ehArada(J.m.get(x, y - 1, z)) || !RO_tem(r, k)) return; tirar(r.slots, k, 1);
     por(x, y, z, B[CULTURAS[c].bloco + '0'], false); const q = chaveDe(x, y, z), solo = chaveDe(x, y - 1, z); J.plantas.delete(q); J.cresce.set(q, 50); J.solo.set(solo, J.solo.get(solo) || 0); RO_som(r.p, v => Som.chiado(800, .12, .35 * v));
   } },
-  regar: { cima: true, dur: 1.3, gasto: .5, durante(r, { p: [x, , z] }, dt) { if (Math.random() < dt * 40) part(x + sorte(-.6, 1.6), r.p[1] + .1, z + sorte(-.6, 1.6), [.6, .8, 1], { v: [0, -1.5, 0], g: 8, vida: .45, tam: .05, brilho: .2 }); },
-    fim(r, { p: [x, y, z] }) { if (r.agua <= 0) return; r.agua--; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const id = J.m.get(x + a, y - 1, z + b); if (!ehArada(id)) continue; J.solo.set(chaveDe(x + a, y - 1, z + b), 120); const n = terraDe(true, blocos[id].adubo); if (n !== id) por(x + a, y - 1, z + b, n, false); } RO_som(r.p, v => Som.chiado(2500, .3, .2 * v)); } },
-  encher: { cima: true, dur: 1.6, gasto: .3, fim(r, { p }) { if (NIVEL[J.m.get(...p)]) { r.agua = RO_TANQUE; r._.semRega = 99; RO_som(r.p, v => Som.chiado(700, .4, .25 * v)); } } },
+  regar: { cima: true, dur: 1.3, gasto: .5, durante(r, { p: [x, , z] }, dt) { const q = RO_T(r).rega || 1; if (Math.random() < dt * 40 * q) part(x + sorte(.4 - q, .6 + q), r.p[1] + .1, z + sorte(.4 - q, .6 + q), [.6, .8, 1], { v: [0, -1.5, 0], g: 8, vida: .45, tam: .05, brilho: .2 }); },
+    fim(r, { p: [x, y, z] }) { if (r.agua <= 0) return; r.agua--; const q = RO_T(r).rega || 1; for (let a = -q; a <= q; a++) for (let b = -q; b <= q; b++) { const id = J.m.get(x + a, y - 1, z + b); if (!ehArada(id)) continue; J.solo.set(chaveDe(x + a, y - 1, z + b), 120); const n = terraDe(true, blocos[id].adubo); if (n !== id) por(x + a, y - 1, z + b, n, false); } RO_som(r.p, v => Som.chiado(2500, .3, .2 * v)); } },
+  encher: { cima: true, dur: 1.6, gasto: .3, fim(r, { p }) { if (NIVEL[J.m.get(...p)]) { r.agua = RO_T(r).tanque || RO_TANQUE; r._.semRega = 99; RO_som(r.p, v => Som.chiado(700, .4, .25 * v)); } } },
 });
 
 /* ---------- Lenhador ---------- */
@@ -9268,6 +9284,8 @@ const RO_solta = a => { const n = c => a.folhas.reduce(q => q + (Math.random() <
 // Solo de verdade: o que se cava com a pá, menos canteiro. Vale para areia, cinza, limo e os chãos de fronteira, sem lista de nomes.
 const RO_solo = id => { const b = blocos[id]; return b.ferr === 'pa' && !!Nucleo.OP[id] && !b.arada; }, RO_vazio = (x, y, z) => { const id = J.m.get(x, y, z), b = blocos[id]; return !id || !!b.troca && !NIVEL[id] && !(itens[b.k] && posto(x, y, z)); }; // mato vale como vazio; musgo-lume posto pelo jogador, não
 const RO_podePlantar = (x, y, z) => RO_vazio(x, y, z) && RO_solo(J.m.get(x, y - 1, z)), RO_ehMuda = k => k === 'muda_fruta' || !!blocos[itens[k]?.bloco]?.muda;
+// A madeira do corte. Com a chave ligada, o Serrador entrega em tábuas, na conta exata da receita de sempre; tronco sem receita de tábua sai como é.
+const RO_madeira = (r, a) => { const k = blocos[a.id].drop, n = a.troncos.length, t = RO_T(r).serra && r.op.tabua && receitas.find(q => q.k === 'tabua' && q.usa[k]); return [t ? ['tabua', n / t.usa[k] * t.n] : [k, n]]; };
 RO_TIPOS.lenhador = {
   n: 'Lenhador', cor: '#ff9a3c', vel: 2, tom: .7, slots: 9, precisaArea: true, op: { replanta: '1' },
   reserva: k => RO_ehMuda(k) ? 8 : 0,
@@ -9281,17 +9299,17 @@ RO_TIPOS.lenhador = {
     RO_varrer(r, 6, 6, (x, y, z, id) => { if (!RO_veu(id) && (FOLHAS_DE[madeiraDe(id)] === undefined || FOLHAS_DE[madeiraDe(J.m.get(x, y - 1, z))] !== undefined)) return false; const p = [x, y, z]; if ((v.nao.get(String(p)) || 0) > RO.t) return true; RO_foge(r, p) ? foge = true : bases.push(p); return true; });
     while (bases.length) {
       const p = RO_perto(r, bases), a = RO_arvore(...p); bases.splice(bases.indexOf(p), 1); if (!a) { v.nao.set(String(p), RO.t + 30); continue; }
-      if (!RO_cabe(r.slots, [[blocos[a.id].drop, a.troncos.length], ['graveto', 6], ['bagas', 3], [a.muda, 3], ...(a.veu ? [['muda_fruta', 1], ['tronco_mar_musgo', 1], ['tronco_rubro_musgo', 1]] : [])])) return RO_descarregar(r) || 'bau_cheio'; return { a: 'cortar', p, dur: 2 + a.troncos.length * .9, gasto: 2 + a.troncos.length * .5, ...(a.veu === 'bulbeira' && { folga: 1.3 }) }; // o tronco da Bulbeira passa do bloco: ele corta pela quina
+      if (!RO_cabe(r.slots, [...RO_madeira(r, a), ['graveto', 6], ['bagas', 3], [a.muda, 3], ...(a.veu ? [['muda_fruta', 1], ['tronco_mar_musgo', 1], ['tronco_rubro_musgo', 1]] : [])])) return RO_descarregar(r) || 'bau_cheio'; return { a: 'cortar', p, dur: 2 + a.troncos.length * .9, gasto: 2 + a.troncos.length * .5, ...(a.veu === 'bulbeira' && { folga: 1.3 }) }; // o tronco da Bulbeira passa do bloco: ele corta pela quina
     }
     return RO_descarregar(r) || (r.op.replanta && r.falta.length ? 'sem_muda' : foge ? 'bloqueado' : 'esperando');
   },
   ficha: r => [['Tocos para replantar', 0, String(r.falta.length)]],
-  opcoes: () => [['replanta', 'Replantar', [['1', 'Sim'], ['', 'Não']]]],
+  opcoes: r => [['replanta', 'Replantar', [['1', 'Sim'], ['', 'Não']]], ...(RO_T(r).serra ? [['tabua', 'Entregar em tábuas', [['', 'Não'], ['1', 'Sim']]]] : [])],
 };
 Object.assign(RO_ACOES, {
   cortar: { alc: 1.6, durante(r, f, dt) { const v = r._; if ((v.lasca = (v.lasca || 0) - dt) > 0) return; v.lasca = .16; const [x, y, z] = f.p, id = J.m.get(x, y, z); if (!id) return; if (RO_dist(...r.p, J.j.p) < 30) estilhaco(x, y, z, id, 2, [Math.sign(r.p[0] - x - .5), 0, Math.sign(r.p[2] - z - .5)]); RO_som(r.p, q => Som.chiado(900 + Math.random() * 300, .13, .2 * q, 2)); },
     fim(r, { p: [x, y, z] }) {
-      const a = RO_arvore(x, y, z); if (!a) return; const l = [[blocos[a.id].drop, a.troncos.length], ...RO_solta(a)], perto = RO_dist(...r.p, J.j.p) < 48;
+      const a = RO_arvore(x, y, z); if (!a) return; const l = [...RO_madeira(r, a), ...RO_solta(a)], perto = RO_dist(...r.p, J.j.p) < 48;
       if (!RO_cabe(r.slots, l)) return; const base = Math.min(...a.troncos.map(t => t[1])), chaves = new Set(), pecas = [];
       if (a.veu && perto) { tombarDoVeu(a.troncos, r.p, 0); RO_som(r.p, v => Som.tom(90, 45, 1.1, .3 * v, 'sawtooth')); } // sai inteira, com a cena da queda: o caule que sobrasse seria uma parede invisível
       else for (const [X, Y, Z] of [...a.troncos, ...a.folhas]) { pecas.push([X - x, Y - base, Z - z, J.m.get(X, Y, Z)]); por(X, Y, Z, 0, false); for (const [u, w] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) chaves.add(chave(X + u >> 4, Z + w >> 4)); }
@@ -9299,14 +9317,14 @@ Object.assign(RO_ACOES, {
       RO_por(r, l); if (r.falta.length < 40) r.falta.push([x, base, z, a.muda]); r._.pensa = 1.7; // espera a árvore cair antes de mexer no toco
     } },
   mudar: { alc: 1.6, dur: 1.2, gasto: .6, fim(r, { p: [x, y, z], k }) {
-    if (!RO_podePlantar(x, y, z) || !RO_ehMuda(k) || !RO_tem(r, k)) return; tirar(r.slots, k, 1); por(x, y, z, itens[k].bloco, false); J.cresce.set(chaveDe(x, y, z), 240); RO.mudas.add(chaveDe(x, y, z)); r.falta = r.falta.filter(q => q[0] !== x || q[1] !== y || q[2] !== z); RO_som(r.p, v => Som.chiado(800, .12, .35 * v));
+    if (!RO_podePlantar(x, y, z) || !RO_ehMuda(k) || !RO_tem(r, k)) return; tirar(r.slots, k, 1); por(x, y, z, itens[k].bloco, false); J.cresce.set(chaveDe(x, y, z), 240 * (RO_T(r).broto || 1)); RO.mudas.add(chaveDe(x, y, z)); r.falta = r.falta.filter(q => q[0] !== x || q[1] !== y || q[2] !== z); RO_som(r.p, v => Som.chiado(800, .12, .35 * v));
   } },
 });
 
 /* ---------- Sentinela ---------- */
 const RO_VISTA = 12, RO_TIRO = 7.5, RO_DANO = 2.5; // enxerga, atira e quanto tira: perto de um sexto do dano da lâmina Mk I por segundo
 RO_TIPOS.sentinela = {
-  n: 'Sentinela', cor: '#59c8ff', vel: 4.4, tom: 1, slots: 0, vida: 24, acompanha: true, op: { modo: 'seguir' },
+  n: 'Sentinela', cor: '#59c8ff', vel: 4.4, tom: 1, slots: 0, vida: 24, vista: RO_VISTA, tiro: RO_TIRO, ritmo: 1.2, acompanha: true, op: { modo: 'seguir' },
   decidir: () => 'esperando',
   // Cuida de tudo sozinha, menos da recarga, que é a de todos.
   passo(r, dt, doca) {
@@ -9320,20 +9338,20 @@ RO_TIPOS.sentinela = {
     r.bat = Math.max(0, r.bat - dt * (doca ? 0 : .04)); r.tarefa = null; const guarda = r.op.modo === 'guardar', centro = guarda ? RO_doca(r) : j.p;
     if (!guarda && RO_dist(...r.p, j.p) > 60) { if (!doca) return RO_recuar(r, dt); RO_estado(r, 'esperando'); return true; }
     if ((v.olhaT = (v.olhaT || 0) - dt) <= 0) { v.olhaT = .35; v.mob = RO_hostil(r, centro); }
-    let m = v.mob; if (m && (!J.mobs.includes(m) || RO_dist(...m.p, centro) > RO_VISTA + 3)) m = v.mob = null; RO_apanhar(r); if (r.vida <= 0) return true; v.tiroT = (v.tiroT || 0) - dt;
+    let m = v.mob; if (m && (!J.mobs.includes(m) || RO_dist(...m.p, centro) > this.vista + 3)) m = v.mob = null; RO_apanhar(r); if (r.vida <= 0) return true; v.tiroT = (v.tiroT || 0) - dt;
     if (m) {
-      const d = RO_dist(...m.p, r.p), ve = d < RO_TIRO && RO_linha(r, m); RO_estado(r, 'lutando');
-      if (ve) { r.anda = 0; v.rota = null; RO_virar(r, m.p[0], m.p[2], dt); if (v.tiroT <= 0) { v.tiroT = 1.2; r.bat = Math.max(0, r.bat - .8); v.coice = 1; RO.tiros.push({ r, m, de: [r.p[0], r.p[1] + .62, r.p[2]], t: 0 }); RO_som(r.p, q => { Som.tom(980, 320, .12, .2 * q, 'square'); Som.chiado(2600, .06, .14 * q); }); } return true; }
-      return RO_seguir(r, m.p, RO_TIRO - 2.5, dt, true), true;
+      const d = RO_dist(...m.p, r.p), ve = d < this.tiro && RO_linha(r, m); RO_estado(r, 'lutando');
+      if (ve) { r.anda = 0; v.rota = null; RO_virar(r, m.p[0], m.p[2], dt); if (v.tiroT <= 0) { v.tiroT = this.ritmo; r.bat = Math.max(0, r.bat - .8); v.coice = 1; RO.tiros.push({ r, m, de: [r.p[0], r.p[1] + .62, r.p[2]], t: 0 }); RO_som(r.p, q => { Som.tom(980, 320, .12, .2 * q, 'square'); Som.chiado(2600, .06, .14 * q); }); } return true; }
+      return RO_seguir(r, m.p, this.tiro - 2.5, dt, true), true;
     }
     RO_estado(r, guarda ? 'guarda' : 'seguindo'); if (guarda) { if (doca) { r.anda = 0; return true; } return RO_seguir(r, RO_doca(r), 0, dt), true; }
     const [onde, longe] = RO_aoLado(r, j); RO_seguir(r, onde, longe, dt); return true;
   },
-  ficha: r => [['Carcaça', r.vida / RO_TIPOS.sentinela.vida, `${Math.ceil(r.vida)} de ${RO_TIPOS.sentinela.vida}`]],
+  ficha: r => [['Carcaça', r.vida / RO_T(r).vida, `${Math.ceil(r.vida)} de ${RO_T(r).vida}`]],
   opcoes: () => [['modo', 'Tarefa', [['seguir', 'Acompanhar'], ['guardar', 'Guardar a estação']]]],
 };
 // Hostil mais perto de quem ela protege. Chefe só quando não há outro: ela ajuda, não segura a luta.
-function RO_hostil(r, c) { if (J.criativo) return null; let m = null, d = RO_VISTA; for (const o of J.mobs) { if (!o.d.mau || o.oculto) continue; /* camuflada: ela não denuncia */ const q = RO_dist(...o.p, c) + (o.d.chefe ? 6 : 0); if (q < d) { d = q; m = o; } } return m; }
+function RO_hostil(r, c) { if (J.criativo) return null; let m = null, d = RO_T(r).vista; for (const o of J.mobs) { if (!o.d.mau || o.oculto) continue; /* camuflada: ela não denuncia */ const q = RO_dist(...o.p, c) + (o.d.chefe ? 6 : 0); if (q < d) { d = q; m = o; } } return m; }
 const RO_linha = (r, m) => { const o = [r.p[0], r.p[1] + .6, r.p[2]], q = [m.p[0] - o[0], m.p[1] + m.h * .5 - o[1], m.p[2] - o[2]], n = Math.hypot(...q) || 1; return !mirar(o, q.map(v => v / n), n - .3); };
 // Tiro que acerta: metade do XP se for o golpe final, e quase nada contra chefe.
 function RO_acertar(r, m) {
@@ -9398,6 +9416,8 @@ function RO_beira(r) {
   let m = 0, d = 1e9; l.forEach(([x, z], i) => { const q = Math.hypot(x - r.e[0], z - r.e[2]); if (q < d) { d = q; m = i; } }); v.beiraK = k; return v.beira = [...l.slice(m), ...l.slice(0, m)];
 }
 const RO_degrau = (r, x, z, n) => { if (n < 0) return false; const l = RO_beira(r), q = l[n % l.length]; return q[0] === x && q[1] === z; };
+// O que o bloco rende. A Peneira só guarda minério: a pedra se perde.
+const RO_rende = (r, id) => { const k = blocos[id].drop; return !k || RO_T(r).peneira && !/^v_/.test(blocos[id].k) ? [] : [[k, 1]]; };
 RO_TIPOS.escavador = {
   n: 'Escavador', cor: '#ffd23f', vel: 1.5, tom: .6, slots: 9, precisaArea: true, lado: 9, ladoMin: 3, semInicio: true, resgata: true, op: { fundo: '8' },
   frases: { pronto: 'Chegou ao fundo pedido. Marque outra área ou aumente a profundidade.', trabalhando: 'Cava por camadas e deixa uma escada na beirada.' },
@@ -9406,7 +9426,7 @@ RO_TIPOS.escavador = {
     for (let n = r.camada ?? -3; n < fundo; n++) {
       const y = a.y - 1 - n, l = []; if (y < 3) break; for (let x = a.x0; x <= a.x1; x++) for (let z = a.z0; z <= a.z1; z++) if (!RO_degrau(r, x, z, n) && RO_cavavel(r, x, y, z)) { if (RO_foge(r, [x, y, z])) foge = true; else l.push([x, y, z]); }
       const p = RO_perto(r, l); if (!p) continue; r.camada = n; const b = blocos[J.m.get(...p)];
-      if (b.drop && !RO_cabe(r.slots, [[b.drop, 1]])) return RO_descarregar(r) || 'bau_cheio'; return { a: 'minerar', p, dur: .6 + b.dureza * 1.1, gasto: .4 + b.dureza * .3 };
+      if (!RO_cabe(r.slots, RO_rende(r, J.m.get(...p)))) return RO_descarregar(r) || 'bau_cheio'; return { a: 'minerar', p, dur: .6 + b.dureza * 1.1, gasto: .4 + b.dureza * .3 };
     }
     return RO_descarregar(r) || (foge ? 'bloqueado' : 'pronto');
   },
@@ -9416,7 +9436,7 @@ RO_TIPOS.escavador = {
 Object.assign(RO_ACOES, {
   // Nunca em cima do bloco que vai tirar.
   minerar: { serve: (x, y, z) => (x || z) && Math.hypot(x, y, z) <= 1.75 && y >= -1 && y <= 1, durante(r, f, dt) { const v = r._; if ((v.lasca = (v.lasca || 0) - dt) > 0) return; v.lasca = .2; const id = J.m.get(...f.p); if (!id) return; if (RO_dist(...r.p, J.j.p) < 24) estilhaco(...f.p, id, 2); RO_som(r.p, q => { Som.chiado(420 + Math.random() * 160, .16, .22 * q, 2); }); },
-    fim(r, { p: [x, y, z] }) { if (!RO_cavavel(r, x, y, z)) return; const b = blocos[J.m.get(x, y, z)], l = b.drop ? [[b.drop, 1]] : []; if (!RO_cabe(r.slots, l)) return; por(x, y, z, 0, false); RO_por(r, l); RO_som(r.p, q => Som.chiado(240, .16, .35 * q, 1, 'lowpass')); } },
+    fim(r, { p: [x, y, z] }) { if (!RO_cavavel(r, x, y, z)) return; const id = J.m.get(x, y, z), l = RO_rende(r, id); if (!RO_cabe(r.slots, l)) return; por(x, y, z, 0, false); RO_por(r, l); RO_som(r.p, q => Som.chiado(240, .16, .35 * q, 1, 'lowpass')); } },
 });
 
 /* ---------- Carregador ---------- */
@@ -9467,7 +9487,7 @@ RO_TIPOS.explorador = {
     const v = r._, j = RO_dono(r); v.eco = Math.max(0, (v.eco || 0) - dt); if (v.salto) { RO_pular(r, dt); return true; } if (r.bat <= 0 && !doca) return false;
     if (v.recarga || !r.lig) return !doca && RO_recuar(r, dt); if (r.bat < 12 && !(doca && r.bat > 90)) { v.recarga = true; return !doca && RO_recuar(r, dt); }
     if (r.op.modo !== 'seguir' || RO_dist(...r.p, j.p) > 60) { if (!doca) return RO_recuar(r, dt); r.anda = 0; RO_estado(r, 'esperando'); return true; }
-    r.bat = Math.max(0, r.bat - dt * (r.op.luz ? .13 : .07)); r.tarefa = null; RO_estado(r, 'seguindo'); RO_seguir(r, RO_ombro(r, j), 0, dt);
+    r.bat = Math.max(0, r.bat - dt * (r.op.luz ? .13 : .07) * (this.gasta || 1)); r.tarefa = null; RO_estado(r, 'seguindo'); RO_seguir(r, RO_ombro(r, j), 0, dt);
     if ((v.ecoT = (v.ecoT ?? 2) - dt) <= 0) { v.ecoT = 7; RO_sondar(r); } if (r.op.poe) RO_deixarLuz(r); return true;
   },
   ficha: () => [], opcoes: () => [['modo', 'Tarefa', [['seguir', 'Acompanhar'], ['ficar', 'Ficar na estação']]], ['luz', 'Farol', [['1', 'Aceso'], ['', 'Apagado']]], ['veio', 'Sonar procura', [['', 'Todos'], ...Object.values(blocos).filter(b => /^v_/.test(b.k) && b.nivel <= RO_NIVEL).map(b => [b.k, itens[b.drop].n])]], ['poe', 'Deixar lanternas da bagagem no escuro', [['1', 'Sim'], ['', 'Não']]]],
@@ -9480,7 +9500,7 @@ function RO_ombro(r, j) {
 }
 // Sonar: até três veios perto, só no subsolo. O adamante não aparece: esse se acha no olho.
 function RO_sondar(r) {
-  const [X, Y, Z] = r.p.map(Math.floor), l = [], S = RO_SONAR; r._.ecos = []; if (!RO_subsolo(X, Y, Z)) return;
+  const [X, Y, Z] = r.p.map(Math.floor), l = [], S = RO_T(r).sonar ?? RO_SONAR; r._.ecos = []; if (!S || !RO_subsolo(X, Y, Z)) return;
   for (let x = -S; x <= S; x++) for (let y = -S; y <= S; y++) for (let z = -S; z <= S; z++) { const d = Math.hypot(x, y, z); if (d > S) continue; const id = J.m.get(X + x, Y + y, Z + z); if (RO_ehVeio(id) && blocos[id].nivel <= RO_NIVEL && (!r.op.veio || blocos[id].k === r.op.veio)) l.push([d, X + x, Y + y, Z + z, id]); }
   l.sort((a, b) => a[0] - b[0]); for (const [, x, y, z, id] of l) if (r._.ecos.length < 3 && r._.ecos.every(e => RO_dist(...e.p, [x, y, z]) > 2)) r._.ecos.push({ p: [x, y, z], id, ate: RO.t + 6 });
   if (r._.ecos.length) { r._.eco = 1.4; RO_som(r.p, v => { Som.tom(1500, 1480, .12, .13 * v); Som.tom(2200, 2180, .16, .1 * v, 'sine', .16); }); }
@@ -9497,7 +9517,7 @@ function RO_deixarLuz(r) {
 }
 // O farol usa a mesma luz da lanterna na mão, no lugar do robô. Com lanterna na mão, a do jogador continua valendo.
 function RO_farol() {
-  if (!J.j || naEsquerda()) return; const c = R.cam.position; let m = null, d = 26; for (const r of RO.lista) if (r.t === 'explorador' && r.op.luz && r.bat > 0 && r.lig && r.est === 'seguindo') { const q = RO_dist(...r.p, [c.x, c.y, c.z]); if (q < d) { d = q; m = r; } } if (m) { U.uMao.value = Math.max(U.uMao.value, 1); U.uMaoP.value.set(m.p[0], m.p[1] + .4, m.p[2]); }
+  if (!J.j || naEsquerda()) return; const c = R.cam.position; let m = null, d = 26; for (const r of RO.lista) if (r.t === 'explorador' && r.op.luz && r.bat > 0 && r.lig && r.est === 'seguindo') { const q = RO_dist(...r.p, [c.x, c.y, c.z]); if (q < d) { d = q; m = r; } } if (m) { U.uMao.value = Math.max(U.uMao.value, RO_T(m).farol || 1); U.uMaoP.value.set(m.p[0], m.p[1] + .4, m.p[2]); }
 }
 
 /* ---------- Pescador ---------- */
@@ -9515,16 +9535,18 @@ RO_TIPOS.pescador = {
   extra(r, F, base, luz, t) { const f = r.tarefa; if (f?.a !== 'pescar' || !f.f) return; const a = v3(0, .15, -.6).applyMatrix4(F.M.vara).applyMatrix4(base), morde = f.dur - f.t < 1.6, c = v3(f.p[0] + .5 - Math.sin(r.yaw) * .3, f.p[1] + .92 + (morde ? -.1 + Math.sin(t * 26) * .05 : Math.sin(t * 2.4) * .02), f.p[2] + .5 - Math.cos(r.yaw) * .3), d = c.clone().sub(a), L = d.length(); if (L < .05) return; mC.compose(a.clone().addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L, .012, .012)); R.peca(mC, C.creme, luz, { redondo: .3, brilho: .1 }); for (const [dy, s, cor] of [[0, .1, C.coral], [.05, .065, C.creme]]) { monta(mA, c.x, c.y + dy, c.z, 0, 0, 0, s, s * .8, s); R.peca(mA, cor, luz, { redondo: .8, brilho: .15 }); } },
 };
 Object.assign(RO_ACOES, { pescar: { cima: true, gasto: 1, durante(r, f, dt) { if (f.dur - f.t < 1.6 && Math.random() < dt * 16) part(f.p[0] + .5 + sorte(-.3, .3), f.p[1] + 1, f.p[2] + .5 + sorte(-.3, .3), [.7, .85, 1], { v: [sorte(-1, 1), sorte(1, 2.4), sorte(-1, 1)], vida: .5, tam: .06, brilho: .3 }); },
-  fim(r, { p: [x, y, z] }) { const k = RO_ISCAS.find(k => RO_tem(r, k)); if (!k || !NIVEL[J.m.get(x, y, z)]) return; const q = Math.random(), l = [['peixe_cru' + SUFIXO[q < .8 ? 0 : q < .97 ? 1 : 2], 1]]; if (!RO_cabe(r.slots, l)) return; tirar(r.slots, k, 1); RO_por(r, l); RO_som(r.p, v => { Som.chiado(700, .35, .25 * v); Som.tom(520, 780, .14, .12 * v, 'triangle'); }); } } });
+  fim(r, { p: [x, y, z] }) { const k = RO_ISCAS.find(k => RO_tem(r, k)); if (!k || !NIVEL[J.m.get(x, y, z)]) return; const q = Math.random(), [boa, otima] = RO_T(r).sorte || [.8, .97], l = [['peixe_cru' + SUFIXO[q < boa ? 0 : q < otima ? 1 : 2], 1]]; if (!RO_cabe(r.slots, l)) return; tirar(r.slots, k, 1); RO_por(r, l); RO_som(r.p, v => { Som.chiado(700, .35, .25 * v); Som.tom(520, 780, .14, .12 * v, 'triangle'); }); } } });
 
 /* ---------- Construtor ---------- */
 // Só cubos cheios, dos que o jogador já tem. Nunca troca nem tira o que está lá: preenche o vazio da planta.
 const RO_ehTijolo = k => { const b = blocos[itens[k]?.bloco]; return !!b && b.tipo === 1 && b.solido && !b.folha && !b.arada && !b.vira && !b.gerador && !b.arvore && !b.tronco && !b.muda && b.k !== 'caixote'; };
-const RO_PLANTAS = { piso: 'Piso', muro: 'Muro', cabana: 'Cabana' };
+const RO_PLANTAS = { piso: 'Piso', muro: 'Muro', cabana: 'Cabana' }; // a Ponte é do Construtor de pontes: OF_ESP
 function RO_planta(r) {
   const a = r.area, v = r._, k = JSON.stringify(a) + r.op.planta; if (v.plantaK === k) return v.planta; const l = [], y0 = a.y, borda = (x, z) => x === a.x0 || x === a.x1 || z === a.z0 || z === a.z1, mx = a.x0 + a.x1 >> 1, mz = a.z0 + a.z1 >> 1;
   // A abertura fica no meio do lado virado para a estação.
   const dx = r.e[0] - (a.x0 + a.x1) / 2, dz = r.e[2] - (a.z0 + a.z1) / 2, vao = Math.abs(dx) > Math.abs(dz) ? [dx > 0 ? a.x1 : a.x0, mz] : [mx, dz > 0 ? a.z1 : a.z0], ehVao = (x, z) => x === vao[0] && z === vao[1], cada = f => { for (let x = a.x0; x <= a.x1; x++) for (let z = a.z0; z <= a.z1; z++) f(x, z); };
+  // Ponte: o piso inteiro e, com três de largura ou mais, uma mureta em cada lado comprido.
+  if (r.op.planta === 'ponte') { const X = a.x1 - a.x0, Z = a.z1 - a.z0, lado = (x, z) => X >= Z ? z === a.z0 || z === a.z1 : x === a.x0 || x === a.x1; cada((x, z) => l.push([x, y0 - 1, z])); if (Math.min(X, Z) > 1) cada((x, z) => { if (lado(x, z)) l.push([x, y0, z]); }); v.plantaK = k; return v.planta = l; }
   if (r.op.planta !== 'muro') cada((x, z) => l.push([x, y0 - 1, z])); if (r.op.planta !== 'piso') for (let h = 0; h < 3; h++) cada((x, z) => { if (borda(x, z) && !(ehVao(x, z) && (h < 2 || r.op.planta === 'muro'))) l.push([x, y0 + h, z]); }); if (r.op.planta === 'cabana') cada((x, z) => l.push([x, y0 + 3, z]));
   v.plantaK = k; return v.planta = l;
 }
@@ -9538,7 +9560,7 @@ RO_TIPOS.construtor = {
     const y = Math.min(...falta.map(p => p[1])), l = falta.filter(p => p[1] === y && !RO_foge(r, p)), p = RO_perto(r, l.filter(p => !RO_noCaminho(r, ...p))); if (p) return { a: 'assentar', p, k: tem.k }; return l.length ? { a: 'afastar', p: l[0] } : 'bloqueado';
   },
   ficha(r) { if (!r.area) return []; const l = RO_planta(r), n = l.filter(p => !RO_vazio(...p)).length; return [['Obra', n / l.length, `${n} de ${l.length} blocos`]]; },
-  opcoes(r) { const l = [...new Set([...r.slots, ...(RO_bau(r) || [])].filter(s => s && RO_ehTijolo(s.k)).map(s => s.k))].slice(0, 8); return [['planta', 'O que montar', Object.entries(RO_PLANTAS)], ['bloco', 'Com qual bloco', [['', 'O que tiver'], ...l.map(k => [k, itens[k].n])]]]; },
+  opcoes(r) { const l = [...new Set([...r.slots, ...(RO_bau(r) || [])].filter(s => s && RO_ehTijolo(s.k)).map(s => s.k))].slice(0, 8); return [['planta', 'O que montar', Object.entries(RO_T(r).plantas || RO_PLANTAS)], ['bloco', 'Com qual bloco', [['', 'O que tiver'], ...l.map(k => [k, itens[k].n])]]]; },
 };
 Object.assign(RO_ACOES, {
   // Alcança até quatro blocos acima do pé, e nunca de dentro do lugar da peça.
@@ -9555,23 +9577,23 @@ RO_TIPOS.cuidador = {
   reserva: k => Object.values(COMIDA).some(l => l.includes(k)) ? 16 : 0, frases: { esperando: 'Todos cuidados. Ele confere de novo sozinho.', trabalhando: 'Tosa, recolhe e alimenta quem está no cercado.' },
   decidir(r) {
     const v = r._, l = RO_noCercado(r), todos = RO_noCercado(r, 1), perto = q => q.sort((a, b) => RO_dist(...a.p, r.p) - RO_dist(...b.p, r.p))[0], vai = (a, m) => { v.quem = m; return { a, p: m.p.map(Math.floor) }; }, livre = m => !(v.nao?.get(m) > RO.t); v.nao ??= new WeakMap(); let falta = false;
-    const la = perto(l.filter(m => RO_felpaDe(m) && RO_adulto(m) && !(m.pelado > 0) && livre(m))); if (la) return RO_cabe(r.slots, [['felpa', 5]]) ? vai('tosar', la) : RO_descarregar(r) || 'bau_cheio';
+    const la = !RO_T(r).semTosa && perto(l.filter(m => RO_felpaDe(m) && RO_adulto(m) && !(m.pelado > 0) && livre(m))); if (la) return RO_cabe(r.slots, [['felpa', 5]]) ? vai('tosar', la) : RO_descarregar(r) || 'bau_cheio';
     const o = perto(J.solto.filter(o => o.id > 4 && RO_naArea(r, Math.floor(o.p[0]), Math.floor(o.p[2])) && Math.abs(o.p[1] - r.area.y) < 4 && livre(o) && guardar(r.slots.map(s => s && { ...s }), { ...o.s }) < o.s.n)); if (o) return vai('juntar', o);
     if (r.op.cria && !rebanhoCheio()) for (const t of new Set(l.map(m => m.t))) {
-      const seus = l.filter(m => m.t === t), come = COMIDA[t]; if (!come || todos.filter(m => m.t === t).length >= +r.op.lote) continue; /* o encostado na cerca também conta */ const fome = seus.filter(m => RO_adulto(m) && !(m.amor > 0) && !(m.cria > 0)), amando = seus.some(m => m.amor > 0); if (fome.length + (amando ? 1 : 0) < 2) continue;
+      const seus = l.filter(m => m.t === t), come = COMIDA[t]; if (!come || todos.filter(m => m.t === t).length >= r.op.lote * (RO_T(r).lote || 1)) continue; /* o encostado na cerca também conta */ const fome = seus.filter(m => RO_adulto(m) && !(m.amor > 0) && !(m.cria > 0)), amando = seus.some(m => m.amor > 0); if (fome.length + (amando ? 1 : 0) < 2) continue;
       const k = come.find(k => RO_tem(r, k)); if (k) { const m = perto(fome.filter(livre)); if (m) return { ...vai('tratar', m), k }; continue; } const b = RO_bau(r), kb = b && come.find(k => contar(b, k)); if (kb && RO_vagas(r)) return { a: 'abastecer', p: deChave(r.bau), k: kb, n: 12 }; falta = true;
     }
     return RO_descarregar(r) || (falta ? 'sem_comida' : 'esperando');
   },
   ficha: r => [['No cercado', r.area ? RO_noCercado(r).length / 12 : 0, r.area ? `${RO_noCercado(r).length} animais` : '']],
-  opcoes: () => [['cria', 'Criar filhotes', [['1', 'Sim'], ['', 'Não']]], ['lote', 'Até quantos de cada', RO_ops([[4, '4'], [6, '6'], [8, '8'], [12, '12']])]],
+  opcoes: r => [['cria', 'Criar filhotes', [['1', 'Sim'], ['', 'Não']]], ['lote', 'Até quantos de cada', [4, 6, 8, 12].map(n => [String(n), String(n * (RO_T(r).lote || 1))])]],
 };
 // O alvo anda: a rota segue o animal, e quem fugiu do cercado ou sumiu é deixado para depois.
 const RO_doBicho = vivo => ({ alc: 1.8, segue(r, f) { const m = r._.quem; if (!m || !vivo().includes(m) || !RO_naArea(r, Math.floor(m.p[0]), Math.floor(m.p[2]))) return null; f.d ??= RO.t + 14; if (RO.t > f.d) { r._.nao?.set(m, RO.t + 20); return null; } return m.p.map(Math.floor); } });
 const RO_junto = (r, m) => m && RO_dist(...m.p, r.p) < 3;
 Object.assign(RO_ACOES, {
   tosar: { ...RO_doBicho(() => J.mobs), dur: 1.5, gasto: .6, durante(r, f, dt) { const m = r._.quem; if (!m) return; RO_virar(r, m.p[0], m.p[2], dt); if (Math.random() < dt * 14) part(m.p[0] + sorte(-.3, .3), m.p[1] + m.h * .7, m.p[2] + sorte(-.3, .3), C.creme, { v: [sorte(-.8, .8), sorte(.6, 1.6), sorte(-.8, .8)], vida: .7, tam: .09, g: 4 }); },
-    fim(r) { const m = r._.quem, q = m && J.mobs.includes(m) && RO_felpaDe(m); if (!q || !RO_adulto(m) || m.pelado > 0 || !RO_junto(r, m)) return; const a = Math.max(1, q[1]), l = [['felpa', a + (Math.random() * (q[2] - a + 1) | 0)]]; if (!RO_cabe(r.slots, l)) return; m.pelado = 200; m.manso = true; RO_por(r, l); RO_som(r.p, v => Som.chiado(3000, .18, .25 * v)); } },
+    fim(r) { const m = r._.quem, q = m && J.mobs.includes(m) && RO_felpaDe(m); if (!q || !RO_adulto(m) || m.pelado > 0 || !RO_junto(r, m)) return; const a = Math.max(1, q[1]), l = [['felpa', a + (Math.random() * (q[2] - a + 1) | 0)]]; if (!RO_cabe(r.slots, l)) return; m.pelado = RO_T(r).pelado || 200; m.manso = true; RO_por(r, l); RO_som(r.p, v => Som.chiado(3000, .18, .25 * v)); } },
   tratar: { ...RO_doBicho(() => J.mobs), dur: 1.3, gasto: .4, durante(r, f, dt) { const m = r._.quem; if (m) RO_virar(r, m.p[0], m.p[2], dt); },
     fim(r, { k }) { const m = r._.quem; if (!m || !J.mobs.includes(m) || m.amor > 0 || m.cria > 0 || !RO_adulto(m) || !COMIDA[m.t]?.includes(k) || !RO_tem(r, k) || !RO_junto(r, m)) return; tirar(r.slots, k, 1); m.amor = 30; m.manso = true; coracoes(m); RO_som(r.p, v => Som.tom(m.d.voz[0], m.d.voz[1], .25, .2 * v, 'triangle')); } },
   juntar: { ...RO_doBicho(() => J.solto), dur: .6, gasto: .2, fim(r) { const o = r._.quem, i = J.solto.indexOf(o); if (i < 0 || !RO_junto(r, o)) return; const n = guardar(r.slots, o.s); if (n) o.s.n = n; else J.solto.splice(i, 1); RO_som(r.p, v => Som.tom(500, 900, .07, .14 * v)); } },
@@ -9587,9 +9609,9 @@ function RO_figura(t) {
   const F = prepararModelo(ESCULPIDOS['robo_' + t]), corpo = facesDoModelo('robo_' + t), cor = hex(RO_TIPOS[t].cor).map(v => v * v), rosto = prepararModelo(RO_ROSTO).partes, m = F.M.visor;
   return [...corpo, ...[...rosto.o_feliz.tris, ...rosto.b_feliz.tris].map(q => ({ cor, luz: 1, v: q.v.map(p => v3(...p).applyMatrix4(m).toArray()) }))];
 }
-function RO_retrato(t) {
+function RO_retrato(t, faces = RO_figura(t)) {
   const ga = .5, el3 = .3, ver = ([x, y, z]) => { const X = x * Math.cos(ga) - z * Math.sin(ga), Z = x * Math.sin(ga) + z * Math.cos(ga); return [-X, -(y * Math.cos(el3) + Z * Math.sin(el3)) * -1 * -1, Z * Math.cos(el3) - y * Math.sin(el3)]; };
-  const l = RO_figura(t).map(f => { const v = f.v.map(ver), n = norma(vet(sub3(v[1], v[0]), sub3(v[2], v[0]))); return { ...f, v, n, fundo: v[0][2] + v[1][2] + v[2][2] - (f.luz ? .03 : 0) }; }).filter(f => f.n[2] < 0).sort((a, b) => b.fundo - a.fundo);
+  const l = faces.map(f => { const v = f.v.map(ver), n = norma(vet(sub3(v[1], v[0]), sub3(v[2], v[0]))); return { ...f, v, n, fundo: v[0][2] + v[1][2] + v[2][2] - (f.luz ? .03 : 0) }; }).filter(f => f.n[2] < 0).sort((a, b) => b.fundo - a.fundo);
   const X = l.flatMap(f => f.v.map(p => p[0])), Y = l.flatMap(f => f.v.map(p => p[1])), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), k = 156 / Math.max(x1 - x0, y1 - y0), cv = document.createElement('canvas'); cv.width = cv.height = 168; const c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineWidth = .8;
   for (const { v, n, cor, luz } of l) { const claro = luz ? 1.12 : .97 - n[1] * .36 - n[0] * .14; c.fillStyle = c.strokeStyle = 'rgb(' + cor.map(q => Math.min(255, Math.sqrt(q) * 255 * claro) | 0).join() + ')'; c.beginPath(); v.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](84 + (q[0] - (x0 + x1) / 2) * k, 84 + (q[1] - (y0 + y1) / 2) * k)); c.closePath(); c.fill(); c.stroke(); }
   return cv.toDataURL();
@@ -9603,10 +9625,10 @@ for (const t of Object.keys(RO_TIPOS)) {
 
 const RO_marcasDe = T => T.marcas || (T.slots ? ['bau'] : []);
 function RO_tela(k) {
-  const r = RO_em(k); if (!r) return fecharTela(); const T = RO_TIPOS[r.t];
-  $('#tela').innerHTML = `<div class="painel robo"><header class="topo-tela"><h2>${T.n}</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-ro="lig"></button><button class="mini" data-ro="recolher">Recolher</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
+  const r = RO_em(k); if (!r) return fecharTela(); if (r.com?.f === 'nome') return OF_telaNome(r); const T = RO_T(r);
+  $('#tela').innerHTML = `<div class="painel robo"><header class="topo-tela"><h2>${esc(r.nome || T.n)}</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-ro="lig"></button><button class="mini" data-ro="recolher">Recolher</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
     <section class="mochila"><div class="perfil"><div class="equip">${espacos('veste', 0, 3, 'contents')}${espacos('mao2', 0, 1, 'contents')}</div><div class="ficha"></div></div><h3>Itens <small id="ocupado"></small><button class="mini" data-acao="organizar">Organizar</button></h3>${espacos('inv', BARRA, ESPACOS)}<h3>Barra rápida</h3>${espacos('inv', 0, BARRA, 'barra')}</section>
-    <section class="lado"><div class="robo-topo"><img src="${icone('robo_' + r.t)}" alt=""><div><b role="status"><i></i><span></span></b><p></p></div></div><div class="robo-med"></div>
+    <section class="lado"><div class="robo-topo"><img src="${OF_retrato(r.t, r.esp)}" alt=""><div><b role="status"><i></i><span></span></b><p></p>${T.esp ? `<p><strong>${T.esp.n}.</strong> ${T.esp.mais}. ${T.esp.menos}.</p>` : ''}</div></div><div class="robo-med"></div>
     ${T.slots ? '<h3>Bagagem</h3>' : '<h3>Estação</h3>'}<div class="robo-bag">${T.slots ? espacos('robo', 0, T.slots, 'c6') : ''}<div class="vaga">${espacos('robocel', 0, 1)}<small>Célula da estação</small></div></div>
     <div class="robo-escolhas"></div>
     ${T.precisaArea ? '<div class="robo-linha" data-linha="area"><span></span><button class="mini" data-ro="area">Marcar área</button></div>' : ''}${RO_marcasDe(T).map(q => `<div class="robo-linha" data-linha="${q}"><span></span><button class="mini" data-ro="${q}">Escolher ${{ bau: 'baú', de: 'origem', para: 'destino' }[q]}</button></div>`).join('')}</section></div>`;
@@ -9614,8 +9636,8 @@ function RO_tela(k) {
 }
 // O que muda enquanto a tela está aberta. Só toca no que mudou.
 function RO_atualizar() {
-  const r = RO_em(J.tela.k); if (!r || !$('.painel.robo')) return; const T = RO_TIPOS[r.t], [nome, frase, , ] = RO_ESTADOS[r.est], poe = (s, h) => { const e = $(s); if (e && e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } }, med = ([n, v, txt]) => `<span>${n}</span><div class="barra-ger"><i style="width:${Math.round(trava(v) * 100)}%"></i></div><b>${txt}</b>`;
-  $('.robo-topo i').style.setProperty('--c', RO_ESTADOS[r.est][2] || T.cor); poe('.robo-topo b span', nome); poe('.robo-escolhas', (T.opcoes?.(r) || []).map(([op, nome, l]) => `<h3>${nome}</h3><div class="robo-ops" data-op-robo="${op}">${l.map(([v, n]) => `<button data-ro="op" data-v="${v}">${n}</button>`).join('')}</div>`).join('')); poe('.robo-topo p', T.frases?.[r.est] || frase || T.frase || itens['robo_' + r.t].info.split('. ')[0] + '.');
+  const r = RO_em(J.tela.k); if (!r || !$('.painel.robo')) return; const T = RO_T(r), [nome, frase, , ] = RO_ESTADOS[r.est], poe = (s, h) => { const e = $(s); if (e && e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } }, med = ([n, v, txt]) => `<span>${n}</span><div class="barra-ger"><i style="width:${Math.round(trava(v) * 100)}%"></i></div><b>${txt}</b>`;
+  $('.robo-topo i').style.setProperty('--c', RO_ESTADOS[r.est][2] || T.cor); poe('.robo-topo b span', nome); poe('.robo-escolhas', (T.opcoes?.(r) || []).filter(([op]) => !T.sem?.includes(op)).map(([op, nome, l]) => `<h3>${nome}</h3><div class="robo-ops" data-op-robo="${op}">${l.map(([v, n]) => `<button data-ro="op" data-v="${v}">${n}</button>`).join('')}</div>`).join('')); poe('.robo-topo p', T.frases?.[r.est] || frase || T.frase || itens['robo_' + r.t].info.split('. ')[0] + '.');
   poe('.robo-med', [['Bateria', r.bat / RO_BAT, Math.floor(r.bat) + '%'], ...(T.ficha?.(r) || [])].map(med).join('')); poe('[data-ro=lig]', r.lig ? 'Desligar' : 'Ligar');
   const a = r.area; poe('[data-linha=area] span', a ? `Área de ${a.x1 - a.x0 + 1} × ${a.z1 - a.z0 + 1}<small>Marcada no chão quando a tela fecha</small>` : 'Sem área<small>Marque dois cantos no chão</small>');
   for (const q of ['de', 'para']) if (RO_marcasDe(T).includes(q)) { const c = RO_rec(r[q]); poe(`[data-linha=${q}] span`, `${q === 'de' ? 'Tira de' : 'Leva para'}: ${c ? `${c.nome}, a ${Math.round(RO_dist(...deChave(r[q]), r.e))} blocos` : 'nada ainda'}<small>${q === 'de' ? 'Baú ou processador' : 'Baú, processador, fogueira ou gerador'}</small>`); }
@@ -9653,7 +9675,539 @@ function RO_desenharMarcas(t) {
   else if (s && !m) { const cor = RO_corDe({ t: s.r.t }); if (s.r.area) RO_fita(s.r.area, cor, t); for (const k of [s.r.de, s.r.para]) if (k) { const [x, y, z] = deChave(k); RO_fita({ x0: x, x1: x, z0: z, z1: z, y }, cor, t); } }
 }
 function RO_desenharTiros() { for (const s of RO.tiros) { const a = [s.m.p[0], s.m.p[1] + s.m.h * .5, s.m.p[2]], p = s.de.map((v, i) => v + (a[i] - v) * s.t), y = Math.atan2(s.de[0] - a[0], s.de[2] - a[2]); monta(mA, ...p, 0, y, 0, .08, .08, .34); R.peca(mA, [.5, 1.8, 3], [15, 15, 15], { redondo: .7, brilho: 1.8 }); } }
-if (TESTE) queueMicrotask(() => { if (window.T) Object.assign(window.T, { RO, RO_TIPOS, RO_ESTADOS, RO_ACOES, RO_criar, RO_colocar, RO_doca, RO_naDoca, RO_rota, RO_marcar, RO_recolher, RO_desfazer, RO_vivo, ESCULPIDOS, MOB, COMIDA, RO_rec, RO_planta, RO_noCercado, RO_cavavel, RO_arvore, posto }); }); // para teste-robos.mjs
+if (TESTE) queueMicrotask(() => { if (window.T) Object.assign(window.T, { RO, RO_TIPOS, RO_ESTADOS, RO_ACOES, RO_criar, RO_colocar, RO_doca, RO_naDoca, RO_rota, RO_marcar, RO_recolher, RO_desfazer, RO_vivo, ESCULPIDOS, MOB, COMIDA, RO_rec, RO_planta, RO_noCercado, RO_cavavel, RO_arvore, RO_MARCAS, RO_sondar, posto }); }); // para teste-robos.mjs
+
+/* ====================== OFICINA: REGRAS ====================== */
+// Pesquisa, planta e montagem dos autômatos. Aqui só há conta: nada de tela, desenho ou mundo, e o teste roda no Node.
+const OF_RAMOS = { campo: ['Campo', ['semeador', 'cuidador', 'pescador']], obra: ['Obra', ['lenhador', 'carregador', 'construtor']], fronteira: ['Fronteira', ['explorador', 'escavador', 'sentinela']] };
+// Entrega, gasta uma vez; segundos de estudo; energia, tirada toda no começo para o estudo seguir longe do gerador.
+const OF_PROJETOS = {
+  semeador: { usa: { semente: 8, cobre: 2 }, seg: 60, en: 15 }, lenhador: { usa: { tabua: 12, cobre: 2 }, seg: 60, en: 15 }, explorador: { usa: { lasca: 6, lanterna: 2 }, seg: 60, en: 15 },
+  cuidador: { usa: { felpa: 4, espiga: 6 }, seg: 120, en: 25 }, carregador: { usa: { bau: 2, cobre: 4 }, seg: 120, en: 25 }, escavador: { usa: { pedra: 12, ferro: 4 }, seg: 120, en: 25 },
+  pescador: { usa: { peixe_cru: 3, corda: 4 }, seg: 180, en: 40 }, construtor: { usa: { tijolo: 12, viga: 6 }, seg: 180, en: 40 }, sentinela: { usa: { essencia: 4, ferro: 4 }, seg: 180, en: 40 },
+};
+const OF_TIPOS = Object.keys(OF_PROJETOS), OF_LUGARES = { ruina: 'ruína', mina: 'mina', vila: 'vila abandonada' };
+const OF_ramoDe = t => Object.values(OF_RAMOS).find(r => r[1].includes(t))[1], OF_antes = t => { const l = OF_ramoDe(t); return l[l.indexOf(t) - 1] || null; };
+// O que se guarda no mundo. feitos: projetos prontos; montou: tipos que já saíram da mesa uma vez; modulos: o que há em cada estação.
+const OF_novo = () => ({ v: 1, feitos: [], montou: [], lugares: [], estudo: null, modulos: {} });
+const OF_feito = (o, t) => o.feitos.includes(t), OF_conclui = (o, t) => { if (!OF_feito(o, t)) o.feitos.push(t); };
+
+// Tira n de k das pilhas, na ordem dada, e devolve as pilhas que saíram, com qualidade, desgaste e carga: devolver é pôr de volta as mesmas.
+function OF_retira(listas, k, n) {
+  const saiu = []; for (const l of listas) for (const alvo of [k, k + '_boa', k + '_perfeita']) for (let i = l.length - 1; i >= 0 && n > 0; i--) { const s = l[i]; if (s?.k !== alvo) continue; const q = Math.min(n, s.n); saiu.push({ ...s, n: q }); s.n -= q; n -= q; if (!s.n) l[i] = null; }
+  return saiu;
+}
+const OF_conta = (listas, k) => listas.reduce((n, l) => n + l.reduce((q, s) => q + (s && (s.k === k || s.k === k + '_boa' || s.k === k + '_perfeita') ? s.n : 0), 0), 0);
+const OF_paga = (listas, usa) => Object.entries(usa).flatMap(([k, n]) => OF_retira(listas, k, n));
+
+// Situação de um projeto e tudo que ele pede, sempre à vista. ctx: { reparo, pede, listas, energia, livre }: reparo do fabricador, o que o robô exige, pilhas ao alcance, energia ao alcance e se nada custa.
+function OF_situacao(o, t, ctx) {
+  const P = OF_PROJETOS[t], antes = OF_antes(t), req = [];
+  if (antes) req.push({ tipo: 'antes', t: antes, ok: ctx.livre || OF_feito(o, antes) }); req.push({ tipo: 'reparo', n: ctx.pede, ok: ctx.livre || ctx.reparo >= ctx.pede });
+  for (const [k, n] of Object.entries(P.usa)) { const tem = OF_conta(ctx.listas, k); req.push({ tipo: 'item', k, n, tem, ok: ctx.livre || tem >= n }); }
+  req.push({ tipo: 'energia', n: P.en, tem: Math.floor(ctx.energia), ok: ctx.livre || ctx.energia >= P.en });
+  const estado = OF_feito(o, t) ? 'pronto' : o.estudo?.t === t ? 'estudo' : !req.filter(r => r.tipo === 'antes' || r.tipo === 'reparo').every(r => r.ok) ? 'trancado' : req.every(r => r.ok) ? o.estudo ? 'espera' : 'livre' : 'falta';
+  return { estado, req, seg: P.seg, aceitaRegistro: estado !== 'pronto' && estado !== 'trancado' };
+}
+// Começa o estudo com o que já foi tirado das pilhas. Um por vez.
+function OF_comeca(o, t, pago) { if (o.estudo || OF_feito(o, t)) return false; o.estudo = { t, resta: OF_PROJETOS[t].seg, pago }; return true; }
+// Anda o estudo pelo tempo de jogo. Devolve o tipo que ficou pronto.
+function OF_anda(o, dt) { const e = o.estudo; if (!e || (e.resta -= dt) > 0) return null; o.estudo = null; OF_conclui(o, e.t); return e.t; }
+// Um registro termina o projeto na hora. Se ele já estava em estudo, devolve o material entregue.
+function OF_registra(o, t) { const volta = o.estudo?.t === t ? o.estudo.pago : []; if (o.estudo?.t === t) o.estudo = null; OF_conclui(o, t); return volta; }
+// Quem já tem um robô sabe fazê-lo, e os anteriores do ramo também.
+function OF_herda(o, tipos) { for (const t of tipos) if (OF_PROJETOS[t]) for (const q of OF_ramoDe(t)) { if (OF_conclui(o, q), q === t) break; } if (o.estudo && OF_feito(o, o.estudo.t)) { const p = o.estudo.pago; o.estudo = null; return p; } return []; }
+// Primeiro baú de cada tipo de lugar: true quando ele traz um registro. Com os nove prontos o baú vem normal, e o lugar não se gasta.
+function OF_primeiro(o, lugar) { if (!OF_LUGARES[lugar] || o.lugares.includes(lugar) || o.feitos.length >= OF_TIPOS.length) return false; o.lugares.push(lugar); return true; }
+
+/* ---------- planta da oficina: 5 x 5 em volta da estação ---------- */
+// Posições relativas à estação, com a travessa atrás (z = -2). As outras três direções são a mesma planta girada.
+const OF_gira = ([x, y, z], d) => [[x, y, z], [-z, y, x], [-x, y, -z], [z, y, -x]][d], OF_CINCO = [-2, -1, 0, 1, 2];
+const OF_PLANTA = [...OF_CINCO.flatMap(x => OF_CINCO.map(z => [x, -1, z, 'piso'])), ...[[-2, -2], [2, -2], [-2, 2], [2, 2]].flatMap(([x, z]) => [0, 1, 2].map(y => [x, y, z, 'viga'])), ...[-1, 0, 1].map(x => [x, 2, -2, 'viga'])];
+const OF_BAUS = [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, 0, 1]]; // onde a garra alcança; o primeiro livre é o sugerido
+const OF_SERVE = { piso: k => k === 'tijolo', viga: k => k === 'viga' || k === 'viga_musgo', bau: k => /^bau/.test(k) }, OF_PEDE = { piso: 'tijolo', viga: 'viga', bau: 'bau' };
+// pega(x, y, z) devolve o nome do bloco naquela posição relativa. Resultado: a direção que falta menos, o que falta nela, o baú e se o miolo está livre.
+function OF_oficina(pega) {
+  const bau = OF_BAUS.find(p => OF_SERVE.bau(pega(...p))) || null, tampa = [1, 2].map(y => [0, y, 0]).filter(p => pega(...p) !== 'ar'); let melhor = null;
+  for (let d = 0; d < 4; d++) { const falta = OF_PLANTA.map(q => [...OF_gira(q, d), q[3]]).filter(([x, y, z, t]) => !OF_SERVE[t](pega(x, y, z))); if (!melhor || falta.length < melhor.falta.length) melhor = { d, falta }; }
+  if (!bau) melhor.falta.push([...(OF_BAUS.map(p => OF_gira(p, melhor.d)).find(p => pega(...p) === 'ar') || OF_gira(OF_BAUS[0], melhor.d)), 'bau']); return { ...melhor, bau, tampa, pronta: !melhor.falta.length && !tampa.length };
+}
+const OF_resumo = falta => Object.entries(falta.reduce((o, q) => (o[q[3]] = (o[q[3]] || 0) + 1, o), {})); // [['piso', 3], ['viga', 2]]
+
+/* ---------- montagem: quatro encaixes ---------- */
+const OF_PASSOS = ['chassi', 'motor', 'bateria', 'modulos'], OF_NOME = { chassi: 'Chassi', motor: 'Motor', bateria: 'Bateria', modulos: 'Módulos' };
+// Por robô: o que cada encaixe gasta e quais juntas do modelo aprovado ele traz. A soma é a receita do robô, e cada junta entra uma vez só.
+// baixo: juntas que ficam embaixo do corpo e sobem da mesa em vez de descer com a garra. afunda: quanto o corpo fica mais baixo enquanto não tem pernas, rodas ou esteiras. pilha: onde a bateria fica à vista até os módulos: [junta, x, y, z].
+const OF_patas = ['c', 'b', 'p'].flatMap(q => ['f', 't'].flatMap(z => ['D', 'E'].map(l => q + z + l))), OF_MONTA = {
+  semeador: { chassi: { usa: { ferro: 4 }, juntas: ['corpo', 'pernaD', 'pernaE'] }, motor: { usa: { cobre: 4 }, juntas: ['dutoD', 'dutoE', 'heliceD', 'heliceE'] }, bateria: { usa: { celula: 1 }, juntas: [] }, modulos: { usa: { regador: 1 }, juntas: ['broto', 'folhaD', 'folhaE', 'bico'] }, baixo: ['bico'], pilha: ['corpo', 0, .235, .04] },
+  lenhador: { chassi: { usa: { ferro: 6 }, juntas: ['corpo', 'cauda', 'lenha0', 'lenha1', 'lenha2'] }, motor: { usa: { cobre: 3 }, juntas: OF_patas }, bateria: { usa: { celula: 1 }, juntas: [] }, modulos: { usa: { mac_cobre: 1 }, juntas: ['cabeca', 'braco1', 'braco2', 'serra', 'capa'] }, afunda: .13, pilha: ['corpo', 0, .24, .06] },
+  sentinela: { chassi: { usa: { ferro: 4 }, juntas: ['miolo'] }, motor: { usa: { ferro: 2, prisma: 1 }, juntas: ['f0', 'f1', 'f2', 't0', 't1', 't2'] }, bateria: { usa: { celula: 1 }, juntas: [] }, modulos: { usa: { prisma: 1, essencia: 6 }, juntas: ['canhao', 'antena', 'petala0', 'petala1', 'petala2', 'petala3', 'petala4'] }, baixo: ['canhao'], afunda: .14, pilha: ['miolo', 0, .24, .04] },
+  escavador: { chassi: { usa: { ferro: 5 }, juntas: ['corpo', 'carga'] }, motor: { usa: { ferro: 3 }, juntas: ['estD', 'estE', 'roD0', 'roD1', 'roD2', 'roE0', 'roE1', 'roE2'] }, bateria: { usa: { celula: 1 }, juntas: [] }, modulos: { usa: { pic_ferro: 1, prisma: 2 }, juntas: ['cabeca', 'braco', 'broca'] }, afunda: .15, pilha: ['corpo', 0, .23, -.07] },
+  carregador: { chassi: { usa: { ferro: 4 }, juntas: ['chassi', 'p0', 'p1', 'p2'] }, motor: { usa: { cobre: 3 }, juntas: ['rD0', 'rD1', 'rE0', 'rE1'] }, bateria: { usa: { celula: 1 }, juntas: [] }, modulos: { usa: { bau: 1, cobre: 1 }, juntas: ['cabeca', 'garfo', 'mastro', 'bandeira'] }, afunda: .07, pilha: ['chassi', 0, .18, .13] },
+  explorador: { chassi: { usa: { ferro: 4 }, juntas: ['corpo'] }, motor: { usa: { prisma: 2 }, juntas: ['aro', 'asaD0', 'asaD1', 'asaE0', 'asaE1'] }, bateria: { usa: { celula: 1 }, juntas: [] }, modulos: { usa: { lanterna: 4 }, juntas: ['cauda', 'prato'] }, pilha: ['corpo', 0, .27, .1] },
+  pescador: { chassi: { usa: { ferro: 3 }, juntas: ['corpo'] }, motor: { usa: { cobre: 4 }, juntas: ['boia', 'helice'] }, bateria: { usa: { celula: 1 }, juntas: [] }, modulos: { usa: { vara: 1 }, juntas: ['braco', 'vara', 'peixe'] }, afunda: .1, pilha: ['corpo', 0, .5, .02] },
+  construtor: { chassi: { usa: { ferro: 8 }, juntas: ['tronco', 'bacia'] }, motor: { usa: { cobre: 6 }, juntas: ['coxaD', 'coxaE', 'canelaD', 'canelaE', 'peD', 'peE'] }, bateria: { usa: { celula: 1 }, juntas: [] }, modulos: { usa: { prisma: 2 }, juntas: ['bracoD', 'bracoE', 'anteD', 'anteE', 'maoD', 'maoE', 'tijolo'] }, afunda: .17, pilha: ['tronco', 0, .06, .3] },
+  cuidador: { chassi: { usa: { ferro: 4 }, juntas: ['corpo', 'cauda'] }, motor: { usa: { cobre: 4 }, juntas: OF_patas }, bateria: { usa: { celula: 1 }, juntas: [] }, modulos: { usa: { tesoura: 1 }, juntas: ['pescoco', 'cabeca', 'orelhaD', 'orelhaE'] }, afunda: .14, pilha: ['corpo', 0, .27, .02] },
+};
+// O percurso da garra num encaixe, em segundos. bau e alvo: [x, z]; topoBau e topo: alturas em que ela fecha. A peça só se solta em OF_T.encaixa, e é nesse instante que o material sai.
+const OF_T = { bau: 1.2, desce: 2, pega: 2.4, sobe: 3.3, leva: 4.9, encaixa: 6.4, larga: 6.9, fim: 8 }, OF_ALTO = 2.34, OF_DESCANSO = [-1.05, .75];
+const OF_liso = (a, b, t) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); }, OF_entre = (a, b, k) => a + (b - a) * k;
+function OF_curso(T, bau, topoBau, topo, alvo = [0, 0]) {
+  const q = OF_T, a = OF_liso(0, q.bau, T), c = OF_liso(q.sobe, q.leva, T), f = OF_liso(q.larga + .35, q.fim, T), em = i => OF_entre(OF_entre(OF_entre(OF_DESCANSO[i], bau[i], a), alvo[i], c), OF_DESCANSO[i], f);
+  const y = T < q.pega ? OF_entre(OF_ALTO, topoBau, OF_liso(q.bau, q.desce, T)) : T < q.leva ? OF_entre(topoBau, OF_ALTO, OF_liso(q.pega, q.sobe, T)) : T < q.larga ? OF_entre(OF_ALTO, topo, OF_liso(q.leva, q.encaixa, T)) : OF_entre(topo, OF_ALTO, OF_liso(q.larga, q.larga + .6, T));
+  return { x: em(0), z: em(1), y, aberta: 1 - OF_liso(q.desce, q.pega, T) + OF_liso(q.encaixa, q.larga, T), leva: T >= q.desce + .15 && T < q.encaixa };
+}
+const OF_certo = T => Math.abs(T - OF_T.encaixa) <= .32; // janela do toque opcional
+
+/* ---------- registros nos baús de lugar ---------- */
+// De que lugar é um baú, pela mesma conta que o gerador usou para pô-lo ali. g: o gerador do mundo.
+function OF_lugarDe(g, x, y, z) {
+  if (g.estruturasPerto(x, z).some(s => s.tipo === 'ruina' && x === s.x - 2 && y === s.h + 1 && z === s.z - 2)) return 'ruina';
+  if (g.minasPerto(x, z).some(m => m.seg.some(s => s.fim && x === s.x + s.dx * s.n && z === s.z + s.dz * s.n && y === m.y + (s.sobe || 0)))) return 'mina';
+  return g.cavernasPerto(x, z).some(s => s.tipo === 'vila' && Math.abs(x - s.x) <= 17 && z >= s.z - 21 && z <= s.z + 17 && y > s.y && y <= s.y + 20) ? 'vila' : null;
+}
+
+/* ---------- especializações ---------- */
+// Uma por robô, escolhida na mesa, com troca livre. Cada uma ganha de um lado e perde do outro; sem nenhuma, o robô é o de sempre.
+// muda: números e listas do ofício que ela troca; op: opções de partida; sem: opções que somem da tela; tempo e gasto: quanto cada ação demora e gasta de bateria em relação ao robô comum.
+// usa: só material sem qualidade, carga nem desgaste, para a troca devolver exatamente o que saiu.
+const OF_ESP = {
+  semeador: {
+    irrigador: { n: 'Irrigador', mais: 'Tanque em dobro e rega 5 × 5', menos: 'Demora o dobro para colher', usa: { placa_vidro: 2, cobre: 3 }, muda: { tanque: 24, rega: 2 }, tempo: { colher: 2 } },
+    colhedor: { n: 'Colhedor', mais: 'Colhe e planta em metade do tempo', menos: 'Não rega', usa: { ferro: 3, corda: 1 }, muda: { tanque: 0 }, tempo: { colher: .5, plantar: .5 } },
+  },
+  cuidador: {
+    criador: { n: 'Criador', mais: 'Cria o dobro de animais de cada tipo e trata em metade do tempo', menos: 'Não tosa', usa: { tabua: 8, corda: 2 }, muda: { lote: 2, semTosa: true, frases: { esperando: 'Todos cuidados. Ele confere de novo sozinho.', trabalhando: 'Recolhe e alimenta quem está no cercado.' } }, tempo: { tratar: .5 } },
+    tosador: { n: 'Tosador', mais: 'Tosa em metade do tempo, e a felpa volta antes', menos: 'Não cria filhotes', usa: { ferro: 3, couro: 1 }, muda: { pelado: 120, frases: { esperando: 'Todos tosados. Ele confere de novo sozinho.', trabalhando: 'Tosa e recolhe a felpa de quem está no cercado.' } }, op: { cria: '' }, sem: ['cria', 'lote'], tempo: { tosar: .5 } },
+  },
+  pescador: {
+    paciente: { n: 'Paciente', mais: 'Seis em cada dez peixes saem bons ou perfeitos', menos: 'Demora metade a mais por peixe', usa: { cobre: 2, corda: 3 }, muda: { sorte: [.4, .85] }, tempo: { pescar: 1.5 } },
+    rede: { n: 'Rede', mais: 'Pesca em metade do tempo', menos: 'Só traz peixe comum', usa: { corda: 6, ferro: 1 }, muda: { sorte: [1, 1] }, tempo: { pescar: .5 } },
+  },
+  lenhador: {
+    viveirista: { n: 'Viveirista', mais: 'A muda que ele planta cresce em metade do tempo', menos: 'Corta mais devagar', usa: { tijolo: 4, cobre: 2 }, muda: { broto: .5 }, tempo: { cortar: 1.6 } },
+    serrador: { n: 'Serrador', mais: 'Corta quase no dobro do ritmo e, se você quiser, entrega em tábuas', menos: 'Gasta o dobro de bateria em cada corte', usa: { ferro: 5 }, muda: { serra: true }, op: { tabua: '' }, tempo: { cortar: .55 }, gasto: { cortar: 2 } },
+  },
+  carregador: {
+    duplo: { n: 'Baú duplo', mais: 'Leva o dobro por viagem', menos: 'Anda mais devagar', usa: { tabua: 12, ferro: 3 }, muda: { slots: 12, vel: 2.1 } },
+    expresso: { n: 'Expresso', mais: 'Anda quase no dobro da velocidade', menos: 'Leva metade por viagem', usa: { cobre: 5 }, muda: { slots: 3, vel: 5.4 } },
+  },
+  construtor: {
+    mestre: { n: 'Mestre de obras', mais: 'Aceita áreas de até 17 × 17', menos: 'Assenta mais devagar', usa: { couro: 2, cobre: 3 }, muda: { lado: 17 }, tempo: { assentar: 1.5 } },
+    pontes: { n: 'Pontes', mais: 'Monta ponte com mureta, em faixas de até 17 blocos', menos: 'Até 5 de largura, e não monta cabana', usa: { viga: 4, corda: 2 }, muda: { lado: 17, ladoMin: 1, largo: 5, plantas: { ponte: 'Ponte', piso: 'Piso', muro: 'Muro' } }, op: { planta: 'ponte' } },
+  },
+  explorador: {
+    farol: { n: 'Farol', mais: 'Luz bem mais forte, e gasta metade da bateria', menos: 'Sem sonar', usa: { placa_vidro: 2, prisma: 1 }, muda: { farol: 1.35, gasta: .5, sonar: 0, frases: { seguindo: 'Ilumina o caminho. Sem sonar.', esperando: 'Na estação. Ele sai quando você pedir para acompanhar.' } }, sem: ['veio'] },
+    prospector: { n: 'Prospector', mais: 'O sonar alcança 10 blocos', menos: 'Luz fraca', usa: { cobre: 4, prisma: 1 }, muda: { sonar: 10, farol: .6, frases: { seguindo: 'No subsolo, o sonar aponta veios a até 10 blocos.', esperando: 'Na estação. Ele sai quando você pedir para acompanhar.' } } },
+  },
+  escavador: {
+    perfurador: { n: 'Perfurador', mais: 'Cava em metade do tempo', menos: 'Só poços de 3 × 3', usa: { ferro: 4, prisma: 1 }, muda: { lado: 3 }, tempo: { minerar: .5 } },
+    peneira: { n: 'Peneira', mais: 'Guarda só minério e gasta metade da bateria para cavar', menos: 'Cava mais devagar e descarta a pedra', usa: { ferro: 3, corda: 3 }, muda: { peneira: true, frases: { pronto: 'Chegou ao fundo pedido. Marque outra área ou aumente a profundidade.', trabalhando: 'Cava, peneira e guarda só o minério.' } }, tempo: { minerar: 1.4 }, gasto: { minerar: .5 } },
+  },
+  sentinela: {
+    escudo: { n: 'Escudo', mais: 'Carcaça em dobro', menos: 'Atira menos', usa: { ferro: 6, couro: 2 }, muda: { vida: 48, ritmo: 2 } },
+    vigia: { n: 'Vigia', mais: 'Enxerga a 18 blocos e atira a 12', menos: 'Carcaça mais frágil', usa: { placa_vidro: 2, prisma: 1 }, muda: { vista: 18, tiro: 12, vida: 14, frases: { guarda: 'Cuida do que chegar a até 18 blocos da estação.' } } },
+  },
+};
+
+/* ====================== OFICINA: MODELOS ====================== */
+// Mesma família dos robôs: casca creme, junta de grafite, aço e a luz ciano da estação. Frente = -z, y = 0 no chão do bloco da estação.
+const OF_CIANO = tom('#35d6c8', { luz: .55, varia: 0 }), OF_AMBAR = tom('#e8a33a', { varia: .05, topo: .12 }), OF_AMBARE = tom('#a86f1c');
+
+/* ---------- Terminal de pesquisa: uma prancheta que nasce do berço da estação ---------- */
+const OF_TERMINAL = () => {
+  const M = RO_M;
+  return {
+    // Pé redondo encaixado na mesa de luz, com quatro travas viradas para as garras da estação, e o pescoço em arco.
+    pe: [...loft('y', [[0, .17, .06, .5, .5], [0, .2, .06, .56, .56], [0, .25, .06, .5, .5], [0, .285, .06, .3, .3]], RO_12, (i, k) => i === 1 ? k % 3 ? M.casca : M.sombra : i < 1 ? M.graf : M.acoC), ...[0, 1, 2, 3].flatMap(i => { const a = i * Math.PI / 2 + Math.PI / 4; return [...haste([[Math.cos(a) * .22, .225, .06 + Math.sin(a) * .22, .07, .05], [Math.cos(a) * .36, .245, .06 + Math.sin(a) * .36, .055, .045], [Math.cos(a) * .43, .3, .06 + Math.sin(a) * .43, .045, .035]], M.graf, CAIXA, [0, 1, 0]), ...RO_bola(Math.cos(a) * .36, .265, .06 + Math.sin(a) * .36, .026, M.acoC)]; }),
+      ...haste([[0, .26, .06, .15, .15], [0, .38, .13, .115, .115], [0, .52, .175, .1, .1], [0, .66, .165, .11, .11], [0, .74, .12, .13, .13]], (i, k) => k % 3 === 0 ? M.acoC : M.graf, RO_12, [0, 0, 1]), ...[[.38, .135, .075], [.5, .175, .066], [.62, .175, .066]].flatMap(([y, z, r]) => RO_pino([0, y - .016, z], [0, y + .016, z], r, M.aco, .008))],
+    // Prancheta inclinada: moldura de casca com cantos âmbar, vidro escuro e três canaletas, uma por ramo.
+    painel: [...cubo(0, 0, 0, .74, .06, .46, M.casca, { r: .024 }), ...cubo(0, -.036, 0, .6, .03, .34, M.graf, { r: .012 }), ...cubo(0, .031, 0, .64, .012, .36, M.vidro, { r: .005 }), ...[-1, 1].flatMap(x => [-1, 1].flatMap(z => cubo(x * .345, .006, z * .205, .062, .07, .062, OF_AMBAR, { r: .014 }))), ...[-.2, 0, .2].flatMap(x => cubo(x, .037, 0, .022, .004, .3, M.graf, { r: .0015 })), ...cubo(0, .01, -.243, .22, .034, .02, OF_AMBARE, { r: .006 }), ...RO_pino([-.06, -.02, .03], [-.06, -.09, .0], .032, M.graf), ...RO_pino([.06, -.02, .03], [.06, -.09, .0], .032, M.graf)],
+    // Projetor atrás: braço curto e um anel deitado, de onde sai a imagem do autômato em estudo.
+    projetor: [...haste([[0, 0, 0, .07, .06], [0, .1, .06, .055, .05], [0, .19, .055, .05, .05]], M.graf, CAIXA, [0, 0, 1]), ...move3([...RO_anel(.17, .05, .045, (i, k) => i % 5 === 0 ? OF_AMBAR : k % 2 ? M.casca : M.sombra, 20), ...RO_anel(.145, .012, .05, OF_CIANO, 20)], 0, .23, -.1), ...[0, 1, 2].flatMap(i => { const a = i * VOLTA / 3 + .5; return RO_pino([Math.cos(a) * .17, .21, -.1 + Math.sin(a) * .17], [Math.cos(a) * .17, .275, -.1 + Math.sin(a) * .17], .02, M.aco, .006, RO_8); })],
+  };
+};
+Object.assign(ESCULPIDOS, { of_terminal: { max: 6, malhas: OF_TERMINAL, ritmo: () => 1, juntas: { pe: 'pe', painel: 'painel', projetor: 'projetor' }, pose: (e, r, t, por) => { por('pe', null, 0, 0, 0, 0, 0, 0); por('painel', 'pe', 0, .8, .0, -.56, 0, 0); por('projetor', 'pe', 0, .72, .2, 0, 0, 0); } } });
+const OF_LUZ = [15, 15, 15];
+// Luz lisa numa junta: um ponto ou traço que não depende da hora.
+function OF_ponto(M_, x, y, z, a, b, c, cor, brilho, redondo = .5) { monta(mB, x, y, z, 0, 0, 0, a, b, c); mB.premultiply(M_); R.peca(mB, cor, OF_LUZ, { redondo, brilho }); }
+// O terminal com a árvore de verdade: nove luzes, uma por projeto, na ordem dos três ramos.
+function OF_desenhaTerminal(e, yaw, o, t) {
+  const F = prepararModelo(ESCULPIDOS.of_terminal), p = [e[0] + .5, e[1], e[2] + .5], luz = luzEm([p[0], p[1] + .9, p[2]]), base = monta(M(), ...p, 0, yaw, 0, 1, 1, 1); F.pose(null, null, t, F.por, F.M); desenharJuntas(F, base, luz);
+  const painel = new THREE.Matrix4().multiplyMatrices(base, F.M.painel); Object.values(OF_RAMOS).forEach(([, l], x) => l.forEach((q, i) => {
+    const feito = OF_feito(o, q), agora = o.estudo?.t === q, X = (x - 1) * -.2, Z = -.12 + i * .12, liga = i && OF_feito(o, l[i - 1]), pulso = agora ? .8 + Math.sin(t * 5) * .5 : 1; // -z é a frente: o primeiro do ramo fica perto de quem lê
+    OF_ponto(painel, X, .044, Z, .05, .014, .05, feito ? [.3, 1.5, 1.2] : agora ? [1.9, 1.1, .3] : [.16, .2, .27], feito || agora ? 1.1 * pulso : .15, .9); if (i) OF_ponto(painel, X, .042, Z - .06, .014, .008, .06, liga ? [.25, 1.1, .9] : [.13, .16, .22], liga ? .8 : .1, .2);
+  }));
+  // Imagem do autômato em estudo: cresce junta por junta, de baixo para cima, conforme o estudo anda.
+  const s = o.estudo; if (!s) return; const k = 1 - s.resta / OF_PROJETOS[s.t].seg, G = prepararModelo(ESCULPIDOS['robo_' + s.t]), q = OF_boneco(s.t); q.yaw = 0; const fora = { ...G.pose(estadoVisual(q, 0, G.ritmo), q, t, G.por, G.M) }, js = Object.keys(G.juntas).filter(j => !fora[j]).sort((a, b) => G.M[a].elements[13] - G.M[b].elements[13]);
+  js.forEach((j, i) => { if (i / js.length > k) fora[j] = true; }); const holo = monta(M(), 0, .3 + Math.sin(t * 1.4) * .012, -.1, 0, t * .7, 0, .42, .42, .42); holo.premultiply(F.M.projetor).premultiply(base); desenharJuntas(G, holo, OF_LUZ, [.05, .34, .33, .22 + Math.sin(t * 9) * .03], fora);
+}
+// Robô de mentira, só para posar: pousado e quieto, como na estação dele.
+const OF_bonecos = {}; const OF_boneco = (t, est = 'esperando', onde = '') => { const b = OF_bonecos[t + onde] ||= { t, k: 'of', e: [0, 0, 0], p: [.5, RO_PISO, .5], yaw: 0, bat: 50, vida: 24, slots: [], cel: [null], tarefa: null, lig: true, op: {}, falta: [], agua: 0, _: { pensa: 0, s: 1.3 } }; b.est = est; return b; };
+// Figuras dos módulos na mochila e na mão.
+const OF_figura = t => facesDoModelo(t); const OF_noItem = (t, esc = .8, alto = .55) => () => OF_figura(t).map(({ v, cor, luz }) => ({ v: v.map(([x, y, z]) => [x * esc, (y - alto) * esc, z * esc]), m: { cor, luz: luz && Math.min(luz, 1), chapa: true, varia: .03, topo: .12 } }));
+ITEM3D.modulo_pesquisa = OF_noItem('of_terminal'); { let img; Object.defineProperty(icones, 'modulo_pesquisa', { get: () => img ||= RO_retrato('', OF_figura('of_terminal')), configurable: true, enumerable: true }); }
+// Registro: uma caderneta de campo com capa de couro, elástico e a silhueta de um visor na capa.
+ITEM3D.registro_automato = () => { const couro = tom('#7a4a30', { topo: .16, varia: .1 }), folha = tom('#efe3c4', { varia: .12 }), M = RO_M; return [...cubo(0, 0, -.045, .5, .66, .035, couro, { r: .014 }), ...cubo(0, 0, .045, .5, .66, .035, couro, { r: .014 }), ...cubo(.012, 0, 0, .455, .61, .06, folha, { r: .006 }), ...RO_pino([-.25, -.32, 0], [-.25, .32, 0], .056, couro), ...cubo(.16, 0, 0, .034, .675, .132, OF_AMBAR, { r: .01 }), ...RO_pino([-.04, .06, .05], [-.04, .06, .075], .13, M.acoC), ...RO_pino([-.04, .06, .065], [-.04, .06, .082], .098, M.vidro), ...[-1, 1].flatMap(l => cubo(-.04 + l * .04, .075, .085, .022, .05, .012, OF_CIANO, { r: .004 })), ...cubo(-.04, -.18, .066, .2, .024, .01, folha, { r: .003 }), ...cubo(-.04, -.23, .066, .14, .024, .01, folha, { r: .003 })]; };
+
+/* ====================== OFICINA: MESA, PONTE E GARRA ====================== */
+// Medidas a partir do centro do bloco da estação, com a travessa de viga atrás (z = -2). A mesma família dos robôs: casca, grafite, aço, âmbar de máquina e luz ciano.
+const OF_MESA = () => {
+  const M = RO_M, faixa = (x, z, g) => move3(cubo(0, 0, 0, .3, .03, .035, OF_AMBAR, { r: .008 }), x, .225, z, 0, g, 0);
+  return {
+    base: [...loft('y', [[0, .17, 0, .66, .66], [0, .195, 0, .8, .8], [0, .245, 0, .8, .8], [0, .272, 0, .7, .7]], RO_CASCO, (i, k) => i === 0 ? M.graf : i === 1 ? k % 3 ? M.casca : M.sombra : M.aco), faixa(0, .4, 0), faixa(0, -.4, 0), faixa(.4, 0, Math.PI / 2), faixa(-.4, 0, Math.PI / 2)].flat(),
+    disco: [...RO_pino([0, .262, 0], [0, .32, 0], .3, (i, k) => i === 1 ? k % 2 ? M.aco : M.acoC : M.graf, .012, RO_16), ...RO_anel(.24, .022, .012, OF_CIANO, 24).map(q => ({ ...q, v: q.v.map(([x, y, z]) => [x, y + .322, z]) })), ...RO_pino([0, .315, 0], [0, .334, 0], .12, M.graf, .006), ...[0, 1, 2].flatMap(i => { const a = i * VOLTA / 3; return cubo(Math.cos(a) * .185, .325, Math.sin(a) * .185, .04, .012, .04, OF_AMBARE, { r: .005 }); })],
+    // Presilha: ombro, braço curto e a sapata de borracha que segura o pé do chassi. Abre para fora na dobradiça.
+    presilha: [...RO_pino([-.045, 0, 0], [.045, 0, 0], .038, M.graf, .01, RO_8), ...haste([[0, .0, 0, .06, .05], [0, .09, -.015, .05, .042], [0, .15, -.07, .045, .038]], (i, k) => k % 2 ? M.casca : M.sombra, CAIXA, [1, 0, 0]), ...cubo(0, .152, -.092, .075, .05, .03, M.borr, { r: .01 }), ...RO_pino([-.03, .15, -.066], [.03, .15, -.066], .022, M.acoC, .005, RO_8)],
+  };
+};
+const OF_PONTE = () => {
+  const M = RO_M, perfil = (x, y, z, w, d, eixo) => eixo === 'x' ? [...cubo(x, y, z, w, .13, .04, M.graf, { r: .006 }), ...cubo(x, y + .06, z, w, .026, d, M.acoC, { r: .006 }), ...cubo(x, y - .06, z, w, .026, d, M.aco, { r: .006 })] : [];
+  return {
+    // Trilho de trás preso na travessa; o da frente vai de coluna a coluna, com mãos-francesas aparafusadas.
+    trilhos: [...perfil(0, 2.5, -1.44, 3, .12, 'x'), ...[-1.2, -.4, .4, 1.2].flatMap(x => cubo(x, 2.5, -1.485, .1, .2, .03, M.graf, { r: .008 })), ...perfil(0, 2.5, 1.98, 3, .17, 'x'), ...cubo(0, 2.428, 1.98, 2.6, .012, .05, OF_CIANO, { r: .003 }), ...dois([...cubo(1.47, 2.5, 1.98, .06, .34, .34, M.graf, { r: .016 }), ...[[-.11, -.11], [.11, .11], [-.11, .11], [.11, -.11]].flatMap(([a, b]) => RO_pino([1.43, 2.5 + a, 1.98 + b], [1.452, 2.5 + a, 1.98 + b], .022, M.acoC, .005, RO_8)), ...haste([[1.46, 2.22, 1.98, .05, .06], [1.2, 2.44, 1.98, .05, .06]], M.graf, CAIXA, [0, 0, 1])])],
+    // Ponte: duas vigas de casca com faixas âmbar, unidas nas pontas pelos carros de roda.
+    ponte: [...dois([...cubo(.13, 2.68, .27, .065, .13, 3.36, M.casca, { r: .018 }), ...[-1, -.35, .3, .95, 1.6].flatMap(z => cubo(.13, 2.68, z, .07, .134, .1, OF_AMBAR, { r: .012 })), ...cubo(.13, 2.752, .27, .03, .016, 3.1, M.aco, { r: .004 })]), ...[-1.44, 1.98].flatMap(z => [...cubo(0, 2.655, z, .46, .09, .13, M.graf, { r: .02 }), ...[-.16, .16].flatMap(x => RO_pino([x, 2.6, z - .045], [x, 2.6, z + .045], .042, M.acoC, .01))]), ...RO_pino([.225, 2.69, -1.2], [.225, 2.69, -.95], .05, M.graf), ...RO_pino([.225, 2.69, -.97], [.225, 2.69, -.93], .038, OF_AMBARE)],
+    carrinho: [...cubo(0, 2.775, 0, .37, .05, .3, M.graf, { r: .014 }), ...cubo(0, 2.835, .02, .26, .09, .22, M.casca, { r: .03 }), ...cubo(0, 2.835, -.115, .16, .06, .03, OF_AMBAR, { r: .01 }), ...RO_pino([-.075, 2.67, 0], [.075, 2.67, 0], .055, (i, k) => i === 1 ? k % 2 ? M.aco : M.acoC : M.graf), ...dois(RO_pino([.075, 2.67, 0], [.092, 2.67, 0], .072, M.graf)), ...[-1, 1].flatMap(x => [-1, 1].flatMap(z => RO_pino([x * .13 - .02, 2.765, z * .11], [x * .13 + .02, 2.765, z * .11], .026, M.acoC, .006, RO_8)))],
+    cabo: [...RO_pino([-.035, -1, 0], [-.035, 0, 0], .009, M.aco, .001, RO_8), ...RO_pino([.035, -1, 0], [.035, 0, 0], .009, M.aco, .001, RO_8)],
+    // Cabeça da garra: moitão com duas roldanas em cima e o prato giratório de onde saem os três dedos.
+    garra: [...cubo(0, .0, 0, .13, .09, .05, M.graf, { r: .014 }), ...dois(RO_pino([.034, .005, -.034], [.034, .005, .034], .036, M.acoC, .008)), ...loft('y', [[0, -.185, 0, .16, .16], [0, -.17, 0, .25, .25], [0, -.115, 0, .27, .27], [0, -.07, 0, .2, .2], [0, -.04, 0, .1, .1]], RO_12, (i, k) => i === 1 ? k % 4 < 2 ? OF_AMBAR : M.graf : i === 0 ? M.graf : M.casca), ...RO_pino([0, -.205, 0], [0, -.18, 0], .05, OF_CIANO, .006)],
+    dedo: [...RO_pino([-.032, 0, 0], [.032, 0, 0], .03, M.graf, .008, RO_8), ...haste([[0, .01, 0, .045, .04], [0, -.08, .055, .042, .036], [0, -.17, .045, .036, .03], [0, -.225, .005, .03, .022]], (i, k) => k % 2 ? M.acoC : M.aco, CAIXA, [1, 0, 0]), ...RO_pino([-.026, -.085, .054], [.026, -.085, .054], .022, OF_AMBARE, .005, RO_8), ...cubo(0, -.228, -.002, .036, .03, .02, M.borr, { r: .006 })],
+  };
+};
+// Bateria: o mesmo desenho da célula reserva, em peça de encaixe, com alça e contatos.
+const OF_BATERIA = () => { const M = RO_M; return { pilha: [...loft('y', [[0, -.13, 0, .13, .11], [0, -.12, 0, .16, .135], [0, .07, 0, .16, .135], [0, .085, 0, .13, .11]], RO_CASCO, (i, k) => i === 1 ? k % 3 ? M.casca : M.sombra : M.graf), ...cubo(0, -.02, -.069, .085, .1, .012, OF_CIANO, { r: .006 }), ...cubo(0, -.02, .069, .085, .1, .012, OF_CIANO, { r: .006 }), ...dois(cubo(.045, .095, 0, .026, .03, .05, M.acoC, { r: .006 })), ...haste([[-.05, .08, 0, .018, .024], [-.045, .13, 0, .018, .024], [.045, .13, 0, .018, .024], [.05, .08, 0, .018, .024]], OF_AMBAR, CAIXA, [0, 0, 1])] }; };
+Object.assign(ESCULPIDOS, {
+  of_mesa: { max: 6, malhas: OF_MESA, ritmo: () => 1, juntas: { base: 'base', disco: 'disco', p0: 'presilha', p1: 'presilha', p2: 'presilha', p3: 'presilha' }, pose: (e, r, t, por) => OF_poseMesa(por, 0, .9) },
+  of_ponte: { max: 6, malhas: OF_PONTE, ritmo: () => 1, juntas: { trilhos: 'trilhos', ponte: 'ponte', carrinho: 'carrinho', cabo: 'cabo', garra: 'garra', d0: 'dedo', d1: 'dedo', d2: 'dedo' }, pose: (e, r, t, por) => OF_posePonte(por, { x: 0, z: 0, y: 2.2, aberta: 1 }, 0) },
+  of_bateria: { max: 8, malhas: OF_BATERIA, ritmo: () => 1, juntas: { pilha: 'pilha' }, pose: (e, r, t, por) => por('pilha', null, 0, .3, 0, 0, 0, 0) },
+});
+function OF_poseMesa(por, giro, abre) { por('base', null, 0, 0, 0, 0, 0, 0); por('disco', null, 0, 0, 0, 0, giro, 0); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; por('g' + i, null, 0, .25, 0, 0, a, 0); por('p' + i, 'g' + i, 0, 0, .385, abre * .95, 0, 0); } }
+function OF_posePonte(por, c, balanco) {
+  por('trilhos', null, 0, 0, 0, 0, 0, 0); por('ponte', null, c.x, 0, 0, 0, 0, 0); por('carrinho', 'ponte', 0, 0, c.z, 0, 0, 0); const L = 2.64 - c.y; por('cabo', 'carrinho', 0, 2.67, 0, balanco * .5, 0, balanco, [1, L, 1]); por('garra', null, c.x + Math.sin(balanco) * L, c.y, c.z - Math.sin(balanco * .5) * L, balanco * .5, 0, balanco);
+  for (let i = 0; i < 3; i++) { por('e' + i, 'garra', 0, -.13, 0, 0, i * VOLTA / 3, 0); por('d' + i, 'e' + i, 0, 0, .1, -.12 - Math.min(1, c.aberta) * .75, 0, 0); }
+}
+ITEM3D.modulo_montagem = OF_noItem('of_mesa', .95, .28);
+for (const [k, f] of [['modulo_montagem', () => OF_figura('of_mesa')], ['registro_automato', () => ITEM3D.registro_automato().map(q => ({ v: q.v, cor: q.m.cor, luz: q.m.luz }))]]) { let img; Object.defineProperty(icones, k, { get: () => img ||= RO_retrato('', f()), configurable: true, enumerable: true }); }
+
+/* ====================== OFICINA: PEÇAS DAS ESPECIALIZAÇÕES ====================== */
+// Uma peça a mais por fora do modelo aprovado, que não muda. Cada uma é desenhada com a base em z = 0, o lado de fora em +z e o alto em +y.
+// Onde ela prende em cada robô: junta, posição na junta, giro (90° põe o lado de fora no flanco) e até onde a peça sobe, para a garra.
+const OF_LUGAR = { semeador: ['corpo', 0, .06, .3, 0], lenhador: ['corpo', .28, .1, .12, 90], sentinela: ['miolo', 0, .0, .2, 0], escavador: ['corpo', .27, .16, .06, 90], carregador: ['chassi', 0, .13, .33, 0], explorador: ['corpo', .37, .06, -.02, 0, .03], pescador: ['corpo', .19, .2, .06, 90], construtor: ['tronco', 0, .245, .29, 0], cuidador: ['corpo', .27, .06, .05, 90] };
+const OF_PECAS = () => {
+  const M = RO_M, cor = t => tom(RO_TIPOS[t].cor, { varia: .05, topo: .12 }), P = {};
+  const pe = (w = .13, h = .13) => [...cubo(0, 0, .012, w, h, .034, M.graf, { r: .012 }), ...[-1, 1].flatMap(s => RO_pino([s * w * .34, h * .34, .026], [s * w * .34, h * .34, .037], .012, M.acoC, .003, RO_8))];
+  { const c = cor('semeador');
+    // Tanque em pé, com cinta, nível de água à vista e duas saídas para baixo.
+    P.irrigador = [...pe(.12, .16), ...loft('y', [[0, -.13, .11, .08, .08], [0, -.11, .11, .16, .16], [0, .13, .11, .16, .16], [0, .16, .11, .08, .08]], RO_12, (i, k) => i === 1 ? k % 6 < 2 ? OF_CIANO : M.casca : c), ...[-.07, .09].flatMap(y => RO_pino([0, y - .014, .11], [0, y + .014, .11], .088, M.graf, .005)), ...RO_pino([0, .155, .11], [0, .19, .11], .026, M.acoC, .006, RO_8), ...dois(haste([[.05, -.1, .12, .03, .03], [.1, -.17, .14, .028, .028], [.13, -.21, .16, .045, .045]], M.aco, CAIXA, [0, 0, 1]))];
+    // Duas foices abertas, uma de cada lado do suporte.
+    P.colhedor = [...pe(.12, .12), ...RO_pino([0, 0, .03], [0, 0, .1], .05, c, .012), ...dois(haste([[.02, .0, .08, .05, .03], [.12, .05, .09, .06, .026], [.2, .15, .09, .055, .022], [.21, .25, .08, .035, .016], [.16, .32, .07, .006, .008]], (i, k) => k % 2 ? M.acoC : M.aco, CAIXA, [0, 0, 1])), ...dois(cubo(.045, .01, .085, .05, .07, .05, M.graf, { r: .01 }))];
+  }
+  { const c = cor('lenhador'), folha = tom('#5cae4e', { varia: .08 }), folhaE = tom('#3f8a3a'), terra = tom('#5b4030');
+    // Vaso preso no flanco, com uma muda nova.
+    P.viveirista = [...pe(.13, .1), ...loft('y', [[0, -.1, .1, .1, .1], [0, .02, .1, .16, .16], [0, .02, .1, .19, .19], [0, .06, .1, .19, .19], [0, .06, .1, .15, .15]], RO_8, (i, k) => i > 0 && i < 4 ? c : i ? terra : M.graf), ...haste([[0, .05, .1, .026, .026], [.01, .16, .1, .02, .02], [0, .26, .1, .012, .012]], folhaE, CAIXA), ...[[0, .15, 0], [2.1, .19, .1], [4.2, .23, -.1]].flatMap(([a, y, d], i) => move3(loft('z', [[0, 0, 0, .012, .01], [0, .02, .06, .08 - i * .012, .014], [0, .01, .13 - i * .02, .006, .006]], CAIXA, i % 2 ? folhaE : folha), 0, y, .1, 0, a, 0))];
+    // Disco de serra em pé, com capa de proteção em cima.
+    P.serrador = [...pe(.12, .12), ...RO_pino([0, 0, .03], [0, 0, .1], .035, M.graf), ...RO_pino([0, 0, .058], [0, 0, .072], .135, (i, k) => i === 1 ? M.acoC : M.aco, .004, RO_16), ...Array.from({ length: 12 }, (_, i) => { const a = i / 12 * VOLTA; return move3(cubo(.14, 0, 0, .04, .03, .012, M.acoC, { r: .003 }), 0, 0, .065, 0, 0, a); }).flat(), ...haste(Array.from({ length: 6 }, (_, i) => { const a = .35 + i / 5 * 2.45; return [Math.cos(a) * .165, Math.sin(a) * .165, .065, .05, .02]; }), c, CAIXA, [0, 0, 1]), ...RO_pino([0, 0, .07], [0, 0, .105], .05, c, .01, RO_8)];
+  }
+  { const c = tom('#c9772b', { varia: .05, topo: .12 }), rosa = tom('#e78fa6'), leite = tom('#f6f1e4', { luz: .12 });
+    // Mamadeira na lateral, com a correia.
+    P.criador = [...pe(.12, .14), ...loft('y', [[0, -.15, .1, .1, .1], [0, -.13, .1, .15, .15], [0, .06, .1, .15, .15], [0, .1, .1, .09, .09]], RO_12, (i, k) => i === 1 ? k % 4 ? leite : M.acoC : leite), ...RO_pino([0, .09, .1], [0, .13, .1], .056, c, .008), ...loft('y', [[0, .13, .1, .07, .07], [0, .165, .1, .05, .05], [0, .19, .1, .036, .036], [0, .2, .1, .012, .012]], RO_8, rosa), ...RO_pino([0, -.045, .1], [0, -.01, .1], .082, c, .006)];
+    // Tesoura aberta, com as argolas para trás.
+    P.tosador = [...pe(.1, .1), ...RO_pino([0, 0, .02], [0, 0, .085], .024, c, .006, RO_8), ...[-1, 1].flatMap(s => [...haste([[s * -.055, -.13, .06 + s * .008, .03, .018], [0, 0, .06 + s * .008, .04, .018], [s * .06, .15, .06 + s * .008, .036, .014], [s * .075, .25, .06 + s * .008, .006, .006]], s > 0 ? M.acoC : M.aco, CAIXA, [0, 0, 1]), ...move3(RO_anel(.048, .024, .026, c, 10), s * -.075, -.175, .06, Math.PI / 2, 0, 0)])];
+  }
+  { const c = cor('pescador');
+    // Carretel grande de manivela.
+    P.paciente = [...pe(.12, .12), ...RO_pino([0, 0, .03], [0, 0, .055], .12, c, .01, RO_16), ...RO_pino([0, 0, .055], [0, 0, .115], .075, (i, k) => k % 2 ? M.casca : M.sombra, .004, RO_16), ...RO_pino([0, 0, .115], [0, 0, .14], .12, c, .01, RO_16), ...haste([[0, 0, .15, .03, .018], [.1, .05, .15, .026, .018]], M.aco, CAIXA, [0, 0, 1]), ...RO_pino([.1, .05, .15], [.1, .05, .2], .022, M.graf, .006, RO_8)];
+    // Puçá: aro aberto e a malha caída.
+    P.rede = [...pe(.1, .12), ...haste([[0, -.02, .03, .03, .03], [0, .08, .09, .028, .028], [0, .13, .12, .028, .028]], M.graf, CAIXA), ...move3(RO_anel(.12, .02, .026, c, 14), 0, .15, .2, 0, 0, 0), ...Array.from({ length: 8 }, (_, i) => { const a = i / 8 * VOLTA; return haste([[Math.cos(a) * .115, .145, .2 + Math.sin(a) * .115, .01, .01], [Math.cos(a) * .085, .04, .2 + Math.sin(a) * .085, .01, .01], [Math.cos(a) * .02, -.05, .2 + Math.sin(a) * .02, .01, .01]], M.casca, CAIXA, [Math.sin(a), 0, -Math.cos(a)]); }).flat(), ...move3(RO_anel(.092, .008, .008, M.casca, 10), 0, .06, .2), ...move3(RO_anel(.056, .008, .008, M.casca, 8), 0, .0, .2)];
+  }
+  { const c = cor('carregador'), mad = tom('#8a5f42', { varia: .08 }), madE = tom('#6b4636');
+    // Segundo baú, engatado atrás.
+    P.duplo = [...pe(.18, .08), ...cubo(0, .06, .13, .36, .22, .2, mad, { r: .02 }), ...cubo(0, .19, .13, .38, .06, .22, madE, { r: .02 }), ...[-.12, .12].flatMap(x => cubo(x, .075, .13, .04, .27, .226, c, { r: .008 })), ...cubo(0, .14, .236, .06, .07, .02, M.acoC, { r: .008 })];
+    // Dois escapes de turbina e um aerofólio.
+    P.expresso = [...pe(.2, .08), ...dois([...RO_pino([.1, .0, .02], [.1, .03, .2], .05, (i, k) => i === 1 ? k % 3 ? M.aco : c : M.graf, .012, RO_12, .062), ...RO_pino([.1, .03, .198], [.1, .031, .204], .044, OF_AMBAR, .003), ...haste([[.12, .04, .05, .03, .02], [.13, .15, .09, .03, .02]], M.graf, CAIXA)]), ...move3(cubo(0, 0, 0, .44, .025, .11, c, { r: .01 }), 0, .165, .1, -.22, 0, 0), ...dois(cubo(.225, .165, .1, .016, .08, .13, M.casca, { r: .006 }))];
+  }
+  { const c = cor('construtor'), papel = tom('#f2ead6'), azul = tom('#4f86c6');
+    // Plantas enroladas, presas por cima da mochila.
+    P.mestre = [...cubo(0, -.02, .02, .2, .05, .12, M.graf, { r: .014 }), ...[[0, .045, .02, .05, papel, .5], [.0, .05, .11, .042, azul, .42], [0, .118, .06, .038, papel, .46]].flatMap(([, y, z, r, m, w]) => [...RO_pino([-w / 2, y, z], [w / 2, y, z], r, m, .008), ...dois(RO_pino([w / 2 - .002, y, z], [w / 2 + .004, y, z], r * .5, M.graf, .002, RO_8))]), ...dois(haste([[.11, -.02, -.045, .035, .014], [.11, .09, -.045, .035, .014], [.11, .175, .055, .035, .014], [.11, .09, .165, .035, .014], [.11, -.02, .12, .035, .014]], c, CAIXA, [1, 0, 0]))];
+    // Um arco de ponte em treliça, em miniatura.
+    P.pontes = [...cubo(0, -.02, .02, .2, .05, .12, M.graf, { r: .014 }), ...cubo(0, .02, .06, .52, .03, .12, M.casca, { r: .008 }), ...[0, .12].flatMap(z => [...haste(Array.from({ length: 7 }, (_, i) => { const a = i / 6 * Math.PI; return [-Math.cos(a) * .25, .03 + Math.sin(a) * .17, z, .03, .022]; }), c, CAIXA, [0, 0, 1]), ...[-.16, -.08, 0, .08, .16].flatMap(x => cubo(x, .03 + Math.sqrt(1 - (x / .25) ** 2) * .085, z, .014, Math.sqrt(1 - (x / .25) ** 2) * .17, .014, M.aco, { r: .003 }))])];
+  }
+  { const c = cor('explorador'), luz = tom('#ffe2a0', { luz: .9, varia: 0 });
+    // Holofote pendurado, apontado para a frente.
+    P.farol = [...haste([[0, .02, 0, .06, .06], [0, -.06, 0, .05, .05]], M.graf, CAIXA), ...dois(haste([[.03, -.05, 0, .025, .03], [.13, -.08, 0, .025, .03], [.13, -.15, 0, .025, .03]], M.graf, CAIXA, [0, 0, 1])), ...loft('z', [[0, -.15, .12, .1, .1], [0, -.15, .09, .17, .17], [0, -.15, -.05, .23, .23], [0, -.15, -.12, .27, .27], [0, -.15, -.12, .22, .22], [0, -.15, -.1, .2, .2]], RO_16, (i, k) => i === 3 || i === 2 ? c : i > 3 ? M.graf : k % 4 ? M.casca : M.sombra), ...RO_pino([0, -.15, -.1], [0, -.15, -.112], .098, luz, .004, RO_16)];
+    // Sonda: três anéis que se fecham num núcleo aceso.
+    P.prospector = [...haste([[0, .02, 0, .07, .07], [0, -.05, 0, .05, .05]], M.graf, CAIXA), ...[[-.06, .13], [-.115, .1], [-.165, .07]].flatMap(([y, r], i) => move3(RO_anel(r, .03, .024, i % 2 ? M.acoC : c, 16), 0, y, 0)), ...[0, 1, 2].flatMap(i => { const a = i * VOLTA / 3 + .5, C_ = Math.cos(a), S = Math.sin(a); return haste([[C_ * .13, -.05, S * .13, .02, .02], [C_ * .07, -.17, S * .07, .02, .02], [0, -.24, 0, .02, .02]], M.graf, CAIXA, [S, 0, -C_]); }), ...loft('y', [[0, -.2, 0, .01, .01], [0, -.13, 0, .075, .075], [0, -.06, 0, .03, .03]], RO_8, OF_CIANO), ...RO_bola(0, -.245, 0, .024, c)];
+  }
+  { const c = cor('escavador');
+    // Broca reserva, com o fio em espiral.
+    P.perfurador = [...pe(.15, .15), ...RO_pino([0, 0, .03], [0, 0, .07], .085, c, .012), ...loft('z', [[0, 0, .07, .15, .15], [0, 0, .11, .13, .13], [0, 0, .15, .1, .1], [0, 0, .19, .07, .07], [0, 0, .24, .012, .012]], RO_8, (i, k) => (i * 2 + k) % 4 < 2 ? M.acoC : M.graf), ...[0, 1, 2].flatMap(i => move3(RO_anel(.078 - i * .017, .014, .014, c, 12), 0, 0, .095 + i * .04, Math.PI / 2, 0, 0))];
+    // Peneira redonda, de malha fina.
+    P.peneira = [...pe(.12, .1), ...haste([[0, 0, .03, .04, .03], [0, .02, .08, .04, .03]], M.graf, CAIXA), ...move3([...RO_anel(.14, .02, .07, (i, k) => k % 2 ? c : M.casca, 18), ...[-.09, -.045, 0, .045, .09].flatMap(q => { const L = Math.sqrt(.135 ** 2 - q * q) * 2; return [...cubo(q, -.015, 0, .008, .008, L, M.acoC, { r: .002 }), ...cubo(0, -.015, q, L, .008, .008, M.aco, { r: .002 })]; })], 0, .05, .2, .5, 0, 0), ...dois(cubo(.045, .0, .235, .03, .03, .03, OF_AMBAR, { r: .008 }))];
+  }
+  { const c = cor('sentinela');
+    // Placa de blindagem curva, com a borda acesa.
+    P.escudo = [...RO_pino([0, 0, 0], [0, 0, .08], .045, M.graf, .01), ...dois(haste([[0, .02, .1, .34, .022], [.1, .015, .088, .32, .022], [.19, .0, .05, .24, .022], [.23, -.01, .015, .14, .018]].map(([x, y, z, w, e]) => [x, y, z, w, e]), (i, k) => i === 2 ? c : M.casca, CAIXA, [0, 0, 1])), ...cubo(0, .02, .116, .05, .2, .016, OF_CIANO, { r: .006 })];
+    // Luneta comprida sobre um braço, apontada para a frente.
+    P.vigia = [...RO_pino([0, 0, 0], [0, 0, .06], .04, M.graf, .008), ...haste([[0, 0, .05, .04, .04], [.0, .16, .08, .036, .036], [0, .3, .04, .036, .036]], M.graf, CAIXA), ...RO_pino([0, .33, .12], [0, .33, -.04], .045, M.casca, .01), ...RO_pino([0, .33, -.04], [0, .33, -.2], .057, (i, k) => i === 1 ? k % 3 ? M.casca : M.sombra : M.graf, .01), ...RO_pino([0, .33, -.2], [0, .33, -.26], .07, c, .01), ...RO_pino([0, .33, -.258], [0, .33, -.266], .052, OF_CIANO, .003), ...RO_pino([0, .33, .115], [0, .33, .16], .05, c, .01), ...RO_pino([0, .385, .02], [0, .43, .02], .02, OF_AMBAR, .005, RO_8)];
+  }
+  return P;
+};
+ESCULPIDOS.of_pecas = { max: 12, malhas: OF_PECAS, ritmo: () => 1, juntas: {}, pose: () => null };
+// Põe a peça de r.esp no lugar dela. F: o modelo do robô, já posado.
+function OF_desenhaEsp(r, F, base, luz) { const l = OF_LUGAR[r.t], G = prepararModelo(ESCULPIDOS.of_pecas).partes[r.esp]; if (!l || !G) return; monta(mB, l[1], l[2], l[3], 0, l[4] * Math.PI / 180, 0, 1, 1, 1); mB.premultiply(F.M[l[0]]).premultiply(base); porParte(G, mB, luz); }
+// Retrato do robô com a peça, para a tela da mesa. Sem peça, é o ícone de sempre.
+const OF_retratos = {}; function OF_retrato(t, q) {
+  if (!OF_ESP[t]?.[q]) return icone('robo_' + t); if (OF_retratos[t + q]) return OF_retratos[t + q]; const corpo = RO_figura(t), [j, x, y, z, g] = OF_LUGAR[t], m = monta(M(), x, y, z, 0, g * Math.PI / 180, 0, 1, 1, 1).premultiply(ESCULPIDOS['robo_' + t].M[j]);
+  return OF_retratos[t + q] = RO_retrato(t, [...corpo, ...prepararModelo(ESCULPIDOS.of_pecas).partes[q].tris.map(f => ({ cor: f.m.cor, luz: f.m.luz, v: f.v.map(p => v3(...p).applyMatrix4(m).toArray()) }))]);
+}
+
+/* ====================== OFICINA: NO MUNDO ====================== */
+// Módulos dentro da estação de robô livre. A pesquisa é do mundo inteiro: qualquer terminal mostra a mesma.
+const OF = { o: OF_novo(), t: 0, tela: 0 };
+const OF_reparoDe = t => receitas.find(r => r.k === 'robo_' + t).estagio, OF_nome = t => RO_TIPOS[t].n;
+const OF_sabe = t => J.criativo || OF_feito(OF.o, t); // no modo Construtor tudo é liberado
+/* ---------- energia ---------- */
+const OF_gerador = k => RO_gerador({ e: deChave(k), _: {} }), OF_celulas = () => J.j.inv.filter(s => s?.k === 'celula' && s.c > 0);
+const OF_energia = k => (OF_gerador(k) ? J.cont.get(OF_gerador(k)).en : 0) + OF_celulas().reduce((n, s) => n + s.c, 0);
+// Primeiro o gerador a até 4 blocos; o que faltar sai das células da mochila.
+function OF_puxa(k, q) { const g = OF_gerador(k), c = g && J.cont.get(g), a = c ? Math.min(q, c.en) : 0; if (a) c.en -= a; q -= a; for (const s of OF_celulas()) { const p = Math.min(q, s.c); s.c -= p; q -= p; } return q < 1e-6; }
+/* ---------- pesquisa ---------- */
+const OF_listas = () => [J.j.inv, ...bausPerto()]; // a mochila e os baús por perto, como na fabricação
+const OF_ver = (k, t) => OF_situacao(OF.o, t, { reparo: estagio(), pede: OF_reparoDe(t), listas: OF_listas(), energia: k ? OF_energia(k) : 0, livre: J.criativo });
+function OF_estuda(k, t) {
+  if (OF_ver(k, t).estado !== 'livre') return false; const pago = J.criativo ? [] : OF_paga(OF_listas(), OF_PROJETOS[t].usa); if (!J.criativo) OF_puxa(k, OF_PROJETOS[t].en);
+  OF_comeca(OF.o, t, pago); J.mudou = true; efeito('diario'); recado(`Estudo do ${OF_nome(t)} começou. Ele segue sozinho, mesmo com você longe`); return true;
+}
+function OF_devolve(pilhas, p = J.j.p) { for (const s of pilhas) { const q = p === J.j.p ? guardar(J.j.inv, { ...s }) : s.n; if (q) soltar({ ...s, n: q }, p); } }
+function OF_usaRegistro(t) {
+  const s = J.j.inv.find(s => s?.k === 'registro_automato'); if (!s || !OF_situacao(OF.o, t, { reparo: estagio(), pede: OF_reparoDe(t), listas: [], energia: 0 }).aceitaRegistro) return false;
+  tirar(J.j.inv, 'registro_automato', 1); const volta = OF_registra(OF.o, t); OF_devolve(volta); J.mudou = true; efeito('missao'); recado(`Registro usado: projeto do ${OF_nome(t)} pronto${volta.length ? '. O material do estudo voltou' : ''}`); return true;
+}
+// Quem já tem um robô sabe fazê-lo. Vale o que trabalha, o da mochila e o dos baús.
+function OF_heranca() { const l = [...RO.lista.map(r => r.t), ...[J.j.inv, ...[...J.cont.values()].map(c => c.slots || [])].flatMap(q => q.map(s => s && itens[s.k]?.robo).filter(Boolean))]; OF_devolve(OF_herda(OF.o, l)); }
+/* ---------- módulos na estação ---------- */
+const OF_mod = k => OF.o.modulos[k];
+// O módulo que está na mira: vale o corpo desenhado, que passa do bloco da estação.
+function OF_naMira() { const o = olho(), f = frente(); let perto = Math.min(4.6, J.alvo ? J.alvo.t : 9), quem = null; for (const k in OF.o.modulos) { const [x, y, z] = deChave(k), h = raioCaixa(o, f, [x + .12, y, z + .12, x + .88, y + (OF_mod(k).m === 'pesquisa' || OF_mod(k).t ? 1.2 : .5), z + .88]); if (h && h.t < perto) { perto = h.t; quem = k; } } return quem; }
+// Primeiro baú de ruína, mina e vila: guarda o saque de sempre mais um registro, e deixa a abertura seguir. Vale para quem abre e para quem quebra.
+function OF_bauDeLugar(x, y, z) {
+  const k = chaveDe(x, y, z); if (J.cont.has(k) || posto(x, y, z) || !OF_primeiro(OF.o, OF_lugarDe(J.g, x, y, z))) return;
+  const slots = Nucleo.saque(J.seed, x, y, z), i = slots.findIndex(s => !s); if (i < 0) soltar(novo('registro_automato'), [x + .5, y + 1, z + .5]); else slots[i] = novo('registro_automato'); J.cont.set(k, { t: 'bau', slots }); J.mudou = true; efeito('diario'); recado('Há um registro de autômato aqui. Leve-o ao terminal de pesquisa');
+}
+function OF_usar(a, s) {
+  if (a && ehBau(a.id)) OF_bauDeLugar(a.x, a.y, a.z);
+  const k = OF_naMira() || (a?.id === B.robo_estacao && OF_mod(chaveDe(a.x, a.y, a.z)) ? chaveDe(a.x, a.y, a.z) : null); if (k) { OF_abreModulo(k); return true; }
+  const m = s && itens[s.k]?.modulo; if (s?.k === 'registro_automato') { recado('Leve o registro a um terminal de pesquisa'); return true; } if (!m) return false;
+  if (a?.id !== B.robo_estacao) { recado('Use o módulo numa estação de robô livre'); return true; } const e = chaveDe(a.x, a.y, a.z); if (RO_em(e)) { recado('Esta estação já é de um robô'); return true; }
+  OF.o.modulos[e] = { ...(m === 'montagem' && OF_novaMesa()), m, yaw: Math.round((J.j.yaw + Math.PI) / (Math.PI / 2)) * (Math.PI / 2) }; gastarMao(); J.golpe = 1; J.usou = 9; J.mudou = true; efeito('bancada'); RO_lascas([a.x, a.y + .2, a.z], [.4, 1.8, 1.6], 10, { brilho: 1.2 }); OF_cenas.delete(e); recado(m === 'pesquisa' ? 'Terminal de pesquisa pronto. Botão direito para abrir' : 'Mesa posta. O contorno mostra o que falta para a oficina'); return true;
+}
+function OF_abreModulo(k) { J.golpe = 1; J.usou = 9; OF_heranca(); if (OF_mod(k).m === 'pesquisa') abrirTela('pesquisa', k); else OF_mexe(k); }
+// Tira o módulo e devolve tudo o que estava nele. chao: a estação foi quebrada.
+function OF_tiraModulo(k, chao) { const m = OF_mod(k); if (!m) return; const l = [novo('modulo_' + m.m), ...(m.m === 'montagem' ? OF_naMesa(m) : [])]; delete OF.o.modulos[k]; OF_cenas.delete(k); J.mudou = true; if (/pesquisa|montagem/.test(J.tela?.t) && J.tela.k === k) fecharTela(); OF_devolve(l, chao ? deChave(k).map(v => v + .5) : J.j.p); }
+// O corpo do módulo é maior que o bloco da estação: empurra de leve quem entra nele.
+function OF_empurra() { const j = J.j; for (const k in OF.o.modulos) { if (OF_mod(k).m !== 'pesquisa') continue; const [x, y, z] = deChave(k), dx = j.p[0] - x - .5, dz = j.p[2] - z - .5, d = Math.hypot(dx, dz), R_ = .34 + j.l; if (d >= R_ || j.p[1] > y + 1.1 || j.p[1] + j.h < y) continue; const f = (R_ - d) / (d || 1); eixo(j, 0, (d ? dx : 1) * f); eixo(j, 2, dz * f); } }
+function OF_tique(dt) {
+  OF.t += dt; const fim = OF_anda(OF.o, dt); if (fim) { J.mudou = true; efeito('missao'); recado(`Projeto pronto: ${OF_nome(fim)}`); } OF_empurra(); for (const k in OF.o.modulos) if (OF_mod(k).m === 'montagem') OF_mesaTique(k, dt); if (J.tela?.t === 'pesquisa') OF_atualizaPesquisa(); if (J.tela?.t === 'montagem') OF_atualizaMontagem();
+}
+function OF_desenha(t) { const c = R.cam.position, dt = trava(t - (OF.tD ?? t), 0, .1); OF.tD = t; for (const k in OF.o.modulos) { const e = deChave(k), m = OF_mod(k); if (Math.hypot(e[0] - c.x, e[2] - c.z) > 70 || !RO_chunk(e[0], e[2])) continue; if (m.m === 'pesquisa') OF_desenhaTerminal(e, m.yaw, OF.o, t); else OF_desenhaMesa(k, m, t, dt); } }
+
+/* ====================== OFICINA: MONTAGEM ====================== */
+// O que é do mundo fica em OF.o.modulos[k]: tipo, passo, o que já foi pago em cada encaixe. O que é só da cena (garra no ar, brilho) fica em OF_vis e se perde ao sair: a peça ainda não saiu da mochila.
+const OF_cenas = new Map(), OF_vis = k => { let v = OF_cenas.get(k); if (!v) OF_cenas.set(k, v = { of: undefined, sujo: true, T: null, passo: 0, giro: 0, abre: 1, nasce: 9, cx: 0, bal: 0 }); return v; };
+const OF_novaMesa = () => ({ t: null, passo: 0, pago: [[], [], [], []], auto: false, acertos: 0, pronto: false, robo: null }); // robo: o que veio da mochila para ganhar uma especialização
+const OF_carregada = e => [[-2, -2], [2, -2], [-2, 2], [2, 2]].every(([a, c]) => RO_chunk(e[0] + a, e[2] + c)); // fora disso tudo parece rocha: a oficina não se desmonta por estar longe
+const OF_custo = m => OF_MONTA[m.t][OF_PASSOS[m.passo]].usa;
+// Baú da oficina. No baú grande, vale a metade que guarda os itens.
+function OF_bauDe(k) { const v = OF_vis(k), b = v.of?.bau; if (!b) return null; const e = deChave(k), p = b.map((q, i) => q + e[i]), g = blocos[J.m.get(...p)].bauG; if (g?.cabeca) { p[0] -= CAMA[g.d][0]; p[2] -= CAMA[g.d][1]; } return J.cont.get(p.join())?.slots || null; }
+const OF_pecas = k => { const b = OF_bauDe(k), l = OF_listas(); return b && !l.includes(b) ? [l[0], b, ...l.slice(1)] : l; }; // mochila, baú da oficina, outros por perto
+const OF_temPecas = (k, usa) => J.criativo || Object.entries(usa).every(([q, n]) => OF_conta(OF_pecas(k), q) >= n);
+const OF_robo = m => ({ ...novo('robo_' + m.t), c: m.acertos * 8, dorme: 1 }); // sai dormindo: acorda na estação de energia
+// Tudo que está na mesa, peça por peça ou o robô já pronto.
+function OF_naMesa(m) { return m.robo ? [m.robo] : m.pronto ? [OF_robo(m)] : m.pago.flat(); }
+function OF_esvazia(k, p) { const m = OF_mod(k), l = OF_naMesa(m); Object.assign(m, OF_novaMesa()); Object.assign(OF_vis(k), { T: null }); OF_devolve(l, p); J.mudou = true; return l.length; }
+function OF_escolhe(k, t) { const m = OF_mod(k); if (m.t || !OF_MONTA[t] || !OF_sabe(t) || !OF_vis(k).of?.pronta) return false; Object.assign(m, OF_novaMesa(), { t }); J.mudou = true; return true; }
+// Põe a garra para trabalhar. Nada sai da mochila aqui.
+function OF_encaixa(k, auto) { const m = OF_mod(k), v = OF_vis(k); if (!m.t || m.pronto || v.T !== null || !v.of?.pronta || !OF_temPecas(k, OF_custo(m))) return false; m.auto = !!auto; Object.assign(v, { T: 0, passo: m.passo, feito: false, toque: 0 }); efeito('molinete'); return true; }
+function OF_brilha(k, y, n, cor) { const e = deChave(k); for (let i = 0; i < n; i++) { const a = Math.random() * VOLTA; part(e[0] + .5 + Math.cos(a) * .25, e[1] + y, e[2] + .5 + Math.sin(a) * .25, cor || pega([[2.6, 1.6, .3], [2.4, .9, .15], [2.8, 2.4, 1.4]]), { v: [Math.cos(a) * sorte(.6, 2.2), sorte(.4, 2.4), Math.sin(a) * sorte(.6, 2.2)], vida: sorte(.35, .8), tam: .05, g: 9, brilho: 1.6 }); } }
+// O instante do encaixe: confere outra vez, e só então o material sai.
+function OF_fixa(k) {
+  if (OF_vis(k).passo === 4) return OF_fixaEsp(k); const m = OF_mod(k), v = OF_vis(k), usa = OF_custo(m), e = deChave(k); if (!OF_temPecas(k, usa)) { m.auto = false; efeito('errou'); return recado(`O material do encaixe não está mais com você. Nada foi gasto`); }
+  m.pago[m.passo] = J.criativo ? [] : Object.entries(usa).flatMap(([q, n]) => OF_retira(OF_pecas(k), q, n)); m.passo++; J.mudou = true; OF_brilha(k, .334 + v.topo * .8, 26); RO_som(e, g => { efeito('martelo', g); if (m.passo === 3) efeito('recarga', g); });
+  if (m.passo < 4) return; m.pronto = true; if (!OF.o.montou.includes(m.t)) OF.o.montou.push(m.t); OF_brilha(k, .9, 30, [.4, 2, 1.7]); efeito('missao'); recado(`${OF_nome(m.t)} montado e dormindo. Pegue-o e leve a uma estação de robô com energia`);
+}
+function OF_pegaRobo(k) { const m = OF_mod(k); if (!m.pronto) return; const t = m.t; OF_esvazia(k, J.j.p); efeito('pegar'); recado(`${OF_nome(t)} na mochila. Use-o numa estação de robô com energia`); }
+// Botão direito na mesa: pega o robô pronto, tenta o toque no momento do encaixe, ou abre a tela.
+function OF_mexe(k) {
+  const m = OF_mod(k), v = OF_vis(k); if (m.pronto && v.T === null && !m.robo) return OF_pegaRobo(k); /* com a garra ainda em cena, o clique é do momento certo */ if (v.T === null) { v.sujo = true; OF_reavalia(k); return abrirTela('montagem', k); }
+  if (v.toque || v.T < OF_T.leva) return; if (OF_certo(v.T)) { v.toque = 1; m.acertos++; J.mudou = true; efeito('xp'); OF_brilha(k, .5, 14, [.5, 2.2, 1.6]); recado('No momento certo: ele acorda com um pouco mais de bateria'); } else v.toque = -1;
+}
+/* ---------- especializar: um robô da mochila volta à mesa, e a garra troca a peça ---------- */
+// O próprio item fica em m.robo, com nome, carga e tudo. O passo 4 é o quinto encaixe.
+function OF_poeRobo(k, i) { const m = OF_mod(k), v = OF_vis(k), s = J.j.inv[i], t = itens[s?.k]?.robo; if (!t || m.t || v.T !== null || !v.of?.pronta) return false; J.j.inv[i] = null; Object.assign(m, OF_novaMesa(), { t, passo: 4, pronto: true, robo: s }); J.mudou = true; return true; }
+function OF_especializa(k, q) { const m = OF_mod(k), v = OF_vis(k), E = OF_ESP[m.t]?.[q]; if (!E || !m.robo || m.robo.esp === q || v.T !== null || !v.of?.pronta || !OF_temPecas(k, E.usa)) return false; Object.assign(v, { T: 0, passo: 4, esp: q, feito: false, toque: -1, giro: voltas(v.giro) }); /* a mesa volta à posição, e a garra acerta o lugar */ efeito('molinete'); return true; }
+// Sai a peça que estava, com o material dela de volta.
+function OF_tiraEsp(k) { const m = OF_mod(k), E = OF_ESP[m.t]?.[m.robo?.esp]; if (!m.robo) return; const { esp, ...s } = m.robo; m.robo = s; J.mudou = true; if (E && !J.criativo) OF_devolve(Object.entries(E.usa).map(([q, n]) => novo(q, n))); }
+function OF_fixaEsp(k) {
+  const m = OF_mod(k), v = OF_vis(k), E = OF_ESP[m.t][v.esp]; if (!OF_temPecas(k, E.usa)) { efeito('errou'); return recado('O material da peça não está mais com você. Nada foi gasto'); }
+  if (!J.criativo) OF_paga(OF_pecas(k), E.usa); OF_tiraEsp(k); m.robo.esp = v.esp; J.mudou = true; OF_brilha(k, .334 + v.topo * .8, 30, [.4, 2, 1.7]); RO_som(deChave(k), g => efeito('martelo', g)); efeito('missao'); recado(`${OF_nome(m.t)} agora é ${E.n}. Pegue-o na mesa`);
+}
+// Reconhece a oficina de novo. Só com os quatro cantos carregados.
+function OF_reavalia(k) {
+  const e = deChave(k), v = OF_vis(k), m = OF_mod(k); if (!v.sujo || !OF_carregada(e)) return; v.sujo = false; const antes = v.of; v.of = OF_oficina((x, y, z) => blocos[J.m.get(e[0] + x, e[1] + y, e[2] + z)].k); if (antes === undefined && v.of.pronta) return;
+  if (v.of.pronta && !antes?.pronta) { v.nasce = 0; efeito('bancada'); recado('Oficina pronta. Use a mesa para montar'); } if (!v.of.pronta && antes?.pronta && m.t) { const n = OF_esvazia(k, [e[0] + .5, e[1] + .8, e[2] + .5]); recado(`A oficina perdeu uma peça e parou${n ? '. O que estava na mesa caiu ao lado' : ''}`); }
+}
+function OF_mesaTique(k, dt) {
+  const e = deChave(k), m = OF_mod(k), v = OF_vis(k); if (!OF_carregada(e)) return; OF_reavalia(k); v.nasce += dt; if (v.T === null) return;
+  const perto = Math.hypot(J.j.p[0] - e[0] - .5, J.j.p[1] - e[1], J.j.p[2] - e[2] - .5) < 12; let T = v.T + dt; if (!v.feito && T >= OF_T.encaixa) { if (!perto) T = OF_T.encaixa - .01; else { v.feito = true; OF_fixa(k); if (OF_vis(k).T === null) return; } } // longe, a garra espera você voltar
+  if (v.T < OF_T.leva && T >= OF_T.leva) RO_som(e, g => efeito('estica', g)); if (v.T < OF_T.desce && T >= OF_T.desce) RO_som(e, g => efeito('pegar', g)); v.T = T; if (T < OF_T.fim) return; v.T = null;
+  if (m.auto && !m.pronto && !OF_encaixa(k, true)) { m.auto = false; recado(`Montagem parada: falta ${Object.entries(OF_custo(m)).filter(([q, n]) => OF_conta(OF_pecas(k), q) < n).map(([q]) => itens[q].n).join(' e ')}`); }
+}
+
+/* ---------- desenho ---------- */
+const OF_mM = Array.from({ length: 7 }, () => new THREE.Matrix4()); // mesa, robô, peça no ar, e três de uso rápido
+// Barra fina entre dois pontos do mundo, para eslingas e contornos.
+function OF_barra(a, b, esp, cor, brilho) { const d = v3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(); if (L < 1e-3) return; mC.compose(v3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), qA.setFromUnitVectors(v3(1, 0, 0), d.multiplyScalar(1 / L)), vB.set(L, esp, esp)); R.peca(mC, cor, OF_LUZ, { redondo: .2, brilho }); }
+// Caixa que envolve as juntas de um encaixe, na pose da mesa: [cx, topo, cz]. Contada uma vez por tipo.
+const OF_caixas = {}; function OF_caixa(G, t, passo) {
+  if (passo > 3) { const [j, x, y, z, , alto = .16] = OF_LUGAR[t], p = v3(x, y, z).applyMatrix4(G.M[j]); return [p.x, p.y + alto, p.z]; } const q = t + passo; if (OF_caixas[q]) return OF_caixas[q]; const P = OF_MONTA[t], js = P[OF_PASSOS[passo]].juntas.filter(j => !P.baixo?.includes(j)); if (!js.length) { const [j, x, y, z] = P.pilha, p = v3(x, y, z).applyMatrix4(G.M[j]); return OF_caixas[q] = [p.x, p.y + .12, p.z]; }
+  let a = [9, -9, 9, -9], topo = -9; for (const j of js) for (const f of G.partes[G.juntas[j]].tris) for (const p of f.v) { vA.set(...p).applyMatrix4(G.M[j]); a = [Math.min(a[0], vA.x), Math.max(a[1], vA.x), Math.min(a[2], vA.z), Math.max(a[3], vA.z)]; topo = Math.max(topo, vA.y); } return OF_caixas[q] = [(a[0] + a[1]) / 2, topo, (a[2] + a[3]) / 2];
+}
+function OF_desenhaMesa(k, m, t, dt) {
+  const e = deChave(k), v = OF_vis(k), d = v.of?.d ?? 0, yaw = v.of ? -d * Math.PI / 2 : m.yaw, luz = luzEm([e[0] + .5, e[1] + .8, e[2] + .5]), base = monta(OF_mM[0], e[0] + .5, e[1], e[2] + .5, 0, yaw, 0, 1, 1, 1), F = prepararModelo(ESCULPIDOS.of_mesa), pronta = !!v.of?.pronta;
+  v.giro = m.pronto && !(v.passo === 4 && v.T !== null) ? v.giro + dt * .55 : v.giro * Math.exp(-dt * 4); v.abre += ((m.pronto || !m.passo ? 1 : 0) - v.abre) * (1 - Math.exp(-dt * 6)); OF_poseMesa(F.por, v.giro, v.abre); desenharJuntas(F, base, luz);
+  if (!pronta) { if (v.of) OF_contorno(e, v.of, t); return; }
+  const anda = v.T !== null, G = m.t && prepararModelo(ESCULPIDOS['robo_' + m.t]), P = m.t && OF_MONTA[m.t]; let caixa = [0, .5, 0], q = null;
+  if (m.t) { q = OF_boneco(m.t, m.passo > 2 ? 'desligado' : 'sem_bateria', 'mesa'); if (!q.assentou) { q.assentou = true; for (let i = 60; i; i--) G.pose(estadoVisual(q, .1, G.ritmo), q, t - i * .1, G.por, G.M); } /* a pose leva um instante para assentar, e a altura da garra sai dela */ q._pose = G.pose(estadoVisual(q, dt, G.ritmo), q, t, G.por, G.M) || {}; caixa = OF_caixa(G, m.t, anda ? v.passo : Math.min(m.passo, 3)); v.topo = caixa[1]; }
+  // Garra. O percurso é o de OF_curso; parada, ela descansa num canto e, quando a oficina acende, a ponte corre a travessa uma vez.
+  const bau = OF_gira(v.of.bau, (4 - d) % 4), baixa = (anda ? v.passo : m.passo) === 0 ? P?.afunda || 0 : 0, /* o chassi pousa mais baixo quando ainda não tem pernas */ c = anda ? OF_curso(v.T, [bau[0], bau[2]], 1.24, .334 - baixa + caixa[1] + .3, [-caixa[0], -caixa[2]]) : { x: OF_DESCANSO[0] + (v.nasce < 4 ? Math.sin(v.nasce / 4 * Math.PI) * 2.1 : 0), z: OF_DESCANSO[1], y: OF_ALTO, aberta: .55, leva: false };
+  const vx = dt > 0 ? (c.x - v.cx) / dt : 0; v.cx = c.x; v.bal += (trava(vx * -.05, -.12, .12) - v.bal) * (1 - Math.exp(-dt * 5)); const H = prepararModelo(ESCULPIDOS.of_ponte); OF_posePonte(H.por, c, v.bal + Math.sin(t * 2.1) * .006); desenharJuntas(H, base, luz);
+  OF_ponto(H.M.carrinho === undefined ? base : OF_mM[4].multiplyMatrices(base, H.M.carrinho), .11, 2.895, .02, .045, .045, .045, anda ? [2.2, 1.1, .2] : [.3, 1.4, 1.1], anda ? 1 + Math.sin(t * 9) * .6 : .7, .9);
+  if (!m.t) return; const sem = (P.afunda || 0) * (m.passo > 1 ? 0 : anda && v.passo === 1 ? 1 - OF_liso(OF_T.encaixa - .7, OF_T.encaixa, v.T) : 1), rb = OF_mM[1].makeRotationY(Math.PI + v.giro).setPosition(0, .334 - sem, 0).premultiply(base), tem = new Set(OF_PASSOS.slice(0, m.passo).flatMap(p => P[p].juntas)), fora = { ...q._pose }; for (const j in G.juntas) if (!tem.has(j)) fora[j] = true; desenharJuntas(G, rb, luz, null, fora);
+  const sobe = OF_liso(OF_T.leva - .3, OF_T.encaixa, v.T ?? 0), [pj, px, py, pz] = P.pilha, B_ = prepararModelo(ESCULPIDOS.of_bateria), pilha = (mb, y) => { OF_mM[5].makeTranslation(px, py + y, pz).premultiply(G.M[pj]).premultiply(mb); porParte(B_.partes.pilha, OF_mM[5], luz); };
+  if (m.robo?.esp && !(v.passo === 4 && anda && v.T > OF_T.leva && !v.feito)) OF_desenhaEsp({ t: m.t, esp: m.robo.esp }, G, rb, luz); // a antiga sai quando a nova chega
+  if (m.passo === 3) pilha(rb, anda && v.passo === 3 ? -.17 * sobe : 0);
+  if (anda && c.leva && !v.feito) { // a peça no ar: as próprias juntas do robô, deslocadas pelo que falta para a garra chegar ao encaixe
+    const no = OF_mM[2].makeTranslation(c.x + caixa[0], c.y - (.334 + caixa[1] + .3), c.z + caixa[2]).multiply(OF_mM[3].makeRotationY(Math.PI + v.giro).setPosition(0, .334, 0)).premultiply(base), js = v.passo > 3 ? [] : P[OF_PASSOS[v.passo]].juntas, cima = js.filter(j => !P.baixo?.includes(j)), mostra = l => { const f = { ...q._pose }; for (const j in G.juntas) if (!l.includes(j)) f[j] = true; return f; };
+    if (cima.length) { desenharJuntas(G, no, luz, null, mostra(cima)); const g = v3(c.x, c.y - .2, c.z).applyMatrix4(base); for (const j of cima) { const p = v3().setFromMatrixPosition(G.M[j]); if (Math.hypot(p.x - caixa[0], p.z - caixa[2]) < .2) continue; p.applyMatrix4(no); OF_barra([g.x, g.y, g.z], [p.x, p.y + .05, p.z], .014, [.62, .66, .74], 0); } } else if (v.passo > 3) OF_desenhaEsp({ t: m.t, esp: v.esp }, G, no, luz); else pilha(no, 0);
+    const b = P.baixo?.filter(j => js.includes(j)); if (b?.length && v.T > OF_T.sobe) { OF_mM[6].makeTranslation(0, -.42 * (1 - sobe), 0).multiply(rb); OF_mM[6].copy(rb).setPosition(rb.elements[12], rb.elements[13] - .42 * (1 - sobe), rb.elements[14]); desenharJuntas(G, OF_mM[6], luz, null, mostra(b)); }
+  }
+  if (m.passo > 2) { const cor = RO_corDe({ t: m.t, est: m.pronto ? 'carregando' : 'sem_energia' }), pulsa = m.pronto ? .35 + Math.sin(t * 1.6) * .25 : .4; for (const [j, x, y, z, s] of RO_LUZES[m.t]) if (tem.has(j)) OF_ponto(OF_mM[4].multiplyMatrices(rb, G.M[j]), x, y, z, s, s, s, cor, pulsa, .9); } if (m.t === 'explorador' && m.pronto) porParte(G.partes.lente, OF_mM[4].multiplyMatrices(rb, G.M.lente), luz, LISA, [.2, .2, .22, .05]); if (m.pronto) RO_rosto(q, OF_mM[4].multiplyMatrices(rb, G.M.visor), luz, t);
+  // Anel do momento certo: fecha até a borda do disco no instante do encaixe.
+  if (anda && !v.feito && !v.toque && v.T > OF_T.leva) { const k_ = (OF_T.encaixa - v.T) / (OF_T.encaixa - OF_T.leva), certo = OF_certo(v.T), R_ = .36 + k_ * .62; for (let i = 0; i < 20; i++) { const a = i / 20 * VOLTA; OF_ponto(base, Math.cos(a) * R_, .345, Math.sin(a) * R_, .05, .016, .05, certo ? [.4, 2, 1.5] : [1.9, 1.05, .25], certo ? 1.8 : .9, .6); } }
+}
+// Contorno do que falta: quadro no chão para o piso, moldura em pé para as vigas e uma caixa para o baú. Bloco errado no lugar fica coral.
+function OF_contorno(e, of, t) {
+  if (Math.hypot(J.j.p[0] - e[0] - .5, J.j.p[2] - e[2] - .5) > 10) return; const br = .32 + Math.sin(t * 3) * .12, COR = { piso: [.35, .6, 1.1], viga: [1.2, .62, .14], bau: [.2, 1, .8], tampa: [1.4, .16, .14] };
+  for (const [x, y, z, tipo] of [...of.falta, ...of.tampa.map(p => [...p, 'tampa'])]) { const id = J.m.get(e[0] + x, e[1] + y, e[2] + z), errado = tipo !== 'tampa' && SOLIDO[id], cor = errado && tipo !== 'piso' ? COR.tampa : COR[tipo], X = e[0] + x, Y = e[1] + y, Z = e[2] + z, a = .06, b = .94;
+    if (tipo === 'piso') { const h = Y + 1.02, l = [[X + a, h, Z + a], [X + b, h, Z + a], [X + b, h, Z + b], [X + a, h, Z + b]]; l.forEach((p, i) => OF_barra(p, l[(i + 1) % 4], .035, cor, br)); continue; }
+    const c = [[a, a], [b, a], [b, b], [a, b]]; c.forEach(([u, w], i) => { const [u2, w2] = c[(i + 1) % 4]; OF_barra([X + u, Y + .02, Z + w], [X + u, Y + .98, Z + w], .035, cor, br); if (tipo !== 'viga' || y === 2) OF_barra([X + u, Y + .98, Z + w], [X + u2, Y + .98, Z + w2], .035, cor, br); }); }
+}
+
+/* ====================== OFICINA: O PRIMEIRO DIA DO AUTÔMATO ====================== */
+// Recém-montado, ele acorda na estação de energia que já existe: carrega, abre os olhos, testa as juntas, faz uma primeira tarefa curta e espera um nome. Só então trabalha.
+// r.com = { f: fase, t: segundos nela } vai no salvamento do robô. Robô que já existia não tem r.com, e nada disto roda para ele.
+const OF_novoDespertar = () => ({ f: 'carga', t: 0 }), OF_DESPERTO = 25, OF_FASES = ['carga', 'olhos', 'juntas', 'estreia', 'nome'];
+// Movimentos do teste de juntas: as ações que cada um já sabe posar, sem efeito no mundo.
+const OF_GESTOS = { semeador: ['regar', 'colher'], lenhador: ['cortar', 'mudar'], escavador: ['minerar'], carregador: ['pegar', 'entregar'], pescador: ['juntar'], construtor: ['assentar'], cuidador: ['tosar'], explorador: [], sentinela: [] };
+RO_ACOES.estreia = { cima: true, alc: 1.2, dur: 1.4, gasto: 0, durante(r, f, dt) { if (Math.random() < dt * 14) part(r.p[0] + sorte(-.25, .25), r.p[1] + .5, r.p[2] + sorte(-.25, .25), [.5, 2.2, 1.7], { v: [sorte(-.5, .5), sorte(.6, 1.6), sorte(-.5, .5)], vida: .6, tam: .05, g: 2, brilho: 1.4 }); }, fim() {} };
+function OF_faseSegue(r, f) { r.com = { f, t: 0 }; r.tarefa = null; r._.rk = null; r._.rota = null; J.mudou = true; }
+// Primeira tarefa: a do ofício, se já houver o que fazer; senão, um passeio curto até o lado da estação.
+function OF_primeira(r) {
+  const T = RO_T(r), q = !T.semInicio && !T.acompanha && (!T.precisaArea || r.area) ? T.decidir(r) : null; if (q && typeof q === 'object') return q;
+  const [x, y, z] = r.e; for (const d of [3, 2, 4]) for (const [a, c] of RO_LADOS) { const p = [x + a * d, y, z + c * d]; if (RO_livre(r, ...p) && RO_pisa(...p) && RO_livre(r, p[0], y + 1, p[2])) return { a: 'estreia', p }; } return null;
+}
+function OF_desperta(r, dt) {
+  const c = r.com, v = r._; c.t += dt; r.anda = 0; if (!r.lig) return RO_estado(r, 'desligado');
+  if (c.f === 'carga') { // sem energia ele continua dormindo, sem prazo
+    const veio = RO_puxar(r, Math.min(RO_CARGA * dt, RO_BAT - r.bat)); r.bat += veio; v.semT = veio > 0 ? 0 : (v.semT || 0) + dt; if (veio > 0 && r.est !== 'carregando') RO_som(r.p, g => efeito('recarga', g)); RO_estado(r, v.semT > 1.5 ? 'sem_energia' : 'carregando');
+    if (r.bat >= OF_DESPERTO && c.t > 2.2 && veio > 0) OF_faseSegue(r, 'olhos'); return; // a carga que veio da montagem não dispensa a estação
+  }
+  if (c.f === 'olhos') { if (c.t - dt < .5 && c.t >= .5) RO_som(r.p, g => efeito('opcao', g)); RO_estado(r, c.t < .5 || c.t > .75 && c.t < .95 ? 'desligado' : c.t < 1.7 ? 'esperando' : 'trabalhando'); if (c.t > 2.4) OF_faseSegue(r, 'juntas'); return; } // abre, pisca de sono, abre de vez e sorri
+  if (c.f === 'juntas') { const g = OF_GESTOS[r.t] || [], i = Math.floor(c.t / 1.5); RO_estado(r, 'trabalhando'); if (i >= g.length + 1) return OF_faseSegue(r, 'estreia'); if (r.tarefa?.a !== g[i]) { r.tarefa = g[i] ? { a: g[i], f: 1, t: 0, dur: 9 } : null; RO_som(r.p, q => efeito('botao', q)); } r.yaw += Math.sin(c.t * 2.1) * dt * .9; return; }
+  if (c.f === 'estreia') {
+    if (!c.foi) { r.tarefa = OF_primeira(r); c.foi = true; if (!r.tarefa) return OF_faseSegue(r, 'nome'); RO_estado(r, 'trabalhando'); }
+    if (r.tarefa && c.t < 20) { RO_executar(r, dt); if (r.est === 'bloqueado') r.tarefa = null; return; } if (!RO_naDoca(r) && c.t < 40) { r.tarefa = { a: 'voltar' }; c.t = Math.max(c.t, 20.01); RO_estado(r, 'voltando'); if (RO_ir(r, r.tarefa, dt) === 'bloqueado') r.p = RO_doca(r); return; } r.p = RO_doca(r); return OF_faseSegue(r, 'nome');
+  }
+  RO_estado(r, 'esperando'); if (c.avisou) return; c.avisou = true; const perto = RO_dist(...r.p, J.j.p) < 9; efeito('missao'); if (perto && J.estado === 'jogo') abrirTela('robo', r.k); else recado(`${RO_TIPOS[r.t].n} acordou. Vá até ele e dê um nome`);
+}
+// O nome, e com ele o primeiro dia de trabalho. Em branco, fica o nome do tipo.
+function OF_batiza(r, nome) { const n = nome.trim().slice(0, 16); if (n) r.nome = n; delete r.com; r._.pensa = .3; J.mudou = true; efeito('placa'); recado(`${n || RO_TIPOS[r.t].n} começou a trabalhar${RO_TIPOS[r.t].semInicio ? '. Marque a área na tela dele' : RO_marcasDe(RO_TIPOS[r.t]).includes('de') ? '. Escolha origem e destino na tela dele' : ''}`); }
+document.head.append(el('style', '', `.of-nome{display:flex;gap:16px;align-items:center}.of-nome img{width:96px;height:96px;border-radius:16px;background:radial-gradient(circle at 50% 35%,rgba(127,200,240,.22),rgba(14,21,32,.45));border:1px solid var(--linha)}.of-nome p{margin:0;font-size:13.5px;color:var(--fraco)}`));
+function OF_telaNome(r) {
+  const n = RO_TIPOS[r.t].n; $('#tela').innerHTML = `<div class="painel placa"><header class="topo-tela"><h2>${n} acordou</h2><span></span><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header><div class="of-nome"><img src="${icone('robo_' + r.t)}" alt=""><p>Dê um nome a ele para o trabalho começar. Se preferir, deixe em branco.</p></div><form id="escrever"><input id="nomeRobo" maxlength="16" autocomplete="off" placeholder="${n}" aria-label="Nome do robô"><button class="mini">Começar</button></form><div hidden><div class="ficha"></div><small id="ocupado"></small></div></div>`;
+  $('#escrever').onsubmit = e => { e.preventDefault(); if (r.com) OF_batiza(r, $('#nomeRobo').value); fecharTela(); travar(); }; $('#nomeRobo').focus();
+}
+
+/* ====================== OFICINA: TELAS ====================== */
+document.head.append(el('style', '', `.painel.pesquisa{display:block;width:min(1060px,97vw);max-height:96vh;overflow:auto}.pesquisa .topo-tela{margin-bottom:12px}.of-ramos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.of-ramo>h3{margin:0 0 8px}
+.of-proj{position:relative;display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:4px 11px;padding:9px 11px 10px;border-radius:12px;background:rgba(14,21,32,.42);border:1px solid var(--linha);min-height:134px;align-content:start}.of-proj+.of-proj{margin-top:12px}.of-proj+.of-proj::before{content:'';position:absolute;top:-13px;left:37px;width:3px;height:12px;background:rgba(205,222,240,.22)}.of-proj.ligado::before{background:var(--menta)}
+.of-proj>img{width:54px;height:54px;border-radius:12px;background:radial-gradient(circle at 50% 35%,rgba(127,200,240,.2),rgba(14,21,32,.45))}.of-proj strong{display:block;font-size:15.5px;line-height:1.2}.of-proj p{margin:1px 0 0;font-size:12px;line-height:1.3;color:var(--fraco)}.of-proj p.of-est{color:var(--ambar);font-weight:600}.of-proj ul{grid-column:1/-1;list-style:none;padding:0;margin:3px 0 0;display:flex;flex-wrap:wrap;gap:4px}.of-proj li{display:flex;align-items:center;gap:5px;padding:2px 9px 2px 5px;border-radius:8px;background:rgba(205,222,240,.08);font-size:12px;color:var(--fraco)}.of-proj li.texto{padding-left:9px}.of-proj li img{width:20px;height:20px}.of-proj li b{color:var(--coral);font-weight:650}.of-proj li.ok b{color:var(--menta)}
+.of-proj .of-bot{display:grid;gap:5px;align-content:start}.of-bot button{padding:5px 12px;border-radius:9px;background:var(--ambar);color:#2a1a06;font-weight:650;font-size:13px}.of-bot button.reg{background:rgba(127,240,207,.16);color:var(--menta);border:1px solid var(--menta)}.of-bot button:disabled{background:rgba(205,222,240,.1);color:var(--fraco)}
+.of-proj[data-estado=pronto]{border-color:rgba(127,240,207,.45)}.of-proj[data-estado=pronto] .of-est{color:var(--menta)}.of-proj[data-estado=trancado]>img{filter:saturate(.25) brightness(.75)}.of-proj[data-estado=trancado] .of-est{color:var(--fraco)}.of-proj .barra-ger{grid-column:1/-1;height:7px;margin-top:6px}
+@media (max-width:860px){.of-ramos{grid-template-columns:1fr}}`));
+const OF_tempo = s => s >= 60 ? `${Math.floor(s / 60)} min${Math.ceil(s % 60) % 60 ? ` ${Math.ceil(s % 60)} s` : ''}` : `${Math.ceil(s)} s`;
+function OF_telaPesquisa(k) {
+  if (!OF_mod(k)) return fecharTela();
+  $('#tela').innerHTML = `<div class="painel pesquisa"><header class="topo-tela"><h2>Pesquisa de autômatos</h2><span></span><button class="mini" data-of="recolher">Recolher terminal</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header><div class="of-ramos">${Object.values(OF_RAMOS).map(([n, l]) => `<section class="of-ramo"><h3>${n}</h3>${l.map(t => `<article class="of-proj" data-t="${t}"><img src="${icone('robo_' + t)}" alt=""><div><strong>${OF_nome(t)}</strong><p>${itens['robo_' + t].info.split('. ')[0]}</p><p class="of-est" role="status"></p></div><div class="of-bot"></div><div class="of-corpo" style="display:contents"></div></article>`).join('')}</section>`).join('')}</div><div hidden><div class="ficha"></div><small id="ocupado"></small></div></div>`; OF.tela = 0; OF_atualizaPesquisa(true);
+}
+const OF_FRASE = { pronto: () => 'Projeto pronto', estudo: () => `Em estudo: faltam ${OF_tempo(OF.o.estudo.resta)}`, livre: v => `Pode estudar · ${OF_tempo(v.seg)}`, espera: v => `Um por vez · ${OF_tempo(v.seg)}`, falta: v => `Falta material · ${OF_tempo(v.seg)}` };
+function OF_requisito(r) {
+  if (r.tipo === 'item') return `<li class="${r.ok ? 'ok' : ''}"><img src="${icone(r.k)}" alt="">${itens[r.k].n} <b>${Math.min(r.tem, 999)}/${r.n}</b></li>`; if (r.tipo === 'energia') return `<li class="texto ${r.ok ? 'ok' : ''}" title="Gerador a até 4 blocos do terminal, ou célula na mochila">Energia <b>${Math.min(r.tem, 999)}/${r.n}</b></li>`;
+  return `<li class="texto ${r.ok ? 'ok' : ''}"${r.tipo === 'reparo' ? ' title="Reparo do fabricador da cápsula"' : ''}>${r.tipo === 'antes' ? `Depois do <b>${OF_nome(r.t)}</b>` : `<b>${r.n}º reparo</b> do fabricador`}</li>`;
+}
+// Só troca o que mudou, duas vezes por segundo.
+function OF_atualizaPesquisa(ja) {
+  if (!ja && OF.t < OF.tela || !$('.painel.pesquisa')) return; OF.tela = OF.t + .5; const k = J.tela.k; if (!OF_mod(k)) return fecharTela(); const n = contar(J.j.inv, 'registro_automato'), poe = (e, h) => { if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } }; poe($('.pesquisa .topo-tela span'), n ? `${n} registro${n > 1 ? 's' : ''} na mochila: cada um termina um projeto na hora` : 'O estudo segue sozinho enquanto você joga');
+  for (const a of document.querySelectorAll('.of-proj')) {
+    const t = a.dataset.t, v = OF_ver(k, t), antes = OF_antes(t); a.dataset.estado = v.estado; a.classList.toggle('ligado', !!antes && OF_feito(OF.o, antes)); poe(a.querySelector('.of-est'), v.estado === 'trancado' ? antes && !OF_feito(OF.o, antes) ? `Primeiro o ${OF_nome(antes)}` : `Conserte o fabricador: ${OF_reparoDe(t)}º reparo` : OF_FRASE[v.estado](v));
+    const reg = n && v.aceitaRegistro ? `<button class="reg" data-of="registro">Usar registro</button>` : '', e = OF.o.estudo;
+    poe(a.querySelector('.of-bot'), (v.estado === 'livre' ? '<button data-of="estudar">Estudar</button>' : '') + reg);
+    poe(a.querySelector('.of-corpo'), v.estado === 'pronto' ? '' : v.estado === 'estudo' ? `<div class="barra-ger"><i style="width:${Math.round((1 - e.resta / v.seg) * 100)}%"></i></div>` : `<ul>${v.req.map(OF_requisito).join('')}</ul>`);
+  }
+}
+$('#tela').addEventListener('click', e => {
+  const b = J.tela?.t === 'pesquisa' && e.target.closest('[data-of]'); if (!b) return; const k = J.tela.k, t = b.closest('.of-proj')?.dataset.t;
+  if (b.dataset.of === 'recolher') { fecharTela(); OF_tiraModulo(k); efeito('pegar'); return travar(); } if (b.dataset.of === 'estudar') OF_estuda(k, t); if (b.dataset.of === 'registro') OF_usaRegistro(t); OF_atualizaPesquisa(true);
+});
+
+/* ---------- mesa de montagem ---------- */
+document.head.append(el('style', '', `.painel.montagem{display:block;width:min(720px,97vw);max-height:94vh;overflow:auto}.montagem .topo-tela{margin-bottom:12px}.of-dica{margin:0 0 10px;font-size:13px;color:var(--fraco)}.of-passos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.of-passo{padding:12px;border-radius:12px;background:rgba(14,21,32,.42);border:1px solid var(--linha);min-height:118px}.of-passo strong{display:flex;align-items:center;gap:7px;font-size:14.5px}.of-passo strong i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(205,222,240,.14);font:650 11.5px/1 inherit;font-style:normal}.of-passo ul,.of-falta{list-style:none;padding:0;margin:9px 0 0;display:grid;gap:5px}.of-passo li,.of-falta li{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--fraco)}.of-passo li img,.of-falta li img{width:24px;height:24px}.of-passo li b,.of-falta li b{color:var(--coral);font-weight:650}.of-passo li.ok b{color:var(--menta)}
+.of-passo[data-e=feito]{border-color:rgba(127,240,207,.5)}.of-passo[data-e=feito] strong i{background:var(--menta);color:#0c2b22}.of-passo[data-e=agora]{border-color:var(--ambar);background:rgba(255,182,72,.1)}.of-passo[data-e=agora] strong i{background:var(--ambar);color:#2a1a06}.of-falta{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}.of-falta li{font-size:14px;color:var(--texto)}.of-falta li img{width:34px;height:34px}.montagem .of-bot{display:flex;gap:8px;margin-top:14px}.montagem .of-bot button.leve{background:rgba(205,222,240,.12);color:var(--texto)}
+.of-escolha{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}.of-escolha button{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:12px;background:rgba(14,21,32,.42);border:1px solid var(--linha);color:var(--texto);text-align:left}.of-escolha button:hover:not(:disabled){border-color:var(--ambar)}.of-escolha img{width:52px;height:52px}.of-escolha small{display:block;color:var(--fraco);font-size:12px}.of-escolha button:disabled{opacity:.62}.of-duas{grid-template-columns:1fr 1fr}.of-duas .of-passo{display:flex;gap:12px}.of-duas .of-passo>div{flex:1;min-width:0}.of-duas img{width:84px;height:84px}.of-duas li img{width:24px;height:24px}.of-duas p{margin:5px 0 0;font-size:13px}.of-duas .mais{color:var(--menta)}.of-duas .menos{color:var(--fraco)}.of-duas button{margin-top:10px;padding:5px 12px;border-radius:9px;background:var(--ambar);color:#2a1a06;font-weight:650;font-size:13px}.of-duas button:disabled{background:rgba(205,222,240,.1);color:var(--fraco)}@media (max-width:620px){.of-passos{grid-template-columns:1fr 1fr}}`));
+// Os robôs da mochila que aceitam especialização, um botão para cada: com dois iguais, vai o escolhido.
+const OF_robosNaMochila = () => { const l = J.j.inv.flatMap((s, i) => OF_ESP[itens[s?.k]?.robo] ? [[s, i, itens[s.k].robo]] : []); return l.length ? `<p class="of-dica" style="margin-top:14px">Ou ponha na mesa um robô da mochila, para dar a ele uma especialização.</p><div class="of-escolha">${l.map(([s, i, t]) => `<button data-of="por" data-i="${i}"><img src="${OF_retrato(t, s.esp)}" alt=""><span>${esc(s.nome || OF_nome(t))}<small>${OF_ESP[t][s.esp]?.n || 'Sem especialização'} · bateria em ${Math.floor(s.c || 0)}%</small></span></button>`).join('')}</div>` : ''; };
+function OF_telaEsp(k, m, v) {
+  const tem = OF_ESP[m.t][m.robo.esp]; return `<p class="of-dica">Uma peça a mais muda o jeito de trabalhar: ganha de um lado, perde do outro. Trocar devolve o material da anterior.</p><div class="of-passos of-duas">${Object.entries(OF_ESP[m.t]).map(([q, E]) => { const sua = m.robo.esp === q; return `<section class="of-passo" data-e="${sua ? 'feito' : ''}"><img src="${OF_retrato(m.t, q)}" alt=""><div><strong>${E.n}</strong><p class="mais">${E.mais}</p><p class="menos">Em troca: ${E.menos[0].toLowerCase() + E.menos.slice(1)}</p><ul>${sua ? '<li>Encaixada</li>' : OF_material(k, E.usa)}</ul>${sua ? '' : `<button data-of="esp" data-q="${q}" ${v.T === null && OF_temPecas(k, E.usa) ? '' : 'disabled'}>Encaixar</button>`}</div></section>`; }).join('')}</div><div class="of-bot"><button data-of="pegar">Pegar o robô</button>${tem ? '<button data-of="semesp" class="leve">Tirar e devolver</button>' : ''}</div>`;
+}
+function OF_telaMontagem(k) { if (!OF_mod(k)) return fecharTela(); $('#tela').innerHTML = `<div class="painel montagem"><header class="topo-tela"><h2></h2><span><kbd>E</kbd> fecha</span><button class="mini" data-of="recolher">Recolher mesa</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header><div class="of-meio"></div><div hidden><div class="ficha"></div><small id="ocupado"></small></div></div>`; OF.tela = 0; OF_atualizaMontagem(true); }
+const OF_material = (k, usa) => Object.entries(usa).map(([q, n]) => { const tem = J.criativo ? n : OF_conta(OF_pecas(k), q); return `<li class="${tem >= n ? 'ok' : ''}"><img src="${icone(q)}" alt="">${itens[q].n} <b>${Math.min(tem, 999)}/${n}</b></li>`; }).join('');
+function OF_atualizaMontagem(ja) {
+  if (!ja && OF.t < OF.tela || !$('.painel.montagem')) return; OF.tela = OF.t + .5; const k = J.tela.k, m = OF_mod(k), v = OF_vis(k); if (!m) return fecharTela(); const poe = (s, h) => { const e = $(s); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } }; poe('.montagem h2', m.robo ? `Especialização: ${esc(m.robo.nome || OF_nome(m.t))}` : m.t ? `Montagem: ${OF_nome(m.t)}` : 'Mesa de montagem');
+  if (!v.of?.pronta) { const f = v.of?.falta || [], tampa = v.of?.tampa.length; return poe('.of-meio', `<p class="of-dica">A mesa funciona no centro de uma oficina de 5 × 5: piso de tijolo, quatro colunas e uma travessa de viga, e um baú ao alcance da garra.${f.length ? ' Falta:' : ''}</p><ul class="of-falta">${OF_resumo(f).map(([t, n]) => `<li><img src="${icone(OF_PEDE[t])}" alt="">${itens[OF_PEDE[t]].n} <b>${n}</b></li>`).join('')}</ul>${tampa ? '<p class="of-dica" style="margin-top:10px">Tire também os blocos de cima da mesa.</p>' : ''}<div class="of-bot"><button data-of="ver">Ver onde vai cada uma</button></div>`); }
+  if (!m.t) return poe('.of-meio', `<p class="of-dica">Escolha o que montar. As peças saem da mochila ou do baú da oficina, uma por encaixe.</p><div class="of-escolha">${OF_TIPOS.map(t => { const sabe = OF_sabe(t), ha = !!OF_MONTA[t]; return `<button data-of="escolher" data-t="${t}" ${sabe && ha ? '' : 'disabled'}><img src="${icone('robo_' + t)}" alt=""><span>${OF_nome(t)}<small>${!sabe ? 'Falta pesquisar' : !ha ? 'Ainda pela receita do fabricador' : 'Projeto pronto'}</small></span></button>`; }).join('')}</div>${OF_robosNaMochila()}`);
+  if (m.robo) return poe('.of-meio', OF_telaEsp(k, m, v));
+  const P = OF_MONTA[m.t], sabeSo = OF.o.montou.includes(m.t), pode = v.T === null && !m.pronto && OF_temPecas(k, OF_custo(m));
+  poe('.of-meio', `<div class="of-passos">${OF_PASSOS.map((p, i) => `<section class="of-passo" data-e="${i < m.passo ? 'feito' : i === m.passo ? 'agora' : ''}"><strong><i>${i < m.passo ? '✓' : i + 1}</i>${OF_NOME[p]}</strong><ul>${i < m.passo ? '<li>Encaixado</li>' : OF_material(k, P[p].usa)}</ul></section>`).join('')}</div><div class="of-bot">${m.pronto ? '<button data-of="pegar">Pegar o robô</button>' : `<button data-of="encaixar" ${pode ? '' : 'disabled'}>${v.T !== null ? 'A garra está trabalhando' : `Encaixar ${OF_NOME[OF_PASSOS[m.passo]].toLowerCase()}`}</button>${sabeSo && v.T === null ? `<button data-of="tudo" class="leve" ${pode ? '' : 'disabled'}>Montar sozinha</button>` : ''}${v.T === null ? '<button data-of="desmontar" class="leve">Desmontar e devolver</button>' : ''}`}</div>`);
+}
+$('#tela').addEventListener('click', e => {
+  const b = J.tela?.t === 'montagem' && e.target.closest('[data-of]'); if (!b) return; const k = J.tela.k, f = b.dataset.of, sai = () => { fecharTela(); travar(); };
+  if (f === 'recolher') { sai(); OF_tiraModulo(k); return efeito('pegar'); } if (f === 'ver') return sai(); if (f === 'escolher') { OF_escolhe(k, b.dataset.t); efeito('botao'); } if (f === 'por') { OF_poeRobo(k, +b.dataset.i); efeito('botao'); } if (f === 'esp' && OF_especializa(k, b.dataset.q)) return sai(); if (f === 'semesp') { OF_tiraEsp(k); efeito('pegar'); } if (f === 'pegar') { sai(); return OF_pegaRobo(k); }
+  if (f === 'encaixar' || f === 'tudo') { if (OF_encaixa(k, f === 'tudo')) return sai(); } if (f === 'desmontar') { OF_esvazia(k, J.j.p); efeito('pegar'); } OF_atualizaMontagem(true);
+});
+
+/* ====================== OFICINA: LIGAÇÃO COM O JOGO ====================== */
+novaFrente({
+  nome: 'oficina', tick: OF_tique, desenhar: OF_desenha, // o botão direito passa por OF_usar, chamado pelos robôs: a estação é deles
+  tela(tipo, k) { if (tipo === 'pesquisa') OF_telaPesquisa(k); else if (tipo === 'montagem') OF_telaMontagem(k); else return false; return true; },
+  aoMudar(x, y, z, era, id) {
+    if (ehBau(era) && !ehBau(id) && J.j) OF_bauDeLugar(x, y, z); // quebrado sem abrir: roda antes de o jogo sortear o que cai
+    if (era === B.robo_estacao) OF_tiraModulo(chaveDe(x, y, z), true); for (const [k, v] of OF_cenas) { const e = deChave(k); if (Math.abs(x - e[0]) < 3 && Math.abs(z - e[2]) < 3 && y >= e[1] - 1 && y < e[1] + 3) v.sujo = true; }
+  },
+  guardar: () => OF.o,
+  abrir(d) { OF.o = { ...OF_novo(), ...(d ? structuredClone(d) : {}) }; OF.t = 0; OF_cenas.clear(); OF_heranca(); },
+});
+if (TESTE) queueMicrotask(() => { if (window.T) Object.assign(window.T, { OF, OF_PROJETOS, OF_TIPOS, OF_ver, OF_estuda, OF_usaRegistro, OF_tiraModulo, OF_energia, OF_heranca, OF_mod, OF_vis, OF_PLANTA, OF_gira, OF_escolhe, OF_encaixa, OF_mexe, OF_T, OF_MONTA, OF_PASSOS, OF_TIPOS, OF_comeca, OF_ESP, OF_poeRobo, OF_especializa, OF_tiraEsp, OF_retrato, RO_T }); }); // para teste-oficina.mjs
 
 /* ====================== CHUVA, NEVE E AREIA ====================== */
 // O que cai do céu, desenhado de uma vez só, e o som da chuva. Céu, névoa, raios, geada, lufadas e vento são de arTempo, em jogo.js; as regras são de vida.js.
