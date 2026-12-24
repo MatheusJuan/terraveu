@@ -5,4 +5,4 @@ function BI_nascer() {
   for (const { t, tenta } of BI_NASCEM) { const D = MOB[t]; if (D.mau && (!J.dif || J.criativo || maus >= (J.dif === 2 ? 16 : 10)) || (ha[t] || 0) >= (D.teto ?? 99)) continue; const m = tenta(ha[t] || 0); if (m && D.mau) maus++; }
 }
 novaFrente({ nome: 'biomas', nascer: BI_nascer, tick(dt) { BI_cuidarLume(dt); if ((J.biEspera = (J.biEspera ?? 1) - dt) <= 0) { J.biEspera = 1; BI_nascer(); } } });
-if (TESTE) queueMicrotask(() => { window.BI_T = { BI_ehBrejo, BI_ehPantano, BI_ehVulcao, BI_naBeira, BI_NASCEM, BI_nascer, teto: BI_tetoEm, lume: () => PEIXES.find(e => e.nome === 'lume') }; });
+if (TESTE) queueMicrotask(() => { window.BI_T = { BI_ehBrejo, BI_ehPantano, BI_ehVulcao, BI_naBeira, BI_NASCEM, BI_nascer, teto: BI_tetoEm, marFundo: BI_marFundo, chamarSerpente: BI_chamarSerpente, FREQ: BI_FREQ, lume: () => PEIXES.find(e => e.nome === 'lume') }; });
