@@ -1,0 +1,7 @@
+// Põe a candidata já provada na pasta de prévias, com o documento e a matriz.   node godot/ferramentas/entregar-alfa.mjs <pasta da candidata> <hora>
+import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { RAIZ } from './comum.mjs';
+const de = path.resolve(process.argv[2]), quando = process.argv[3], D = path.resolve(RAIZ, '../terraveu-previas/godot-alfa'), X = path.join(D, 'executavel'); fs.mkdirSync(X, { recursive: true });
+for (const f of ['Terraveu-Alfa-Godot.exe', 'Terraveu-Alfa-Godot.pck', 'nucleo.dll']) fs.copyFileSync(path.join(de, f), path.join(X, f)); fs.copyFileSync(path.join(RAIZ, 'docs/godot/PARIDADE.md'), path.join(D, 'PARIDADE.md')); fs.cpSync(path.join(RAIZ, 'docs/godot/paridade'), path.join(D, 'paridade'), { recursive: true });
+const commit = execFileSync('git', ['-C', RAIZ, 'log', '-1', '--format=%h'], { encoding: 'utf8' }).trim();
+fs.writeFileSync(path.join(D, 'LEIA-ME.txt'), ['Terravéu no Godot: candidata experimental de ' + quando + ', commit ' + commit + ' da branch hualter/godot-alfa.', '', '1. Abra executavel\\Terraveu-Alfa-Godot.exe. Os três arquivos da pasta precisam ficar juntos.', '2. Os mundos ficam em %APPDATA%\\Terraveu-Godot-Alfa. Os mundos do jogo não são lidos nem alterados.', '3. O que está igual ao original, o que está parcial e o que falta: PARIDADE.md.', '', 'Não é a versão oficial, e nada daqui foi publicado.', ''].join('\r\n'));
+console.log('entregue em ' + D, fs.readdirSync(X).join(', '));
