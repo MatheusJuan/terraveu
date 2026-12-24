@@ -8,8 +8,8 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 | `Desenho.parte` (`porParte`) | igual | As mesmas fotos; 721 partes de 84 modelos com a geometria crua do jogo; `provas/ar_desenho.gd` |
 | Céu por hora (`Render.ceu`) | igual | Dez horas contra o Node, erro abaixo de 1e-6: `provas/ar_conta.gd` |
 | `arTempo`: céu fechado, névoa, luz | igual | Cinco tempestades contra o Node, erro abaixo de 1e-4; fotos |
-| Chuva, neve, areia, respingos (`40-clima`) | igual | Fotos sem a mão e sem a geada: média 2,7 na chuva 3, 2,0 na neve 1, 4,6 na neve 3, 5,9 na areia 3, contra 1,7 no tempo seco; brilho igual a 0,4. Quantidade: 4.552 gotas contra 4.547 |
-| Chão molhado e anéis na água | igual | Fotos `chuva_3` e `agua_chuva` |
+| Chuva, neve, areia, respingos (`40-clima`) | igual | Fotos sem a mão e sem a geada: média 2,2 na chuva 2, 2,7 na chuva 3, 2,0 na neve 1, 4,6 na neve 3, 5,9 na areia 3, contra 1,7 no tempo seco; brilho igual a 0,4. Quantidade: 4.552 gotas contra 4.547 |
+| Chão molhado e anéis na água | igual | Fotos `chuva_3` e `agua_chuva`: média 2,7 e 3,8 |
 | Mapa do céu (nada cai sob teto) | igual | Andando e trocando blocos, dá no mesmo que reler tudo: `provas/ar_conta.gd` |
 | Geada na tela | igual | O desenho é o canvas do próprio jogo, em `gerado/ar/geada.gz` |
 | Raios e trovão | parcial | Clarão portado, sem foto. O som depende de `Som.efeito("trovao")` |
@@ -18,9 +18,9 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 | `desenharFogos` | igual | Trinta labaredas em três instantes contra o Node: matriz, cor e luz com erro de 5e-7 |
 | `faiscas`, `fogos`, `fumaca` | igual | Faixas de lugar, velocidade e vida, e a fumaça da cápsula só nos três primeiros dias: `provas/ar_conta.gd`. O estalo depende de `Som.estalo` |
 | `ventilar` | igual | Faixa verde e erro único em `provas/ar_conta.gd` |
-| Vida no ar (`arAmbiente`) | igual | Fotos de dia e de noite; nasce nos seis biomas do jogo |
+| Vida no ar (`arAmbiente`) | igual | Fotos de dia e de noite, média 1,7 e 2,1; nasce nos seis biomas do jogo |
 | Céu tingido do vulcão | igual | Todas as fotos de mundo estão ao lado do vulcão |
-| Gases do pântano, fumaça e fagulhas do vulcão | igual | Fotos `vulcao` e `pantano`: metade dos pontos a 1; a pluma sai da mesma cratera. O recorte do mundo não tem pântano: a foto usa a campina com os dois lados achando que é um |
+| Gases do pântano, fumaça e fagulhas do vulcão | igual | Fotos `vulcao` e `pantano`: média 1,7 e 2,4; a pluma sai da mesma cratera. O recorte do mundo não tem pântano: a foto usa a campina com os dois lados achando que é um |
 | Lanterna e luzes de magia (cinco vagas) | igual | Foto `pecas_magia`: média 2,2, igual à da cena sem elas |
 | Luz volumétrica | parcial | Mesma conta; a sombra vem do mapa do céu, e não do mapa de sombra, que o Godot não empresta. Foto `tarde`. Grão igual ao do jogo, 1,0 (era 3,25) |
 | Raios de sol | igual | Foto `sol`, de frente para ele: média 4,0. Grão por ponto: 0,75 contra 0,50 do jogo (era 2,75) |
