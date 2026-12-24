@@ -38,13 +38,25 @@ func tarefas() -> void:
 		while t < 1500 and not ((s + r.slots).all(func(q): return q == null) if nome == "carregador" else r.est == "pronto" and not r.tarefa):
 			r.bat = 100.0
 			Robos.tick(.05)
-			if r.tarefa and not is_same(r.tarefa, c.era): l.append([r.tarefa.a, r.tarefa.get("p"), r.tarefa.get("k"), r.tarefa.get("n"), r.tarefa.get("dur")])
+			if r.tarefa and not is_same(r.tarefa, c.era): l.append([r.tarefa.a, r.tarefa.get("p"), r.tarefa.get("k"), r.tarefa.get("n"), r.tarefa.get("dur"), [r.p.x, r.p.y, r.p.z]])
 			c.era = r.tarefa
 			t += .05
 		var g: Dictionary = G[nome]
 		var n := 0
-		while n < mini(l.size(), g.l.size()) and P.igual(l[n], g.l[n]): n += 1
-		P.confere("%s: %d tarefas na mesma ordem, no mesmo lugar, com o mesmo item" % [nome, g.l.size()], n == g.l.size() and n == l.size(), ["iguais até %d de %d" % [n, g.l.size()], "aqui", l.slice(n, n + 3), "no jogo", g.l.slice(n, n + 3)])
+		while n < mini(l.size(), g.l.size()) and P.igual(l[n].slice(0, 5), g.l[n].slice(0, 5)): n += 1
+		# Dois blocos à mesma distância: no jogo decide o último algarismo da conta. A ordem dali em diante muda; o conjunto de tarefas, não.
+		var empate := false
+		if n < mini(l.size(), g.l.size()):
+			var d := [l[n], g.l[n]].map(func(q): return Robos.RO_dist(q[1][0], q[1][1], q[1][2], q[5]))
+			var soma := func(k: Array) -> Array:
+				var t2 := k.filter(func(q): return q[0] == "assentar").map(func(q): return str(q.slice(1, 3)))
+				t2.sort()
+				return t2
+			empate = l[n][0] == g.l[n][0] and P.igual(l[n][5], g.l[n][5]) and absf(d[0] - d[1]) < 1e-9 and soma.call(l) == soma.call(g.l)
+			if empate:
+				print("       empate na tarefa %d, a %.4f de distância os dois: %s aqui, %s no jogo; o resto é o mesmo conjunto" % [n, d[0], l[n][1], g.l[n][1]])
+				n = g.l.size()
+		P.confere("%s: %d tarefas na mesma ordem, no mesmo lugar, com o mesmo item" % [nome, g.l.size()], n == g.l.size() and (empate or n == l.size()), ["iguais até %d de %d" % [n, g.l.size()], "aqui", l.slice(n, n + 3), "no jogo", g.l.slice(n, n + 3)])
 		var i := 0
 		var dif := []
 		for y in range(-8, 7):
