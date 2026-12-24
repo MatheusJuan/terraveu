@@ -25,7 +25,7 @@ function OF_fixa(k) {
 function OF_pegaRobo(k) { const m = OF_mod(k); if (!m.pronto) return; const t = m.t; OF_esvazia(k, J.j.p); efeito('pegar'); recado(`${OF_nome(t)} na mochila. Use-o numa estação de robô com energia`); }
 // Botão direito na mesa: pega o robô pronto, tenta o toque no momento do encaixe, ou abre a tela.
 function OF_mexe(k) {
-  const m = OF_mod(k), v = OF_vis(k); if (m.pronto) return OF_pegaRobo(k); if (v.T === null) { v.sujo = true; OF_reavalia(k); return abrirTela('montagem', k); }
+  const m = OF_mod(k), v = OF_vis(k); if (m.pronto && v.T === null) return OF_pegaRobo(k); /* com a garra ainda em cena, o clique é do momento certo */ if (v.T === null) { v.sujo = true; OF_reavalia(k); return abrirTela('montagem', k); }
   if (v.toque || v.T < OF_T.leva) return; if (OF_certo(v.T)) { v.toque = 1; m.acertos++; J.mudou = true; efeito('xp'); OF_brilha(k, .5, 14, [.5, 2.2, 1.6]); recado('No momento certo: ele acorda com um pouco mais de bateria'); } else v.toque = -1;
 }
 // Reconhece a oficina de novo. Só com os quatro cantos carregados.

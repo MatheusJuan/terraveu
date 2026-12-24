@@ -15,7 +15,7 @@ function OF_desperta(r, dt) {
   const c = r.com, v = r._; c.t += dt; r.anda = 0; if (!r.lig) return RO_estado(r, 'desligado');
   if (c.f === 'carga') { // sem energia ele continua dormindo, sem prazo
     const veio = RO_puxar(r, Math.min(RO_CARGA * dt, RO_BAT - r.bat)); r.bat += veio; v.semT = veio > 0 ? 0 : (v.semT || 0) + dt; if (veio > 0 && r.est !== 'carregando') RO_som(r.p, g => efeito('recarga', g)); RO_estado(r, v.semT > 1.5 ? 'sem_energia' : 'carregando');
-    if (r.bat >= OF_DESPERTO && c.t > 2.2) OF_faseSegue(r, 'olhos'); return;
+    if (r.bat >= OF_DESPERTO && c.t > 2.2 && veio > 0) OF_faseSegue(r, 'olhos'); return; // a carga que veio da montagem não dispensa a estação
   }
   if (c.f === 'olhos') { if (c.t - dt < .5 && c.t >= .5) RO_som(r.p, g => efeito('opcao', g)); RO_estado(r, c.t < .5 || c.t > .75 && c.t < .95 ? 'desligado' : c.t < 1.7 ? 'esperando' : 'trabalhando'); if (c.t > 2.4) OF_faseSegue(r, 'juntas'); return; } // abre, pisca de sono, abre de vez e sorri
   if (c.f === 'juntas') { const g = OF_GESTOS[r.t] || [], i = Math.floor(c.t / 1.5); RO_estado(r, 'trabalhando'); if (i >= g.length + 1) return OF_faseSegue(r, 'estreia'); if (r.tarefa?.a !== g[i]) { r.tarefa = g[i] ? { a: g[i], f: 1, t: 0, dur: 9 } : null; RO_som(r.p, q => efeito('botao', q)); } r.yaw += Math.sin(c.t * 2.1) * dt * .9; return; }
