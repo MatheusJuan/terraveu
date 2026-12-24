@@ -32,3 +32,4 @@ Pedido de Hualter, 24/12/2026, 01h53; prazo 7h30 a 8h. Regras no [CONTRATO.md](C
 - 02h40: laço (`simular`, `passoQuadro`, `viver`) e entrada portados, rodando com as frentes vazias (`provas/base.gd`). Falta a cena `base/alfa.gd`, que junta Tela, Terreno e o laço, e troca o `nucleo/jogo.gd`.
 - 02h25: o Dead Coil (sessão `local_c317d6c9-c6fb-4fa7-b8f4-afb9d77d311c`) usa a mesma trava de tela, `%TEMP%/terraveu-navegador.trava`. `jogos/_MEDINDO.txt`: com ele, ninguém roda nada. Criar antes de medir e apagar depois.
 - 02h30: magia gravou `1aadccf`, seis feitiços conferidos. Na cena final: `MagiasDesenho.new()` dentro do `mundo` da `Tela`; as cinco luzes saem em `Magias.MG_luzN/P/C`, para o shader do ar.
+- 02h45: junção 0 (ar, veu, magia, robos, oficios, jogador): 78 scripts compilam. `base.gd` e `J.R/OP/cursor/foto` prontos. Junta-se com `bash godot/ferramentas/juntar.sh <frentes>`, depois `node godot/jogador/dados.mjs`.
