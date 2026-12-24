@@ -659,6 +659,22 @@ function gerador(seed, versao = 3, protege = {}) {
     }
     return oco(v[0], v[1], v[2], y, h, h <= MAR + 2);
   }
+  // Árvores de um chunk: [x, z, altura do chão, clima]. Os sorteios têm de sair sempre na mesma ordem.
+  const bosques = new Map();
+  function arvoresDe(cx, cz) {
+    const k = chave(cx, cz); let l = bosques.get(k); if (l) return l; l = [];
+    const rr = sorteio(mistura(seed ^ 0x2a11, cx, cz)), bx = cx * 16, bz = cz * 16;
+    for (let n = 0; n < 9; n++) {
+      const x = bx + (rr() * 16 | 0), z = bz + (rr() * 16 | 0), q = rr(); rr(); rr(); const col_ = coluna(x, z), { h } = col_; let bio = col_.bio;
+      if (v2 && bio < 4) { let s = acaso(seed + 91, x, z), k = 0; while (k < 3 && (s -= col_.pesos[k]) > 0) k++; bio = k; }
+      if (v2 && bio === 1 && h < MAR + 10 && R.n2(x / 30 + 60, z / 30 - 20) > -.02 && R.n2(x / 210 - 33, z / 210 + 71) > .2) continue; // clareira em volta das poças do brejo
+      const dens = [.2, v2 ? .55 : .75, .025, .42, 0, 0, 0, 0, 0][bio] * (.55 + R.n2(x / 48 + 5, z / 48) * 1.6);
+      if (q > dens || (bio === 2 && h <= MAR + 2) || cavado(x, h, z)) continue;
+      l.push([x, z, h, bio]);
+    }
+    if (bosques.size > 6000) bosques.clear();
+    bosques.set(k, l); return l;
+  }
   // Galerias: um poço com corda até a superfície e corredores escorados com baús.
   function mina(rx, rz) {
     const k = rx + ',' + rz; let m = minas.get(k); if (m !== undefined) return m;
@@ -960,13 +976,8 @@ function gerador(seed, versao = 3, protege = {}) {
     // Árvores: cada uma é a base, que desenha tudo, e os caules em cima. As dos chunks vizinhos entram na conta da sombra.
     const lumeiras = []; let copas = 0; // altura das copas desenhadas, que não são blocos
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
-      const rr = sorteio(mistura(seed ^ 0x2a11, cx + i, cz + j)), bx = (cx + i) * 16, bz = (cz + j) * 16;
-      for (let n = 0; n < 9; n++) {
-        const x = bx + (rr() * 16 | 0), z = bz + (rr() * 16 | 0), q = rr(); rr(); rr(); const col_ = coluna(x, z), { h } = col_; let bio = col_.bio;
-        if (v2 && bio < 4) { let s = acaso(seed + 91, x, z), k = 0; while (k < 3 && (s -= col_.pesos[k]) > 0) k++; bio = k; }
-        if (v2 && bio === 1 && h < MAR + 10 && R.n2(x / 30 + 60, z / 30 - 20) > -.02 && R.n2(x / 210 - 33, z / 210 + 71) > .2) continue; // clareira em volta das poças do brejo
-        const dens = [.2, v2 ? .55 : .75, .1, .42, 0, 0, 0, 0, 0][bio] * (.55 + R.n2(x / 48 + 5, z / 48) * 1.6);
-        if (q > dens || (bio === 2 && h <= MAR + 2) || noPoco(x, z) || cavado(x, h, z)) continue;
+      for (const [x, z, h, bio] of arvoresDe(cx + i, cz + j)) {
+        if (noPoco(x, z)) continue;
         const [arv, caule] = [['lumeira', 'mar'], ['chorao', 'rubro'], ['bulbeira', 'duna'], ['cristalino', 'gelo']][bio], base = blocos[B['arv_' + arv]];
         por(x, h + 1, z, B['arv_' + arv]); for (let y = 2; y <= base.alto; y++) por(x, h + y, z, B['caule_' + caule]);
         if (bio === 0) lumeiras.push([x, z]);
@@ -1097,7 +1108,7 @@ function gerador(seed, versao = 3, protege = {}) {
   // O que se vê de longe. A frente que muda o relevo diz em `relevo` a coluna que vale; sem nenhuma, é a própria coluna.
   const mudam = FR.filter(f => f.relevo).map(f => [f, { seed, versao, livre: livres.get(f), coluna, minasPerto, cavernasPerto, estruturasPerto, acaso, sorteio, mistura, MAR, BIOMA }]);
   const relevo = mudam.length ? (x, z) => mudam.reduce((c, [f, g]) => f.relevo(c, x, z, g) || c, coluna(x, z)) : coluna;
-  return { sumidouro, acharSumidouro, gerar, coluna, relevo, cavado, nascer, minasPerto, estruturasPerto, cavernasPerto };
+  return { sumidouro, acharSumidouro, arvoresDe, gerar, coluna, relevo, cavado, nascer, minasPerto, estruturasPerto, cavernasPerto };
 }
 // Baús achados: os das minas (fundos) são de mineiro; os das ruínas (na superfície), de acampamento.
 const SAQUE = {
@@ -1114,6 +1125,27 @@ function saque(seed, x, y, z) {
 }
 
 /* ---------- horizonte ---------- */
+// Árvore de longe: tronco de três faces e a copa em poucos triângulos. Mesmo giro e tamanho sorteados da árvore de perto.
+function arvoreDistante(sol, bio, x, y, z, X, Z, longe) {
+  const esc = .86 + acaso(902, X, Z) * .28, giro = acaso(901, X, Z) * 6.2832;
+  const tri = (a, b, c, tex, dentro) => {
+    let u = [0, 1, 2].map(e => b[e] - a[e]), v = [0, 1, 2].map(e => c[e] - a[e]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    if (n[0] * ((a[0] + b[0] + c[0]) / 3 - dentro[0]) + n[1] * ((a[1] + b[1] + c[1]) / 3 - dentro[1]) + n[2] * ((a[2] + b[2] + c[2]) / 3 - dentro[2]) < 0) { [b, c] = [c, b]; n = n.map(e => -e); }
+    const m = n.map(Math.abs), face = m[1] >= m[0] * .7 && m[1] >= m[2] * .7 ? (n[1] > 0 ? 2 : 3) : m[0] > m[2] ? (n[0] > 0 ? 0 : 1) : (n[2] > 0 ? 4 : 5);
+    const luz = face === 2 ? 245 : face === 3 ? 140 : 200;
+    [a, b, c, c].forEach((p, i) => sol.v(p[0], p[1], p[2], T[tex], face, i && 16, i > 1 && 16, 255, 0, 0, luz));
+  };
+  const anel = (alto, r, n, g = 0) => Array.from({ length: n }, (_, k) => [x + Math.cos(giro + g + k / n * 6.2832) * r * esc, y + alto * esc, z + Math.sin(giro + g + k / n * 6.2832) * r * esc]);
+  const ponta = alto => [x, y + alto * esc, z];
+  // Gomo: um anel com uma ponta em cima e outra embaixo.
+  const gomo = (meio, r, cima, baixo, n, tex, g) => { const l = anel(meio, r, n, g), c = ponta(cima), b = ponta(baixo), dentro = ponta(meio); for (let k = 0; k < n; k++) { const q = l[(k + 1) % n]; tri(l[k], q, c, tex, dentro); tri(l[k], q, b, tex, dentro); } };
+  const tronco = (alto, r, tex) => { const a = anel(-1, r, 3), b = anel(alto, r * .6, 3), dentro = ponta(alto / 2); for (let k = 0; k < 3; k++) { const l = (k + 1) % 3; tri(a[k], a[l], b[k], tex, dentro); tri(b[k], a[l], b[l], tex, dentro); } };
+  if (longe) { const [r, meio, alto, baixo, tex] = [[3, 4.6, 6.3, 1.5, 'av_mar'], [3.2, 6.6, 9.1, 3, 'av_rosa'], [2, 3.8, 5, .5, 'av_oliva'], [2.2, 3.8, 8.4, 1, 'av_gelo']][bio]; return gomo(meio, r, alto, baixo, 4, tex); }
+  if (bio === 0) { tronco(3.6, .6, 'av_casca_mar'); gomo(4.6, 3, 6.3, 3.6, 6, 'av_mar'); }
+  else if (bio === 1) { tronco(6, .55, 'av_casca_rubra'); gomo(6.9, 3.2, 9.1, 6.1, 6, 'av_rosa'); gomo(5.6, 2.7, 7, 3.6, 5, 'av_rosa2', .5); }
+  else if (bio === 3) { tronco(3, .45, 'av_casca_gelo'); gomo(3.4, 2.3, 6.2, 2.4, 5, 'av_gelo2'); gomo(5.6, 1.6, 8.4, 4.9, 5, 'av_gelo', .6); }
+  else { gomo(1.4, 1.1, 3.4, -.4, 5, 'av_casca_duna'); gomo(4, 2.1, 5, 3.5, 5, 'av_oliva', .4); }
+}
 // Colunas de 8 blocos com a cor do terreno, só para ver longe: custa uma malha, sem luz, plantas nem colisão.
 const PASSO_H = 8;
 function horizonte(g, px, pz, raio, furo) {
@@ -1133,7 +1165,6 @@ function horizonte(g, px, pz, raio, furo) {
       sol.v(x + p[0] * l, p[1] ? y1 : y0, z + p[2] * l, tex, d, cu * 64, cv * 64, 255, 0, 0, a);
     }
   };
-  const caixa = (x, y, z, l, alto, tex) => { face(2, x, y, z, l, y + alto, tex, 235); for (const d of [0, 1, 4, 5]) face(d, x, y, z, l, y + alto, tex, 180); };
   const linhas = new Map(), pega = (i, j) => { const k = i + ',' + j; if (!linhas.has(k)) linhas.set(k, celula(i, j)); return linhas.get(k); };
   let topo = MAR;
   for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) {
@@ -1144,9 +1175,15 @@ function horizonte(g, px, pz, raio, furo) {
       // Na borda de um chunk a parede desce mais: tapa a fresta entre o chunk carregado e o relevo.
       const v = pega(i + di, j + dj), borda = !(((di ? x + (di > 0 ? S : 0) : z + (dj > 0 ? S : 0))) & 15), ate = borda && !c.agua ? Math.min(v ? v.y : c.y, c.y - 8) : v ? v.y : c.y; if (ate < c.y - .5) face(d, x, ate, z, S, c.y, c.agua ? T.agua : c.bio === 4 ? T.rocha : T.terra, 190);
     }
-    // Copas, para os bosques não sumirem ao longe.
-    const sorte_ = acaso(77, x, z);
-    if (!c.agua && sorte_ < [.3, .75, 0, .45, 0, 0][c.bio]) { const l = 4 + (sorte_ * 40 % 3 | 0), a = x + (sorte_ * 97 % 4 | 0), b = z + (sorte_ * 53 % 4 | 0); caixa(a, c.y + 3, b, l, 4 + (sorte_ * 71 % 3 | 0), c.bio === 1 ? T.av_rosa : c.bio === 3 ? T.av_gelo : T.av_mar); }
+  }
+  // Árvores ao longe: as mesmas do terreno, no mesmo lugar, com poucas faces.
+  const alcance = Math.ceil(raio / 16), ccx = Math.floor(px / 16), ccz = Math.floor(pz / 16);
+  for (let i = ccx - alcance; i <= ccx + alcance; i++) for (let j = ccz - alcance; j <= ccz + alcance; j++) {
+    const d = Math.hypot(i * 16 + 8 - px, j * 16 + 8 - pz); if (d < furo - 12 || d > raio - 8) continue;
+    for (const [x, z, , bio] of g.arvoresDe(i, j)) {
+      const c = pega(Math.floor((x - ox) / S), Math.floor((z - oz) / S)); if (!c || c.agua) continue;
+      arvoreDistante(sol, bio, x + .5, c.y - .5, z + .5, x, z, d > Math.max(230, furo + 90));
+    }
   }
   return { sol: sol.fim(), topo };
 }

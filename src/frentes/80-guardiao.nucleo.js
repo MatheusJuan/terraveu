@@ -6,6 +6,7 @@
   const doTunel = ({ ent: [ex, , ez], pe: [bx, , bz] }, x, z) => { const n = Math.ceil(Math.hypot(bx - ex, bz - ez) / 4); let m = 1e9; for (let i = 0; i <= n; i++) m = Math.min(m, Math.hypot(ex + (bx - ex) * i / n - x, ez + (bz - ez) * i / n - z)); return m; };
   // Tudo se decide pelo centro. y: bloco do piso; (dx, dz): para onde a entrada olha.
   const lugar = (g, rx, rz) => memo(g, rx, rz, () => {
+    if (g.sorteio(g.mistura(g.seed ^ 0x51ac, rx, rz))() > .5) return null; // raro: metade dos lugares
     const r = g.sorteio(g.mistura(g.seed ^ 0x51ab, rx, rz)), B_ = g.BIOMA, bom = c => c.bio === B_.CAMPINA || c.bio === B_.RUBRO || c.bio === B_.GEADA;
     for (let i = 0; i < 26; i++) {
       const x = rx * REG + 40 + (r() * (REG - 80) | 0), z = rz * REG + 40 + (r() * (REG - 80) | 0), c = g.coluna(x, z); if (!bom(c) || c.h < g.MAR + 4) continue;

@@ -105,11 +105,17 @@ h2{font-size:17px;font-weight:650;margin-bottom:12px}
 .missoes{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 16px}.missao{display:flex;gap:10px;align-items:center;padding:4px 0}.missao b{width:22px;height:22px;flex:none;border-radius:6px;border:1px solid var(--linha);display:grid;place-items:center;color:var(--menta)}.missao small{display:block;color:var(--fraco);font-size:12px}.missao.feita{opacity:.6}.missao.feita b{border-color:var(--menta)}
 /* Modo construtor */
 body.criativo .medidas,body.criativo #ar,body.criativo #jato,body.criativo #jatofx,body.criativo #passo{display:none}
-.painel.construtor{width:min(760px,100%);display:block;max-height:92vh;overflow:auto}
+.painel.construtor{width:min(800px,100%);display:block;max-height:94vh;overflow:auto}
+.construtor .topo-tela .mini kbd{margin-left:6px}.construtor .vistas{margin:12px 0}#corpoCri{height:min(440px,54vh);overflow:auto;padding:0 2px}
+#corpoCri:has(#catalogo){display:flex;flex-direction:column}#corpoCri:has(#catalogo)>*{flex:none}#corpoCri>#catalogo{flex:1;min-height:90px;height:auto}
+.construtor h3{margin:12px 0 7px}.escolhas{display:flex;flex-wrap:wrap;gap:6px}.escolhas button{padding:8px 14px;border-radius:9px;border:1px solid var(--linha);background:rgba(14,21,32,.75);font-size:13px}.escolhas button:hover{border-color:var(--ambar)}.escolhas button.on{background:linear-gradient(180deg,#ffd27a,#f4a934);color:#2a1a06;border-color:#ffe3a8}
+.destinos{display:grid;grid-template-columns:repeat(3,1fr)}.quantia{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;font-size:13px;color:var(--fraco)}.quantia .escolhas button{padding:5px 13px;color:var(--texto)}.quantia .escolhas button.on{color:#2a1a06}.quantia input[type=number]{width:74px;padding:5px 8px}
+.construtor .dica{max-width:none;text-align:center;font-size:12px;margin:8px 0 0}.construtor .faixa{display:block;margin:0 0 8px}
+.construtor .titulo-barra{display:flex;align-items:center;justify-content:center;gap:14px}
 .construtor .abas{flex-wrap:wrap;margin:10px 0}
 #catalogo{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;height:min(300px,40vh);overflow:auto;align-content:start;padding:2px}
 #catalogo .peca{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 4px;font-size:11.5px;line-height:1.2}.peca{border-radius:12px;background:rgba(14,21,32,.75);border:1px solid var(--linha)}.peca:hover,.peca.on{border-color:var(--ambar)}.peca img{width:40px;height:40px;object-fit:contain}
-#vagas{display:flex;gap:6px;flex-wrap:wrap}#vagas .peca{width:52px;height:52px;display:grid;place-items:center;padding:4px}
+#vagas{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#vagas .peca{position:relative;width:58px;height:58px;display:grid;place-items:center;padding:4px}#vagas kbd{position:absolute;left:3px;top:3px;font-size:10px;line-height:1;padding:2px 4px}#vagas b{position:absolute;right:5px;bottom:3px;font-size:12px;text-shadow:0 1px 2px #000}
 /* Mercadores */
 .favorito{padding:6px 10px;border-radius:10px;border:1px solid var(--linha);background:rgba(205,222,240,.08);font-size:12px;white-space:nowrap}.favorito.on{border-color:var(--ambar);color:var(--ambar)}.marcas .favorito{justify-self:start;margin:-4px 0 6px}
 /* Pescaria */

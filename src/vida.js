@@ -75,10 +75,10 @@ function letreiros() {
 /* ---------- clima ---------- */
 // 3 é a Geada e 4 os Picos (neva); 2 são as Dunas (não chove).
 const biomaEm = (x, z) => J.g.coluna(Math.floor(x), Math.floor(z)).bio;
-const tempoEm = (x, z) => { const b = biomaEm(x, z); return b === 2 ? 'areia' : b >= 6 ? null : b === 3 || b === 4 ? 'neve' : 'chuva'; };
+const tempoEm = (x, z) => { if (J.criativo && J.clima.tipo) return J.clima.tipo; const b = biomaEm(x, z); return b === 2 ? 'areia' : b >= 6 ? null : b === 3 || b === 4 ? 'neve' : 'chuva'; };
 const exposto = (x, y, z) => { for (let Y = y + 1; Y < Nucleo.H; Y++) if (SOLIDO[J.m.get(x, Y, z)]) return false; return true; };
 function clima(dt) {
-  const c = J.clima; if ((c.t -= dt) <= 0) { c.chove = !c.chove; if (c.chove) c.n = sorteiaNivel(); c.t = c.chove ? sorte(90, 200) : sorte(300, 700); }
+  const c = J.clima; if (!(J.criativo && c.fixo) && (c.t -= dt) <= 0) { c.chove = !c.chove; if (c.chove) c.n = sorteiaNivel(); c.t = c.chove ? sorte(90, 200) : sorte(300, 700); }
   c.i = trava(c.i + (c.chove ? dt : -dt) / (8 + (c.n || 1) * 5));
   if (c.i < .6 || (J.relFogo = (J.relFogo || 0) - dt) > 0) return; J.relFogo = 2;
   for (const f of J.j.fogueiras) {
@@ -385,38 +385,123 @@ function desenharVida(t) {
 for (const k of ['relva', 'relva_ouro', 'relva_neve', 'folha_mar', 'folha_rubra', 'folha_gelo', 'capim', 'gelo', 'cristal', 'arbusto', 'agua', 'magma', 'v_carvao', 'v_cobre', 'v_ferro', 'v_prisma', 'v_diamante'])
   if (!itens[k] && B[k] !== undefined) itens[k] = { k, n: blocos[B[k]].n, max: 60, bloco: B[k], so: true };
 for (const k of Object.keys(MOB)) itens['ovo_' + k] = { k: 'ovo_' + k, n: MOB[k].n, max: 60, ovo: k, so: true, info: 'Use no chão para chamar' };
-const MOVEIS = /^(degrau_|escada_|cerca|letreiro|porta|catre|bau|fornalha|refinador|bancada|fabricador|fogueira|lanterna|placa_vidro|barco|corda)/;
-const categoria = it => it.ovo ? 'Criaturas' : MOVEIS.test(it.k) ? 'Construção' : it.bloco ? 'Blocos' : it.ferr || it.tiro || it.pesca || it.tosa || it.regador || it.aduba ? 'Ferramentas' : it.veste !== undefined ? 'Proteção' : it.come ? 'Comida' : 'Materiais';
-const CATEGORIAS = ['Blocos', 'Construção', 'Ferramentas', 'Proteção', 'Comida', 'Materiais', 'Criaturas'];
-let catAtual = 'Blocos', catBusca = '';
+const MOVEIS = /^(degrau_|escada_|cerca|letreiro|porta|catre|bau|placa_vidro|lanterna|corda|fogueira)/;
+const MAQUINAS = /^(bancada|fornalha|refinador|fabricador|ger_|celula)/, ROBOS = /^(robo_|modulo_|registro_automato)/;
+const NATUREZA = /^(flor_|cogumelo|cogu_(pao|amargo)$|junco|musgo_lume|muda_|espinheiro|capim|arbusto|brasa_flor|sol_seco|estrela_gelo|folha_|samambaia|trevo|tufo_|grama_)/;
+const categoria = it => it.ovo ? 'Criaturas' : ROBOS.test(it.k) ? 'Robôs' : MAQUINAS.test(it.k) ? 'Máquinas' : MOVEIS.test(it.k) ? 'Construção' : it.ferr || it.tiro || it.pesca || it.tosa || it.regador || it.aduba || it.k === 'barco' || it.k === 'multi' ? 'Ferramentas' : it.veste !== undefined ? 'Proteção' : it.come ? 'Comida' : NATUREZA.test(it.k) ? 'Natureza' : it.bloco ? 'Blocos' : 'Materiais';
+const CATEGORIAS = ['Blocos', 'Natureza', 'Construção', 'Máquinas', 'Robôs', 'Ferramentas', 'Proteção', 'Comida', 'Materiais', 'Criaturas'];
+// Dentro da categoria, os parentes ficam juntos: ferramentas por tipo, armaduras por parte, o resto pelo começo do nome.
+const parentes = it => it.ferr ? 'f' + it.ferr : it.veste !== undefined ? 'v' + it.veste : ROBOS.test(it.k) ? (it.k.startsWith('robo_') ? '0' : '1') : /^(degrau|escada|bau|ger|muda|tinta|flor|semente|tronco|lanterna)_?/.test(it.k) ? it.k.split('_')[0] : null;
+function ordenar(lista) { const onde = new Map(); lista.forEach((it, i) => { const p = parentes(it); if (p !== null && !onde.has(p)) onde.set(p, i); }); return lista.map((it, i) => [it, onde.get(parentes(it)) ?? i, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(a => a[0]); }
+let catAtual = 'Blocos', catBusca = '', vistaCri = 'itens', quantos = 1, arrasto = null, semClique = false;
+const QUANTIAS = [[1, '1'], [10, '10'], [32, '32'], [999, 'Pilha']];
 function kitConstrutor() { ['tabua', 'pedra', 'tijolo', 'vidro', 'lanterna', 'escada_tabua', 'cerca', 'porta'].forEach((k, i) => { if (itens[k]) J.j.inv[i] = novo(k, 1); }); }
-function darItem(k) {
-  const j = J.j, s = novo(k, 1); let i = j.inv.slice(0, BARRA).findIndex(q => q?.k === k);
-  if (i < 0) { i = !j.inv[j.sel] ? j.sel : j.inv.slice(0, BARRA).findIndex(q => !q); if (i < 0) i = j.sel; j.inv[i] = s; }
+const pilhaDe = (k, n) => novo(k, trava(Math.round(n) || 1, 1, itens[k].max));
+// n vazio: pega o item sem mexer na quantidade de quem já está na barra.
+function darItem(k, n) {
+  const j = J.j; let i = j.inv.slice(0, BARRA).findIndex(q => q?.k === k);
+  if (i < 0) { i = !j.inv[j.sel] ? j.sel : j.inv.slice(0, BARRA).findIndex(q => !q); if (i < 0) i = j.sel; j.inv[i] = pilhaDe(k, n || 1); }
+  else if (n) j.inv[i] = pilhaDe(k, n);
   j.sel = i; J.mudou = true; efeito('barra');
 }
 function copiarBloco() {
   if (!J.alvo) return; const b = blocos[J.alvo.id], k = [b.k, b.drop].find(k => itens[k]); if (k) darItem(k);
 }
 function pecasCatalogo() {
-  const q = semAcento(catBusca.trim()), lista = Object.values(itens).filter(it => !it.q && (q ? semAcento(it.n).includes(q) : categoria(it) === catAtual));
-  $('#catalogo').innerHTML = lista.length ? lista.map(it => `<button class="peca" data-dar="${it.k}" title="${esc(it.n)}"><img src="${icone(it.k)}" alt=""><span>${esc(it.n)}</span></button>`).join('') : '<p class="dica">Nada com esse nome.</p>';
+  const q = semAcento(catBusca.trim()), lista = ordenar(Object.values(itens).filter(it => !it.q && (q ? semAcento(it.n).includes(q) : categoria(it) === catAtual)));
+  $('#catalogo').innerHTML = lista.length ? lista.map(it => `<button class="peca" data-dar="${it.k}" title="${esc(it.n)}"><img src="${icone(it.k)}" alt="" draggable="false"><span>${esc(it.n)}</span></button>`).join('') : '<p class="dica">Nada com esse nome.</p>';
 }
 function vagasCatalogo() {
-  $('#vagas').innerHTML = Array.from({ length: BARRA }, (_, i) => { const s = J.j.inv[i]; return `<button class="peca${i === J.j.sel ? ' on' : ''}" data-vaga="${i}" aria-label="Espaço ${i + 1}">${s ? `<img src="${icone(s.k)}" alt="${esc(itens[s.k].n)}">` : ''}</button>`; }).join('');
+  $('#vagas').innerHTML = Array.from({ length: BARRA }, (_, i) => { const s = J.j.inv[i]; return `<button class="peca${i === J.j.sel ? ' on' : ''}" data-vaga="${i}" aria-label="Espaço ${i + 1}"><kbd>${i + 1}</kbd>${s ? `<img src="${icone(s.k)}" alt="${esc(itens[s.k].n)}" draggable="false">${s.n > 1 ? `<b>${s.n}</b>` : ''}` : ''}</button>`; }).join('');
+}
+
+/* ---------- movimentação ---------- */
+const DESTINOS = [0, 1, 2, 3, 4, 5, 8, 6, 7];
+// Procura em anéis cada vez maiores o ponto mais perto do bioma, e entra um pouco nele para não parar na beirada.
+function acharBioma(bio) {
+  const j = J.j, [px, , pz] = j.p, serve = (x, z) => { const c = J.g.coluna(x, z); return c.bio === bio && !c.lava && !c.brasa ? c : null; };
+  for (let r = 0; r <= 7200; r += 28) {
+    const n = Math.max(1, Math.ceil(r * 6.2832 / 28));
+    for (let k = 0; k < n; k++) {
+      const a = k / n * 6.2832, x = Math.floor(px + Math.cos(a) * r), z = Math.floor(pz + Math.sin(a) * r); if (!serve(x, z)) continue;
+      for (const d of [56, 40, 24, 12, 0]) { const X = Math.floor(px + Math.cos(a) * (r + d)), Z = Math.floor(pz + Math.sin(a) * (r + d)), c = serve(X, Z); if (c) return [X, Math.max(c.h, Nucleo.MAR) + 1, Z]; }
+    }
+  }
+  return null;
+}
+function teleportar(bio) {
+  const p = acharBioma(bio); if (!p) return recado(`Não achei ${NOME_BIOMA[bio]} por perto neste mundo`);
+  const longe = Math.round(Math.hypot(p[0] - J.j.p[0], p[2] - J.j.p[2]));
+  viajar(p, 0); recado(`${NOME_BIOMA[bio]}, a ${longe} blocos`);
+}
+const faixaCri = (k, nome, a, b, passo, v, ver) => `<label class="faixa"><span>${nome}<b>${ver(v)}</b></span><input type="range" data-cri="${k}" min="${a}" max="${b}" step="${passo}" value="${v}"></label>`;
+const vezes = v => `${String(+(+v).toFixed(2)).replace('.', ',')}×`;
+// A hora do mundo vai de 0 (amanhece) a 1; no relógio, o amanhecer são 6 h.
+const relogio = t => { const m = Math.round((t * 24 + 6) * 60) % 1440; return `${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+const opcoesCri = (k, atual, l) => `<div class="escolhas">${l.map(([v, n]) => `<button data-${k}="${v}" class="${String(v) === String(atual) ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+function corpoConstrutor() {
+  const c = J.clima, el = $('#corpoCri');
+  document.querySelectorAll('[data-vista]').forEach(b => b.classList.toggle('on', b.dataset.vista === vistaCri));
+  if (vistaCri === 'mov') {
+    el.innerHTML = `<h3>Velocidade</h3>${faixaCri('velCorre', 'Corrida', 1, 3, .25, OP.velCorre, vezes)}${faixaCri('velVoo', 'Voo', 1, 3, .25, OP.velVoo, vezes)}<p class="dica">Voo: dois toques no Espaço liga e desliga, R acelera.</p><h3>Ir ao bioma mais próximo</h3><div class="escolhas destinos">${DESTINOS.map(b => `<button data-bioma="${b}">${NOME_BIOMA[b]}</button>`).join('')}</div>`;
+  } else if (vistaCri === 'clima') {
+    el.innerHTML = `<h3>Período do dia</h3>${opcoesCri('hora', '', [[.02, 'Amanhecer'], [.1, 'Manhã'], [.25, 'Meio-dia'], [.38, 'Tarde'], [.49, 'Entardecer'], [.62, 'Noite'], [.75, 'Meia-noite']])}${faixaCri('relogio', 'Relógio', 0, .995, .005, +J.t.toFixed(3), relogio)}
+      <h3>Velocidade do dia</h3>${opcoesCri('ritmo', c.ritmo ?? 1, [[0, 'Parado'], [.5, 'Lento'], [1, 'Normal'], [4, '4×'], [20, '20×']])}
+      <h3>Tempo</h3>${opcoesCri('forca', c.chove ? c.n || 1 : 0, [[0, 'Limpo'], [1, 'Fechando'], [2, 'Tempestade'], [3, 'Céu fechado']])}
+      <h3>O que cai do céu</h3>${opcoesCri('queda', c.tipo || '', [['', 'Do bioma'], ['chuva', 'Chuva'], ['neve', 'Neve'], ['areia', 'Areia']])}
+      <h3>O tempo muda sozinho?</h3>${opcoesCri('fixo', c.fixo ? 1 : 0, [[0, 'Sim'], [1, 'Não, manter assim']])}`;
+  } else {
+    el.innerHTML = `<div class="busca"><input id="buscaCat" type="search" placeholder="Buscar em tudo" autocomplete="off" aria-label="Buscar item" value="${esc(catBusca)}"></div><nav class="abas">${CATEGORIAS.map(n => `<button data-cat="${n}" class="${n === catAtual ? 'on' : ''}">${n}</button>`).join('')}</nav>
+      <div class="quantia"><span>Quantidade</span>${opcoesCri('quantos', quantos, QUANTIAS)}<input type="number" data-cri="quantos" min="1" max="60" value="${Math.min(quantos, 60)}" aria-label="Quantidade"></div><div id="catalogo"></div>
+      <p class="dica"><kbd>Shift</kbd> + clique pega a pilha inteira · arraste para a barra · na barra, <kbd>Shift</kbd> + clique ou arrastar para fora remove</p>`;
+    $('#buscaCat').oninput = e => { catBusca = e.target.value; pecasCatalogo(); }; pecasCatalogo();
+  }
 }
 function telaConstrutor() {
-  catBusca = '';
-  $('#tela').innerHTML = `<div class="painel construtor"><header class="topo-tela"><h2>Construtor</h2><span><kbd>E</kbd> fecha</span><button class="mini" data-hora=".2">Dia</button><button class="mini" data-hora=".7">Noite</button><button class="mini" data-chuva>Clima</button><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
-    <div class="busca"><input id="buscaCat" type="search" placeholder="Buscar em tudo" autocomplete="off" aria-label="Buscar item"></div><nav class="abas">${CATEGORIAS.map(c => `<button data-cat="${c}" class="${c === catAtual ? 'on' : ''}">${c}</button>`).join('')}</nav><div id="catalogo"></div><h3>Barra rápida <button class="mini" data-limpar>Esvaziar o espaço</button></h3><div id="vagas"></div></div>`;
-  $('#buscaCat').oninput = e => { catBusca = e.target.value; pecasCatalogo(); }; pecasCatalogo(); vagasCatalogo();
+  catBusca = ''; arrasto = null; semClique = false;
+  $('#tela').innerHTML = `<div class="painel construtor"><header class="topo-tela"><h2>Construtor</h2><span><kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa <kbd>M</kbd></button><button class="mini" data-acao="diario">Diário <kbd>J</kbd></button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
+    <nav class="abas vistas"><button data-vista="itens">Itens</button><button data-vista="mov">Movimentação</button><button data-vista="clima">Clima</button></nav><div id="corpoCri"></div><h3 class="titulo-barra">Barra rápida <button class="mini" data-limpar>Esvaziar o espaço</button></h3><div id="vagas"></div></div>`;
+  corpoConstrutor(); vagasCatalogo();
 }
 $('#tela').addEventListener('click', e => {
-  if (J.tela?.t !== 'criativo') return; const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.dar) { darItem(d.dar); vagasCatalogo(); }
-  else if (d.vaga !== undefined) { J.j.sel = +d.vaga; vagasCatalogo(); }
-  else if (d.cat) { catAtual = d.cat; catBusca = $('#buscaCat').value = ''; document.querySelectorAll('[data-cat]').forEach(q => q.classList.toggle('on', q === b)); pecasCatalogo(); }
-  else if (d.limpar !== undefined) { J.j.inv[J.j.sel] = null; vagasCatalogo(); }
-  else if (d.hora) { J.t = +d.hora; efeito('opcao'); }
-  else if (d.chuva !== undefined) { const c = J.clima; if (!c.chove) { c.chove = true; c.n = 1; } else if ((c.n || 1) < 3) c.n = (c.n || 1) + 1; else c.chove = false; c.t = 600; recado(c.chove ? ['Tempo fechando', 'Vem tempestade', 'O céu vai sumir'][c.n - 1] : 'O tempo vai abrir'); }
+  if (J.tela?.t !== 'criativo') return; const b = e.target.closest('button'); if (!b) return; const d = b.dataset, c = J.clima;
+  if (semClique) { semClique = false; return; }
+  const marca = () => b.parentElement.querySelectorAll('button').forEach(q => q.classList.toggle('on', q === b));
+  if (d.dar) { darItem(d.dar, e.shiftKey ? 999 : quantos); vagasCatalogo(); }
+  else if (d.vaga !== undefined) { if (e.shiftKey) { J.j.inv[+d.vaga] = null; J.mudou = true; efeito('mover'); } else J.j.sel = +d.vaga; vagasCatalogo(); }
+  else if (d.vista) { vistaCri = d.vista; corpoConstrutor(); efeito('opcao'); }
+  else if (d.cat) { catAtual = d.cat; catBusca = $('#buscaCat').value = ''; marca(); pecasCatalogo(); }
+  else if (d.limpar !== undefined) { J.j.inv[J.j.sel] = null; J.mudou = true; vagasCatalogo(); }
+  else if (d.quantos) { quantos = +d.quantos; $('[data-cri="quantos"]').value = Math.min(quantos, 60); marca(); efeito('opcao'); }
+  else if (d.bioma) teleportar(+d.bioma);
+  else if (d.hora) { J.t = +d.hora; const r = $('[data-cri="relogio"]'); r.value = J.t; r.parentElement.querySelector('b').textContent = relogio(J.t); J.mudou = true; efeito('opcao'); }
+  else if (d.ritmo !== undefined) { c.ritmo = +d.ritmo; marca(); J.mudou = true; efeito('opcao'); }
+  else if (d.forca !== undefined) { const n = +d.forca; c.chove = n > 0; if (n) c.n = n; c.t = 600; marca(); J.mudou = true; efeito('opcao'); }
+  else if (d.queda !== undefined) { c.tipo = d.queda || null; CL_refazer(); marca(); J.mudou = true; efeito('opcao'); }
+  else if (d.fixo !== undefined) { c.fixo = !!+d.fixo; marca(); J.mudou = true; efeito('opcao'); }
+});
+$('#tela').addEventListener('input', e => {
+  const k = e.target.dataset?.cri; if (J.tela?.t !== 'criativo' || !k) return; const v = +e.target.value, b = e.target.parentElement.querySelector('b');
+  if (k === 'quantos') { quantos = trava(Math.round(v) || 1, 1, 60); document.querySelectorAll('[data-quantos]').forEach(q => q.classList.toggle('on', +q.dataset.quantos === quantos)); return; }
+  if (k === 'relogio') { J.t = v; J.mudou = true; b.textContent = relogio(v); return; }
+  OP[k] = v; b.textContent = vezes(v); gravar('opcoes', OP);
+});
+// Arrastar do catálogo para a barra, trocar de lugar nela, ou tirar arrastando para fora.
+$('#tela').addEventListener('mousedown', e => {
+  if (J.tela?.t !== 'criativo' || e.button !== 0) return; semClique = false;
+  const b = e.target.closest('[data-dar],[data-vaga]'); if (!b) return; e.preventDefault();
+  const vaga = b.dataset.vaga === undefined ? null : +b.dataset.vaga, s = vaga === null ? pilhaDe(b.dataset.dar, e.shiftKey ? 999 : quantos) : J.j.inv[vaga];
+  if (s) arrasto = { s, vaga, x: e.clientX, y: e.clientY, andou: false };
+});
+addEventListener('mousemove', e => {
+  if (!arrasto || arrasto.andou || Math.hypot(e.clientX - arrasto.x, e.clientY - arrasto.y) < 6) return;
+  arrasto.andou = true; pintarEspaco($('#cursor'), arrasto.s);
+});
+addEventListener('mouseup', e => {
+  const a = arrasto; arrasto = null; if (!a?.andou) return; pintarEspaco($('#cursor'), null); if (J.tela?.t !== 'criativo') return;
+  semClique = true; setTimeout(() => semClique = false, 0);
+  const alvo = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-vaga]'), inv = J.j.inv;
+  if (alvo) { const i = +alvo.dataset.vaga; if (a.vaga === null) inv[i] = a.s; else [inv[a.vaga], inv[i]] = [inv[i], inv[a.vaga]]; J.j.sel = i; efeito('mover'); }
+  else if (a.vaga !== null) { inv[a.vaga] = null; efeito('mover'); }
+  J.mudou = true; vagasCatalogo();
 });

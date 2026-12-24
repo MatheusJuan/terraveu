@@ -6,7 +6,7 @@ const TESTE = new URLSearchParams(location.search).has('teste');
 const PREF = TESTE ? 'terraveu-teste:' : 'terraveu:';
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem(PREF + k)) ?? p; } catch { return p; } };
 const gravar = (k, v) => { try { localStorage.setItem(PREF + k, JSON.stringify(v)); return true; } catch { return false; } };
-const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo: 1, guia: 1, bussola: 1, volume: 1, particulas: 1, dist: 0, qual: null, sens: 1, som: .7, musica: .5, ambiente: .7, fov: 74, brilho: 1, ...ler('opcoes', {}) };
+const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo: 1, guia: 1, bussola: 1, velCorre: 1, velVoo: 1, volume: 1, particulas: 1, dist: 0, qual: null, sens: 1, som: .7, musica: .5, ambiente: .7, fov: 74, brilho: 1, ...ler('opcoes', {}) };
 const sorte = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const pega = a => a[Math.random() * a.length | 0];
 const ESPACOS = 33, BARRA = 9, DIA = 840;
@@ -391,7 +391,6 @@ var Trilha = {
     this.furia = !!chefe && chefe.vida < chefe.d.vida * .35;
     if (chefe) return 'chefe';
     const agora = performance.now();
-    if (!J.criativo && J.mobs.some(m => m.d.mau && !m.oculto && dist(m) < (m.bravo ? 22 : 11))) this.brigaAte = agora + 6000;
     if (agora < this.brigaAte) return 'batalha';
     return J.caverna || !J.livre ? 'caverna' : 'calma';
   },
@@ -687,17 +686,18 @@ function jogador(dt) {
   const pe = em(.35), cab = J.m.get(...olho().map(Math.floor)), nada = !!NIVEL[pe], corda = blocos[em(.4)].sobe || blocos[em(1.2)].sobe, quente = !!(LAVA[em(.2)] || LAVA[em(1)]);
   J.subm = !!NIVEL[cab]; const voa = J.criativo && J.voa; j.agacha = !!k.KeyC && !corda && !voa; if (J.criativo) { j.fogo = 0; if (j.p[1] < -12) { j.p[1] = 90; J.voa = true; } }
   let fx = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), fz = (k.KeyS ? 1 : 0) - (k.KeyW ? 1 : 0); const n = Math.hypot(fx, fz) || 1; fx /= n; fz /= n;
-  j.corre = !!k.ShiftLeft && fz < 0 && !j.agacha && j.fome > 5; const vel = (quente ? 1.9 : nada ? 2.7 : j.agacha ? 1.6 : j.corre ? 6.1 : 4.3) * (1 + tal('passo') * .04) * (J.comendo || J.tiro ? .45 : 1), s = Math.sin(j.yaw), c = Math.cos(j.yaw), turbo = voa ? (k.KeyR ? 4 : 2.2) : 1, ax = (fx * c + fz * s) * vel * turbo, az = (-fx * s + fz * c) * vel * turbo, r = Math.min(1, dt * (voa ? 9 : j.chao ? 13 : nada ? 5 : 3.2));
+  j.corre = !!k.ShiftLeft && fz < 0 && !j.agacha && j.fome > 5; const vel = (quente ? 1.9 : nada ? 2.7 : j.agacha ? 1.6 : j.corre ? 6.1 : 4.3) * (1 + tal('passo') * .04) * (J.comendo || J.tiro ? .45 : 1), s = Math.sin(j.yaw), c = Math.cos(j.yaw), turbo = voa ? (k.KeyR ? 4 : 2.2) * OP.velVoo : J.criativo && j.corre ? OP.velCorre : 1, ax = (fx * c + fz * s) * vel * turbo, az = (-fx * s + fz * c) * vel * turbo, r = Math.min(1, dt * (voa ? 9 : j.chao ? 13 : nada ? 5 : 3.2));
   j.v[0] += (ax - j.v[0]) * r; j.v[2] += (az - j.v[2]) * r;
   if (j.jato && (J.criativo || nada || quente || corda)) j.jato = false;
   if (j.jato) voarJato(dt, k);
-  else if (voa) { j.v[1] = k.Space ? 10 : k.ShiftLeft || k.ShiftRight || k.KeyC ? -10 : 0; j.pico = y; }
+  else if (voa) { j.v[1] = (k.Space ? 10 : k.ShiftLeft || k.ShiftRight || k.KeyC ? -10 : 0) * OP.velVoo; j.pico = y; }
   else if (corda) { j.v[1] = k.Space ? 3.6 : k.KeyC ? -3.8 : Math.max(-.9, Math.min(0, j.v[1])); j.pico = y; }
   else if (nada || quente) { j.v[1] += (k.Space ? 15 : k.KeyC ? -14 : -5) * dt; j.v[1] *= 1 - 2.6 * dt; j.pico = y; if (k.Space && j.bateu) j.v[1] = 6.2; }
   else { j.v[1] = Math.max(-46, j.v[1] - 26 * dt); if (k.Space && j.chao) { j.v[1] = 8.3; j.chao = false; gastar(.05); } }
   const antes = [...j.p], cai = j.v[1]; j.bateu = false;
-  for (const a of [0, 2]) { const guarda = j.p[a]; if (eixo(j, a, j.v[a] * dt) && !(j.chao && degrau(j, a, guarda, j.v[a] * dt))) { j.v[a] = 0; j.bateu = true; } if (j.agacha && j.chao) { const t = { ...j, p: [...j.p] }; if (!eixo(t, 1, -.6)) { j.p[a] = guarda; j.v[a] = 0; } } }
-  const era = j.chao; j.chao = false; if (eixo(j, 1, j.v[1] * dt)) { if (cai < 0) { j.chao = true; J.voa = false; if (j.jato && !k.Space) j.jato = false; } j.v[1] = 0; }
+  const passos = Math.max(1, Math.ceil(Math.max(Math.abs(j.v[0]), Math.abs(j.v[1]), Math.abs(j.v[2])) * dt / .45));
+  for (let p = 0; p < passos; p++) for (const a of [0, 2]) { const guarda = j.p[a], d = j.v[a] * dt / passos; if (eixo(j, a, d) && !(j.chao && degrau(j, a, guarda, d))) { j.v[a] = 0; j.bateu = true; } if (j.agacha && j.chao) { const t = { ...j, p: [...j.p] }; if (!eixo(t, 1, -.6)) { j.p[a] = guarda; j.v[a] = 0; } } }
+  const era = j.chao; j.chao = false; let bateuY = false; for (let p = 0; p < passos && !bateuY; p++) bateuY = eixo(j, 1, j.v[1] * dt / passos); if (bateuY) { if (cai < 0) { j.chao = true; J.voa = false; if (j.jato && !k.Space) j.jato = false; } j.v[1] = 0; }
   // A energia volta com os pés no chão ou na água: cerca de 6 s para encher.
   j.pico = Math.max(j.pico, j.p[1]);
   if (j.chao) { const q = j.pico - j.p[1]; if (!era && q > .6) efeito('pouso'); if (q > 3.6 && !nada) ferir(Math.floor(q - 2.8), 'caiu de muito alto'); j.pico = j.p[1]; }
@@ -719,10 +719,12 @@ function jogador(dt) {
   if (j.p[1] < -20) ferir(99, 'caiu para fora do mundo', 0, 0, true);
 }
 const gastar = q => { if (!J.criativo) J.j.exa += q * (1 - tal('folego') * .08); };
+const DANO_DO_LUGAR = ['caiu de muito alto', 'ficou sem ar', 'virou brasa na lava', 'queimou', 'se espetou num espinheiro', 'se envenenou', 'passou fome', 'caiu para fora do mundo'];
 function ferir(d, motivo, kx = 0, kz = 0, direto = false) {
   const j = J.j; if (J.criativo || J.estado === 'morto' || j.inv0 > 0 || (J.dorme && !direto) || FOTO.ativo) return; j.inv0 = .55;
   if (!direto) { const def = j.veste.reduce((s, v) => s + Nucleo.defesaDe(v), 0); d *= 1 - Math.min(.75, def * .055); j.veste.forEach((v, i) => { if (v && --v.d <= 0) { j.veste[i] = null; efeito('armadura'); } }); }
   if (J.dif === 2) d *= 1.4; j.vida -= Math.max(.5, d); j.v[0] += kx; j.v[2] += kz; if (kx || kz) j.v[1] = Math.max(j.v[1], 4.4);
+  if (!DANO_DO_LUGAR.includes(motivo)) Trilha.brigaAte = performance.now() + 9000; // a música de combate só entra quando um inimigo acerta
   R.dano = 1; efeito('dano'); if (j.vida <= 0) morrer(motivo);
 }
 function morrer(motivo) {
@@ -2188,7 +2190,7 @@ const FRENTES = [], novaFrente = f => FRENTES.push(f), emFrentes = (gancho, ...a
 /* ====================== LAÇO PRINCIPAL ====================== */
 let relAgua = 0, relLava = 0, relForno = 0, relPovo = 0, relSalva = 0, relHud = 0, relVer = 0;
 function simular(dt) {
-  const j = J.j; if (!J.pronto) return; if (J.chegada) chegar(); J.t += dt / DIA; if (J.t >= 1) { J.t -= 1; J.dia++; }
+  const j = J.j; if (!J.pronto) return; if (J.chegada) chegar(); J.t += dt / DIA * (J.criativo ? J.clima.ritmo ?? 1 : 1); if (J.t >= 1) { J.t -= 1; J.dia++; }
   const n = Math.max(1, Math.ceil(dt * 60)); for (let i = 0; i < n && J.estado !== 'morto'; i++) jogador(dt / n); mobs(dt); quedas(dt); soltos(dt); particulas(dt);
   J.usou = Math.max(0, (J.usou || 0) - dt); J.recarga = Math.max(0, (J.recarga || 0) - dt); J.golpe = Math.max(0, (J.golpe || 0) - dt * 3.3); J.solta = Math.max(0, (J.solta || 0) - dt * 3.5); R.dano = Math.max(j.vida <= 5 && J.estado !== 'morto' ? .35 + .15 * Math.sin(U.uTempo.value * 5) : 0, R.dano - dt * 2.2);
   if (J.estado === 'jogo') {

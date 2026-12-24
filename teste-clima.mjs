@@ -52,7 +52,7 @@ if (quer('seco')) {
 }
 if (quer('regras')) {
   const antes = c => git('show', 'f5a0bc6:' + c).toString().replace(/\r\n/g, '\n'), agora = c => fs.readFileSync(path.join(AQUI, c), 'utf8').replace(/\r\n/g, '\n'), corte = (t, de, ate) => t.slice(t.indexOf(de), t.indexOf(ate, t.indexOf(de)));
-  confere('regras do clima em vida.js iguais às da 1.54.0', corte(antes('src/vida.js'), 'const biomaEm =', 'const tetos =') === corte(agora('src/vida.js'), 'const biomaEm =', '// O que cai do céu'));
+  confere('regras do clima em vida.js iguais às da 1.54.0', corte(antes('src/vida.js'), 'const biomaEm =', 'const tetos =') === corte(agora('src/vida.js').replace('if (J.criativo && J.clima.tipo) return J.clima.tipo; ', '').replace('!(J.criativo && c.fixo) && ', ''), 'const biomaEm =', '// O que cai do céu'));
   confere('arTempo (céu, névoa, raios, geada, lufadas e vento) igual ao da 1.54.0', corte(antes('src/jogo.js'), 'var tempoPronto;', 'const SEM') === corte(agora('src/jogo.js'), 'var tempoPronto;', 'const SEM') && corte(antes('src/jogo.js'), 'function criarTempo()', '\n}\n').length > 5000);
   const falas = c => c.split('\n'), m = falas(antes('src/mercado.js')), k = falas(agora('src/mercado.js')); confere('fazenda.js igual, e em mercado.js só mudou a fala sobre o Guardião', antes('src/fazenda.js') === agora('src/fazenda.js') && m.length === k.length && m.filter((l, i) => l !== k[i]).length === 1);
 }

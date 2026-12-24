@@ -14,7 +14,7 @@
     const l = { x, z, k: x + ',' + z, y: g.MAR + PISO + 1, giro: 1.9 + Math.PI + (g.acaso(g.seed + 0x3f2, x, z) - .5) * 1.6 - RAMPA };
     // A mina fica bem mais fundo: só o poço dela, na superfície, atrapalha, e só dentro da cratera ou no caminho da rampa.
     const bate = q => { const { u, v } = naRampa(l, q.x, q.z); return Math.hypot(q.x - x, q.z - z) < RAIO.borda + 8 || u > 0 && u < FOLGA + 6 && Math.abs(v) < 11; };
-    l.tem = g.acaso(g.seed + 0x3f1, x, z) < 1 / 3 && !g.minasPerto(x, z).some(bate) && !g.estruturasPerto(x, z).some(bate); l.anel = l.tem && g.livre(x, z, FOLGA);
+    l.tem = g.acaso(g.seed + 0x3f1, x, z) < 1 / 6 && !g.minasPerto(x, z).some(bate) && !g.estruturasPerto(x, z).some(bate); l.anel = l.tem && g.livre(x, z, FOLGA);
     l.pousos = POUSOS.map(a => { const [px, pz] = em(l, a, POUSO.r); return { x: Math.round(px) + .5, z: Math.round(pz) + .5, a: l.giro + a }; }); return l;
   });
   const crateraEm = (g, x, z) => { const c = g.coluna(Math.floor(x), Math.floor(z)); return c.centro && c.bio === g.BIOMA.VULCAO ? cratera(g, ...c.centro) : null; };

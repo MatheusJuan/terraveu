@@ -4,6 +4,21 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.57.0 | 24/12/2026 | Construtor mais completo e florestas ao longe
+
+### Adicionado
+- Construtor: escolha quantos itens pegar (1, 10, 32, pilha ou outro número); Shift + clique pega a pilha inteira.
+- Construtor: arraste itens para a barra rápida, troque-os de lugar e arraste para fora para remover; Shift + clique na barra também remove.
+- Construtor: aba Movimentação, com velocidade de corrida e de voo e ida ao bioma mais próximo.
+- Construtor: aba Clima, com período do dia, relógio, velocidade do dia, força do tempo, o que cai do céu e a opção de manter o tempo parado.
+
+### Ajustado
+- Construtor: tela centralizada, números 1 a 9 na barra rápida e categorias novas (Natureza, Máquinas e Robôs), com os parentes juntos.
+- A música de combate só começa quando um inimigo acerta você.
+- Ao longe, as copas quadradas deram lugar a árvores de poucas faces, com o formato de cada espécie e nos mesmos lugares das árvores de perto.
+- Bem menos árvores nas Dunas.
+- Chefes mais raros: há menos sinos do Sandworm, tocas do Urso-coruja, crateras da Fênix e observatórios do Guardião.
+
 ## 1.56.0 | 23/12/2026 | Oficina de robôs, vida nos biomas e inimigos do Véu
 
 ### Novo

@@ -105,11 +105,17 @@ h2{font-size:17px;font-weight:650;margin-bottom:12px}
 .missoes{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 16px}.missao{display:flex;gap:10px;align-items:center;padding:4px 0}.missao b{width:22px;height:22px;flex:none;border-radius:6px;border:1px solid var(--linha);display:grid;place-items:center;color:var(--menta)}.missao small{display:block;color:var(--fraco);font-size:12px}.missao.feita{opacity:.6}.missao.feita b{border-color:var(--menta)}
 /* Modo construtor */
 body.criativo .medidas,body.criativo #ar,body.criativo #jato,body.criativo #jatofx,body.criativo #passo{display:none}
-.painel.construtor{width:min(760px,100%);display:block;max-height:92vh;overflow:auto}
+.painel.construtor{width:min(800px,100%);display:block;max-height:94vh;overflow:auto}
+.construtor .topo-tela .mini kbd{margin-left:6px}.construtor .vistas{margin:12px 0}#corpoCri{height:min(440px,54vh);overflow:auto;padding:0 2px}
+#corpoCri:has(#catalogo){display:flex;flex-direction:column}#corpoCri:has(#catalogo)>*{flex:none}#corpoCri>#catalogo{flex:1;min-height:90px;height:auto}
+.construtor h3{margin:12px 0 7px}.escolhas{display:flex;flex-wrap:wrap;gap:6px}.escolhas button{padding:8px 14px;border-radius:9px;border:1px solid var(--linha);background:rgba(14,21,32,.75);font-size:13px}.escolhas button:hover{border-color:var(--ambar)}.escolhas button.on{background:linear-gradient(180deg,#ffd27a,#f4a934);color:#2a1a06;border-color:#ffe3a8}
+.destinos{display:grid;grid-template-columns:repeat(3,1fr)}.quantia{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;font-size:13px;color:var(--fraco)}.quantia .escolhas button{padding:5px 13px;color:var(--texto)}.quantia .escolhas button.on{color:#2a1a06}.quantia input[type=number]{width:74px;padding:5px 8px}
+.construtor .dica{max-width:none;text-align:center;font-size:12px;margin:8px 0 0}.construtor .faixa{display:block;margin:0 0 8px}
+.construtor .titulo-barra{display:flex;align-items:center;justify-content:center;gap:14px}
 .construtor .abas{flex-wrap:wrap;margin:10px 0}
 #catalogo{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;height:min(300px,40vh);overflow:auto;align-content:start;padding:2px}
 #catalogo .peca{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 4px;font-size:11.5px;line-height:1.2}.peca{border-radius:12px;background:rgba(14,21,32,.75);border:1px solid var(--linha)}.peca:hover,.peca.on{border-color:var(--ambar)}.peca img{width:40px;height:40px;object-fit:contain}
-#vagas{display:flex;gap:6px;flex-wrap:wrap}#vagas .peca{width:52px;height:52px;display:grid;place-items:center;padding:4px}
+#vagas{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#vagas .peca{position:relative;width:58px;height:58px;display:grid;place-items:center;padding:4px}#vagas kbd{position:absolute;left:3px;top:3px;font-size:10px;line-height:1;padding:2px 4px}#vagas b{position:absolute;right:5px;bottom:3px;font-size:12px;text-shadow:0 1px 2px #000}
 /* Mercadores */
 .favorito{padding:6px 10px;border-radius:10px;border:1px solid var(--linha);background:rgba(205,222,240,.08);font-size:12px;white-space:nowrap}.favorito.on{border-color:var(--ambar);color:var(--ambar)}.marcas .favorito{justify-self:start;margin:-4px 0 6px}
 /* Pescaria */
@@ -460,6 +466,21 @@ window.estudio = new Promise(fim => {
 Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acrescente uma versão no topo e monte o jogo de novo (`node montar.cjs`).
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
+
+## 1.57.0 | 24/12/2026 | Construtor mais completo e florestas ao longe
+
+### Adicionado
+- Construtor: escolha quantos itens pegar (1, 10, 32, pilha ou outro número); Shift + clique pega a pilha inteira.
+- Construtor: arraste itens para a barra rápida, troque-os de lugar e arraste para fora para remover; Shift + clique na barra também remove.
+- Construtor: aba Movimentação, com velocidade de corrida e de voo e ida ao bioma mais próximo.
+- Construtor: aba Clima, com período do dia, relógio, velocidade do dia, força do tempo, o que cai do céu e a opção de manter o tempo parado.
+
+### Ajustado
+- Construtor: tela centralizada, números 1 a 9 na barra rápida e categorias novas (Natureza, Máquinas e Robôs), com os parentes juntos.
+- A música de combate só começa quando um inimigo acerta você.
+- Ao longe, as copas quadradas deram lugar a árvores de poucas faces, com o formato de cada espécie e nos mesmos lugares das árvores de perto.
+- Bem menos árvores nas Dunas.
+- Chefes mais raros: há menos sinos do Sandworm, tocas do Urso-coruja, crateras da Fênix e observatórios do Guardião.
 
 ## 1.56.0 | 23/12/2026 | Oficina de robôs, vida nos biomas e inimigos do Véu
 
@@ -1316,6 +1337,7 @@ frente({ nome: 'fauna', texturas: ['fa_vitrea'] });
   let blocos_; const semArvore = (por, x, h, z) => { for (let y = 1; y <= 12; y++) por(x, h + y, z, 0, id => !!blocos_[id].tronco); };
   // Um candidato por região de 160 blocos. Pede areia plana, e bastante deserto em volta para a luta caber.
   const sino = (g, rx, rz) => memo(g, 's', rx, rz, () => {
+    if (g.sorteio(g.mistura(g.seed ^ 0x6b1e, rx, rz))() > .35) return null; // raro: um terço dos lugares
     const r = g.sorteio(g.mistura(g.seed ^ 0x6b1d, rx, rz)), D = g.BIOMA.DUNAS;
     for (let i = 0; i < 16; i++) {
       const x = rx * REG + 12 + (r() * (REG - 24) | 0), z = rz * REG + 12 + (r() * (REG - 24) | 0), { h, bio, mesa, oasis } = g.coluna(x, z);
@@ -1351,6 +1373,7 @@ frente({ nome: 'fauna', texturas: ['fa_vitrea'] });
   // Quanto falta, na planta, de um ponto até a obra inteira: o salão, o túnel e a rampa da boca.
   const longeDa = (t, x, z) => { const { u, v } = naToca(t, x, z); return Math.hypot(Math.max(0, -u - SALAO.a, u - t.d - 14), Math.max(0, Math.abs(v) - SALAO.b)); };
   const toca = (g, rx, rz) => memo(g, 't', rx, rz, () => {
+    if (g.sorteio(g.mistura(g.seed ^ 0x2f7d, rx, rz))() > .45) return null; // raro: menos da metade dos lugares
     const r = g.sorteio(g.mistura(g.seed ^ 0x2f7c, rx, rz)), alt = (x, z) => g.coluna(Math.round(x), Math.round(z));
     for (let i = 0; i < 60; i++) { // quase todos caem fora na primeira conta: Picos são 7% do mundo
       const x = rx * REG_T + (r() * REG_T | 0), z = rz * REG_T + (r() * REG_T | 0), topo = g.coluna(x, z), { h } = topo; if (topo.bio !== g.BIOMA.PICO || h < 69 || !nevado(topo, g)) continue;
@@ -1480,7 +1503,7 @@ frente({
     const l = { x, z, k: x + ',' + z, y: g.MAR + PISO + 1, giro: 1.9 + Math.PI + (g.acaso(g.seed + 0x3f2, x, z) - .5) * 1.6 - RAMPA };
     // A mina fica bem mais fundo: só o poço dela, na superfície, atrapalha, e só dentro da cratera ou no caminho da rampa.
     const bate = q => { const { u, v } = naRampa(l, q.x, q.z); return Math.hypot(q.x - x, q.z - z) < RAIO.borda + 8 || u > 0 && u < FOLGA + 6 && Math.abs(v) < 11; };
-    l.tem = g.acaso(g.seed + 0x3f1, x, z) < 1 / 3 && !g.minasPerto(x, z).some(bate) && !g.estruturasPerto(x, z).some(bate); l.anel = l.tem && g.livre(x, z, FOLGA);
+    l.tem = g.acaso(g.seed + 0x3f1, x, z) < 1 / 6 && !g.minasPerto(x, z).some(bate) && !g.estruturasPerto(x, z).some(bate); l.anel = l.tem && g.livre(x, z, FOLGA);
     l.pousos = POUSOS.map(a => { const [px, pz] = em(l, a, POUSO.r); return { x: Math.round(px) + .5, z: Math.round(pz) + .5, a: l.giro + a }; }); return l;
   });
   const crateraEm = (g, x, z) => { const c = g.coluna(Math.floor(x), Math.floor(z)); return c.centro && c.bio === g.BIOMA.VULCAO ? cratera(g, ...c.centro) : null; };
@@ -1540,6 +1563,7 @@ frente({
   const doTunel = ({ ent: [ex, , ez], pe: [bx, , bz] }, x, z) => { const n = Math.ceil(Math.hypot(bx - ex, bz - ez) / 4); let m = 1e9; for (let i = 0; i <= n; i++) m = Math.min(m, Math.hypot(ex + (bx - ex) * i / n - x, ez + (bz - ez) * i / n - z)); return m; };
   // Tudo se decide pelo centro. y: bloco do piso; (dx, dz): para onde a entrada olha.
   const lugar = (g, rx, rz) => memo(g, rx, rz, () => {
+    if (g.sorteio(g.mistura(g.seed ^ 0x51ac, rx, rz))() > .5) return null; // raro: metade dos lugares
     const r = g.sorteio(g.mistura(g.seed ^ 0x51ab, rx, rz)), B_ = g.BIOMA, bom = c => c.bio === B_.CAMPINA || c.bio === B_.RUBRO || c.bio === B_.GEADA;
     for (let i = 0; i < 26; i++) {
       const x = rx * REG + 40 + (r() * (REG - 80) | 0), z = rz * REG + 40 + (r() * (REG - 80) | 0), c = g.coluna(x, z); if (!bom(c) || c.h < g.MAR + 4) continue;
@@ -2256,6 +2280,22 @@ function gerador(seed, versao = 3, protege = {}) {
     }
     return oco(v[0], v[1], v[2], y, h, h <= MAR + 2);
   }
+  // Árvores de um chunk: [x, z, altura do chão, clima]. Os sorteios têm de sair sempre na mesma ordem.
+  const bosques = new Map();
+  function arvoresDe(cx, cz) {
+    const k = chave(cx, cz); let l = bosques.get(k); if (l) return l; l = [];
+    const rr = sorteio(mistura(seed ^ 0x2a11, cx, cz)), bx = cx * 16, bz = cz * 16;
+    for (let n = 0; n < 9; n++) {
+      const x = bx + (rr() * 16 | 0), z = bz + (rr() * 16 | 0), q = rr(); rr(); rr(); const col_ = coluna(x, z), { h } = col_; let bio = col_.bio;
+      if (v2 && bio < 4) { let s = acaso(seed + 91, x, z), k = 0; while (k < 3 && (s -= col_.pesos[k]) > 0) k++; bio = k; }
+      if (v2 && bio === 1 && h < MAR + 10 && R.n2(x / 30 + 60, z / 30 - 20) > -.02 && R.n2(x / 210 - 33, z / 210 + 71) > .2) continue; // clareira em volta das poças do brejo
+      const dens = [.2, v2 ? .55 : .75, .025, .42, 0, 0, 0, 0, 0][bio] * (.55 + R.n2(x / 48 + 5, z / 48) * 1.6);
+      if (q > dens || (bio === 2 && h <= MAR + 2) || cavado(x, h, z)) continue;
+      l.push([x, z, h, bio]);
+    }
+    if (bosques.size > 6000) bosques.clear();
+    bosques.set(k, l); return l;
+  }
   // Galerias: um poço com corda até a superfície e corredores escorados com baús.
   function mina(rx, rz) {
     const k = rx + ',' + rz; let m = minas.get(k); if (m !== undefined) return m;
@@ -2557,13 +2597,8 @@ function gerador(seed, versao = 3, protege = {}) {
     // Árvores: cada uma é a base, que desenha tudo, e os caules em cima. As dos chunks vizinhos entram na conta da sombra.
     const lumeiras = []; let copas = 0; // altura das copas desenhadas, que não são blocos
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
-      const rr = sorteio(mistura(seed ^ 0x2a11, cx + i, cz + j)), bx = (cx + i) * 16, bz = (cz + j) * 16;
-      for (let n = 0; n < 9; n++) {
-        const x = bx + (rr() * 16 | 0), z = bz + (rr() * 16 | 0), q = rr(); rr(); rr(); const col_ = coluna(x, z), { h } = col_; let bio = col_.bio;
-        if (v2 && bio < 4) { let s = acaso(seed + 91, x, z), k = 0; while (k < 3 && (s -= col_.pesos[k]) > 0) k++; bio = k; }
-        if (v2 && bio === 1 && h < MAR + 10 && R.n2(x / 30 + 60, z / 30 - 20) > -.02 && R.n2(x / 210 - 33, z / 210 + 71) > .2) continue; // clareira em volta das poças do brejo
-        const dens = [.2, v2 ? .55 : .75, .1, .42, 0, 0, 0, 0, 0][bio] * (.55 + R.n2(x / 48 + 5, z / 48) * 1.6);
-        if (q > dens || (bio === 2 && h <= MAR + 2) || noPoco(x, z) || cavado(x, h, z)) continue;
+      for (const [x, z, h, bio] of arvoresDe(cx + i, cz + j)) {
+        if (noPoco(x, z)) continue;
         const [arv, caule] = [['lumeira', 'mar'], ['chorao', 'rubro'], ['bulbeira', 'duna'], ['cristalino', 'gelo']][bio], base = blocos[B['arv_' + arv]];
         por(x, h + 1, z, B['arv_' + arv]); for (let y = 2; y <= base.alto; y++) por(x, h + y, z, B['caule_' + caule]);
         if (bio === 0) lumeiras.push([x, z]);
@@ -2694,7 +2729,7 @@ function gerador(seed, versao = 3, protege = {}) {
   // O que se vê de longe. A frente que muda o relevo diz em `relevo` a coluna que vale; sem nenhuma, é a própria coluna.
   const mudam = FR.filter(f => f.relevo).map(f => [f, { seed, versao, livre: livres.get(f), coluna, minasPerto, cavernasPerto, estruturasPerto, acaso, sorteio, mistura, MAR, BIOMA }]);
   const relevo = mudam.length ? (x, z) => mudam.reduce((c, [f, g]) => f.relevo(c, x, z, g) || c, coluna(x, z)) : coluna;
-  return { sumidouro, acharSumidouro, gerar, coluna, relevo, cavado, nascer, minasPerto, estruturasPerto, cavernasPerto };
+  return { sumidouro, acharSumidouro, arvoresDe, gerar, coluna, relevo, cavado, nascer, minasPerto, estruturasPerto, cavernasPerto };
 }
 // Baús achados: os das minas (fundos) são de mineiro; os das ruínas (na superfície), de acampamento.
 const SAQUE = {
@@ -2711,6 +2746,27 @@ function saque(seed, x, y, z) {
 }
 
 /* ---------- horizonte ---------- */
+// Árvore de longe: tronco de três faces e a copa em poucos triângulos. Mesmo giro e tamanho sorteados da árvore de perto.
+function arvoreDistante(sol, bio, x, y, z, X, Z, longe) {
+  const esc = .86 + acaso(902, X, Z) * .28, giro = acaso(901, X, Z) * 6.2832;
+  const tri = (a, b, c, tex, dentro) => {
+    let u = [0, 1, 2].map(e => b[e] - a[e]), v = [0, 1, 2].map(e => c[e] - a[e]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    if (n[0] * ((a[0] + b[0] + c[0]) / 3 - dentro[0]) + n[1] * ((a[1] + b[1] + c[1]) / 3 - dentro[1]) + n[2] * ((a[2] + b[2] + c[2]) / 3 - dentro[2]) < 0) { [b, c] = [c, b]; n = n.map(e => -e); }
+    const m = n.map(Math.abs), face = m[1] >= m[0] * .7 && m[1] >= m[2] * .7 ? (n[1] > 0 ? 2 : 3) : m[0] > m[2] ? (n[0] > 0 ? 0 : 1) : (n[2] > 0 ? 4 : 5);
+    const luz = face === 2 ? 245 : face === 3 ? 140 : 200;
+    [a, b, c, c].forEach((p, i) => sol.v(p[0], p[1], p[2], T[tex], face, i && 16, i > 1 && 16, 255, 0, 0, luz));
+  };
+  const anel = (alto, r, n, g = 0) => Array.from({ length: n }, (_, k) => [x + Math.cos(giro + g + k / n * 6.2832) * r * esc, y + alto * esc, z + Math.sin(giro + g + k / n * 6.2832) * r * esc]);
+  const ponta = alto => [x, y + alto * esc, z];
+  // Gomo: um anel com uma ponta em cima e outra embaixo.
+  const gomo = (meio, r, cima, baixo, n, tex, g) => { const l = anel(meio, r, n, g), c = ponta(cima), b = ponta(baixo), dentro = ponta(meio); for (let k = 0; k < n; k++) { const q = l[(k + 1) % n]; tri(l[k], q, c, tex, dentro); tri(l[k], q, b, tex, dentro); } };
+  const tronco = (alto, r, tex) => { const a = anel(-1, r, 3), b = anel(alto, r * .6, 3), dentro = ponta(alto / 2); for (let k = 0; k < 3; k++) { const l = (k + 1) % 3; tri(a[k], a[l], b[k], tex, dentro); tri(b[k], a[l], b[l], tex, dentro); } };
+  if (longe) { const [r, meio, alto, baixo, tex] = [[3, 4.6, 6.3, 1.5, 'av_mar'], [3.2, 6.6, 9.1, 3, 'av_rosa'], [2, 3.8, 5, .5, 'av_oliva'], [2.2, 3.8, 8.4, 1, 'av_gelo']][bio]; return gomo(meio, r, alto, baixo, 4, tex); }
+  if (bio === 0) { tronco(3.6, .6, 'av_casca_mar'); gomo(4.6, 3, 6.3, 3.6, 6, 'av_mar'); }
+  else if (bio === 1) { tronco(6, .55, 'av_casca_rubra'); gomo(6.9, 3.2, 9.1, 6.1, 6, 'av_rosa'); gomo(5.6, 2.7, 7, 3.6, 5, 'av_rosa2', .5); }
+  else if (bio === 3) { tronco(3, .45, 'av_casca_gelo'); gomo(3.4, 2.3, 6.2, 2.4, 5, 'av_gelo2'); gomo(5.6, 1.6, 8.4, 4.9, 5, 'av_gelo', .6); }
+  else { gomo(1.4, 1.1, 3.4, -.4, 5, 'av_casca_duna'); gomo(4, 2.1, 5, 3.5, 5, 'av_oliva', .4); }
+}
 // Colunas de 8 blocos com a cor do terreno, só para ver longe: custa uma malha, sem luz, plantas nem colisão.
 const PASSO_H = 8;
 function horizonte(g, px, pz, raio, furo) {
@@ -2730,7 +2786,6 @@ function horizonte(g, px, pz, raio, furo) {
       sol.v(x + p[0] * l, p[1] ? y1 : y0, z + p[2] * l, tex, d, cu * 64, cv * 64, 255, 0, 0, a);
     }
   };
-  const caixa = (x, y, z, l, alto, tex) => { face(2, x, y, z, l, y + alto, tex, 235); for (const d of [0, 1, 4, 5]) face(d, x, y, z, l, y + alto, tex, 180); };
   const linhas = new Map(), pega = (i, j) => { const k = i + ',' + j; if (!linhas.has(k)) linhas.set(k, celula(i, j)); return linhas.get(k); };
   let topo = MAR;
   for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) {
@@ -2741,9 +2796,15 @@ function horizonte(g, px, pz, raio, furo) {
       // Na borda de um chunk a parede desce mais: tapa a fresta entre o chunk carregado e o relevo.
       const v = pega(i + di, j + dj), borda = !(((di ? x + (di > 0 ? S : 0) : z + (dj > 0 ? S : 0))) & 15), ate = borda && !c.agua ? Math.min(v ? v.y : c.y, c.y - 8) : v ? v.y : c.y; if (ate < c.y - .5) face(d, x, ate, z, S, c.y, c.agua ? T.agua : c.bio === 4 ? T.rocha : T.terra, 190);
     }
-    // Copas, para os bosques não sumirem ao longe.
-    const sorte_ = acaso(77, x, z);
-    if (!c.agua && sorte_ < [.3, .75, 0, .45, 0, 0][c.bio]) { const l = 4 + (sorte_ * 40 % 3 | 0), a = x + (sorte_ * 97 % 4 | 0), b = z + (sorte_ * 53 % 4 | 0); caixa(a, c.y + 3, b, l, 4 + (sorte_ * 71 % 3 | 0), c.bio === 1 ? T.av_rosa : c.bio === 3 ? T.av_gelo : T.av_mar); }
+  }
+  // Árvores ao longe: as mesmas do terreno, no mesmo lugar, com poucas faces.
+  const alcance = Math.ceil(raio / 16), ccx = Math.floor(px / 16), ccz = Math.floor(pz / 16);
+  for (let i = ccx - alcance; i <= ccx + alcance; i++) for (let j = ccz - alcance; j <= ccz + alcance; j++) {
+    const d = Math.hypot(i * 16 + 8 - px, j * 16 + 8 - pz); if (d < furo - 12 || d > raio - 8) continue;
+    for (const [x, z, , bio] of g.arvoresDe(i, j)) {
+      const c = pega(Math.floor((x - ox) / S), Math.floor((z - oz) / S)); if (!c || c.agua) continue;
+      arvoreDistante(sol, bio, x + .5, c.y - .5, z + .5, x, z, d > Math.max(230, furo + 90));
+    }
   }
   return { sol: sol.fim(), topo };
 }
@@ -3925,7 +3986,7 @@ const TESTE = new URLSearchParams(location.search).has('teste');
 const PREF = TESTE ? 'terraveu-teste:' : 'terraveu:';
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem(PREF + k)) ?? p; } catch { return p; } };
 const gravar = (k, v) => { try { localStorage.setItem(PREF + k, JSON.stringify(v)); return true; } catch { return false; } };
-const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo: 1, guia: 1, bussola: 1, volume: 1, particulas: 1, dist: 0, qual: null, sens: 1, som: .7, musica: .5, ambiente: .7, fov: 74, brilho: 1, ...ler('opcoes', {}) };
+const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo: 1, guia: 1, bussola: 1, velCorre: 1, velVoo: 1, volume: 1, particulas: 1, dist: 0, qual: null, sens: 1, som: .7, musica: .5, ambiente: .7, fov: 74, brilho: 1, ...ler('opcoes', {}) };
 const sorte = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const pega = a => a[Math.random() * a.length | 0];
 const ESPACOS = 33, BARRA = 9, DIA = 840;
@@ -4310,7 +4371,6 @@ var Trilha = {
     this.furia = !!chefe && chefe.vida < chefe.d.vida * .35;
     if (chefe) return 'chefe';
     const agora = performance.now();
-    if (!J.criativo && J.mobs.some(m => m.d.mau && !m.oculto && dist(m) < (m.bravo ? 22 : 11))) this.brigaAte = agora + 6000;
     if (agora < this.brigaAte) return 'batalha';
     return J.caverna || !J.livre ? 'caverna' : 'calma';
   },
@@ -4606,17 +4666,18 @@ function jogador(dt) {
   const pe = em(.35), cab = J.m.get(...olho().map(Math.floor)), nada = !!NIVEL[pe], corda = blocos[em(.4)].sobe || blocos[em(1.2)].sobe, quente = !!(LAVA[em(.2)] || LAVA[em(1)]);
   J.subm = !!NIVEL[cab]; const voa = J.criativo && J.voa; j.agacha = !!k.KeyC && !corda && !voa; if (J.criativo) { j.fogo = 0; if (j.p[1] < -12) { j.p[1] = 90; J.voa = true; } }
   let fx = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), fz = (k.KeyS ? 1 : 0) - (k.KeyW ? 1 : 0); const n = Math.hypot(fx, fz) || 1; fx /= n; fz /= n;
-  j.corre = !!k.ShiftLeft && fz < 0 && !j.agacha && j.fome > 5; const vel = (quente ? 1.9 : nada ? 2.7 : j.agacha ? 1.6 : j.corre ? 6.1 : 4.3) * (1 + tal('passo') * .04) * (J.comendo || J.tiro ? .45 : 1), s = Math.sin(j.yaw), c = Math.cos(j.yaw), turbo = voa ? (k.KeyR ? 4 : 2.2) : 1, ax = (fx * c + fz * s) * vel * turbo, az = (-fx * s + fz * c) * vel * turbo, r = Math.min(1, dt * (voa ? 9 : j.chao ? 13 : nada ? 5 : 3.2));
+  j.corre = !!k.ShiftLeft && fz < 0 && !j.agacha && j.fome > 5; const vel = (quente ? 1.9 : nada ? 2.7 : j.agacha ? 1.6 : j.corre ? 6.1 : 4.3) * (1 + tal('passo') * .04) * (J.comendo || J.tiro ? .45 : 1), s = Math.sin(j.yaw), c = Math.cos(j.yaw), turbo = voa ? (k.KeyR ? 4 : 2.2) * OP.velVoo : J.criativo && j.corre ? OP.velCorre : 1, ax = (fx * c + fz * s) * vel * turbo, az = (-fx * s + fz * c) * vel * turbo, r = Math.min(1, dt * (voa ? 9 : j.chao ? 13 : nada ? 5 : 3.2));
   j.v[0] += (ax - j.v[0]) * r; j.v[2] += (az - j.v[2]) * r;
   if (j.jato && (J.criativo || nada || quente || corda)) j.jato = false;
   if (j.jato) voarJato(dt, k);
-  else if (voa) { j.v[1] = k.Space ? 10 : k.ShiftLeft || k.ShiftRight || k.KeyC ? -10 : 0; j.pico = y; }
+  else if (voa) { j.v[1] = (k.Space ? 10 : k.ShiftLeft || k.ShiftRight || k.KeyC ? -10 : 0) * OP.velVoo; j.pico = y; }
   else if (corda) { j.v[1] = k.Space ? 3.6 : k.KeyC ? -3.8 : Math.max(-.9, Math.min(0, j.v[1])); j.pico = y; }
   else if (nada || quente) { j.v[1] += (k.Space ? 15 : k.KeyC ? -14 : -5) * dt; j.v[1] *= 1 - 2.6 * dt; j.pico = y; if (k.Space && j.bateu) j.v[1] = 6.2; }
   else { j.v[1] = Math.max(-46, j.v[1] - 26 * dt); if (k.Space && j.chao) { j.v[1] = 8.3; j.chao = false; gastar(.05); } }
   const antes = [...j.p], cai = j.v[1]; j.bateu = false;
-  for (const a of [0, 2]) { const guarda = j.p[a]; if (eixo(j, a, j.v[a] * dt) && !(j.chao && degrau(j, a, guarda, j.v[a] * dt))) { j.v[a] = 0; j.bateu = true; } if (j.agacha && j.chao) { const t = { ...j, p: [...j.p] }; if (!eixo(t, 1, -.6)) { j.p[a] = guarda; j.v[a] = 0; } } }
-  const era = j.chao; j.chao = false; if (eixo(j, 1, j.v[1] * dt)) { if (cai < 0) { j.chao = true; J.voa = false; if (j.jato && !k.Space) j.jato = false; } j.v[1] = 0; }
+  const passos = Math.max(1, Math.ceil(Math.max(Math.abs(j.v[0]), Math.abs(j.v[1]), Math.abs(j.v[2])) * dt / .45));
+  for (let p = 0; p < passos; p++) for (const a of [0, 2]) { const guarda = j.p[a], d = j.v[a] * dt / passos; if (eixo(j, a, d) && !(j.chao && degrau(j, a, guarda, d))) { j.v[a] = 0; j.bateu = true; } if (j.agacha && j.chao) { const t = { ...j, p: [...j.p] }; if (!eixo(t, 1, -.6)) { j.p[a] = guarda; j.v[a] = 0; } } }
+  const era = j.chao; j.chao = false; let bateuY = false; for (let p = 0; p < passos && !bateuY; p++) bateuY = eixo(j, 1, j.v[1] * dt / passos); if (bateuY) { if (cai < 0) { j.chao = true; J.voa = false; if (j.jato && !k.Space) j.jato = false; } j.v[1] = 0; }
   // A energia volta com os pés no chão ou na água: cerca de 6 s para encher.
   j.pico = Math.max(j.pico, j.p[1]);
   if (j.chao) { const q = j.pico - j.p[1]; if (!era && q > .6) efeito('pouso'); if (q > 3.6 && !nada) ferir(Math.floor(q - 2.8), 'caiu de muito alto'); j.pico = j.p[1]; }
@@ -4638,10 +4699,12 @@ function jogador(dt) {
   if (j.p[1] < -20) ferir(99, 'caiu para fora do mundo', 0, 0, true);
 }
 const gastar = q => { if (!J.criativo) J.j.exa += q * (1 - tal('folego') * .08); };
+const DANO_DO_LUGAR = ['caiu de muito alto', 'ficou sem ar', 'virou brasa na lava', 'queimou', 'se espetou num espinheiro', 'se envenenou', 'passou fome', 'caiu para fora do mundo'];
 function ferir(d, motivo, kx = 0, kz = 0, direto = false) {
   const j = J.j; if (J.criativo || J.estado === 'morto' || j.inv0 > 0 || (J.dorme && !direto) || FOTO.ativo) return; j.inv0 = .55;
   if (!direto) { const def = j.veste.reduce((s, v) => s + Nucleo.defesaDe(v), 0); d *= 1 - Math.min(.75, def * .055); j.veste.forEach((v, i) => { if (v && --v.d <= 0) { j.veste[i] = null; efeito('armadura'); } }); }
   if (J.dif === 2) d *= 1.4; j.vida -= Math.max(.5, d); j.v[0] += kx; j.v[2] += kz; if (kx || kz) j.v[1] = Math.max(j.v[1], 4.4);
+  if (!DANO_DO_LUGAR.includes(motivo)) Trilha.brigaAte = performance.now() + 9000; // a música de combate só entra quando um inimigo acerta
   R.dano = 1; efeito('dano'); if (j.vida <= 0) morrer(motivo);
 }
 function morrer(motivo) {
@@ -10277,6 +10340,9 @@ const CL_no = (x, z, c = 0) => CL_topo[((Math.floor(x) & CL_LADO - 1) + (Math.fl
 // Quanto de cada tempo há em volta: é o que faz a passagem de um bioma ao outro ser gradual.
 const CL_RODA = [[0, 0]]; for (const r of [5, 11, 18]) for (let k = 0; k < 8; k++) CL_RODA.push([Math.cos(k * .785 + r) * r, Math.sin(k * .785 + r) * r]);
 
+// O construtor trocou o que cai do céu: todas as colunas são refeitas.
+function CL_refazer() { CL_dono.fill(1 << 30); }
+
 /* ---------- desenho ---------- */
 const CL_U = { uTopo: { value: CL_mapa }, uDesl: { value: CL.desl }, uVel: { value: [v3(), v3(), v3()] }, uAte: { value: new THREE.Vector4() }, uQtd: { value: new THREE.Vector4() } };
 // Uma chamada para tudo. Cada instância é um retângulo de quatro pontos: o número dela decide o que é, onde nasce e a velocidade.
@@ -12400,10 +12466,10 @@ function letreiros() {
 /* ---------- clima ---------- */
 // 3 é a Geada e 4 os Picos (neva); 2 são as Dunas (não chove).
 const biomaEm = (x, z) => J.g.coluna(Math.floor(x), Math.floor(z)).bio;
-const tempoEm = (x, z) => { const b = biomaEm(x, z); return b === 2 ? 'areia' : b >= 6 ? null : b === 3 || b === 4 ? 'neve' : 'chuva'; };
+const tempoEm = (x, z) => { if (J.criativo && J.clima.tipo) return J.clima.tipo; const b = biomaEm(x, z); return b === 2 ? 'areia' : b >= 6 ? null : b === 3 || b === 4 ? 'neve' : 'chuva'; };
 const exposto = (x, y, z) => { for (let Y = y + 1; Y < Nucleo.H; Y++) if (SOLIDO[J.m.get(x, Y, z)]) return false; return true; };
 function clima(dt) {
-  const c = J.clima; if ((c.t -= dt) <= 0) { c.chove = !c.chove; if (c.chove) c.n = sorteiaNivel(); c.t = c.chove ? sorte(90, 200) : sorte(300, 700); }
+  const c = J.clima; if (!(J.criativo && c.fixo) && (c.t -= dt) <= 0) { c.chove = !c.chove; if (c.chove) c.n = sorteiaNivel(); c.t = c.chove ? sorte(90, 200) : sorte(300, 700); }
   c.i = trava(c.i + (c.chove ? dt : -dt) / (8 + (c.n || 1) * 5));
   if (c.i < .6 || (J.relFogo = (J.relFogo || 0) - dt) > 0) return; J.relFogo = 2;
   for (const f of J.j.fogueiras) {
@@ -12710,40 +12776,125 @@ function desenharVida(t) {
 for (const k of ['relva', 'relva_ouro', 'relva_neve', 'folha_mar', 'folha_rubra', 'folha_gelo', 'capim', 'gelo', 'cristal', 'arbusto', 'agua', 'magma', 'v_carvao', 'v_cobre', 'v_ferro', 'v_prisma', 'v_diamante'])
   if (!itens[k] && B[k] !== undefined) itens[k] = { k, n: blocos[B[k]].n, max: 60, bloco: B[k], so: true };
 for (const k of Object.keys(MOB)) itens['ovo_' + k] = { k: 'ovo_' + k, n: MOB[k].n, max: 60, ovo: k, so: true, info: 'Use no chão para chamar' };
-const MOVEIS = /^(degrau_|escada_|cerca|letreiro|porta|catre|bau|fornalha|refinador|bancada|fabricador|fogueira|lanterna|placa_vidro|barco|corda)/;
-const categoria = it => it.ovo ? 'Criaturas' : MOVEIS.test(it.k) ? 'Construção' : it.bloco ? 'Blocos' : it.ferr || it.tiro || it.pesca || it.tosa || it.regador || it.aduba ? 'Ferramentas' : it.veste !== undefined ? 'Proteção' : it.come ? 'Comida' : 'Materiais';
-const CATEGORIAS = ['Blocos', 'Construção', 'Ferramentas', 'Proteção', 'Comida', 'Materiais', 'Criaturas'];
-let catAtual = 'Blocos', catBusca = '';
+const MOVEIS = /^(degrau_|escada_|cerca|letreiro|porta|catre|bau|placa_vidro|lanterna|corda|fogueira)/;
+const MAQUINAS = /^(bancada|fornalha|refinador|fabricador|ger_|celula)/, ROBOS = /^(robo_|modulo_|registro_automato)/;
+const NATUREZA = /^(flor_|cogumelo|cogu_(pao|amargo)$|junco|musgo_lume|muda_|espinheiro|capim|arbusto|brasa_flor|sol_seco|estrela_gelo|folha_|samambaia|trevo|tufo_|grama_)/;
+const categoria = it => it.ovo ? 'Criaturas' : ROBOS.test(it.k) ? 'Robôs' : MAQUINAS.test(it.k) ? 'Máquinas' : MOVEIS.test(it.k) ? 'Construção' : it.ferr || it.tiro || it.pesca || it.tosa || it.regador || it.aduba || it.k === 'barco' || it.k === 'multi' ? 'Ferramentas' : it.veste !== undefined ? 'Proteção' : it.come ? 'Comida' : NATUREZA.test(it.k) ? 'Natureza' : it.bloco ? 'Blocos' : 'Materiais';
+const CATEGORIAS = ['Blocos', 'Natureza', 'Construção', 'Máquinas', 'Robôs', 'Ferramentas', 'Proteção', 'Comida', 'Materiais', 'Criaturas'];
+// Dentro da categoria, os parentes ficam juntos: ferramentas por tipo, armaduras por parte, o resto pelo começo do nome.
+const parentes = it => it.ferr ? 'f' + it.ferr : it.veste !== undefined ? 'v' + it.veste : ROBOS.test(it.k) ? (it.k.startsWith('robo_') ? '0' : '1') : /^(degrau|escada|bau|ger|muda|tinta|flor|semente|tronco|lanterna)_?/.test(it.k) ? it.k.split('_')[0] : null;
+function ordenar(lista) { const onde = new Map(); lista.forEach((it, i) => { const p = parentes(it); if (p !== null && !onde.has(p)) onde.set(p, i); }); return lista.map((it, i) => [it, onde.get(parentes(it)) ?? i, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(a => a[0]); }
+let catAtual = 'Blocos', catBusca = '', vistaCri = 'itens', quantos = 1, arrasto = null, semClique = false;
+const QUANTIAS = [[1, '1'], [10, '10'], [32, '32'], [999, 'Pilha']];
 function kitConstrutor() { ['tabua', 'pedra', 'tijolo', 'vidro', 'lanterna', 'escada_tabua', 'cerca', 'porta'].forEach((k, i) => { if (itens[k]) J.j.inv[i] = novo(k, 1); }); }
-function darItem(k) {
-  const j = J.j, s = novo(k, 1); let i = j.inv.slice(0, BARRA).findIndex(q => q?.k === k);
-  if (i < 0) { i = !j.inv[j.sel] ? j.sel : j.inv.slice(0, BARRA).findIndex(q => !q); if (i < 0) i = j.sel; j.inv[i] = s; }
+const pilhaDe = (k, n) => novo(k, trava(Math.round(n) || 1, 1, itens[k].max));
+// n vazio: pega o item sem mexer na quantidade de quem já está na barra.
+function darItem(k, n) {
+  const j = J.j; let i = j.inv.slice(0, BARRA).findIndex(q => q?.k === k);
+  if (i < 0) { i = !j.inv[j.sel] ? j.sel : j.inv.slice(0, BARRA).findIndex(q => !q); if (i < 0) i = j.sel; j.inv[i] = pilhaDe(k, n || 1); }
+  else if (n) j.inv[i] = pilhaDe(k, n);
   j.sel = i; J.mudou = true; efeito('barra');
 }
 function copiarBloco() {
   if (!J.alvo) return; const b = blocos[J.alvo.id], k = [b.k, b.drop].find(k => itens[k]); if (k) darItem(k);
 }
 function pecasCatalogo() {
-  const q = semAcento(catBusca.trim()), lista = Object.values(itens).filter(it => !it.q && (q ? semAcento(it.n).includes(q) : categoria(it) === catAtual));
-  $('#catalogo').innerHTML = lista.length ? lista.map(it => `<button class="peca" data-dar="${it.k}" title="${esc(it.n)}"><img src="${icone(it.k)}" alt=""><span>${esc(it.n)}</span></button>`).join('') : '<p class="dica">Nada com esse nome.</p>';
+  const q = semAcento(catBusca.trim()), lista = ordenar(Object.values(itens).filter(it => !it.q && (q ? semAcento(it.n).includes(q) : categoria(it) === catAtual)));
+  $('#catalogo').innerHTML = lista.length ? lista.map(it => `<button class="peca" data-dar="${it.k}" title="${esc(it.n)}"><img src="${icone(it.k)}" alt="" draggable="false"><span>${esc(it.n)}</span></button>`).join('') : '<p class="dica">Nada com esse nome.</p>';
 }
 function vagasCatalogo() {
-  $('#vagas').innerHTML = Array.from({ length: BARRA }, (_, i) => { const s = J.j.inv[i]; return `<button class="peca${i === J.j.sel ? ' on' : ''}" data-vaga="${i}" aria-label="Espaço ${i + 1}">${s ? `<img src="${icone(s.k)}" alt="${esc(itens[s.k].n)}">` : ''}</button>`; }).join('');
+  $('#vagas').innerHTML = Array.from({ length: BARRA }, (_, i) => { const s = J.j.inv[i]; return `<button class="peca${i === J.j.sel ? ' on' : ''}" data-vaga="${i}" aria-label="Espaço ${i + 1}"><kbd>${i + 1}</kbd>${s ? `<img src="${icone(s.k)}" alt="${esc(itens[s.k].n)}" draggable="false">${s.n > 1 ? `<b>${s.n}</b>` : ''}` : ''}</button>`; }).join('');
+}
+
+/* ---------- movimentação ---------- */
+const DESTINOS = [0, 1, 2, 3, 4, 5, 8, 6, 7];
+// Procura em anéis cada vez maiores o ponto mais perto do bioma, e entra um pouco nele para não parar na beirada.
+function acharBioma(bio) {
+  const j = J.j, [px, , pz] = j.p, serve = (x, z) => { const c = J.g.coluna(x, z); return c.bio === bio && !c.lava && !c.brasa ? c : null; };
+  for (let r = 0; r <= 7200; r += 28) {
+    const n = Math.max(1, Math.ceil(r * 6.2832 / 28));
+    for (let k = 0; k < n; k++) {
+      const a = k / n * 6.2832, x = Math.floor(px + Math.cos(a) * r), z = Math.floor(pz + Math.sin(a) * r); if (!serve(x, z)) continue;
+      for (const d of [56, 40, 24, 12, 0]) { const X = Math.floor(px + Math.cos(a) * (r + d)), Z = Math.floor(pz + Math.sin(a) * (r + d)), c = serve(X, Z); if (c) return [X, Math.max(c.h, Nucleo.MAR) + 1, Z]; }
+    }
+  }
+  return null;
+}
+function teleportar(bio) {
+  const p = acharBioma(bio); if (!p) return recado(`Não achei ${NOME_BIOMA[bio]} por perto neste mundo`);
+  const longe = Math.round(Math.hypot(p[0] - J.j.p[0], p[2] - J.j.p[2]));
+  viajar(p, 0); recado(`${NOME_BIOMA[bio]}, a ${longe} blocos`);
+}
+const faixaCri = (k, nome, a, b, passo, v, ver) => `<label class="faixa"><span>${nome}<b>${ver(v)}</b></span><input type="range" data-cri="${k}" min="${a}" max="${b}" step="${passo}" value="${v}"></label>`;
+const vezes = v => `${String(+(+v).toFixed(2)).replace('.', ',')}×`;
+// A hora do mundo vai de 0 (amanhece) a 1; no relógio, o amanhecer são 6 h.
+const relogio = t => { const m = Math.round((t * 24 + 6) * 60) % 1440; return `${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+const opcoesCri = (k, atual, l) => `<div class="escolhas">${l.map(([v, n]) => `<button data-${k}="${v}" class="${String(v) === String(atual) ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+function corpoConstrutor() {
+  const c = J.clima, el = $('#corpoCri');
+  document.querySelectorAll('[data-vista]').forEach(b => b.classList.toggle('on', b.dataset.vista === vistaCri));
+  if (vistaCri === 'mov') {
+    el.innerHTML = `<h3>Velocidade</h3>${faixaCri('velCorre', 'Corrida', 1, 3, .25, OP.velCorre, vezes)}${faixaCri('velVoo', 'Voo', 1, 3, .25, OP.velVoo, vezes)}<p class="dica">Voo: dois toques no Espaço liga e desliga, R acelera.</p><h3>Ir ao bioma mais próximo</h3><div class="escolhas destinos">${DESTINOS.map(b => `<button data-bioma="${b}">${NOME_BIOMA[b]}</button>`).join('')}</div>`;
+  } else if (vistaCri === 'clima') {
+    el.innerHTML = `<h3>Período do dia</h3>${opcoesCri('hora', '', [[.02, 'Amanhecer'], [.1, 'Manhã'], [.25, 'Meio-dia'], [.38, 'Tarde'], [.49, 'Entardecer'], [.62, 'Noite'], [.75, 'Meia-noite']])}${faixaCri('relogio', 'Relógio', 0, .995, .005, +J.t.toFixed(3), relogio)}
+      <h3>Velocidade do dia</h3>${opcoesCri('ritmo', c.ritmo ?? 1, [[0, 'Parado'], [.5, 'Lento'], [1, 'Normal'], [4, '4×'], [20, '20×']])}
+      <h3>Tempo</h3>${opcoesCri('forca', c.chove ? c.n || 1 : 0, [[0, 'Limpo'], [1, 'Fechando'], [2, 'Tempestade'], [3, 'Céu fechado']])}
+      <h3>O que cai do céu</h3>${opcoesCri('queda', c.tipo || '', [['', 'Do bioma'], ['chuva', 'Chuva'], ['neve', 'Neve'], ['areia', 'Areia']])}
+      <h3>O tempo muda sozinho?</h3>${opcoesCri('fixo', c.fixo ? 1 : 0, [[0, 'Sim'], [1, 'Não, manter assim']])}`;
+  } else {
+    el.innerHTML = `<div class="busca"><input id="buscaCat" type="search" placeholder="Buscar em tudo" autocomplete="off" aria-label="Buscar item" value="${esc(catBusca)}"></div><nav class="abas">${CATEGORIAS.map(n => `<button data-cat="${n}" class="${n === catAtual ? 'on' : ''}">${n}</button>`).join('')}</nav>
+      <div class="quantia"><span>Quantidade</span>${opcoesCri('quantos', quantos, QUANTIAS)}<input type="number" data-cri="quantos" min="1" max="60" value="${Math.min(quantos, 60)}" aria-label="Quantidade"></div><div id="catalogo"></div>
+      <p class="dica"><kbd>Shift</kbd> + clique pega a pilha inteira · arraste para a barra · na barra, <kbd>Shift</kbd> + clique ou arrastar para fora remove</p>`;
+    $('#buscaCat').oninput = e => { catBusca = e.target.value; pecasCatalogo(); }; pecasCatalogo();
+  }
 }
 function telaConstrutor() {
-  catBusca = '';
-  $('#tela').innerHTML = `<div class="painel construtor"><header class="topo-tela"><h2>Construtor</h2><span><kbd>E</kbd> fecha</span><button class="mini" data-hora=".2">Dia</button><button class="mini" data-hora=".7">Noite</button><button class="mini" data-chuva>Clima</button><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
-    <div class="busca"><input id="buscaCat" type="search" placeholder="Buscar em tudo" autocomplete="off" aria-label="Buscar item"></div><nav class="abas">${CATEGORIAS.map(c => `<button data-cat="${c}" class="${c === catAtual ? 'on' : ''}">${c}</button>`).join('')}</nav><div id="catalogo"></div><h3>Barra rápida <button class="mini" data-limpar>Esvaziar o espaço</button></h3><div id="vagas"></div></div>`;
-  $('#buscaCat').oninput = e => { catBusca = e.target.value; pecasCatalogo(); }; pecasCatalogo(); vagasCatalogo();
+  catBusca = ''; arrasto = null; semClique = false;
+  $('#tela').innerHTML = `<div class="painel construtor"><header class="topo-tela"><h2>Construtor</h2><span><kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa <kbd>M</kbd></button><button class="mini" data-acao="diario">Diário <kbd>J</kbd></button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
+    <nav class="abas vistas"><button data-vista="itens">Itens</button><button data-vista="mov">Movimentação</button><button data-vista="clima">Clima</button></nav><div id="corpoCri"></div><h3 class="titulo-barra">Barra rápida <button class="mini" data-limpar>Esvaziar o espaço</button></h3><div id="vagas"></div></div>`;
+  corpoConstrutor(); vagasCatalogo();
 }
 $('#tela').addEventListener('click', e => {
-  if (J.tela?.t !== 'criativo') return; const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.dar) { darItem(d.dar); vagasCatalogo(); }
-  else if (d.vaga !== undefined) { J.j.sel = +d.vaga; vagasCatalogo(); }
-  else if (d.cat) { catAtual = d.cat; catBusca = $('#buscaCat').value = ''; document.querySelectorAll('[data-cat]').forEach(q => q.classList.toggle('on', q === b)); pecasCatalogo(); }
-  else if (d.limpar !== undefined) { J.j.inv[J.j.sel] = null; vagasCatalogo(); }
-  else if (d.hora) { J.t = +d.hora; efeito('opcao'); }
-  else if (d.chuva !== undefined) { const c = J.clima; if (!c.chove) { c.chove = true; c.n = 1; } else if ((c.n || 1) < 3) c.n = (c.n || 1) + 1; else c.chove = false; c.t = 600; recado(c.chove ? ['Tempo fechando', 'Vem tempestade', 'O céu vai sumir'][c.n - 1] : 'O tempo vai abrir'); }
+  if (J.tela?.t !== 'criativo') return; const b = e.target.closest('button'); if (!b) return; const d = b.dataset, c = J.clima;
+  if (semClique) { semClique = false; return; }
+  const marca = () => b.parentElement.querySelectorAll('button').forEach(q => q.classList.toggle('on', q === b));
+  if (d.dar) { darItem(d.dar, e.shiftKey ? 999 : quantos); vagasCatalogo(); }
+  else if (d.vaga !== undefined) { if (e.shiftKey) { J.j.inv[+d.vaga] = null; J.mudou = true; efeito('mover'); } else J.j.sel = +d.vaga; vagasCatalogo(); }
+  else if (d.vista) { vistaCri = d.vista; corpoConstrutor(); efeito('opcao'); }
+  else if (d.cat) { catAtual = d.cat; catBusca = $('#buscaCat').value = ''; marca(); pecasCatalogo(); }
+  else if (d.limpar !== undefined) { J.j.inv[J.j.sel] = null; J.mudou = true; vagasCatalogo(); }
+  else if (d.quantos) { quantos = +d.quantos; $('[data-cri="quantos"]').value = Math.min(quantos, 60); marca(); efeito('opcao'); }
+  else if (d.bioma) teleportar(+d.bioma);
+  else if (d.hora) { J.t = +d.hora; const r = $('[data-cri="relogio"]'); r.value = J.t; r.parentElement.querySelector('b').textContent = relogio(J.t); J.mudou = true; efeito('opcao'); }
+  else if (d.ritmo !== undefined) { c.ritmo = +d.ritmo; marca(); J.mudou = true; efeito('opcao'); }
+  else if (d.forca !== undefined) { const n = +d.forca; c.chove = n > 0; if (n) c.n = n; c.t = 600; marca(); J.mudou = true; efeito('opcao'); }
+  else if (d.queda !== undefined) { c.tipo = d.queda || null; CL_refazer(); marca(); J.mudou = true; efeito('opcao'); }
+  else if (d.fixo !== undefined) { c.fixo = !!+d.fixo; marca(); J.mudou = true; efeito('opcao'); }
+});
+$('#tela').addEventListener('input', e => {
+  const k = e.target.dataset?.cri; if (J.tela?.t !== 'criativo' || !k) return; const v = +e.target.value, b = e.target.parentElement.querySelector('b');
+  if (k === 'quantos') { quantos = trava(Math.round(v) || 1, 1, 60); document.querySelectorAll('[data-quantos]').forEach(q => q.classList.toggle('on', +q.dataset.quantos === quantos)); return; }
+  if (k === 'relogio') { J.t = v; J.mudou = true; b.textContent = relogio(v); return; }
+  OP[k] = v; b.textContent = vezes(v); gravar('opcoes', OP);
+});
+// Arrastar do catálogo para a barra, trocar de lugar nela, ou tirar arrastando para fora.
+$('#tela').addEventListener('mousedown', e => {
+  if (J.tela?.t !== 'criativo' || e.button !== 0) return; semClique = false;
+  const b = e.target.closest('[data-dar],[data-vaga]'); if (!b) return; e.preventDefault();
+  const vaga = b.dataset.vaga === undefined ? null : +b.dataset.vaga, s = vaga === null ? pilhaDe(b.dataset.dar, e.shiftKey ? 999 : quantos) : J.j.inv[vaga];
+  if (s) arrasto = { s, vaga, x: e.clientX, y: e.clientY, andou: false };
+});
+addEventListener('mousemove', e => {
+  if (!arrasto || arrasto.andou || Math.hypot(e.clientX - arrasto.x, e.clientY - arrasto.y) < 6) return;
+  arrasto.andou = true; pintarEspaco($('#cursor'), arrasto.s);
+});
+addEventListener('mouseup', e => {
+  const a = arrasto; arrasto = null; if (!a?.andou) return; pintarEspaco($('#cursor'), null); if (J.tela?.t !== 'criativo') return;
+  semClique = true; setTimeout(() => semClique = false, 0);
+  const alvo = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-vaga]'), inv = J.j.inv;
+  if (alvo) { const i = +alvo.dataset.vaga; if (a.vaga === null) inv[i] = a.s; else [inv[a.vaga], inv[i]] = [inv[i], inv[a.vaga]]; J.j.sel = i; efeito('mover'); }
+  else if (a.vaga !== null) { inv[a.vaga] = null; efeito('mover'); }
+  J.mudou = true; vagasCatalogo();
 });
 
 /* ====================== FAZENDA ====================== */
@@ -13507,7 +13658,7 @@ if (TESTE) queueMicrotask(() => Object.assign(window.T, { FOTO }));
 /* ====================== LAÇO PRINCIPAL ====================== */
 let relAgua = 0, relLava = 0, relForno = 0, relPovo = 0, relSalva = 0, relHud = 0, relVer = 0;
 function simular(dt) {
-  const j = J.j; if (!J.pronto) return; if (J.chegada) chegar(); J.t += dt / DIA; if (J.t >= 1) { J.t -= 1; J.dia++; }
+  const j = J.j; if (!J.pronto) return; if (J.chegada) chegar(); J.t += dt / DIA * (J.criativo ? J.clima.ritmo ?? 1 : 1); if (J.t >= 1) { J.t -= 1; J.dia++; }
   const n = Math.max(1, Math.ceil(dt * 60)); for (let i = 0; i < n && J.estado !== 'morto'; i++) jogador(dt / n); mobs(dt); quedas(dt); soltos(dt); particulas(dt);
   J.usou = Math.max(0, (J.usou || 0) - dt); J.recarga = Math.max(0, (J.recarga || 0) - dt); J.golpe = Math.max(0, (J.golpe || 0) - dt * 3.3); J.solta = Math.max(0, (J.solta || 0) - dt * 3.5); R.dano = Math.max(j.vida <= 5 && J.estado !== 'morto' ? .35 + .15 * Math.sin(U.uTempo.value * 5) : 0, R.dano - dt * 2.2);
   if (J.estado === 'jogo') {

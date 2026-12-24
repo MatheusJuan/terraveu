@@ -32,6 +32,9 @@ const CL_no = (x, z, c = 0) => CL_topo[((Math.floor(x) & CL_LADO - 1) + (Math.fl
 // Quanto de cada tempo há em volta: é o que faz a passagem de um bioma ao outro ser gradual.
 const CL_RODA = [[0, 0]]; for (const r of [5, 11, 18]) for (let k = 0; k < 8; k++) CL_RODA.push([Math.cos(k * .785 + r) * r, Math.sin(k * .785 + r) * r]);
 
+// O construtor trocou o que cai do céu: todas as colunas são refeitas.
+function CL_refazer() { CL_dono.fill(1 << 30); }
+
 /* ---------- desenho ---------- */
 const CL_U = { uTopo: { value: CL_mapa }, uDesl: { value: CL.desl }, uVel: { value: [v3(), v3(), v3()] }, uAte: { value: new THREE.Vector4() }, uQtd: { value: new THREE.Vector4() } };
 // Uma chamada para tudo. Cada instância é um retângulo de quatro pontos: o número dela decide o que é, onde nasce e a velocidade.
