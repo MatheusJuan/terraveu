@@ -9,11 +9,10 @@ Original: `src/frentes/30-robos-*.js` e `35-oficina-*.js`, na 1.57.0. Porte: `go
 | Tabelas e retratos, fora do Git | `node godot/ferramentas/fichas-robos.mjs dados`, `node godot/jogador/dados.mjs` e `node godot/oficios/dados.mjs` |
 | Gabaritos do jogo original | `node godot/ferramentas/fichas-robos.mjs provas`, depois `tarefas`, depois `lugares` |
 | Comparação no Godot, sem janela | `node godot/ferramentas/vez.mjs leve provas/robos_oficios.gd`, e o mesmo com `robos_estacao`, `robos_oficina`, `robos_especial`, `robos_vivos`, `robos_tarefas`, `robos_corpo`, `robos_regras` e `robos_telas`. Aceita partes: `-- pescador lenhador` |
-
-Os cenários e os números esperados são os de `teste-robos.mjs` e `teste-oficina.mjs`, os testes do jogo original.
-
 | Fotos na alfa | `node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs nove,mesa,marcas,telas,custo robos_foto"`, até duas partes por vez |
 | As mesmas cenas no jogo original | `node godot/ferramentas/vez.mjs tela "node godot/ferramentas/robos-lado.mjs"` |
+
+Os cenários e os números esperados são os de `teste-robos.mjs` e `teste-oficina.mjs`, os testes do jogo original.
 
 O resultado é a última linha, `robôs: N provas, 0 falhas`, e o código de saída.
 
