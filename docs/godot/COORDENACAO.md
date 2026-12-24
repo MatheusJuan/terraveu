@@ -29,3 +29,4 @@ Pedido de Hualter, 24/12/2026, 01h53; prazo 7h30 a 8h. Regras no [CONTRATO.md](C
 
 ## Diário
 - 01h54 a 02h20: base, contrato, 347 funções mapeadas, nove frentes acionadas em `e57804a`.
+- 02h40: laço (`simular`, `passoQuadro`, `viver`) e entrada portados, rodando com as frentes vazias (`provas/base.gd`). Falta a cena `base/alfa.gd`, que junta Tela, Terreno e o laço, e troca o `nucleo/jogo.gd`.
