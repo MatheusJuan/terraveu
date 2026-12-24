@@ -2,6 +2,7 @@ class_name Tela
 extends TextureRect
 # Monta o caminho da imagem do jogo: a cena em 3D num quadro HDR na escala pedida, as nuvens num quadro menor e o passe final na janela.
 
+static var atual: Tela # a que está na cena
 var mundo := SubViewport.new() # aqui dentro mora tudo o que é 3D
 var camera := Camera3D.new()
 var sol := DirectionalLight3D.new()
@@ -11,6 +12,11 @@ var alisa := true # FXAA, ligado da Média para cima
 var exposicao := 1.0
 var ceu_da_camera := 1.0 # quanto do céu chega à câmera: cai dentro de caverna
 var submersa := false
+var nev := 1.3 / 304 # densidade da névoa pela distância de visão: 1.3 / longe
+var dano := 0.0 # vermelho nas bordas
+var brilho := 1.0
+var gelo := 0.0 # geada nas bordas, de 0 a 1
+var _geada := TextureRect.new()
 var _nuvens := SubViewport.new()
 var _nuvem := ShaderMaterial.new()
 var _ceu := ShaderMaterial.new()
@@ -102,11 +108,21 @@ func _ready() -> void:
 	_fxaa.shader = preload("res://shaders/fxaa.gdshader")
 	_fxaa.set_shader_parameter("cena", _ldr.get_texture())
 	texture = _ldr.get_texture()
+	_geada.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_geada.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_geada.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_geada.visible = false
+	add_child(_geada)
+	atual = self
 	Desenho.abrir(mundo)
+	Ar.abrir(mundo)
 	get_viewport().size_changed.connect(ajustar)
 	ajustar()
 
-func _exit_tree() -> void: Desenho.soltar()
+func _exit_tree() -> void:
+	Ar.soltar()
+	Desenho.soltar()
+	if atual == self: atual = null
 
 func ajustar() -> void:
 	var t := Vector2(get_viewport().get_visible_rect().size)
@@ -124,6 +140,12 @@ func atualizar(dt: float, exposicao_alvo: float) -> void:
 	RenderingServer.global_shader_parameter_set("uAgua", float(submersa))
 	exposicao += (exposicao_alvo - exposicao) * minf(1.0, dt * 1.6)
 	_fim.set_shader_parameter("uExp", exposicao)
+	_fim.set_shader_parameter("uDano", dano)
+	_fim.set_shader_parameter("uBrilho", brilho)
+	_geada.visible = gelo > .001
+	if _geada.visible:
+		if not _geada.texture: _geada.texture = load("res://gerado/ar/geada.png")
+		_geada.modulate.a = gelo
 	sol.basis = Basis.looking_at(-ceu.luz, Vector3.UP if absf(ceu.luz.y) < .99 else Vector3.RIGHT)
 	var inv := camera.get_camera_projection().inverse()
 	_nuvem.set_shader_parameter("para_mundo", Projection(Transform3D(camera.global_basis, Vector3.ZERO)) * Projection(inv.x, inv.y, inv.z, inv.w))

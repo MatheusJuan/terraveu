@@ -1,4 +1,5 @@
-// Cenas de lado.mjs. Matriz: três linhas de quatro números, como em Matrix4.set.
+import fs from 'node:fs'; import path from 'node:path'; import { GERADO } from '../ferramentas/comum.mjs';
+// Cenas de lado.mjs. mundo: o mesmo canto do mundo da POC, com o tempo pedido (tipo e força) e seis segundos corridos. Matriz: três linhas de quatro números, como em Matrix4.set.
 const m = (x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => { // a mesma ordem de monta(): YXZ
   const [a, b] = [Math.cos(rx), Math.sin(rx)], [c, d] = [Math.cos(ry), Math.sin(ry)], [e, f] = [Math.cos(rz), Math.sin(rz)];
   return [(c * e + d * b * f) * sx, (d * b * e - c * f) * sy, a * d * sz, x, a * f * sx, a * e * sy, -b * sz, y, (c * b * f - d * e) * sx, (d * f + c * b * e) * sy, a * c * sz, z];
@@ -6,9 +7,12 @@ const m = (x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => { // a 
 const pecas = luz => [CHAO, [m(-3.4, 101.2, -.6, .18, 1.9, .7, .5, .6, .9), [.8, .25, .12], luz], [m(-2, 100.9, 0, .9), [.2, .55, .9], luz, { redondo: 1 }], [m(-2, 102.3, 0, .35), [2.2, .7, .1], luz, { redondo: .7, brilho: .5 }], [m(-.6, 100.5, .4, 1, 1, 1, 0, .5), [1, 1, 1], luz, { lado: 1, topo: 0, redondo: .05 }], [m(.6, 101.9, -.2, .6, .1, .35, .3, .4, .2), [.9, .8, .3], [6, 12, 0]]];
 const partes = luz => [['guardiao', 'tronco', m(2.1, 101, -.6, 1, 1, 1, 0, 3.6), luz], ['bolim', 'corpo', m(.7, 100.8, .9, 1.2, 1.2, 1.2, 0, 2.4), luz], ['fenix', 'bOvo', m(0, 0, 0, 0), luz], ['guardiao', 'caco0', m(3.4, 101.6, .3, 1.3, 1.3, 1.3, .3, .8, .4), luz], ['espreita', 'peito', m(3.6, 100.5, .9, 1, 1, 1, 0, 1), luz, 1, [1.4, .3, .2, .5]], ['ro_rosto', 'anel', m(1.6, 102.6, 0, 2, 2, 2, 0, 2.6), luz, 1, [.3, 1, 1.4, 1]]].filter(p => p[1] !== 'bOvo');
 const olho = { p: [.2, 102.1, 5.4], giro: 0, olhar: -.16 }, mao = { pecas: [[m(-.45, 101.72, 4.5, .18, .3, .18, .2, .5), [.75, .45, .3], DIA, { mao: true }], [m(-.05, 101.72, 4.45, .22, .22, .22, .3, .7), [1, 1, 1], DIA, { mao: true, lado: 1, topo: 0, redondo: .05 }]], partes: [['multi', 'corpo', m(.62, 101.8, 4.5, .55, .55, .55, .1, .25), DIA, 2], ['multi', 'pic', m(.62, 101.8, 4.5, .55, .55, .55, .1, .25), DIA, 2]] };
+const reg = JSON.parse(fs.readFileSync(path.join(GERADO, 'mundo/regiao.json'), 'utf8')), agua = reg.vistas.find(v => v.nome === 'agua'), olha = (x, clima) => ({ mundo: 1, p: [x.p[0], x.p[1] + 1.6, x.p[2]], pe: x.p, giro: x.giro, olhar: x.olhar ?? -.12, hora: x.hora ?? .2, tempo: 107, clima }), aqui = { p: reg.inicio, giro: reg.giro };
+const mundo = { seco: olha(aqui, null), chuva_2: olha(aqui, ['chuva', 2]), chuva_3: olha(aqui, ['chuva', 3]), neve_3: olha(aqui, ['neve', 3]), neve_1: olha(aqui, ['neve', 1]), areia_3: olha(aqui, ['areia', 3]), agua_chuva: olha(agua, ['chuva', 2]), noite: olha({ ...aqui, hora: .75 }, null) };
 export const CENAS = {
   pecas_dia: { ...olho, hora: .15, pecas: pecas(DIA), partes: partes(DIA) },
   pecas_noite: { ...olho, hora: .75, pecas: pecas([15, 11, 4]), partes: partes([15, 11, 4]) },
   // A parede na frente da mão: a mão tem de aparecer inteira mesmo assim.
   pecas_mao: { ...olho, hora: .2, pecas: [CHAO, [m(.2, 101.9, 4.75, 3, 2, .1), [.5, .5, .55], DIA, { redondo: 0 }], ...mao.pecas], partes: mao.partes },
+  ...mundo,
 };
