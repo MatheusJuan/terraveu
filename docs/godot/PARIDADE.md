@@ -8,18 +8,18 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas. [paridade/
 | [paridade/ar](paridade/ar.md) | 22 | 4 | 0 | 0 |
 | [paridade/jogador](paridade/jogador.md) | 26 | 0 | 0 | 0 |
 | [paridade/oficios](paridade/oficios.md) | 20 | 3 | 0 | 0 |
-| [paridade/vida](paridade/vida.md) | 18 | 3 | 0 | 0 |
+| [paridade/vida](paridade/vida.md) | 18 | 4 | 0 | 1 |
 | [paridade/veu](paridade/veu.md) | 12 | 3 | 0 | 1 |
 | [paridade/magia](paridade/magia.md) | 22 | 4 | 0 | 0 |
 | [paridade/robos](paridade/robos.md) | 29 | 4 | 0 | 0 |
 | [paridade/tela](paridade/tela.md) | 22 | 2 | 0 | 0 |
 | [paridade-161/mundo](paridade-161/mundo.md) | 16 | 2 | 0 | 0 |
-| [paridade-161/ar](paridade-161/ar.md) | 15 | 1 | 0 | 0 |
+| [paridade-161/ar](paridade-161/ar.md) | 15 | 2 | 0 | 0 |
 | [paridade-161/jogador](paridade-161/jogador.md) | 11 | 0 | 0 | 0 |
-| [paridade-161/oficios](paridade-161/oficios.md) | 7 | 0 | 0 | 0 |
+| [paridade-161/oficios](paridade-161/oficios.md) | 8 | 1 | 0 | 0 |
 | [paridade-161/veu](paridade-161/veu.md) | 9 | 0 | 0 | 0 |
 | [paridade-161/tela](paridade-161/tela.md) | 12 | 0 | 0 | 0 |
-| **Total** | **252** | **28** | **0** | **1** |
+| **Total** | **253** | **31** | **0** | **2** |
 
 ## Tudo o que não está igual
 
@@ -34,9 +34,11 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas. [paridade/
 | paridade/oficios | Construtor: cliques, arrasto, faixas e clima | parcial | Cliques de verdade na página. Os valores esperados foram lidos do código do original, não gerados por ele. Pela cena: tecla E, vagas 1 a 9, busca escrita no teclado, troca de aba, itens visíveis na lista e X |
 | paridade/oficios | Personagem: cor livre, arrastar e setas para girar, movimento reduzido | parcial | Pela cena, com mouse e teclado: o seletor abre e a cor muda, 50 pixels giram 0,6 radiano, cada seta gira 15 graus. A cor livre abre o seletor do Godot, não o do sistema. O Godot não informa a preferência por movimento reduzido: a prévia sempre gira |
 | paridade/oficios | Letreiros sobre o mundo, medidor da pesca, fala escrita aos poucos | parcial | Vistos em foto (`provas/oficios_telas.gd`), sem comparação com o original |
+| paridade/vida | Peixes, aves e criação: regra | fora (de ofícios) | Ver `oficios.md`. Daqui são só `BI_ondeLume` e `BI_pescouLume` |
 | paridade/vida | Desenho dos cardumes e das aves | parcial | Mesma conta do original, sem comparação de imagem |
 | paridade/vida | Pose misturada | parcial | Um clipe por estado, com transição de 0,16 s |
 | paridade/vida | Chicote do cipó no alcance da presa | parcial | Três alcances gravados (2,2, 3,2 e 4,2 blocos), e não o exato |
+| paridade/vida | Sons das criaturas | parcial (ninguém ouviu) | Pedidos com os números do original |
 | paridade/veu | Espera, fuga, recompensa pendente, salvar e reabrir | parcial | provado no Godot e pela cena, sem comparar com o Node |
 | paridade/veu | `CH_arenaEm` | parcial | usa a toca, os sinos e as arenas de `CH_arenas`; sem comparação ponto a ponto |
 | paridade/veu | Efeitos na areia, tremor e marcas | parcial | mesmos sorteios e mesmo teto de 320 torrões por quadro: o corte só pega poeira, nunca o torrão que fere; imagem só vista em foto |
@@ -53,4 +55,6 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas. [paridade/
 | paridade/tela | Trilhas, ambiente, brisa, vento e chuva | parcial | Gravados do jogo em laço, com os mesmos níveis e a mesma escolha de faixa. Brisa, vento e chuva passam por filtro que se mexe, com as frequências do original. Medidos por barramento; ninguém ouviu a mistura |
 | paridade-161/mundo | Bloco que esta versão não conhece, num salvamento | parcial (a mais) | O original quebra ao malhar (`malhar()`, conferido); aqui fica o terreno, e a troca continua guardada |
 | paridade-161/mundo | Entrada em parcelas da 1.60.1 | parcial (adaptado) | Só o limite de 2,5 ms por quadro; ver abaixo |
+| paridade-161/ar | `sombraCada` 2 na Alta | parcial (adaptado) | O porte usa a sombra do motor, refeita a cada quadro. O mapa que serve à luz no ar tem cadência própria (`MAPA_CADA`), mantida |
 | paridade-161/ar | Desempenho com o vento e a lava | parcial | Com o vento, sete cenas em quatro qualidades e duas resoluções, acima do original em todas as comparadas: [ALPHA-0.2.0.md](../ALPHA-0.2.0.md). A lava não tem cena própria na medida |
+| paridade-161/oficios | As mãos num golpe jogado, com o `J.atq` do jogador | parcial (visto na cena) | Três cliques com cada uma das sete armas: sequência certa, a mão sai e volta ao mesmo lugar, rastro só nas ferramentas. Cadência, dano, som e trava no impacto têm a prova da frente jogador |

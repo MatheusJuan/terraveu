@@ -31,7 +31,7 @@ O gabarito roda o jogo original no Node, com sorteio de semente fixa e as contas
 | Busca própria de eremita, morcego, sanguessuga e serpente | igual | Nas mesmas levas. A serpente quase não aparece nelas: depende de tempo no mar |
 | `povoarSumidouro` (Lúmias) | igual | Nas mesmas levas, dentro de um sumidouro |
 | Fujão que brota de um cogumelo do mundo | igual | 52 fujões em 252 cogumelos de três lugares: os mesmos blocos nos dois |
-| Peixes, aves e criação: regra | de ofícios | Ver `oficios.md`. Daqui são só `BI_ondeLume` e `BI_pescouLume` |
+| Peixes, aves e criação: regra | fora (de ofícios) | Ver `oficios.md`. Daqui são só `BI_ondeLume` e `BI_pescouLume` |
 | Desenho dos cardumes e das aves | parcial | Mesma conta do original, sem comparação de imagem |
 | Modelos: forma, textura, juntas | igual | Os 24 GLB desta frente, em cinco instantes de cada clipe, a menos de 2 mm. Na salamandra assustada a labareda difere em até 2 cm |
 | `Boneco`: clipe por estado | igual | 55 estados das 25 criaturas com modelo tocam o clipe certo |
@@ -44,7 +44,7 @@ O gabarito roda o jogo original no Node, com sorteio de semente fixa e as contas
 | Asa e nadadeira que acendem contra o sol | igual | Mariposa, morcego e serpente na foto. A junta espelhada mostra a face de dentro, como no jogo |
 | As 30 criaturas vivas na alfa | igual | `provas/vida_alfa.gd`: nascem, andam, são feridas, morrem e soltam itens no mundo de verdade, sem erro de script |
 | Aparência das 26 | igual | 30 fotos aos pares, com mesmo ponto, câmera, hora e instante da pose: forma, cor, textura, luz e pose batem a olho. Os quatro do Véu não foram fotografados aqui |
-| Sons das criaturas | depende do som | Pedidos com os números do original |
+| Sons das criaturas | parcial (ninguém ouviu) | Pedidos com os números do original |
 
 ## O que a foto ainda mostra de diferente
 

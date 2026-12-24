@@ -6,7 +6,7 @@ Candidata de 24/12/2026. Traz para o Godot tudo o que o Marmota mudou da 1.57.0 
 
 `executavel\Terraveu-Godot-Alpha-0.2.0.exe`, com os três arquivos da pasta juntos. O Windows pode avisar que o programa não é assinado.
 
-Os mundos desta edição ficam em `%APPDATA%\Terraveu-Godot`. Os que foram criados nas candidatas anteriores continuam nas pastas delas: para trazê-los, use Exportar mundos lá e Importar mundos aqui.
+Os mundos desta edição ficam em `%APPDATA%\Terraveu-Godot`. Os que foram criados nas candidatas anteriores continuam nas pastas delas: para trazê-los, use Exportar mundos lá e Importar mundos aqui. Esse caminho foi testado com um mundo da prévia dos raios.
 
 ## O que entrou
 
@@ -20,7 +20,7 @@ Os mundos desta edição ficam em `%APPDATA%\Terraveu-Godot`. Os que foram criad
 
 ## Paridade
 
-252 itens iguais ao original, 28 parciais, 0 faltando. A lista está em [PARIDADE.md](PARIDADE.md). "Igual" só com prova contra o original.
+253 itens iguais ao original, 31 parciais, nenhum faltando. A lista está em [PARIDADE.md](PARIDADE.md). "Igual" só com prova contra o original.
 
 Parciais que podem ser notados:
 
@@ -45,7 +45,9 @@ Intel UHD deste computador, máquina reservada, sem trava de vídeo, resolução
 | Voando, com o mundo carregando | 189 (7 ms) | 124 (13 ms) | 122 (14 ms) | 73 (22 ms) | 67 (23 ms) | 42 (34 ms) | 47 (35 ms) | 30 (49 ms) |
 | Beira da água, pôr do sol | 163 (7 ms) | 97 (11 ms) | 105 (11 ms) | 57 (19 ms) | 57 (20 ms) | 30 (37 ms) | 42 (28 ms) | 25 (44 ms) |
 
-### Antes e agora, na mesma janela de medida
+### Antes e agora
+
+As versões do Godot de cada qualidade foram medidas uma logo depois da outra. O original foi medido à parte, na sequência.
 
 | Cena, em FPS | Original, Média 720 | Raios, Média 720 | **0.2.0, Média 720** | Raios, Média 1080 | **0.2.0, Média 1080** | Original, Alta 1080 | Raios, Alta 1080 | **0.2.0, Alta 1080** |
 |---|---|---|---|---|---|---|---|---|
@@ -75,6 +77,10 @@ Na Média 720p, a 0.2.0 faz de 1,5 a 1,8 vez os quadros do original. A placa é 
 
 **Para esta placa:** Baixa e Média são fluidas em 720p e em 1080p, com a Média 1080p entre 56 e 73 FPS. Alta fica fluida em 720p. Alta em 1080p e Ultra ficam para placa melhor.
 
+**Quanto confiar:** é uma volta por situação. O mesmo executável, na Média 720p, deu 91 FPS parado numa janela em que o computador estava um pouco ocupado, e 106 na que está na tabela. O ganho sobre a prévia se manteve nas duas: 18 a 20% na primeira, 15 a 17% na segunda.
+
+**Sombra e plantas, isoladas:** medidas antes da otimização, tirando uma parte de cada vez. Na Média 720p, a sombra custava 2,8 dos 8,7 ms da cena, e as plantas, 1,4. Na Alta 1080p, perto de 7 e de 6. Não foram isoladas de novo depois.
+
 ### O que foi otimizado, com a mesma imagem
 
 O chão agora vai para a placa repartido pelas seis direções das faces, e só as que podem estar viradas para a câmera são desenhadas. A sombra usa uma malha própria, só com as faces que veem o céu.
@@ -91,7 +97,7 @@ A página dos raios dizia 44 e 48 FPS na Alta em 1920 × 1080. **Não valem:** a
 
 - **Pela cena principal:** 30 criaturas, quatro chefes lutando, nove robôs, telas, clima, viagem, golpe, trilho, covis, morrer e renascer. Tudo certo.
 - **Pelo executável, com teclado e mouse:** 36 de 36, do menu ao mundo salvo e reaberto.
-- **Mundo de versão anterior, no executável:** um mundo gravado pela candidata de 1.57 abre, anda por terreno novo, salva e reabre, com as construções iguais. Pela cena, outro mundo da 1.57 foi conferido bloco a bloco, com 3.163 blocos construídos.
+- **Mundo de versão anterior, no executável:** dois mundos da 1.57, um aberto direto e outro exportado pela prévia dos raios e importado aqui. Abrem, andam por terreno novo, salvam e reabrem; as 162 e as 168 trocas de bloco que existiam continuam iguais. Pela cena, outro mundo da 1.57 foi conferido bloco a bloco, com 3.163 blocos construídos.
 - **Lutas:** contra o Sandworm e o Urso, golpe a golpe, iguais ao original até a derrota.
 
 Num mundo antigo, o que foi construído não muda, mas a pedra em volta ganha as transições novas. É o jogo original que decide assim.
@@ -107,7 +113,8 @@ Num mundo antigo, o que foi construído não muda, mas a pedra em volta ganha as
 **Conferido depois:**
 
 - Prova da abertura pelo comando certo (`PROVA=tela_abertura_cena.gd`): 32 de 32.
-- Executável final aberto sem nenhum argumento, como num duplo clique, duas vezes: menu aberto, saída 0, nenhuma linha de erro.
+- Executável final aberto sem nenhum argumento, como num duplo clique, duas vezes: rodando aos 14 s, fechado pelo X com saída 0, nenhuma linha de erro.
+- O menu na tela foi confirmado no mesmo arquivo pela prova com teclado e mouse, que começa por ele: 36 de 36.
 
 **Para não repetir:** `godot/ferramentas/vez.mjs` agora recusa, antes de abrir o Godot, prova que não roda sozinha e jogo com janela fora da área de trabalho dos testes. As duas recusas foram testadas.
 
@@ -133,4 +140,4 @@ Num mundo antigo, o que foi construído não muda, mas a pedra em volta ganha as
 4. A mesma cena antes e depois da otimização.
 5. Menu no tamanho em que a janela abre.
 
-As capturas 1 e 2 foram tiradas antes da otimização. O executável saiu do commit `3331975`; os commits seguintes mudam só ferramentas de teste e documentos.
+A captura 1 foi refeita com o código final. A 2 é da frente de imagem, antes da junção final. O executável saiu do commit `3331975`; os commits seguintes mudam só ferramentas de teste e documentos.

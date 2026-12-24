@@ -77,7 +77,7 @@ Integração em `terraveu-godot-161`, branch `hualter/godot-1.61`: a alfa com os
 - **Visual dos raios aprovado pelo Hualter às 9h11.** Otimização não pode mudar a imagem: `lado-sol.mjs --isola` antes e depois.
 - **Prioridade:** fechar a paridade de todas as mecânicas, sem função nova; depois desempenho e estabilidade.
 - 10h26: seis frentes juntas em `ec3575e`; 194 scripts, zero erro. Branch da tela: `hualter/godot-161-tela-parciais`.
-- **Junção:** "o mais novo vence" trouxe texturas, modelos e cenas do menu antigos três vezes. Agora texturas vêm sempre da ar, som e tela da tela, a DLL da mundo, e modelos, cenas e tabelas são refeitos em `juntar.sh`.
+- **Junção:** "o mais novo vence" trouxe texturas, modelos e cenas do menu antigos três vezes. Agora texturas vêm sempre da ar, som e tela da tela, e a DLL, os modelos, as cenas e as tabelas são refeitos em `juntar.sh`.
 - **Medida:** até as 9h30 a bancada deixava a resolução do Godot cair sozinha; os números de 1080p de antes não valem. Agora ela é fixa e conta processador e placa por passe. O original precisa de `TERRAVEU_EXE`.
 - **Chão:** `Nativo.repartir()` separa as faces por direção; `Terreno._vira()` mostra só as que podem estar de frente. Quem procurava o nó `sol` do chunk acha `sombra`, `sol0` a `sol5` e `vaz`.
 - 10h44: aviso do Godot na tela do Hualter, por prova chamada errada. `vez.mjs` recusa. Causa e evidência em `ALPHA-0.2.0.md`.
