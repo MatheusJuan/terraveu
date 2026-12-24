@@ -3,7 +3,7 @@ extends RefCounted
 # Vídeo do modo fotografia: quadros JPEG e o som do jogo num AVI, escritos em outra linha enquanto grava. O original usa o codificador do navegador (webm); o Godot não traz nenhum para o jogo aberto.
 # shortcut: AVI simples, com índice no fim, vai até 2 GB (uns cinco minutos em 1280 × 720). Perto disso, para sozinho; gravar mais pede OpenDML.
 const FPS := 30
-const TETO := 1900000000
+static var teto := 1900000000
 var arquivo := ""
 var cheio := false
 var pronto := false # o arquivo já está fechado
@@ -150,7 +150,7 @@ func _escreve() -> void:
 					b.encode_s16(i * 4 + 2, int(clampf(q[1][i].y, -1, 1) * 32767))
 				_pedaco("01wb", b)
 				_amostras += q[1].size()
-			if _f.get_position() > TETO: cheio = true
+			if _f.get_position() > teto: cheio = true
 		if _acabou: break
 	var fim := _f.get_position()
 	_t4("idx1")
