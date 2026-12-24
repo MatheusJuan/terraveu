@@ -25,7 +25,8 @@ static func roda(prova: SceneTree, partes: Array) -> void:
 	print("robôs: %d provas, %d falhas" % [feitas, falhas])
 	prova.quit(1 if falhas else 0)
 class Gerador: # o robô só pergunta ao gerador a altura do terreno
-	func coluna(_x, _z) -> Dictionary: return {"h": Y, "bio": 0}
+	var h := Y
+	func coluna(_x, _z) -> Dictionary: return {"h": h, "bio": 0}
 	func estruturasPerto(_x, _z) -> Array: return []
 	func minasPerto(_x, _z) -> Array: return []
 	func cavernasPerto(_x, _z) -> Array: return []
