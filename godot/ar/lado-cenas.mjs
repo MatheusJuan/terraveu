@@ -8,6 +8,7 @@ const pecas = luz => [CHAO, [m(-3.4, 101.2, -.6, .18, 1.9, .7, .5, .6, .9), [.8,
 const partes = luz => [['guardiao', 'tronco', m(2.1, 101, -.6, 1, 1, 1, 0, 3.6), luz], ['bolim', 'corpo', m(.7, 100.8, .9, 1.2, 1.2, 1.2, 0, 2.4), luz], ['fenix', 'bOvo', m(0, 0, 0, 0), luz], ['guardiao', 'caco0', m(3.4, 101.6, .3, 1.3, 1.3, 1.3, .3, .8, .4), luz], ['espreita', 'peito', m(3.6, 100.5, .9, 1, 1, 1, 0, 1), luz, 1, [1.4, .3, .2, .5]], ['ro_rosto', 'anel', m(1.6, 102.6, 0, 2, 2, 2, 0, 2.6), luz, 1, [.3, 1, 1.4, 1]]].filter(p => p[1] !== 'bOvo');
 const olho = { p: [.2, 102.1, 5.4], giro: 0, olhar: -.16 }, mao = { pecas: [[m(-.45, 101.72, 4.5, .18, .3, .18, .2, .5), [.75, .45, .3], DIA, { mao: true }], [m(-.05, 101.72, 4.45, .22, .22, .22, .3, .7), [1, 1, 1], DIA, { mao: true, lado: 1, topo: 0, redondo: .05 }]], partes: [['multi', 'corpo', m(.62, 101.8, 4.5, .55, .55, .55, .1, .25), DIA, 2], ['multi', 'pic', m(.62, 101.8, 4.5, .55, .55, .55, .1, .25), DIA, 2]] };
 const reg = JSON.parse(fs.readFileSync(path.join(GERADO, 'mundo/regiao.json'), 'utf8')), agua = reg.vistas.find(v => v.nome === 'agua'), olha = (x, clima) => ({ mundo: 1, p: [x.p[0], x.p[1] + 1.6, x.p[2]], pe: x.p, giro: x.giro, olhar: x.olhar ?? -.12, hora: x.hora ?? .2, tempo: 107, clima }), aqui = { p: reg.inicio, giro: reg.giro };
+const criaturas = fs.existsSync(path.join(GERADO, 'provas/ar/criaturas.json')) ? JSON.parse(fs.readFileSync(path.join(GERADO, 'provas/ar/criaturas.json'), 'utf8')) : []; // de gabarito.mjs
 const mundo = { seco: olha(aqui, null), chuva_2: olha(aqui, ['chuva', 2]), chuva_3: olha(aqui, ['chuva', 3]), neve_3: olha(aqui, ['neve', 3]), neve_1: olha(aqui, ['neve', 1]), areia_3: olha(aqui, ['areia', 3]), agua_chuva: olha(agua, ['chuva', 2]), noite: olha({ ...aqui, hora: .75 }, null), tarde: olha({ ...aqui, giro: 1.5708, olhar: .02, hora: .465 }, null), tarde_agua: olha({ ...agua, giro: 1.5708, olhar: 0, hora: .47 }, null),
   // De frente para a cratera; e a campina com os dois lados achando que é pântano (o recorte do mundo não tem um).
   vulcao: olha({ p: [628.5, 60, 298.5], giro: 3.2, olhar: .16 }, null), pantano: { ...olha({ ...aqui, olhar: .02 }, null), finge: 6 },
@@ -16,6 +17,8 @@ const mundo = { seco: olha(aqui, null), chuva_2: olha(aqui, ['chuva', 2]), chuva
 export const CENAS = {
   pecas_dia: { ...olho, hora: .15, pecas: pecas(DIA), partes: partes(DIA) },
   pecas_noite: { ...olho, hora: .75, pecas: pecas([15, 11, 4]), partes: partes([15, 11, 4]) },
+  criaturas: { p: [.2, 102.3, 6.2], giro: 0, olhar: -.24, hora: .1, pecas: [CHAO], partes: criaturas.map(q => [...q, DIA]) },
+  criaturas_tarde: { p: [.2, 102.3, 6.2], giro: 0, olhar: -.24, hora: .44, pecas: [CHAO], partes: criaturas.map(q => [...q, DIA]) },
   // Lanterna na mão e três luzes de feitiço, de noite: [lugar e 1 / raio², cor].
   pecas_magia: { ...olho, hora: .75, uMao: .9, magia: [[[-1.5, 101.4, 1.6, 1 / 36], [2.6, .5, 3.4, 0]], [[2.4, 100.6, 1.4, 1 / 25], [.3, 2.8, 1.4, 0]], [[.4, 103.2, -1.5, 1 / 49], [3.2, 1.5, .4, 0]]], pecas: pecas([4, 0, 0]), partes: partes([4, 0, 0]) },
   // A parede na frente da mão: a mão tem de aparecer inteira mesmo assim.
