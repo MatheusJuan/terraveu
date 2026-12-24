@@ -25,10 +25,11 @@ static func CH_solo(fx: float, fz: float) -> Dictionary:
 	var h: int = J.g.coluna(x, z).h
 	var pronto = J.m.chunk(x >> 4, z >> 4)
 	var limpo: bool = pronto != null and h > MAR
+	var obra: bool = J.ed.has(((x >> 4) + 32768) * 65536 + (z >> 4) + 32768) # chunk sem edição não tem obra: poupa dezoito perguntas por coluna
 	var y := h - 7
 	while limpo and y <= h + 10:
 		var v: int = J.m.pegar(x, y, z)
-		if (v or y <= h) and Construir.posto(x, y, z): limpo = false
+		if obra and (v or y <= h) and Construir.posto(x, y, z): limpo = false
 		elif y > h and (Blocos.SOLIDO[v] and v != Blocos.num.espinheiro and not Blocos.lista[v].tronco or Blocos.NIVEL[v]): limpo = false
 		y += 1
 	c = {"y": h + 1, "limpo": limpo, "ok": limpo and J.m.pegar(x, h, z) == Blocos.num.areia}

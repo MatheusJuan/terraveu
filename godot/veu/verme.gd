@@ -123,7 +123,7 @@ class Golpe:
 	var buracos: Array
 	var perigo # [distância, raio] ou null
 	var tiros := []
-	var saem := []
+	var curvas: Callable # monta A, B e o que depende delas, no primeiro em(): a escolha do golpe compara vários e usa um
 	var A: Forma
 	var B: Forma
 	var pa: float
@@ -148,16 +148,18 @@ class Golpe:
 	var _vivo: float
 
 	func _ang(s: float) -> float:
-		var a := Ve.mistura(A.ang(pa + s), B.ang(pb + s), _w)
-		match tipo:
-			"arco": return a + _arfa * Ve.suave(-6, 0, s) + _ergue * Ve.suave(-6.5, -1, s) * (1 - Ve.suave(-1, 1, s) * .5) + _agita * sin(s * .9 + _t * 21) * .2 * Ve.suave(-16, -2, s)
-			"engolida": return a + _treme * Ve.suave(1, 8, s) + _arfa * Ve.suave(3, 9, s) + _ergue * Ve.suave(2, 8, s) + _agita * sin(s * .9 + _t * 21) * .2 * Ve.suave(0, 8, s)
-		return a + (sin(_t * 1.7 - s * .35) * .07 + _puxa + _ruge * (sin(_t * 40) * .025 - .03)) * _vivo * Ve.suave(2, 9, s) + _arfa * Ve.suave(3, 9, s) + _ergue * Ve.suave(2, 8, s) + _agita * sin(s * .9 + _t * 21) * .2 * Ve.suave(0, 8, s)
+		var a := A.ang(pa + s)
+		if _w: a += (B.ang(pb + s) - a) * _w
+		var arco := tipo == "arco"
+		if _arfa: a += _arfa * (Ve.suave(-6, 0, s) if arco else Ve.suave(3, 9, s))
+		if _treme: a += _treme * Ve.suave(1, 8, s)
+		if _vivo and (_puxa or tipo != "engolida"): a += (sin(_t * 1.7 - s * .35) * .07 + _puxa + _ruge * (sin(_t * 40) * .025 - .03)) * _vivo * Ve.suave(2, 9, s)
+		if _ergue: a += _ergue * (Ve.suave(-6.5, -1, s) * (1 - Ve.suave(-1, 1, s) * .5) if arco else Ve.suave(2, 8, s))
+		if _agita: a += _agita * sin(s * .9 + _t * 21) * .2 * (Ve.suave(-16, -2, s) if arco else Ve.suave(0, 8, s))
+		return a
 	func _onda(i: float) -> float:
-		match tipo:
-			"arco": return sin(i * .62 + 1) * .75 * _w * Ve.suave(0, 3, i)
-			"engolida": return 0.0
-		return sin(_t * 1.3 - i * .5) * .35 * _vivo * Ve.suave(7, 0, i)
+		if tipo == "arco": return sin(i * .62 + 1) * .75 * _w * Ve.suave(0, 3, i) if _w else 0.0
+		return sin(_t * 1.3 - i * .5) * .35 * _vivo * Ve.suave(7, 0, i) if _vivo else 0.0
 	# Parte da âncora (s0 no ponto f, y), vai até a cabeça em h e volta pelo corpo, um passo de cada vez.
 	func _traca(corpo: Dictionary, s0: float, f: float, Y: float, h: float) -> void:
 		var s := s0
@@ -173,8 +175,11 @@ class Golpe:
 				s += d
 			if i < 0: continue
 			var q: Dictionary = corpo.a[i]
-			var l := _onda(i)
-			var k := (_onda(i - .5) - _onda(i + .5)) / 1.4
+			var l := 0.0
+			var k := 0.0
+			if _w or _vivo:
+				l = _onda(i)
+				k = (_onda(i - .5) - _onda(i + .5)) / 1.4
 			q.x = o.x + dx * f - dz * l
 			q.z = o.z + dz * f + dx * l
 			q.y = Y
@@ -182,6 +187,7 @@ class Golpe:
 			q.yaw = atan2(dz * k - dx, -dz - dx * k) if k else o.yaw
 			q.rol = 0.0
 	func em(t: float, corpo: Dictionary, ergue := 0.0, agita := 0.0) -> Dictionary:
+		if not A: curvas.call(self)
 		_t = t
 		_ergue = ergue
 		_agita = agita
@@ -237,7 +243,21 @@ class Golpe:
 		return {"bate": t < sobe * .8 or not entrada and t > tomba + .2 and t < m.cai + .05, "aberto": not entrada and t >= m.aberto - .15 and t < m.fecha}
 
 static func CH_arco(o: Dictionary, chao: Callable, v := 1.0, pausa := 3.6) -> Golpe:
-	var c := CH_perto(o, chao)
+	var g := Golpe.new()
+	g.tipo = "arco"
+	g.o = o
+	g.v = v
+	g.T = 1.85 / v
+	g.dura = 2 / v
+	var aberto := g.T + .35
+	var fecha := aberto + pausa
+	g.marcos = {"bate": 0.0, "cai": g.T * .66, "aberto": aberto, "fecha": fecha, "fim": fecha + g.dura}
+	g.buracos = [[0.0, 0.0, g.marcos.cai + 1.4], [24.0, fecha, g.marcos.fim + .4]]
+	g.perigo = [CH_ARCO_L, 2.6]
+	g.curvas = _curvasArco.bind(chao)
+	return g
+static func _curvasArco(g: Golpe, chao: Callable) -> void:
+	var c := CH_perto(g.o, chao)
 	var d := CH_deita
 	var y0: float = c.call(0)
 	var yL: float = c.call(CH_ARCO_L)
@@ -245,69 +265,53 @@ static func CH_arco(o: Dictionary, chao: Callable, v := 1.0, pausa := 3.6) -> Go
 	var yE: float = c.call(24)
 	var alto := maxf(maxf(y0, yL), c.call(7)) + 6.8
 	var some := [[21.2, maxf(yP, c.call(21)) + 1.7], [23.4, yE + .9], [24.8, yE - 1.8], [25.4, yE - 7], [25.6, yE - 30]]
-	var g := Golpe.new()
-	g.tipo = "arco"
-	g.o = o
-	g.v = v
 	g.A = Forma.new([[-2.4, y0 - 26], [-1.9, y0 - 8], [-1, y0 - 3], [.6, y0 + 1.2], [3, y0 + 4.9], [6.8, alto], [10.6, yL + 5.2], [13.2, yL + 2.3], [15.4, c.call(15.4) + d + .1], [17.2, c.call(17.2) + d], [CH_ARCO_P, yP + d]] + some)
 	g.B = Forma.new([[-1.6, y0 - 26], [-1.4, y0 - 7], [-.7, y0 - 2.4], [.8, y0 + .3], [3, c.call(3) + d + .15], [6, c.call(6) + d], [9, c.call(9) + d], [12, c.call(12) + d], [15.4, c.call(15.4) + d], [17.2, c.call(17.2) + d], [CH_ARCO_P, yP + d]] + some)
 	g.pa = g.A.em(10)
 	g.pb = g.B.em(10)
 	g.sai = g.A.em(3) - g.pa
-	g.T = 1.85 / v
-	g.dura = 2 / v
 	g.y = yP + d
-	var aberto := g.T + .35
-	var fecha := aberto + pausa
-	g.marcos = {"bate": 0.0, "cai": g.T * .66, "aberto": aberto, "fecha": fecha, "fim": fecha + g.dura}
-	g.buracos = [[0.0, 0.0, g.marcos.cai + 1.4], [24.0, fecha, g.marcos.fim + .4]]
-	g.perigo = [CH_ARCO_L, 2.6]
-	return g
-static func CH_engolida(o: Dictionary, chao: Callable, v := 1.0, pausa := 3.6) -> Golpe:
-	var c := CH_perto(o, chao)
+# Engolida e jorro: em pé (pe: os pontos acima do buraco, a partir de y0) e tombado na areia.
+static func _curvasPe(g: Golpe, chao: Callable, pe: Array) -> void:
+	var c := CH_perto(g.o, chao)
 	var y0: float = c.call(0)
+	g.A = Forma.new([[0, y0 - 30], [0, y0 - 2.2]] + pe.map(func(q): return [q[0], y0 + q[1]]))
+	g.B = CH_tombo(y0, c)
+	g.pa = g.A.em(1)
+	g.pb = g.B.em(1)
+	g.y = y0 - 2.2
+static func CH_engolida(o: Dictionary, chao: Callable, v := 1.0, pausa := 3.6) -> Golpe:
 	var g := Golpe.new()
 	g.tipo = "engolida"
 	g.o = o
 	g.v = v
-	g.A = Forma.new([[0, y0 - 30], [0, y0 - 2.2], [.1, y0 + 2], [.35, y0 + 5], [1, y0 + 9]])
-	g.B = CH_tombo(y0, c)
-	g.pa = g.A.em(1)
-	g.pb = g.B.em(1)
 	g.alto = 9.6
 	g.sobe = .6 / sqrt(v)
 	g.tomba = g.sobe + .75 / v
-	g.y = y0 - 2.2
 	var cai := g.tomba + .75
 	var aberto := cai + .2
 	var fecha := aberto + pausa
 	g.marcos = {"bate": 0.0, "cai": cai, "aberto": aberto, "fecha": fecha, "fim": fecha + 1.5 / v}
 	g.buracos = [[0.0, 0.0, g.marcos.fim]]
 	g.perigo = [0.0, 2.9]
+	g.curvas = _curvasPe.bind(chao, [[.1, 2], [.35, 5], [1, 9]])
 	return g
 # Erguido como uma cobra: jorra areia, cansa e tomba para a frente. tiros: quando cada rajada sai.
 static func CH_jorro(o: Dictionary, chao: Callable, v := 1.0, pausa := 3.6, tiros := 3, entrada := false) -> Golpe:
-	var c := CH_perto(o, chao)
-	var y0: float = c.call(0)
 	var g := Golpe.new()
 	g.tipo = "entrada" if entrada else "jorro"
 	g.o = o
 	g.v = v
-	g.A = Forma.new([[0, y0 - 30], [0, y0 - 2.2], [-.5, y0 + 1.4], [-.7, y0 + 4], [.2, y0 + 6.2], [2, y0 + 7], [3.6, y0 + 6.5]])
-	g.B = CH_tombo(y0, c)
-	g.pa = g.A.em(1)
-	g.pb = g.B.em(1)
 	g.alto = 10
 	g.sobe = 1.1 / v
-	g.y = y0 - 2.2
-	for i in tiros: g.saem.append(g.sobe + .75 / v + i * .85 / v)
-	g.tiros = [] if entrada else g.saem
-	g.tomba = 3.3 if entrada else g.saem[-1] + .55
+	for i in tiros if not entrada else 0: g.tiros.append(g.sobe + .75 / v + i * .85 / v)
+	g.tomba = 3.3 if entrada else g.tiros[-1] + .55
 	var cai := g.tomba + .8
 	var aberto := cai + .2
 	var fecha := g.tomba if entrada else aberto + pausa
 	g.marcos = {"bate": 0.0, "cai": cai, "aberto": aberto, "fecha": fecha, "fim": fecha + 1.5 / v}
 	g.buracos = [[0.0, 0.0, g.marcos.fim]]
+	g.curvas = _curvasPe.bind(chao, [[-.5, 1.4], [-.7, 4], [.2, 6.2], [2, 7], [3.6, 6.5]])
 	return g
 
 # ---------- derrota ----------

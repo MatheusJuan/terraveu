@@ -33,6 +33,7 @@ const CENAS = {
   cisma: { terreno: 'dunas', n: 1500, cria: [['cisma', 0, 5]], anda: i => [2 * Math.sin(i * .008), -2 + 2 * Math.cos(i * .005)], fere: { 300: [0, 9], 420: [0, 9], 540: [0, 30] } },
   arauto: { terreno: 'dunas', n: 1200, cria: [['arauto', 0, 14], ['cisma', 3, 8], ['vulto', -4, 7]], anda: i => [1.5 * Math.sin(i * .01), -1], fere: { 800: [0, 2] } },
   sandworm: { terreno: 'dunas', n: 5400, chefe: 'sandworm', anda: i => [6 * Math.sin(i * .004), 5 * Math.cos(i * .003)], dano: 14 },
+  sandworm_longo: { terreno: 'dunas', n: 5400, chefe: 'sandworm', anda: i => [7 * Math.cos(i * .005), 6 * Math.sin(i * .004)], dano: 6, janela: 60 }, // passa pelas quatro fases
   urso: { terreno: 'salao', n: 5400, chefe: 'urso', anda: i => [4 + 5 * Math.cos(i * .011), 5 * Math.sin(i * .009)], dano: 11 },
 };
 function poe(j, i, c) { const [x, z] = l5(c.anda(i)), y = J.g.coluna(Math.floor(x), Math.floor(z)).h + 1; const [X, Z] = l5(c.anda(Math.max(0, i - 1))); j.p = [x, y, z]; j.v = [(x - X) * 60, 0, (z - Z) * 60]; j.yaw = i * .01; }
@@ -40,15 +41,15 @@ function roda(nome) {
   const c = CENAS[nome]; T.mundo(7); R.dia = 0; R.noite = 1; const mundo = terreno(atual = c.terreno); chefes.abrir(null); s = 4242; gasto = 0; log = []; globalThis.VEU_magia = []; J.mobs = []; J.dia = 3; J.dif = 1; const j = J.j; Object.assign(j, { l: .3, h: 1.75, agacha: false, barco: null, chao: true, veste: [null, null, null], vida: 20 }); poe(j, 0, c);
   for (const [t, x, z] of c.cria || []) T.criarMob(t, [x, J.g.coluna(x, z).h + 1.02, z]);
   if (c.chefe === 'sandworm') V('CH_acordaVerme')([0, J.g.coluna(0, 0).h + 1, 0]); if (c.chefe === 'urso') V('CH_acordaUrso')([TOCA.x, TOCA.y, TOCA.z]);
-  const quadros = [], CH = V('CH');
+  const quadros = [], CH = V('CH'), golpes = new Set();
   for (let i = 1; i <= c.n; i++) {
     const t = i * DT; poe(j, i, c); T.U.uTempo.value = t; const antes = log.length;
     for (const m of [...J.mobs]) { const D = m.d, dx = j.p[0] - m.p[0], dy = j.p[1] - m.p[1], dz = j.p[2] - m.p[2], dh = Math.hypot(dx, dz), dist = Math.hypot(dh, dy); m.dor = Math.max(0, m.dor - DT); m.espera -= DT; m.pensa -= DT; m.medo = Math.max(0, m.medo - DT); D.ia(m, DT, { dx, dy, dz, dh, dist, cx: Math.floor(m.p[0]), cy: Math.floor(m.p[1] + .3), cz: Math.floor(m.p[2]), nada: false }); }
     for (const g of globalThis.VEU_magia) { const a = g.t; g.t += DT; for (const [f, q] of FASES) if (a < q && g.t >= q) g.o.aoMudar(f, g); }
     chefes.tick(DT); inimigos.tick(DT);
     const f = c.fere?.[i], alvo = f && J.mobs[f[0]]; if (alvo) { const d = alvo.d.aoFerir ? alvo.d.aoFerir(alvo, f[1], 0, 0) ?? f[1] : f[1]; if (d > 0) { alvo.vida -= d; alvo.dor = .3; if (alvo.vida <= 0) { alvo.d.aoMorrer?.(alvo); J.mobs.splice(J.mobs.indexOf(alvo), 1); } } }
-    if (c.dano && CH.m?.ch.aberto && i % 30 === 0) CH.m.ch.ferir(c.dano, 2);
-    const L = J.mobs.filter(m => !m.de || !m.d.chefe), q = { g: gasto, j: l5(j.p), m: L.map(m => [m.t, ...l5(m.p), ...l5(m.v), r5(m.yaw), r5(m.vida), m.ch ? m.ch.estado : m.fz || '', r5(m.ch ? m.ch.t : m.fzT || 0), r5(m.degrau || 0), m.fio ? 1 : 0]) };
+    if (c.dano && CH.m?.ch.aberto && i % (c.janela || 30) === 0) CH.m.ch.ferir(c.dano, 2);
+    if (CH.m?.ch.golpe) golpes.add('golpe:' + CH.m.ch.golpe.tipo + CH.m.ch.fase); const L = J.mobs.filter(m => !m.de || !m.d.chefe), q = { g: gasto, j: l5(j.p), m: L.map(m => [m.t, ...l5(m.p), ...l5(m.v), r5(m.yaw), r5(m.vida), m.ch ? m.ch.estado : m.fz || '', r5(m.ch ? m.ch.t : m.fzT || 0), r5(m.degrau || 0), m.fio ? 1 : 0]) };
     if (log.length > antes) q.log = log.slice(antes);
     // Pose: toda criatura avança todo quadro; as matrizes saem de quinze em quinze.
     const juntas = []; for (const m of L) { if (m.t === 'sandworm') { if (!['golpe', 'morre'].includes(m.ch.estado)) { juntas.push(null); continue; } if (i % 15) { juntas.push(null); continue; } const F = V('CH_modelo')('sandworm'); V('CH_poseVerme')(m.ch.corpo, t, F.por); juntas.push(Object.fromEntries(Object.keys(F.juntas).map(k => [k, m12(F.M[k])]))); continue; }
@@ -56,7 +57,7 @@ function roda(nome) {
     if (juntas.some(Boolean)) q.pose = juntas; if (CH.m?.t === 'sandworm' && i % 5 === 0) q.corpo = CH.m.ch.corpo.a.flatMap(a => l5([a.x, a.y, a.z, a.pit, a.yaw, a.e])); quadros.push(q); if (c.chefe && !CH.m) break;
   }
   const fim = { volta: { ...CH.volta }, guarda: null }; gravar(`provas/veu/${nome}.json`, JSON.stringify({ cena: { ...c, anda: Array.from({ length: quadros.length + 1 }, (_, i) => l5(c.anda(i))) }, mundo, quadros, fim }));
-  const est = new Set(quadros.flatMap(q => q.m.map(m => m[0] + ':' + m[9]))); console.log(nome.padEnd(9), quadros.length, 'quadros,', gasto, 'sorteios,', log.filter(l => l[0] === 'ferir').length, 'golpes no jogador;', [...est].join(' '));
+  const est = new Set(quadros.flatMap(q => q.m.map(m => m[0] + ':' + m[9]))); for (const g of golpes) est.add(g); console.log(nome.padEnd(9), quadros.length, 'quadros,', gasto, 'sorteios,', log.filter(l => l[0] === 'ferir').length, 'golpes no jogador;', [...est].join(' '));
 }
 for (const k of process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(CENAS)) roda(k);
 process.exit(0);

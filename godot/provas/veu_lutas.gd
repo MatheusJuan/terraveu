@@ -96,7 +96,7 @@ func _cena(nome: String) -> int:
 		if not por_estado.has(est): por_estado[est] = []
 		por_estado[est].append(levou)
 		if c.has("fere") and c.fere.has(str(i)) and c.fere[str(i)][0] < J.mobs.size(): _fere(J.mobs[int(c.fere[str(i)][0])], c.fere[str(i)][1])
-		if c.has("dano") and Chefes.CH.m != null and Chefes.CH.m.ch.aberto and i % 30 == 0: Chefes.CH.m.ch.ferir.call(c.dano, 2)
+		if c.has("dano") and Chefes.CH.m != null and Chefes.CH.m.ch.aberto and i % int(c.get("janela", 30)) == 0: Chefes.CH.m.ch.ferir.call(c.dano, 2)
 		var L := J.mobs.filter(func(m): return m.get("de") == null or not m.d.get("chefe"))
 		erro = _compara(L, quer, D.log.slice(antes), pior)
 		if erro:
