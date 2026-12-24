@@ -1,0 +1,79 @@
+// A página do jogo e tudo o que ela desenha, tirados do próprio jogo aberto num Edge sem janela.
+//   node godot/ferramentas/telas.mjs --pagina   → só gerado/tela/pagina.json, sem navegador
+//   node godot/ferramentas/vez.mjs tela "node godot/ferramentas/telas.mjs"   → gerado/tela/{pagina,imagens}.json (o que o Godot usa) e gerado/provas/tela/*.json (gabarito das provas)
+//   ... telas.mjs --fotos   → mais uma foto de cada tela, em gerado/provas/tela/
+// O gabarito guarda, por tela, o HTML já montado e a caixa de cada elemento e de cada pedaço de texto, sem animação nem transform.
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { pathToFileURL } from 'node:url';
+import { abrir } from '../../laboratorio/fauna/edge.mjs'; import { pegar } from '../../laboratorio/magias/trava.mjs'; import { RAIZ, GERADO, gravar } from './comum.mjs';
+const fonte = fs.readFileSync(path.join(RAIZ, 'src/pagina.html'), 'utf8'), corpo = fonte.replace(/^[\s\S]*?(?=<body)/, '').replace(/<\/body>[\s\S]*$/, '').replace(/data:image\/[^"')\s]+/, 'estudio').replace('@@LOGO@@', 'logo').replace('id="abLogo"', 'id="abLogo" src="logo"').replace('id="logo"', 'id="logo" src="logo"').replace(/<script[\s\S]*?<\/script>/g, '');
+const pagina = (css, mais = {}) => gravar('tela/pagina.json', JSON.stringify({ css, corpo, mudancas: fs.readFileSync(path.join(RAIZ, 'CHANGELOG.md'), 'utf8'), ...mais }));
+if (process.argv.includes('--pagina')) { pagina(fonte.match(/<style>([\s\S]*?)<\/style>/)[1]); console.log('página lida, sem navegador'); process.exit(0); }
+const FOTOS = process.argv.includes('--fotos'), TAMANHOS = [[1280, 720], [1920, 1080]];
+const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'terraveu-telas-')), jogo = path.join(pasta, 'jogo.html'); process.on('exit', () => fs.rmSync(pasta, { recursive: true, force: true }));
+execFileSync(process.execPath, [path.join(RAIZ, 'montar.cjs'), jogo], { windowsHide: true });
+{ const h = fs.readFileSync(jogo, 'utf8'), i = h.lastIndexOf('</script>'); fs.writeFileSync(jogo, h.slice(0, i) + '\n;window.AV=x=>eval(x);\n' + h.slice(i)); }
+
+// Roda dentro da página. AV('nome') enxerga qualquer nome do jogo.
+const DENTRO = String.raw`
+window.PV=(()=>{
+  const {J,OP}=T, N=T.Nucleo, novo=AV('novo'), $=s=>document.querySelector(s), nomes=new Map(), pausa=ms=>new Promise(f=>setTimeout(f,ms));
+  const itens=AV('itens'), icone=AV('icone'), retrato=AV('retrato'), MOB=AV('MOB'), imagens={};
+  const poe=(n,u)=>{ if(!u||u==='data:,') return; imagens[n]=u; if(!nomes.has(u)) nomes.set(u,n); };
+  const colher=()=>{ for(const k in itens) try{ poe('icone:'+k,icone(k)); }catch(e){ console.log(k,e.message); } for(const k in MOB) for(const o of [0,1]) try{ poe('retrato:'+k+(o?'?':''),retrato(k,!!o)); }catch(e){ console.log(k,e.message); }
+    poe('jato',AV('ICO_JATO')); poe('logo',$('#carregando img')?.src||$('#logo').src); return imagens; };
+  const troca=h=>h.replace(/data:image\/[^"')\s]+/g,u=>nomes.get(u.replace(/&amp;/g,'&'))||'?');
+  const congela=()=>{ if(!$('#congela')) document.head.insertAdjacentHTML('beforeend','<style id="congela">*,*::before,*::after{animation:none!important;transition:none!important;transform:none!important;translate:none!important}</style>'); };
+  const solta=()=>$('#congela')?.remove();
+  const ar=v=>Math.round(v*100)/100;
+  // Só o que está de fora de display:none. Texto: um pedaço por linha.
+  const mede=()=>{ const l=[], r=document.createRange(), vai=e=>{ if(['SCRIPT','STYLE'].includes(e.tagName)||e.id==='jogo'||e.id==='veu') return; const s=getComputedStyle(e); if(s.display==='none') return; const b=e.getBoundingClientRect(); l.push([e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+[...e.classList].map(c=>'.'+c).join(''),ar(b.left),ar(b.top),ar(b.width),ar(b.height)]);
+      if(e.tagName.toLowerCase()==='svg') return; for(const f of e.childNodes) if(f.nodeType===1) vai(f); else if(f.nodeType===3&&f.data.trim()){ r.selectNodeContents(f); const q=[...r.getClientRects()]; l.push(['"'+f.data.trim().slice(0,40),...(q.length?[ar(Math.min(...q.map(x=>x.left))),ar(Math.min(...q.map(x=>x.top))),ar(Math.max(...q.map(x=>x.right))-Math.min(...q.map(x=>x.left))),ar(Math.max(...q.map(x=>x.bottom))-Math.min(...q.map(x=>x.top)))]:[0,0,0,0]),new Set(q.map(x=>Math.round(x.top))).size]); } }; vai(document.body); return l; };
+  // O corpo como está agora, com marcado e valor virando atributo, e as imagens pelo nome.
+  const corpo=()=>{ for(const i of document.querySelectorAll('input')){ i.toggleAttribute('checked',i.checked); if(i.type!=='radio'&&i.type!=='checkbox') i.setAttribute('value',i.value); } const c=document.body.cloneNode(true); for(const e of c.querySelectorAll('script,style,#carregando,#estudio')) e.remove(); c.querySelectorAll('canvas').forEach(e=>{ if(!e.id) e.remove(); }); return troca(c.outerHTML); };
+  return {J,OP,novo,itens,pausa,colher,mede,corpo,congela,solta,troca,$};
+})()`;
+// O estado de prova: o mesmo vai para o Godot (estado.json), que tem de montar o mesmo HTML.
+const ESTADO = String.raw`(()=>{ const {J,OP,novo,itens}=PV, j=J.j;
+  Object.assign(OP,{mini:1,miniZoom:2,miniGira:1,miniForma:0,miniTam:1,guia:1,bussola:1,dist:0,sens:1,som:.7,musica:.5,ambiente:.7,fov:74,brilho:1}); J.dif=0; J.mobs.length=0; J.clima.i=0; J.dia=3; J.t=.2;
+  const p=(k,n=1,o={})=>Object.assign(novo(k,n),o), inv=Array(33).fill(null);
+  [[0,p('multi')],[1,p('tabua',32)],[2,p('lanterna',7)],[3,p('carne_assada',4)],[4,p('estilingue')],[5,p('celula',1,{c:40})],[8,p('terra',60)],[9,p('pedra',60)],[10,p('carvao',18)],[11,p('ferro_bruto',9)],[12,p('cobre_bruto',5)],[13,p('ferro',6)],[14,p('cobre',12)],[17,p('felpa',3)],[20,p('pic_ferro',1,{d:12})],[25,p('sopa_abobora',2)],[32,p('essencia',5)]].forEach(([i,s])=>inv[i]=s);
+  j.inv=inv; j.veste=[p('elmo_couro',1,{d:50}),null,p('bota_cobre',1,{mk:2})]; j.mao2=[p('lanterna',3)]; Object.assign(j,{vida:13.4,fome:9.2,xp:11.7,nivel:4,pontos:2,tal:{vigor:1,sorte:3},abates:7,feitos:5,bat:52,ar:12,fab:2,refino:1,mod:{pic:2,mac:1,pa:1,esp:3,enx:1,las:1},sel:1,passo:5,yaw:.6,cama:[Math.floor(j.p[0])+20,60,Math.floor(j.p[2])-12],usouRoda:true,capsula:null,postos:[]});
+  j.fogueiras=[{p:[Math.floor(j.p[0])+30,60,Math.floor(j.p[2])-40],nome:'Fogueira 1',cor:0,icone:0},{p:[Math.floor(j.p[0])-60,60,Math.floor(j.p[2])+9],nome:'Mina do norte',cor:3,icone:2}];
+  j.diario={bolim:{dia:1,lugar:'Campina',vencidos:2},espreita:{dia:2,lugar:'Subterrâneo',vencidos:0},galhudo:{dia:2,lugar:'Bosque rubro',vencidos:1}};
+  const vagas=(n,l)=>{ const a=Array(n).fill(null); l.forEach(([i,s])=>a[i]=s); return a; };
+  J.cont.set('1,1,1',{t:'bau',slots:vagas(24,[[0,p('trigo' in itens?'trigo':'espiga',9)],[1,p('tijolo',60)],[7,p('mac_pedra',1,{d:30})],[23,p('diamante',2)]])}); J.cont.set('2,1,1',{t:'bau',slots:vagas(48,[[0,p('vidro',12)],[47,p('tijolo',3)]])});
+  J.cont.set('3,1,1',{t:'forno',slots:[p('ferro_bruto',4),p('carvao',3),p('ferro',2)],fogo:12.4,total:20,prog:2.5,xp:0}); J.cont.set('4,1,1',{t:'forno',mk2:true,slots:[p('ferro_bruto',4),null,null,p('cobre_bruto',2),null],fogo:0,total:0,prog:0,prog2:0,xp:0});
+  return {seed:J.seed,j:JSON.parse(JSON.stringify(j)),cont:[...J.cont],dia:J.dia,t:J.t}; })()`;
+const CENAS = {
+  inicio: `AV("estado('menu')"); AV("mostrar('inicio')")`, mundos: `localStorage.setItem(AV('PREF')+'mundos',JSON.stringify([{id:'a',nome:'Mundo novo',dia:3,nivel:4,dif:1,em:1766500000000},{id:'b',nome:'Vale das <luzes>',dia:12,nivel:0,criativo:true,dif:0,em:1766000000000}])); AV("mostrar('mundos')")`,
+  novo: `AV("mostrar('novo')")`, opcoes: `AV("mostrar('opcoes')")`, controles: `AV("mostrar('controles')")`, personagem: `AV("mostrar('personagem')")`, atualizacoes: `AV("mostrar('atualizacoes')")`,
+  hud: `AV("estado('jogo')"); AV('hud()'); AV('bussola()'); AV('perigo()'); PV.$('#recado').classList.remove('on')`,
+  mochila: `AV("abrirTela('mochila')")`, talentos: `AV("abrirTela('mochila')"); AV("aba('talentos')")`, bancada: `AV("abrirTela('bancada','9,1,1')")`, bau: `AV("abrirTela('bau','1,1,1')")`, bau_grande: `AV("abrirTela('bau','2,1,1')")`,
+  forno: `AV("abrirTela('forno','3,1,1')")`, refinador: `AV("abrirTela('forno','4,1,1')")`, fab: `AV("abrirTela('fab','5,1,1')")`, traje: `AV("abrirTela('fab','5,1,1')"); AV("aba('traje')")`,
+  mapa: `AV("abrirTela('mapa')")`, diario: `AV("abrirTela('diario')")`, placa: `AV("abrirTela('placa','6,1,1')")`, roda: `AV("fecharTela()"); AV('abrirRoda()')`,
+  pausa: `AV("estado('pausa')"); AV("mostrar('pausa')")`, morte: `AV("estado('morto')"); PV.$('#morte p').textContent='Uma espreita venceu você. Seus itens ficaram no local, e o nível caiu pela metade.'`,
+  abertura: `PV.$('#abertura').hidden=false; AV("estado('historia')")`, carga: `PV.$('#abertura').hidden=true; AV("estado('jogo')"); PV.$('#carga').hidden=false; PV.$('#carga p').textContent='Mundo novo'; PV.$('#carga i').style.width='43%'; PV.$('#carga b').textContent='43%'`,
+};
+const solta = process.env.TERRAVEU_COM_VEZ ? () => {} : await pegar('godot-tela'), a = await abrir(pathToFileURL(jogo).href + '?teste', { L: 1280, A: 720 }), saida = {}, erros = [];
+try {
+  await a.espera(`window.AV&&window.T&&T.U.uRuido.value&&document.body.classList.contains('ok')`); await a.js(DENTRO + ';0');
+  const imagens = await a.js('PV.colher()'), estudio = fonte.match(/id="estudio"><img src="([^"]+)"/)[1];
+  gravar('tela/imagens.json', JSON.stringify({ ...imagens, estudio }));
+  pagina(await a.js(`[...document.querySelectorAll('style')].filter(s=>s.id!=='congela').map(s=>s.textContent).join('\\n')`), { aparencia: await a.js(`PV.troca(document.querySelector('#aparencia').innerHTML)`) });
+  // Larguras de texto, por peso e tamanho: tudo o que é automático depende delas.
+  gravar('provas/tela/letras.json', JSON.stringify(await a.js(`(()=>{ const s=document.createElement('span'); s.style.cssText='position:fixed;left:0;top:0;white-space:pre;visibility:hidden'; document.body.append(s); const l=[]; for(const t of ['Multiferramenta do traje','Fogueira 1 · 47 m','Só o que posso fazer','13,4 / 22','Nível 4','ITENS','Voltar','Wi','✕ ✓ ★ ♥ ⚡ ⛊ ⚔ ☠ − × → ●','abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ','0123456789']) for(const w of [500,600,650,700]) for(const f of [11,12,12.5,13,15,17,26,32]){ s.style.font=w+' '+f+'px/1.45 Bahnschrift,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif'; s.textContent=t; const b=s.getBoundingClientRect(); l.push([t,w,f,b.width,b.height]); } s.remove(); return l; })()`)));
+  await a.js(`T.criarMundo('Mundo de prova','100',1); T.J.semTrava=true; 0`); await a.espera(`T.J.pronto&&T.J.j&&T.J.m.c.size>20`, 90);
+  gravar('provas/tela/estado.json', JSON.stringify(await a.js(ESTADO)));
+  for (const [L, A] of TAMANHOS) {
+    await a.cmd('Emulation.setDeviceMetricsOverride', { width: L, height: A, deviceScaleFactor: 1, mobile: false });
+    for (const [n, faz] of Object.entries(CENAS)) try {
+      await a.js(`(async()=>{ PV.solta(); document.querySelector('#carga').hidden=true; document.querySelector('#abertura').hidden=true; ${/^(inicio|mundos|novo|opcoes|controles|personagem|atualizacoes|hud|roda|pausa|morte|abertura|carga)$/.test(n) ? `if(T.J.tela) AV("fecharTela()"); ` : ''} if(T.J.roda) AV("fecharRoda(false)"); ${faz}; await PV.pausa(${FOTOS ? 700 : 120}); })()`);
+      if (FOTOS) await a.foto(path.join(GERADO, `provas/tela/${n}-${L}.png`));
+      saida[`${n}-${L}`] = await a.js(`(async()=>{ PV.congela(); await PV.pausa(60); return {L:${L},A:${A},corpo:PV.corpo(),caixas:PV.mede()}; })()`);
+    } catch (e) { erros.push(n + ': ' + e.message.split('\n')[0]); }
+  }
+  erros.push(...a.erros);
+} finally { await a.fechar(); solta(); }
+for (const k in saida) gravar(`provas/tela/${k}.json`, JSON.stringify(saida[k]));
+console.log(Object.keys(saida).length, 'telas medidas;', erros.length ? 'erros: ' + [...new Set(erros)].slice(0, 12).join(' | ') : 'sem erro');
+process.exit(0);

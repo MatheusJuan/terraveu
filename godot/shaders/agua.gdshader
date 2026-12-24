@@ -22,6 +22,8 @@ void vertex() {
 	NORMAL = K[vN];
 }
 float onda(vec2 p) { return texture(uRuido, p * .021 + uTempo * vec2(.0065, .004)).r * 1.5 + texture(uRuido, p * .06 - uTempo * vec2(.006, .011)).g * .62 + texture(uRuido, p * .17 + uTempo * vec2(.013, -.01)).g * .16; }
+// Anéis dos pingos de chuva: um por célula, cada um no seu tempo.
+vec2 aneis(vec2 p) { vec2 s = vec2(0.); for (int k = 0; k < 3; k++) { vec2 q = p * (1.25 + float(k) * .55) + float(k) * 7.3, c = floor(q), f = fract(q) - .5; float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453), u = uTempo * (.9 + .5 * h) + h * 9., t = fract(u), v = fract(sin(h * 91.7 + floor(u) * 3.17) * 7919.31); vec2 d = f - (vec2(v, fract(v * 57.)) - .5) * .5; float r = length(d), R = t * .3; s += d / max(r, .01) * sin((r - R) * 46.) * smoothstep(.09, 0., abs(r - R)) * (1. - t) * step(fract(v * 31.), uPingo); } return s; }
 float caust(vec2 p) { float a = texture(uRuido, p * .045 + uTempo * .009).b, b = texture(uRuido, p * .057 - uTempo * .008 + .4).b; return pow(1. - min(a, b), 7.) * 2.4; }
 vec3 mundo_de(vec2 uv, float z, mat4 inv_p, mat4 inv_v) { vec4 p = inv_p * vec4(uv * 2. - 1., z, 1.); return (inv_v * vec4(p.xyz / p.w, 1.)).xyz; }
 
@@ -39,7 +41,7 @@ void fragment() {
 		cor0 = cor1 = c;
 	} else {
 		vec3 N;
-		if (vN == 2) { float e = .22, a = onda(vW.xz); N = normalize(vec3(a - onda(vW.xz + vec2(e, 0.)), e * 1.15, a - onda(vW.xz + vec2(0., e)))); N = normalize(mix(N, vec3(0., 1., 0.), smoothstep(20., 140., dist) * .75)); }
+		if (vN == 2) { float e = .22, a = onda(vW.xz); N = normalize(vec3(a - onda(vW.xz + vec2(e, 0.)), e * 1.15, a - onda(vW.xz + vec2(0., e)))); N = normalize(mix(N, vec3(0., 1., 0.), smoothstep(20., 140., dist) * .75)); if (uPingo > 0. && dist < 26.) N = normalize(N + vec3(aneis(vW.xz), 0.).xzy * .6 * smoothstep(26., 8., dist) * smoothstep(.94, 1., vL.x)); }
 		else { float a = onda(vec2(vW.x + vW.z, vW.y * .5 + uTempo * 1.6) * 1.4); N = normalize(K[vN] + (a - 1.1) * .35); }
 		bool baixo = vN == 2 ? cam.y < vW.y : uAgua > .5; if (baixo) N = -N; float vn = dot(V, N); if (vn > -.02) N = normalize(N - V * (vn + .02));
 		vec3 fundo = mundo_de(uv, z0, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX); float esp = length(fundo - vW); vec2 desvio = N.xz * .055 * min(esp * .5, 1.) / (1. + dist * .06); vec2 suv = clamp(uv + vec2(desvio.x, -desvio.y), .002, .998);
