@@ -48,7 +48,7 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 | Cliques na mochila, baú, forno, refinador e gerador | igual | 2.400 cliques, com botão direito e Shift |
 | Fornalha, fogueira, refinador, geradores | igual | 480 e 400 tiques por caso |
 | `Receitas.maquinas`: fornos, geradores e arbusto | igual | 200 tiques, com máquina fora do mundo carregado |
-| Muda, plantação e folha de fruta que crescem | parcial | `Receitas.maquinas` conta o tempo e chama a frente oficios, que prova o resto |
+| Muda, plantação e folha de fruta que crescem | igual | `Fazenda.plantio` e `Receitas.maquinas` juntos por 375 s de jogo, 26.795 comparações: cinco culturas ao lado da água, no seco e com adubo, regadas, na chuva, cobertas e dormindo; macieira livre e bloqueada; as quatro mudas do Véu; folha de fruta e arbusto. Dois erros postos de propósito foram percebidos |
 | Receitas, baús por perto, `organizar`, reparos, módulos, armadura, talentos | igual | 40 mochilas sorteadas e 19 obras |
 | Bateria, laser, estilingue, comer, itens no chão, `largar`, mão esquerda | igual | Quadro a quadro |
 | `abrigo` | igual | Quatro casos |
@@ -56,7 +56,7 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 | `tingir` | igual | Em pé e agachado, com a aparência da frente oficios |
 | `salvar`, `carregar`, importar, exportar | igual | Quatro mundos exportados pelo original, abertos e regravados aqui e abertos de novo no original, sem diferença. Um deles leva oito robôs, oficina, chefes e Fênix, com as frentes ligadas. Aceita `edAlto` e mundo antigo |
 | Salvar sem parar o quadro, `Salvar.salvar(true)` | igual | Grava o mesmo arquivo. Num mundo com 300 chunks mexidos, segurou o quadro por 15 a 21 ms, contra 157 a 196 ms esperando o disco, na mesma volta e com a máquina ocupada |
-| Recusa de arquivo quebrado, incompleto ou de versão mais nova | igual | Mesmas mensagens de `desktop/mundos.cjs`. Nada é gravado |
+| Recusa de arquivo quebrado, incompleto ou de versão mais nova | igual | Mesmas mensagens de `desktop/mundos.cjs`, menos a de versão, trocada na 1.61 de propósito. Nada é gravado |
 | Arquivo estragado no disco | igual | A cópia `.bak` assume, e o estragado fica guardado ao lado |
 | `criarMundo`, `abrirMundo` | igual | O lugar de nascer em cinco sementes e quatro gerações. Pela cena da alfa, cria, salva e reabre nas sementes 100 e “Marmota” |
 | Mundo antigo: módulos, fabricador, nono espaço da barra e cama | igual | Um mundo sem esses campos, conferido no original |

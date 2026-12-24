@@ -16,9 +16,14 @@ Original: `git diff 150dabf..8fc1906 -- src/jogo.js src/nucleo.js`. Porte: `godo
 | Os cinco blocos novos (256 a 260) no arquivo salvo | igual | Colocados, trocados por antigo e vice-versa, no baú e na mochila. O original abre o que o Godot gravou, sem diferença |
 | Bloco acima de 255 no mundo aberto | igual | Na cena, com a obsidiana, número 259: colocar com clique, afastar-se até o chunk sair da memória, voltar, salvar e reabrir. Os outros quatro passam só pela prova do arquivo |
 
-Prova inteira sobre os dados da 1.61: 16 grupos, nenhuma diferença acima da tolerância e nenhum erro de script fora de `tela/`. A prova geral não monta a página, então `Tela_` reclama disso no log; esses erros não contam.
+Prova inteira sobre os dados da 1.61: 17 grupos, nenhuma diferença acima da tolerância e nenhum erro de script fora de `tela/`. A prova geral não monta a página, então `Tela_` reclama disso no log; esses erros não contam.
 
 **Pela cena,** na integração `0d79f11`, com as seis frentes juntas: criar, andar, quebrar, colocar, golpear, deitar trilho, salvar, reabrir, morrer e renascer, em duas sementes; 900 quadros ao acaso; uma partida curta com 14 tarefas. Nenhum erro de script, e agora as provas reprovam se houver um. O machado de pedra acertou 0,65 s depois do clique; a conta do original dá 0,644 s, e a diferença é de um quadro.
+
+## Diferença de propósito
+
+- **Recusa de mundo mais novo:** o original diz "mais nova que esta (1.61.0). Atualize o jogo antes de importar." Aqui diz "Estes mundos são da versão X do jogo original, mais nova que a 1.61.0, que esta edição acompanha." O menu mostra Alpha 0.2.0, e o número antigo confundiria. Decisão de Hualter em 24/12.
+- **O formato não muda:** o campo `jogo` leva a versão do acervo, 1.61.0, e nunca a da edição.
 
 **Não verificado:** uma pessoa jogando, e a sensação do golpe com placa de vídeo.
 
