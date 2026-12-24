@@ -21,7 +21,8 @@ const EXTRA = `
     // Mundo novo e carregado à mão: quem gera é o mesmo núcleo, sem os Workers.
     mundo(seed = 2024, { dif = 1, criativo = false, gen = 3, protege } = {}) { abrirMundo(seed, gen, protege); Object.assign(J, { id: 'nodo', dif, t: .2, dia: 1, criativo, pronto: true }); J.j = novoJogador([0, 80, 0]); J.clima = { chove: false, i: 0, n: 1, t: 1e9 }; J.estado = 'jogo'; abrirFrentes(); return J; },
     perto(x, z, raio = 5) { const cx = Math.floor(x) >> 4, cz = Math.floor(z) >> 4; for (let a = -raio; a <= raio; a++) for (let b = -raio; b <= raio; b++) if (!J.m.chunk(cx + a, cz + b)) { const c = J.g.gerar(cx + a, cz + b), ed = J.ed.get(chave(cx + a, cz + b)); if (ed) for (const [i, id] of ed) c.b[i] = id; J.m.entrar(cx + a, cz + b, c.b, c.topo); } },
-    por_(o) { for (const k in o) globalThis.T[k] = o[k]; } });
+    por_(o) { for (const k in o) globalThis.T[k] = o[k]; },
+    avalia: x => eval(x) }); // enxerga qualquer nome do jogo: é por aqui que o exportador do Godot (godot/ferramentas) lê modelos e poses sem mexer em src/
 }`;
 
 let feito;

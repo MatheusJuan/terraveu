@@ -1,0 +1,7 @@
+# Saída gerada: refeita por node godot/ferramentas/pipeline.mjs
+.godot/
+gerado/
+saida/
+override.cfg
+*.uid
+*.import

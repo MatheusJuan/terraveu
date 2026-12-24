@@ -1,0 +1,39 @@
+// Um comando só: do jogo em Three.js às cenas do Godot.
+//   node godot/ferramentas/pipeline.mjs              tudo: texturas, modelos, mundo, importação e conferência
+//   node godot/ferramentas/pipeline.mjs modelos      só a etapa pedida (texturas, modelos, mundo, importar, conferir)
+import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { AQUI, GODOT, GERADO, EXE } from './comum.mjs';
+const node = arq => () => roda(process.execPath, [path.join(AQUI, arq)]), roda = (exe, args, filtro) => { const r = spawnSync(exe, args, { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 }), t = (r.stdout + r.stderr).replace(/\x1b\[[\d;]*m/g, ''); const l = t.split(/\r?\n/).filter(x => x.trim() && (!filtro || filtro.test(x))); if (l.length) console.log(l.join('\n')); if (r.status) throw new Error(path.basename(args.find(a => /\.(mjs|gd)$/.test(a)) || exe) + ' saiu com ' + r.status); return t; };
+// O Godot guarda as opções de importação ao lado do arquivo. Aqui elas são escritas antes: nada de LOD, compressão, corte de trilha ou otimizador, para o modelo chegar inteiro.
+const OPCOES = `[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+
+[params]
+
+meshes/ensure_tangents=false
+meshes/generate_lods=false
+meshes/create_shadow_meshes=false
+meshes/light_baking=0
+meshes/force_disable_compression=true
+animation/import=true
+animation/fps=30
+animation/trimming=false
+animation/remove_immutable_tracks=false
+import_script/path="res://importar/modelo.gd"
+gltf/embedded_image_handling=3
+_subresources={
+"nodes": {
+"PATH:AnimationPlayer": {
+"optimizer/enabled": false
+}
+}
+}
+`;
+function importar() {
+  const p = path.join(GERADO, 'modelos'); for (const f of fs.readdirSync(p).filter(f => f.endsWith('.glb'))) { const i = path.join(p, f + '.import'); if (!fs.existsSync(i) || !fs.readFileSync(i, 'utf8').includes('importar/modelo.gd')) fs.writeFileSync(i, OPCOES); }
+  const t = roda(EXE, ['--headless', '--path', GODOT, '--import'], /ERROR|WARNING|at:/); if (/SCRIPT ERROR|Parse Error/.test(t)) throw new Error('a importação teve erro de script'); console.log('importação: feita');
+}
+const ETAPAS = { texturas: node('texturas.mjs'), modelos: node('modelos.mjs'), mundo: node('mundo.mjs'), importar, conferir: () => roda(EXE, ['--headless', '--path', GODOT, '--script', 'res://roteiros/conferir_modelos.gd'], /^(ok|FALHOU|modelos)|ERROR/) };
+const quais = process.argv.slice(2); for (const k of quais.length ? quais : Object.keys(ETAPAS)) { if (!ETAPAS[k]) throw new Error('etapa desconhecida: ' + k); const t = performance.now(); try { ETAPAS[k](); } catch (e) { console.error(e.message); process.exit(1); } console.log(`— ${k}: ${((performance.now() - t) / 1000).toFixed(1)} s`); }
