@@ -1,0 +1,52 @@
+# Paridade: jogador
+
+Original: `src/jogo.js` e a parte de itens de `src/nucleo.js`, na 1.57.0. Porte: `godot/jogador/` e `godot/nucleo/fisica.gd`.
+
+## Como refazer a prova
+
+| Passo | Comando |
+|---|---|
+| Tabelas, fora do Git | `node godot/jogador/dados.mjs` |
+| Gabarito do jogo original | `node godot/jogador/gabarito.mjs` |
+| Comparação no Godot | `node godot/ferramentas/vez.mjs leve provas/jogador.gd`, com `-- cenas mira` para só algumas partes |
+| Mundo regravado, de volta ao original | `node godot/jogador/gabarito.mjs volta` |
+
+Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, escada, torre, água, lava, corda, espinheiro, árvores, porta, cama, baús e máquinas, e um pedaço em x = 5000.
+
+**`Blocar.por`:** até a frente mundo entregar o dela, a prova roda com uma versão de ensaio, fora do Git. Os itens com * dependem dela e precisam ser repetidos com a verdadeira.
+
+## Itens
+
+| Item | Estado | Como foi provado |
+|---|---|---|
+| Andar, correr, agachar, pular, nadar, corda, degrau, escada, parede, queda | igual | 19 cenas, quadro a quadro. Desvio de posição menor que 1 mm perto da origem e de 1 cm em x = 5000 |
+| Jetpack, voo do construtor | igual | Mesmas cenas |
+| Ar, lava, fogo, espinheiro, fome, veneno, recuperação | igual | Mesmas cenas, com vida, fome e fôlego comparados |
+| `ferir`, `morrer`, armadura, dificuldade, `ganhar` | igual | 80 golpes sorteados |
+| `renascer` | parcial | Escrito, sem prova: depende do carregamento da frente tela |
+| `mirar`, `raioCaixa` | igual | 400 raios |
+| `tempoDe`, `colhe`, `faltaPara` | igual | 255 blocos com 14 ferramentas, módulos e talentos |
+| `quebrar`, `derrubar`, `quedas`, árvore do Véu, `parDe` | parcial * | Blocos trocados e itens que caem, com o sorteio fixo em dois valores |
+| `usar`, colocar bloco, porta, cama, baú, placa, lanterna de parede | parcial * | 22 usos |
+| `minerar`, `atacar` | igual | 1.350 quadros de broca, picareta, lâmina, laser, arador e construtor; 48 ataques, conferindo o dano entregue a `Vida.ferirMob` |
+| Itens e mochila: `novo`, `contar`, `guardar`, `tirar`, `clicar`, `converter`, `defesaDe`, `saque` | igual | 1.500 operações em sequência, 60 baús sorteados |
+| Cliques na mochila, baú, forno, refinador e gerador | igual | 2.400 cliques, com botão direito e Shift |
+| Fornalha, fogueira, refinador, geradores | igual | 480 e 400 tiques por caso |
+| `Receitas.maquinas`: fornos, geradores e arbusto | igual * | 200 tiques, com máquina fora do mundo carregado |
+| Muda, plantação e folha de fruta que crescem | falta provar | Chama a frente oficios |
+| Receitas, baús por perto, `organizar`, reparos, módulos, armadura, talentos | igual | 40 mochilas sorteadas e 19 obras |
+| Bateria, laser, estilingue, comer, itens no chão, `largar`, mão esquerda | igual | Quadro a quadro |
+| `abrigo` | igual * | Quatro casos |
+| `dormir`, `adormecer` | parcial | Escrito, sem prova: depende do gerador da frente mundo |
+| `tingir` | parcial | Escrito, sem prova: depende da aparência da frente oficios |
+| `salvar`, `carregar`, importar, exportar | igual | Três mundos exportados pelo original, abertos, regravados e comparados. Aceita `edAlto` e mundo antigo |
+| Recusa de arquivo quebrado, incompleto ou de versão mais nova | igual | Mesmas mensagens de `desktop/mundos.cjs`. Nada é gravado |
+| Arquivo estragado no disco | igual | A cópia `.bak` assume, e o estragado fica guardado ao lado |
+| `criarMundo` | parcial | Escrito, sem prova: depende do gerador |
+| Mundo antigo sem `cama` | falta | O original calcula a cama pelo lugar de nascer, que depende do gerador |
+
+## Diferenças de propósito
+
+- **Folga da colisão:** passa de 0,0001 para 0,00000012 × distância além de 833 blocos da origem. `Vector3` tem 32 bits, e a folga original sumiria.
+- **Malha da árvore do Véu que tomba:** `J.quedas` leva `tipo` e `luz`; quem desenha monta a malha e a guarda em `q.malha`.
+- **`remalhar`:** não faz nada. A troca de bloco já marca as fatias que o Godot refaz.
