@@ -11239,6 +11239,338 @@ CH_icone('pluma_fenix', ({ c, forma, contorno }) => {
   forma('#3a4156', folha); forma('#59637f', [[14, 52], [18, 34, 32, 22], [44, 11, 55, 6], [44, 22, 32, 34], [22, 44, 14, 52]]); forma('#a8331a', [[46, 11], [52, 7, 57, 5], [58, 16, 50, 26]]); forma('#8d96ad', haste_); c.strokeStyle = '#ff8a30'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(14, 53); c.quadraticCurveTo(28, 34, 51, 11); c.stroke(); c.strokeStyle = '#ffd9a0'; c.lineWidth = 1.2; c.stroke();
 });
 
+/* ====================== INIMIGOS DO VÉU: BASE ====================== */
+// Quatro hostis: vigia (Sentinela prismática), vulto (Espreitador espectral), cisma (Fragmento vivo) e arauto (Arauto).
+// Quem não está nesta lista não nasce, não entra no diário e não ganha ovo no catálogo: o jogo fica como estava. Continua existindo para criarMob e para a prévia, que liga os quatro ao montar.
+const IN_NO_JOGO = [];
+function IN_criar(k, d, texto, onde) {
+  const entra = IN_NO_JOGO.includes(k), regra = d.regra = d.nasce; d.nasce = l => entra ? regra(l) : 0;
+  Object.defineProperty(MOB, k, { value: d, enumerable: entra, writable: true, configurable: true }); Object.defineProperty(BICHOS, k, { value: [texto, onde], enumerable: entra, writable: true, configurable: true });
+}
+/* ---------- materiais: dois roxos do Véu, sem azul ---------- */
+const IN_CR = materia('#8a44ee', 'gelo', { luz: .14, varia: .4, topo: .1 }), IN_CR_E = materia('#4f23a4', 'gelo', { luz: .08, varia: .35, topo: .1 }), IN_CR_C = materia('#c493ff', 'gelo', { luz: .24, varia: .25, topo: .06 }), IN_NEON = materia('#b14bff', null, { luz: 1.05, varia: 0, topo: 0 });
+const IN_VOZ = k => MOB[k].voz; // nenhum som novo: cada um fala com a voz de um hostil que já existe
+/* ---------- contas comuns ---------- */
+const IN_peito = () => [J.j.p[0], J.j.p[1] + J.j.h * .62, J.j.p[2]];
+// Nada sólido entre a e b? Mato e flor não contam.
+const IN_ve = (a, b) => { const d = b.map((v, i) => v - a[i]), n = Math.hypot(...d); for (let s = .25; s < n; s += .25) if (SOLIDO[J.m.get(...a.map((v, i) => Math.floor(v + d[i] * s / n)))]) return false; return true; };
+// Há presa? Agachado, ela só é vista de perto; quem já acordou vê mais longe.
+const IN_presa = (m, dist, ve, larga) => !J.criativo && J.estado !== 'morto' && dist < (m.desperto || m.bravo ? larga : J.j.agacha ? ve * .5 : ve);
+const IN_perto = (m, longe = 22) => trava(1.1 - Math.hypot(m.p[0] - J.j.p[0], m.p[2] - J.j.p[2]) / longe); // volume pela distância
+// Muda de momento. Pose, golpe e desenho leem m.fz e m.fzT, os segundos nele.
+const IN_fase = (m, fz) => { m.fz = fz; m.fzT = 0; };
+// Fim do quadro de quem cuida da própria ia: ritmo, lava e fogo pela fauna, e o sol, que desfaz as criaturas do Véu.
+// Quem anda com FA_mover já passou por FA_corpo: chama só IN_corpoSol.
+const IN_corpo = (m, dt, c) => { FA_corpo(m, dt, c.cx, c.cy, c.cz); if (J.mobs.includes(m)) IN_corpoSol(m, dt, c); };
+function IN_corpoSol(m, dt, { cx, cy, cz }) {
+  if (J.criativo || R.dia <= .55 || J.m.luz(cx, cy + 1, cz, 0) <= 13) return;
+  if (Math.random() < .5) part(m.p[0] + sorte(-.4, .4), m.p[1] + sorte(m.h), m.p[2] + sorte(-.4, .4), C.roxo, { v: [0, 1.6, 0], g: 0, brilho: 1.2, vida: .8 }); m.vida -= dt * 3; if (m.vida <= 0) FA_sumir(m);
+}
+// Quem flutua: desliza rente ao chão, sobe um bloco sem pular e cai devagar.
+function IN_desliza(m, dt, vx, vz, freio = 5) {
+  const k = 1 - Math.exp(-dt * freio); m.v[0] += (vx - m.v[0]) * k; m.v[2] += (vz - m.v[2]) * k; m.v[1] = Math.max(-9, m.v[1] - 16 * dt); let bate = false;
+  for (const a of [0, 2]) { const d = m.v[a] * dt, p = [...m.p]; if (!eixo(m, a, d)) continue; p[a] += d; p[1] += 1.02; if (m.chao && livreEm(p, m.l, m.h)) { m.p = p; m.degrau = (m.degrau || 0) + 1.02; } else { bate = true; m.v[a] = 0; } }
+  m.chao = false; if (eixo(m, 1, m.v[1] * dt)) { if (m.v[1] < 0) m.chao = true; m.v[1] = 0; } m.degrau = (m.degrau || 0) * Math.exp(-dt * 9); return bate; // degrau: quanto o desenho ainda precisa subir
+}
+// Chão livre para um corpo de meia largura l e altura h perto de (x, z), na altura de y. Devolve o ponto ou nada.
+function IN_chao(x, z, y, l, h) { for (const d of [0, 1, -1, 2, -2, -3]) { const Y = Math.floor(y + .1) + d, p = [x, Y + .02, z]; if (SOLIDO[J.m.get(Math.floor(x), Y - 1, Math.floor(z))] && livreEm(p, l, h) && !NIVEL[J.m.get(Math.floor(x), Y, Math.floor(z))]) return p; } return null; }
+const IN_vira = (m, dx, dz, dt, v) => { m.alvoYaw = Math.atan2(-dx, -dz); m.yaw += voltas(m.alvoYaw - m.yaw) * (1 - Math.exp(-dt * v)); };
+
+/* ====================== SENTINELA PRISMÁTICA ====================== */
+// Um olho de prisma dentro de um aro de pedra partido, cravado no chão por três garras. Não anda: mira, trava e dispara um feixe reto, o mesmo das magias do Véu.
+// Sair da linha ou pôr um bloco no meio resolve. Depois do tiro as pálpebras caem e ela demora a mirar de novo: é a hora de bater.
+const IN_OLHO_V = 1.2; // altura do olho
+const IN_VIGIA = () => {
+  // Uma pálpebra é meia máscara de osso em cunha, que abre como viseira. s: 1 a de cima, -1 a de baixo.
+  const palpebra = s => dois(tubo([[[0, .66, .02], [.55, .02, .02], [.45, .02, .02], [0, .54, .02]], [[0, .6, -.24], [.49, .02, -.24], [.38, .02, -.24], [0, .47, -.24]], [[0, .34, -.52], [.27, .02, -.52], [.13, .02, -.5], [0, .17, -.5]]].map(a => a.map(([x, y, z]) => [x, y * s, z])), (i, k) => i === 1 && k === 0 ? OSSO : k === 0 ? OSSO_VELHO : i === 2 ? OSSO : OSSO_VELHO));
+  const garra = a => { const c = Math.cos(a), s = Math.sin(a), em = (r, y, w, d) => [s * r, y, c * r, w, d]; return haste([em(.16, .3, .24, .2), em(.46, .4, .25, .21), em(.7, .23, .2, .17), em(.8, .01, .03, .03)], (i, k) => i === 2 ? OSSO_VELHO : k % 2 ? LASCADO : BASALTO, OITAVO, [c, 0, -s]); };
+  const arco = .78, passos = 3, R_ = .85, ponto = (k, r = R_) => { const a = -arco + 2 * arco * k / passos; return [Math.sin(a) * r, Math.cos(a) * r]; };
+  return {
+    base: [...loft('y', [[0, 0, 0, .76, .72], [0, .1, 0, .9, .86], [0, .24, 0, .7, .66], [0, .36, 0, .44, .42]], HEX6, (i, k) => k % 2 || i === 2 ? LASCADO : BASALTO), ...[1, 3, 5].flatMap(k => garra(k * Math.PI / 3)),
+      ...[0, 2, 4].flatMap(k => { const a = k * Math.PI / 3, c = Math.cos(a), s = Math.sin(a); return haste([[s * .26, .3, c * .24, 0, 0], [s * .375, .21, c * .355, .09, .03], [s * .425, .1, c * .4, .06, .03], [s * .4, .01, c * .38, 0, 0]], VEU, LOSANGO, [s, 0, c]); })],
+    // Pescoço curto, rachado de cima a baixo e costurado como o peito do Guardião.
+    coluna: [...loft('y', [[0, 0, 0, .3, .28], [0, .1, .01, .36, .34], [0, .3, .02, .26, .26], [0, .44, .02, .34, .3]], OITAVO, (i, k) => k % 2 ? RACHADO : i === 2 ? LASCADO : BASALTO), ...haste([[.01, .4, -.12, 0, 0], [-.02, .28, -.145, .07, .04], [.03, .15, -.18, .08, .04], [0, .03, -.15, 0, 0]], VEU), ...costura([[-.005, .27, -.16, .16, .5], [.02, .14, -.195, .18, .45]])],
+    // O prisma: losango comprido, com a cara da frente cortada para a lente.
+    prisma: loft('z', [[0, 0, .5, 0, 0], [0, 0, .3, .5, .62], [0, 0, .04, .86, 1.06], [0, 0, -.2, .8, .98], [0, 0, -.44, .36, .46]], LOSANGO, (i, k) => i === 4 ? OCO : i === 2 ? (k % 2 ? IN_CR : IN_CR_C) : (i + k) % 3 === 0 ? IN_CR_C : (i + k) % 2 ? IN_CR : IN_CR_E),
+    lente: [...haste([[0, .22, -.43, 0, 0], [0, 0, -.475, .25, .07], [0, -.22, -.43, 0, 0]], IN_NEON), ...haste([[0, .13, -.475, 0, 0], [0, 0, -.52, .07, .04], [0, -.13, -.475, 0, 0]], materia('#f3e4ff', null, { luz: 1.3, varia: 0, topo: 0 }))],
+    palC: palpebra(1), palB: palpebra(-1),
+    // Um terço do aro: quatro pedras em arco, com uma ponta de cristal em cada extremo.
+    aro: [...Array.from({ length: passos }, (_, k) => { const [x0, y0] = ponto(k + .06), [x1, y1] = ponto(k + .94), m = k % 2 ? BASALTO : RACHADO; return haste([[x0, y0, 0, .17, .24], [(x0 + x1) / 2 * 1.03, (y0 + y1) / 2 * 1.03, 0, k === 1 ? .27 : .22, .3], [x1, y1, 0, .17, .24]], (i, q) => q % 2 ? LASCADO : m, OITAVO, [0, 0, 1]); }).flat(),
+      ...[[0, -1], [passos, 1]].flatMap(([k, s]) => { const [x, y] = ponto(k), a = -arco + 2 * arco * k / passos + s * .24; return ponta([x, y, 0], [Math.sin(a) * R_ * 1.04, Math.cos(a) * R_ * 1.04, 0], .17, .19, IN_CR_C, [0, 0, 1], .3); }),
+      ...(() => { const [x, y] = ponto(1.5, R_ + .11); return ponta([x, y, 0], [x * 1.27, y * 1.27, .05], .22, .2, IN_CR, [0, 0, 1], .3); })()],
+  };
+};
+// Olho aberto e aro alinhado enquanto mira; parado quando trava; coice no disparo; pálpebra caída e aro bambo enquanto esfria.
+function IN_poseVigia(e, m, t, por) {
+  const dt = FA_passou(e, t), s = e.s, fz = m.fz || 'dorme', T = m.fzT || 0, mira = fz === 'mira' || fz === 'trava', tiro = fz === 'dispara', esfria = fz === 'esfria', dor = e.dor;
+  const abre = seguir(e, 'abre', mira || tiro ? 1 : fz === 'desperta' ? .75 : esfria ? .3 : .06, tiro ? 20 : 8, dt), alinha = seguir(e, 'alinha', fz === 'mira' ? suave(.2, 1.2, T) : fz === 'trava' || tiro ? 1 : 0, 9, dt), coice = tiro ? suave(0, .06, T) * (1 - .6 * suave(.1, .6, T)) : 0, folego = Math.sin(t * 1.3 + s), solto = 1 - alinha;
+  por('base', null, 0, 0, 0, 0, 0, 0); por('coluna', 'base', 0, .3, 0, coice * .1, 0, 0, [1 + folego * .012, 1, 1 + folego * .012]);
+  // A cabeça gira livre no pescoço; o corpo não sai do lugar. m.olha: [giro, inclinação] no mundo.
+  const [gy, gx] = m.olha || [m.yaw || 0, 0], cai = esfria ? .3 * suave(0, .3, T) * (1 - suave(1, 1.5, T)) : 0; e.gy = (e.gy ?? 0) + voltas(gy - (m.yaw || 0) - (e.gy ?? 0)) * (1 - Math.exp(-dt * (mira || tiro ? 24 : 6))); e.gx = (e.gx ?? 0) + (gx - (e.gx ?? 0)) * (1 - Math.exp(-dt * (mira || tiro ? 24 : 6)));
+  const treme = fz === 'trava' ? Math.sin(t * 55) * .012 : 0; por('cabeca', 'base', treme + dor * Math.sin(t * 40) * .03, IN_OLHO_V + folego * .025 * solto, coice * .16, 0, e.gy, 0); por('prisma', 'cabeca', 0, 0, 0, e.gx - cai + folego * .03 * solto + dor * .15, 0, 0, 1 + (fz === 'trava' ? .04 : 0));
+  por('lente', 'prisma', 0, 0, 0, 0, 0, 0, [.55 + abre * .75 + coice * .5, .6 + abre * .4, 1]);
+  for (const [n, l] of [['palC', 1], ['palB', -1]]) por(n, 'prisma', 0, l * abre * .05, .06 + abre * .04, l * abre * .98, 0, 0);
+  e.giro = (e.giro || 0) + dt * (.35 + 2.6 * (fz === 'mira' ? 1 - alinha : 0)) * (fz === 'trava' || tiro ? 0 : 1); const enquadra = Math.round(e.giro / (VOLTA / 3)) * VOLTA / 3, g = mistura(e.giro, enquadra, alinha);
+  for (let i = 0; i < 3; i++) { const bambo = solto * (.05 * Math.sin(t * .9 + i * 2.1 + s) + (esfria ? .16 * Math.sin(i * 2 + 1) : 0)), fora = 1 - .07 * alinha + coice * .16 + dor * .06; por('aro' + i, 'prisma', 0, 0, .04 + bambo * .6 + coice * .1, bambo, 0, g + i * VOLTA / 3, [fora, fora, 1]); }
+}
+ESCULPIDOS.vigia = { malhas: IN_VIGIA, pose: IN_poseVigia, ritmo: () => 1, max: 12, juntas: { base: 'base', coluna: 'coluna', prisma: 'prisma', lente: 'lente', palC: 'palC', palB: 'palB', aro0: 'aro', aro1: 'aro', aro2: 'aro' } };
+/* ---------- comportamento ---------- */
+const IN_dirDe = ([gy, gx]) => [-Math.sin(gy) * Math.cos(gx), Math.sin(gx), -Math.cos(gy) * Math.cos(gx)], IN_giroDe = d => [Math.atan2(-d[0], -d[2]), Math.atan2(d[1], Math.hypot(d[0], d[2]))];
+// O feixe nasce atrás da cabeça: assim o disco da magia fica em volta do aro de pedra, e não na frente do corpo. Com parede ali, nasce na lente.
+const IN_lente = m => { const d = IN_dirDe(m.olha), em = k => [m.p[0] + d[0] * k, m.p[1] + IN_OLHO_V + d[1] * k, m.p[2] + d[2] * k]; return SOLIDO[J.m.get(...em(-.62).map(Math.floor))] ? em(.4) : em(-.62); };
+function IN_iaVigia(m, dt, c) {
+  m.fz ||= 'dorme'; m.olha ||= [m.yaw, 0]; m.fzT = (m.fzT || 0) + dt; m.v[0] = m.v[2] = 0; m.v[1] = Math.max(-40, m.v[1] - 26 * dt); m.chao = false; if (eixo(m, 1, m.v[1] * dt)) { if (m.v[1] < 0) m.chao = true; m.v[1] = 0; } // cravada: golpe nenhum a empurra
+  const olho_ = [m.p[0], m.p[1] + IN_OLHO_V, m.p[2]], alvo = IN_peito(), presa = IN_presa(m, c.dist, 17, 22), ve = presa && IN_ve(olho_, alvo), segue = v => { const g = IN_giroDe(alvo.map((q, i) => q - olho_[i])), k = 1 - Math.exp(-dt * v); m.olha = [m.olha[0] + voltas(g[0] - m.olha[0]) * k, m.olha[1] + (g[1] - m.olha[1]) * k]; };
+  if (m.fz === 'dorme') { m.desperto = false; m.olha[1] *= 1 - Math.min(1, dt * 2); m.olha[0] += Math.sin(m.fase * .5) * dt * .25; if (ve) { m.desperto = true; IN_fase(m, 'desperta'); efeito('lascado', IN_perto(m)); } }
+  else if (m.fz === 'desperta') { segue(5); if (!presa || m.fzT > 6) IN_fase(m, 'dorme'); else if (ve && m.fzT > .6) IN_mira(m); }
+  else if (m.mg) { m.olha = IN_giroDe(m.mg.dir); if (!J.criativo && J.estado === 'morto') MG_encerra(m.mg); }
+  else if (m.fz === 'esfria' && m.fzT > 1.7) IN_fase(m, presa ? 'desperta' : 'dorme');
+  IN_corpo(m, dt, c); m.anda = 0; return true;
+}
+function IN_mira(m) {
+  IN_fase(m, 'mira'); m.mg = MG_lanca('feixe', IN_lente(m), { dono: m, dir: IN_dirDe(m.olha), r: .5, alcance: 22.6, segue: 1.9, dano: m.d.dano, golpe: .5, fim: .45, aviso: [['nasce', .3], ['alinha', 1.05], ['trava', .7]], mira: IN_peito, onde: () => IN_lente(m), motivo: `foi atravessado por ${m.d.um}`,
+    aoMudar: f => { if (f === 'trava') IN_fase(m, 'trava'); else if (f === 'golpe') { IN_fase(m, 'dispara'); m.bote = 1; } else if (f === 'fim') { m.mg = null; IN_fase(m, 'esfria'); } } });
+}
+IN_criar('vigia', { n: 'Sentinela prismática', um: 'uma Sentinela prismática', mau: true, vida: 20, l: .5, h: 1.85, vel: 0, dano: 6, xp: 9, teto: 2, voz: IN_VOZ('lascado'), cai: [['lasca', 1, 3], ['essencia', 0, 2]], ia: IN_iaVigia, pecas: FA_cores('#8a44ee', '#c493ff', '#463f6c', '#bdb1c0'),
+  nasce: l => l.escuro ? l.caverna ? .35 : .25 : 0 }, 'Não sai do lugar. Traça uma linha, trava e dispara: saia da linha ou ponha um bloco no meio. Depois do tiro, as pálpebras caem.', 'No escuro, na superfície e no fundo das cavernas');
+if (TESTE) queueMicrotask(() => Object.assign(window.T, { IN_NO_JOGO, IN_fase, IN_ve, IN_lente, IN_dirDe, IN_giroDe, IN_mira }));
+
+/* ====================== ESPREITADOR ESPECTRAL ====================== */
+// Um manto vazio que anda por rasgos do Véu. Ronda, fecha-se num rasgo, e outro se abre onde ele vai sair, quase sempre nas costas de quem ele caça.
+// O rasgo que se abre é o aviso: saia de perto, ou bata assim que ele surgir. Apanhando nessa hora, o golpe não sai.
+const IN_VULTO_T = { ronda: 2, some: .45, brilho: 1, surge: .4, arma: .4, golpe: .25, recua: 1.2, atordoa: 1.6 };
+// Pano com um fio de luz própria: de noite ele se lê, sem brilhar.
+const IN_MANTO = materia('#5a4590', 'casca_rubra', { varia: .14, luz: .07 }), IN_MANTO_E = materia('#3b2d66', 'casca_rubra', { varia: .12, luz: .05 });
+const IN_VULTO = () => {
+  const CAPUZ = [[-.2, .42], [0, .54], [.2, .42], [.48, .1], [.42, -.32], [.18, -.5], [-.18, -.5], [-.42, -.32], [-.48, .1]];
+  const manga = [...haste([[0, .06, 0, .13, .13], [0, -.14, 0, .18, .17], [0, -.36, -.01, .27, .23], [0, -.4, -.01, .2, .17]], (i, k) => i > 1 ? OCO : k % 2 ? IN_MANTO : IN_MANTO_E, OITAVO)];
+  const foice = (x, a, l) => haste([[x, .02, 0, .055, .06], [x * 1.5, -.16, -.03, .065, .07], [x * 2 + a * .05, -.16 - l * .5, -.12, .05, .055], [x * 1.7, -.16 - l, -.3, 0, 0]], (i, k) => i > 1 ? OSSO : k % 2 ? OSSO : OSSO_VELHO, LOSANGO, [1, 0, 0]);
+  return {
+    // Peito aberto: o manto se abre na frente e mostra costelas em volta de uma chama do Véu.
+    tronco: [...loft('y', [[0, -.1, .02, .32, .28], [0, .1, .02, .44, .38], [0, .32, .02, .64, .44], [0, .46, .04, .44, .34]], OITAVO, (i, k) => k === 6 || k === 5 && i < 2 ? OCO : k % 2 ? IN_MANTO_E : IN_MANTO), ...haste([[0, .36, -.17, 0, 0], [0, .2, -.22, .3, .05], [0, .02, -.2, .22, .05], [0, -.1, -.14, 0, 0]], OCO), ...haste([[0, .28, -.2, 0, 0], [.01, .16, -.255, .11, .05], [-.01, .06, -.245, .08, .04], [0, -.04, -.2, 0, 0]], IN_NEON),
+      ...dois([.27, .16, .05].flatMap((y, i) => haste([[.2 - i * .02, y + .03, -.12, .04, .04], [.15 - i * .015, y, -.245, .05, .045], [.035, y - .035, -.29, 0, 0]], i % 2 ? OSSO_VELHO : OSSO, LOSANGO, [0, 1, 0]))),
+      ...dois(haste([[.1, .47, -.1, .09, .07], [.27, .41, -.05, .14, .1], [.36, .3, .0, .07, .06], [.37, .2, .01, 0, 0]], (i, k) => k % 2 ? LASCADO : BASALTO, LOSANGO, [0, .5, 1]))],
+    // Capuz fundo, com a ponta virada para trás como um gancho.
+    capuz: [...loft('z', [[0, .2, .34, .2, .22], [0, .2, .2, .5, .54], [0, .2, 0, .66, .76], [0, .19, -.2, .64, .78], [0, .17, -.33, .52, .66], [0, .17, -.29, .42, .54], [0, .17, -.08, .36, .44]], CAPUZ, (i, k) => i > 3 ? OCO : i === 3 ? FORRO : k === 0 || k === 1 ? IN_MANTO : (i + k) % 3 ? IN_MANTO_E : IN_MANTO), ...haste([[0, .44, .1, .4, .34], [0, .64, .28, .28, .26], [0, .74, .52, .17, .17], [0, .66, .74, .1, .1], [0, .52, .84, 0, 0]], (i, k) => k % 2 ? IN_MANTO : IN_MANTO_E, LOSANGO, [0, .6, 1])],
+    // Máscara lisa, sem boca: dois rasgos compridos e uma rachadura.
+    rosto: [...haste([[0, .43, -.22, 0, 0], [0, .3, -.33, .27, .07], [0, .1, -.375, .25, .08], [0, -.06, -.33, .13, .07], [0, -.17, -.25, 0, 0]], (i, k) => i > 1 ? OSSO_VELHO : OSSO), ...dois([...haste([[.05, .29, -.34, 0, 0], [.075, .18, -.395, .075, .04], [.05, .02, -.385, 0, 0]], OCO), ...haste([[.053, .26, -.365, 0, 0], [.074, .18, -.415, .045, .04], [.055, .06, -.4, 0, 0]], IN_NEON)]), ...haste([[-.03, .42, -.27, 0, 0], [.01, .34, -.345, .022, .03], [-.02, .27, -.365, 0, 0]], OCO)],
+    mangaD: manga, foices: [...foice(-.05, -1, .34), ...foice(0.001, 0, .44), ...foice(.05, 1, .36)],
+    // Barra do manto: tiras soltas em duas juntas, com a ponta acesa.
+    fita: haste([[0, .1, 0, .24, .07], [0, -.12, .01, .33, .06], [0, -.31, 0, .3, .05]], (i, k) => k % 2 ? IN_MANTO : IN_MANTO_E), ponta: haste([[0, .02, 0, .3, .05], [0, -.12, .01, .24, .045], [.02, -.24, 0, .12, .035], [.04, -.36, -.01, 0, 0]], (i, k) => i > 1 ? VEU : i ? VEU_FRACO : k % 2 ? IN_MANTO : IN_MANTO_E),
+  };
+};
+const IN_TIRAS = 7;
+// Quanto do corpo já passou pelo rasgo: 1 inteiro, 0 sumido.
+const IN_inteiro = m => m.fz === 'some' ? 1 - suave(.05, 1, (m.fzT || 0) / IN_VULTO_T.some) : m.fz === 'brilho' ? 0 : m.fz === 'surge' ? suave(0, .8, (m.fzT || 0) / IN_VULTO_T.surge) : 1;
+const IN_SUMIDO = Object.fromEntries(['tronco', 'capuz', 'rosto', 'mangaD', 'mangaE', 'foicesD', 'foicesE', ...Array.from({ length: IN_TIRAS }, (_, i) => ['fita' + i, 'ponta' + i]).flat()].map(k => [k, true]));
+function IN_poseVulto(e, m, t, por) {
+  const dt = FA_passou(e, t), s = e.s, fz = m.fz || 'ronda', T = m.fzT || 0, k = IN_inteiro(m); if (k < .02) return IN_SUMIDO;
+  const arma = seguir(e, 'arma', fz === 'arma' ? 1 : fz === 'surge' ? .55 : 0, fz === 'arma' ? 16 : 10, dt), corta = seguir(e, 'corta', fz === 'golpe' ? 1 : 0, fz === 'golpe' ? 34 : 7, dt), mole = seguir(e, 'mole', fz === 'atordoa' ? 1 : fz === 'recua' ? .35 : 0, 7, dt), vf = seguir(e, 'vf', -((m.v?.[0] || 0) * Math.sin(m.yaw || 0) + (m.v?.[2] || 0) * Math.cos(m.yaw || 0)), 4, dt), onda = Math.sin(t * 1.7 + s), dor = e.dor;
+  // Ao passar pelo rasgo ele se estreita até virar uma linha em pé.
+  por('raiz', null, dor * Math.sin(t * 42) * .04, .72 + onda * .05 - mole * .16 + arma * .1 - corta * .12 - (m.degrau || 0), 0, 0, 0, 0, [Math.max(.03, k), 1 + (1 - k) * .35, Math.max(.03, k)]);
+  por('tronco', 'raiz', 0, 0, 0, trava(vf * -.09, -.3, .3) + arma * .24 - corta * .5 + mole * -.38 + onda * .03, corta * .28, mole * .16 * Math.sin(t * 5)); por('capuz', 'tronco', 0, .44, -.02, arma * -.12 + corta * .3 + mole * -.42 + Math.sin(t * .9 + s) * .05, Math.sin(t * .6 + s) * .16 * (1 - arma) * (1 - corta), mole * .22 + Math.sin(t * 1.1 + s) * .04); por('rosto', 'capuz', 0, 0, 0, 0, 0, 0);
+  for (const [l, n] of [[1, 'D'], [-1, 'E']]) { const sobe = mistura(.42 + .1 * Math.sin(t * 1.4 + s + l), 2.7, arma) * (1 - corta) + corta * .55 - mole * .3, abre = l * (.34 + arma * .3 - corta * .5 + mole * .15); por('manga' + n, 'tronco', l * .3, .37, -.02, sobe, 0, abre); por('foices' + n, 'manga' + n, 0, -.36, -.01, mistura(.35, -.5, arma) + corta * .9, 0, abre * -.4, 1 + arma * .15); }
+  for (let i = 0; i < IN_TIRAS; i++) { const a = i * VOLTA / IN_TIRAS + .22, q = Math.sin(t * 2.1 + i * 1.7 + s); por('fita' + i, 'tronco', Math.sin(a) * .17, -.08, Math.cos(a) * .15, -(.24 + q * .06) + Math.cos(a) * (trava(vf * -.12, -.5, .5) + corta * .5), a, 0); por('ponta' + i, 'fita' + i, 0, -.3, 0, .16 + q * .14 + Math.cos(a) * trava(vf * -.1, -.4, .4), 0, q * .1); }
+}
+ESCULPIDOS.vulto = { malhas: IN_VULTO, pose: IN_poseVulto, ritmo: () => 1, max: 12, juntas: { tronco: 'tronco', capuz: 'capuz', rosto: 'rosto', mangaD: 'mangaD', mangaE: 'mangaD', foicesD: 'foices', foicesE: 'foices', ...FA_juntas(Array.from({ length: IN_TIRAS }, (_, i) => i), 'fita', 'ponta') } };
+/* ---------- comportamento ---------- */
+// Onde sair: nas costas de quem ele caça, ou no lado livre mais perto delas. Sem lugar, volta de onde sumiu.
+function IN_saida(m) {
+  const j = J.j; for (const d of [2.2, 2.9]) for (const o of [0, .5, -.5, 1, -1, 1.7, -1.7, 2.5, -2.5]) { const a = j.yaw + o, p = IN_chao(j.p[0] + Math.sin(a) * d, j.p[2] + Math.cos(a) * d, j.p[1], m.d.l, m.d.h); if (p && Math.abs(p[1] - j.p[1]) < 1.6 && IN_ve([p[0], p[1] + 1, p[2]], IN_peito())) return p; } return [...m.p];
+}
+function IN_iaVulto(m, dt, c) {
+  m.fz ||= 'ronda'; m.fzT = (m.fzT || 0) + dt; const presa = IN_presa(m, c.dist, 16, 26), fim = IN_VULTO_T[m.fz], passou = m.fzT >= fim, d = c.dh || 1; let vx = 0, vz = 0; if (presa) m.desperto = true; else if (m.fz === 'ronda') m.desperto = false;
+  if (m.fz === 'ronda') {
+    if (!presa) { const v = FA_passeio(m, .7); m.yaw += voltas(m.alvoYaw - m.yaw) * Math.min(1, dt * 3); vx = -Math.sin(m.yaw) * v; vz = -Math.cos(m.yaw) * v; m.fzT = Math.min(m.fzT, fim * .4); }
+    else { m.lado ||= Math.random() < .5 ? 1 : -1; const fora = trava((d - 6.5) * .5, -1, 1); vx = (c.dx / d * fora - c.dz / d * m.lado * .8) * m.d.vel; vz = (c.dz / d * fora + c.dx / d * m.lado * .8) * m.d.vel; IN_vira(m, c.dx, c.dz, dt, 6); if (passou && c.dist < 14) { IN_fase(m, 'some'); efeito('espreita', IN_perto(m)); } }
+  } else if (m.fz === 'some') { if (passou) { m.de = [...m.p]; m.p = IN_saida(m); m.v = [0, 0, 0]; m.degrau = 0; m.oculto = true; m.l = m.h = .01; IN_fase(m, 'brilho'); efeito('cheio', IN_perto(m)); } } // sumido, não é alvo de nada
+  else if (m.fz === 'brilho') { if (passou) { m.oculto = false; m.l = m.d.l; m.h = m.d.h; m.yaw = m.alvoYaw = Math.atan2(-c.dx, -c.dz); IN_fase(m, 'surge'); efeito('ferramenta', IN_perto(m)); } }
+  else if (m.fz === 'surge') { IN_vira(m, c.dx, c.dz, dt, 8); if (passou) IN_fase(m, 'arma'); }
+  else if (m.fz === 'arma') { if (m.fzT < .12) IN_vira(m, c.dx, c.dz, dt, 8); if (passou) { IN_fase(m, 'golpe'); m.bote = 1; efeito('espada', IN_perto(m)); const frente_ = (-Math.sin(m.yaw) * c.dx - Math.cos(m.yaw) * c.dz) / d; if (presa && c.dh < 2.7 && Math.abs(c.dy) < 1.7 && frente_ > .45 && FA_alcanca(m)) ferir(m.d.dano, `foi ceifado por ${m.d.um}`, c.dx / d * 6, c.dz / d * 6); } }
+  else if (m.fz === 'golpe') { vx = -Math.sin(m.yaw) * 3; vz = -Math.cos(m.yaw) * 3; if (passou) IN_fase(m, 'recua'); }
+  else if (m.fz === 'recua') { vx = Math.sin(m.yaw) * 1.6; vz = Math.cos(m.yaw) * 1.6; if (passou) { m.lado = -m.lado || 1; IN_fase(m, 'ronda'); } }
+  else if (passou) IN_fase(m, 'ronda'); // atordoa
+  if (m.fz !== 'brilho') IN_desliza(m, dt, vx, vz); IN_corpo(m, dt, c); return true;
+}
+// Dentro do rasgo nada o alcança. Surgindo, ele apanha mais e perde o golpe.
+function IN_fereVulto(m, d) {
+  if (m.fz === 'brilho') return 0; if (m.fz === 'surge' || m.fz === 'arma') { IN_fase(m, 'atordoa'); m.v = [-Math.sin(m.yaw) * -4, 2, -Math.cos(m.yaw) * -4]; efeito('quebrou', .7); return d * 1.5; } return d;
+}
+// O rasgo: uma fenda em pé de beira acesa, um anel no chão e a luz que o denuncia pelas costas.
+function IN_rasgoVulto(m, t) {
+  const calmo = CALMO.matches, traça = (p, k, forte) => {
+    if (k < .02) return; const y = MG_chao(p[0], p[2], p[1] + .5), a = 1.05 * k, meio = y + 1.05, treme = calmo ? 0 : Math.sin(t * 23) * .02 * forte; for (const l of [-1, 1]) MG_fio([p[0], meio - a, p[2]], [p[0], meio + a, p[2]], { c: [p[0] + Math.cos(m.yaw) * l * (.16 * k + treme), meio, p[2] - Math.sin(m.yaw) * l * (.16 * k + treme)], esp: .05, espB: .05, cor: MG_VEU.fere, nucleo: MG_VEU.nucleo, escuro: .5, alfa: k, torto: .1, fase: calmo ? 0 : t * 2, s: l + 3 });
+    MG_fio([p[0], meio - a * .9, p[2]], [p[0], meio + a * .9, p[2]], { esp: .2 * k, espB: .2 * k, cor: MG_VEU.prende, escuro: .95, alfa: k * .9, forma: 2, s: 9 }); MG_anel([p[0], y + .06, p[2]], .35 + .75 * k, { larg: .3, esp: .05, seg: 18, cor: MG_VEU.prende, sinal: MG_VEU.fere, escuro: .5, n: 6, acesos: 6 * forte, apagado: .7, giro: calmo ? 0 : t * 1.2, alfa: k, chao: MG_chao, s: 2 });
+    MG_luz('in' + p[0].toFixed(1) + p[2].toFixed(1), [p[0], y + 1.2, p[2]], 7, mescla(MG_VEU.luz, MG_VEU.fere, forte), .35 * k + 1.1 * forte * k); if (OP.particulas) for (let i = 0; i < 8; i++) { const q = (t * .7 + i / 8) % 1, g = i * 2.4; MG_grao([p[0] + Math.cos(g) * (.9 - q * .7), y + .2 + q * 1.7, p[2] + Math.sin(g) * (.9 - q * .7)], .05 * Math.sin(q * Math.PI) * k, { cor: MG_VEU.fere, estica: 2 }); }
+  };
+  const T = m.fzT || 0; if (m.fz === 'some') traça(m.p, suave(0, .5, T / IN_VULTO_T.some), .3); else if (m.fz === 'brilho') { traça(m.p, suave(0, .75, T / IN_VULTO_T.brilho), suave(.2, 1, T / IN_VULTO_T.brilho)); if (m.de) traça(m.de, 1 - suave(0, .3, T / IN_VULTO_T.brilho), 0); } else if (m.fz === 'surge') traça(m.p, 1 - .3 * suave(.4, 1, T / IN_VULTO_T.surge), 1); else if (m.fz === 'arma') traça(m.p, .7 * (1 - suave(0, .8, T / IN_VULTO_T.arma)), .5);
+}
+IN_criar('vulto', { n: 'Espreitador espectral', um: 'um Espreitador espectral', mau: true, vida: 14, l: .36, h: 1.7, vel: 2.7, dano: 4, xp: 8, teto: 2, voz: IN_VOZ('espreita'), cai: [['essencia', 1, 2]], ia: IN_iaVulto, aoFerir: IN_fereVulto, traca: IN_rasgoVulto, pecas: FA_cores('#4a3a70', '#b14bff', '#30264f', '#bdb1c0'),
+  nasce: l => l.escuro ? l.caverna ? .2 : .4 : 0 }, 'Some por um rasgo e sai por outro, nas suas costas. O brilho no chão mostra onde: saia de perto, ou bata assim que ele surgir.', 'No escuro da noite, e às vezes nas cavernas');
+if (TESTE) queueMicrotask(() => Object.assign(window.T, { IN_VULTO_T, IN_saida, IN_inteiro }));
+
+/* ====================== FRAGMENTO VIVO ====================== */
+// Um pedaço do Véu rachado ao meio e costurado à força. Anda devagar e esmaga com os dois punhos.
+// Quanto mais apanha, mais a rachadura abre; vencido, as costuras cedem e cada metade segue sozinha, aos pulos. Só uma vez, e a recompensa é a do inteiro.
+const IN_META = { vida: 7, l: .3, h: .8, vel: 2.7, dano: 2, escala: .74 };
+const IN_CISMA = () => {
+  const MEIO = [[0, -.5], [.28, -.48], [.5, -.2], [.5, .2], [.28, .48], [0, .5]]; // meia volta: o lado reto é a rachadura
+  const meta = (olho_, cristais) => ({
+    corpo: [...loft('y', [[.0, .0, .02, .72, .56], [.0, .14, .01, 1.06, .8], [.0, .46, 0, 1.28, .94], [.0, .78, .02, 1.12, .82], [.0, 1.0, .05, .56, .46]], MEIO, (i, k) => k === 5 ? (i % 2 ? IN_CR_C : IN_CR) : i === 0 ? RACHADO : (i + k) % 3 ? BASALTO : LASCADO),
+      // Dentes da rachadura: a borda não é lisa.
+      ...[[.18, -.38, .1], [.4, -.45, .13], [.66, -.42, .1], [.3, .43, .12], [.62, .4, .12]].flatMap(([y, z, h]) => ponta([.05, y, z], [-.0 + .03, y + h, z * 1.1], .09, .09, LASCADO, [1, 0, 0])),
+      ...haste([[.16, .8, -.3, 0, 0], [.22, .67, -.45, olho_ * 1.6, .06], [.24, .5, -.47, olho_ * 1.1, .06], [.22, .4, -.42, 0, 0]], OCO), ...haste([[.17, .75, -.37, 0, 0], [.22, .645, -.49, olho_, .05], [.23, .5, -.5, 0, 0]], IN_NEON),
+      // Placa de osso por cima do olho e meia boca quebrada.
+      ...haste([[.03, .86, -.32, .08, .06], [.2, .87, -.42, .14, .08], [.38, .78, -.36, .1, .07], [.47, .66, -.26, 0, 0]], (i, k) => k % 2 ? OSSO_VELHO : OSSO, LOSANGO, [0, 0, 1]), ...[[.06, .3], [.16, .28], [.26, .31]].flatMap(([x, y]) => ponta([x, y, -.43], [x + .01, y - .12, -.47], .07, .06, OSSO, [0, 0, 1])), ...haste([[.0, .31, -.44, .06, .05], [.16, .3, -.47, .06, .05], [.34, .35, -.4, 0, 0]], OCO, LOSANGO, [0, 0, 1]),
+      ...cristais.flatMap(([x, y, z, X, Y, Z, w]) => ponta([x, y, z], [X, Y, Z], w, w * .9, IN_CR, [0, 0, 1], .35))],
+    braco: [...haste([[0, .06, 0, .18, .18], [.05, -.12, 0, .25, .25], [.08, -.34, -.03, .2, .2]], (i, k) => k % 2 ? LASCADO : RACHADO, OITAVO)],
+    punho: [...bloco(0, -.12, 0, .38, .34, .38, BASALTO, LASCADO, { b: .06, fundo: .84 }), ...[-.1, .05].flatMap(x => ponta([x, -.12, -.14], [x * 1.1, -.17, -.3], .13, .12, IN_CR_C, [0, 1, 0], .4))],
+    perna: [...bloco(0, -.09, 0, .3, .26, .32, RACHADO, LASCADO, { b: .05 }), ...bloco(0, -.24, -.05, .36, .13, .44, BASALTO, LASCADO, { b: .04 })],
+  });
+  const D = meta(.13, [[.42, .84, .06, .66, 1.24, .1, .24], [.22, .96, .12, .26, 1.38, .2, .22], [.5, .6, .2, .78, .84, .34, .17], [.2, .62, .42, .26, .84, .7, .19]]), E = meta(.1, [[.38, .86, .02, .5, 1.1, .02, .26], [.24, .94, .16, .42, 1.22, .36, .18], [.3, .5, .42, .44, .66, .68, .2]]);
+  return { corpoD: D.corpo, corpoE: espelha(E.corpo), bracoD: D.braco, bracoE: espelha(D.braco), punho: D.punho, perna: D.perna,
+    // Costura da frente e das costas: é o que segura as duas metades.
+    pontos: [...costura([[0, .84, -.4, .26, .5], [0, .58, -.5, .28, .42], [0, .2, -.45, .26, .5]]), ...move3(costura([[0, .8, -.44, .26, .5], [0, .45, -.49, .3, .42]]), 0, 0, 0, 0, Math.PI, 0)] };
+};
+const IN_ladoCisma = n => ['corpo' + n, 'braco' + n, 'punho' + n, 'perna' + n];
+function IN_poseCisma(e, m, t, por) {
+  const dt = FA_passou(e, t), s = e.s, fz = m.fz || 'anda', T = m.fzT || 0, so = m.parte || 0, esc = so ? IN_META.escala : 1, ph = e.fase, anda = suave(.08, .7, e.v / esc), dor = e.dor, D = m.d || {}, gasto = so ? 0 : 1 - trava((m.vida ?? D.vida ?? 1) / (D.vida || 1));
+  const arma = seguir(e, 'arma', fz === 'arma' ? 1 : 0, so ? 14 : 6, dt), bate = seguir(e, 'bate', fz === 'volta' && T < .28 ? 1 : 0, 26, dt), cansa = seguir(e, 'cansa', fz === 'volta' && T > .28 ? 1 - suave(.7, 1, T) : 0, 7, dt), folego = Math.sin(t * 1.5 + s), pulo = e.ar;
+  por('raiz', null, 0, (so ? .04 : 0) - e.pouso * .05, 0, trava(-(m.v?.[1] || 0) * .03, -.2, .2) * pulo, 0, dor * .1 * Math.sin(t * 40), [esc * (1 + e.pouso * .08), esc * (1 - e.pouso * .1 + pulo * .06), esc * (1 + e.pouso * .08)]);
+  // A rachadura abre com o dano; cada metade balança no próprio tempo.
+  const racha = .012 + gasto * .1 + arma * .03 + dor * .05 + bate * .04;
+  for (const [l, n, f] of [[1, 'D', 0], [-1, 'E', .5]]) {
+    const q = passo(ph + f, .6, .34), sobe = Math.max(0, q.chao ? 0 : q.y) * anda, pe = so ? pulo * .1 : sobe * .14, centro = so ? -l * .3 : 0;
+    por('corpo' + n, 'raiz', centro + l * racha, .3 + folego * .012 + pe * .5 - cansa * .07 - bate * .08, bate * -.12, arma * .16 - bate * .42 + cansa * .2 + anda * .04, 0, l * (racha * -.5 + sobe * .1) + (so ? l * .1 + Math.sin(t * 7 + s) * .03 * (1 - pulo) : Math.sin(VOLTA * ph) * .04 * anda));
+    const ergue = mistura(.12 + (q.chao ? -1 : 1) * .2 * anda * l * Math.sin(VOLTA * ph), so ? 2.2 : 2.85, arma) * (1 - bate) + bate * .7 + cansa * .1; por('braco' + n, 'corpo' + n, l * .55, .62, -.02, ergue, 0, l * (.16 + arma * .12 - bate * .1)); por('punho' + n, 'braco' + n, l * .08, -.34, -.03, arma * -.5 + bate * .4, 0, 0, 1 + arma * .12);
+    por('perna' + n, 'raiz', centro + l * (so ? .3 : .27), .3 + pe, q.z * anda * (so ? .3 : 1) + (so ? 0 : (1 - anda) * l * -.03), so ? pulo * -.35 : (q.chao ? 0 : -Math.sin(q.k * Math.PI) * .5 * anda), 0, 0);
+  }
+  const estica = 1 + racha * 5; por('pontos', 'raiz', 0, .3 + folego * .012 - cansa * .07 - bate * .08, bate * -.12, arma * .16 - bate * .42 + cansa * .2, 0, 0, [estica, 1, 1 + racha * .4]);
+  return so ? Object.fromEntries([...IN_ladoCisma(so > 0 ? 'E' : 'D'), 'pontos'].map(k => [k, true])) : null;
+}
+ESCULPIDOS.cisma = { malhas: IN_CISMA, pose: IN_poseCisma, ritmo: v => 1.1 + v * .35, max: 24, juntas: { corpoD: 'corpoD', corpoE: 'corpoE', bracoD: 'bracoD', bracoE: 'bracoE', punhoD: 'punho', punhoE: 'punho', pernaD: 'perna', pernaE: 'perna', pontos: 'pontos' } };
+/* ---------- comportamento ---------- */
+// aviso, raio e distância do golpe, recuperação. O inteiro esmaga à frente; a metade pula e cai em cima.
+const IN_GOLPE_C = { inteiro: { arma: .8, volta: 1.1, r: 1.7, longe: 1.25, chega: 2.5 }, meta: { arma: .5, volta: .8, r: 1, longe: 0, chega: 2.6 } };
+const IN_alvoCisma = m => { const g = m.parte ? IN_GOLPE_C.meta : IN_GOLPE_C.inteiro; return m.cai || [m.p[0] - Math.sin(m.yaw) * g.longe, m.p[1], m.p[2] - Math.cos(m.yaw) * g.longe]; };
+function IN_iaCisma(m, dt, c) {
+  m.fz ||= 'anda'; m.fzT = (m.fzT || 0) + dt; const so = m.parte, g = so ? IN_GOLPE_C.meta : IN_GOLPE_C.inteiro, presa = IN_presa(m, c.dist, 15, 24), d = c.dh || 1; m.desperto = presa; let vel = 0;
+  if (m.fz === 'nasce') { if (m.fzT > .7 && m.chao) IN_fase(m, 'anda'); }
+  else if (m.fz === 'anda') {
+    if (presa) { FA_olhar(m, c.dx, c.dz); vel = d > (so ? .9 : 1.3) ? m.d.vel : 0; if (m.espera <= 0 && d < g.chega && Math.abs(c.dy) < 1.8 && m.chao && FA_alcanca(m)) { IN_fase(m, 'arma'); m.cai = so ? [J.j.p[0], m.p[1], J.j.p[2]] : null; efeito('cascudo', IN_perto(m) * (so ? .5 : 1)); } } else vel = FA_passeio(m, .6);
+  } else if (m.fz === 'arma') {
+    if (m.fzT < g.arma * .45) { FA_olhar(m, c.dx, c.dz); m.yaw += voltas(m.alvoYaw - m.yaw) * Math.min(1, dt * 6); }
+    if (so && !m.pulou && m.fzT > g.arma - .3) { m.pulou = true; const q = m.cai, n = Math.hypot(q[0] - m.p[0], q[2] - m.p[2]); m.v = [(q[0] - m.p[0]) / .42, 5.2, (q[2] - m.p[2]) / .42]; m.chao = false; void n; }
+    if (m.fzT >= g.arma) { IN_fase(m, 'volta'); m.pulou = false; m.bote = 1; efeito(so ? 'pPedra' : 'baque', IN_perto(m)); const a = IN_alvoCisma(m), e = Math.hypot(J.j.p[0] - a[0], J.j.p[2] - a[2]); if (e < g.r + J.j.l && Math.abs(c.dy) < 1.5 && FA_alcanca(m)) ferir(m.d.dano, `foi esmagado por ${m.d.um}`, c.dx / d * 7, c.dz / d * 7); for (let i = 0; i < (so ? 6 : 14); i++) { const q = sorte(6.28), r = sorte(g.r); part(a[0] + Math.cos(q) * r, a[1] + .1, a[2] + Math.sin(q) * r, C.roxo, { v: [Math.cos(q) * 2, sorte(1, 3.5), Math.sin(q) * 2], vida: .6, tam: .1, brilho: .5 }); } }
+  } else if (m.fzT > g.volta) { m.cai = null; m.espera = so ? .5 : .7; IN_fase(m, 'anda'); }
+  const p = [m.v[0], m.v[2]]; FA_mover(m, dt, vel, c, { gira: m.fz === 'anda' ? (so ? 7 : 3.5) : 0, salto: 8.3 }); if (m.fz === 'arma' && m.pulou || m.fz === 'nasce') { m.v[0] = p[0]; m.v[2] = p[1]; } // no pulo, segue a mira
+  if (so && m.fz === 'anda' && vel && m.chao && m.v[1] <= 0) m.v[1] = 3.6; // só tem uma perna
+  if (J.mobs.includes(m)) IN_corpoSol(m, dt, c); return true;
+}
+// As costuras cedem. As metades cabem no limite de hostis do jogo; onde não cabem, viram pó.
+function IN_parteCisma(m) {
+  if (m.parte) { J.j.abates--; registrar('cisma').vencidos--; return; } // metade vencida não conta outra vez
+  const vagas = (J.dif === 2 ? 16 : 10) - J.mobs.filter(o => o !== m && o.d.mau).length; efeito('quebrou', IN_perto(m));
+  for (const l of [1, -1].slice(0, Math.max(0, vagas))) { const dx = Math.cos(m.yaw) * l, dz = -Math.sin(m.yaw) * l, p = [m.p[0] + dx * .35, m.p[1] + .1, m.p[2] + dz * .35], o = criarMob('cisma', livreEm(p, IN_META.l, IN_META.h) ? p : [...m.p]); Object.assign(o, { parte: l, l: IN_META.l, h: IN_META.h, vida: IN_META.vida, yaw: m.yaw, alvoYaw: m.yaw, v: [dx * 3.4, 4.6, dz * 3.4], bravo: true, desperto: true, previa: m.previa }); IN_fase(o, 'nasce'); o.d = Object.create(MOB.cisma, { xp: { value: 0 }, cai: { value: [] }, vida: { value: IN_META.vida }, vel: { value: IN_META.vel }, dano: { value: IN_META.dano }, l: { value: IN_META.l }, h: { value: IN_META.h } }); }
+}
+// Onde o golpe vai cair: um círculo que enche do contorno ao meio.
+function IN_marcaCisma(m, t) {
+  if (m.fz !== 'arma') return; const g = m.parte ? IN_GOLPE_C.meta : IN_GOLPE_C.inteiro, k = trava(m.fzT / g.arma), a = IN_alvoCisma(m), y = MG_chao(a[0], a[2], a[1] + .5), p = [a[0], y + .07, a[2]], nasce = suave(0, .25, k);
+  MG_anel(p, g.r, { larg: .22, esp: .06, seg: 22, cor: mescla(MG_VEU.prende, MG_VEU.fere, k), escuro: .5, prog: nasce, chao: MG_chao, s: 3 }); MG_anel(p, Math.max(.12, g.r * k), { larg: .16, esp: .07, seg: 18, cor: mescla(MG_VEU.fere, MG_VEU.nucleo, suave(.6, 1, k)), escuro: .4, alfa: .5 + .5 * k, chao: MG_chao, alto: .1, s: 5 });
+  MG_racha(p, MG_X, MG_Z, .15, g.r * .95, m.parte ? 4 : 7, { cor: MG_VEU.fere, esp: .03, alfa: k, ate: nasce, s: 7, chao: MG_chao, torto: .24, fase: CALMO.matches ? 0 : t }); MG_luz('ic' + a[0].toFixed(1) + a[2].toFixed(1), [a[0], y + .8, a[2]], g.r + 4, MG_VEU.luz, .3 + .7 * k);
+}
+IN_criar('cisma', { n: 'Fragmento vivo', um: 'um Fragmento vivo', mau: true, vida: 24, l: .55, h: 1.35, vel: 1.25, dano: 5, xp: 10, teto: 2, voz: IN_VOZ('cascudo'), cai: [['pedra', 1, 3], ['lasca', 1, 2], ['essencia', 0, 2]], ia: IN_iaCisma, aoMorrer: IN_parteCisma, traca: IN_marcaCisma, pecas: FA_cores('#463f6c', '#8a44ee', '#7f74ad', '#c493ff'),
+  nasce: l => l.escuro ? l.caverna ? .5 : .15 : 0 }, 'Lento e pesado. A rachadura abre conforme ele apanha; vencido, as duas metades seguem aos pulos. O círculo no chão mostra onde o golpe cai.', 'No fundo das cavernas, e às vezes na noite da superfície');
+if (TESTE) queueMicrotask(() => Object.assign(window.T, { IN_META, IN_GOLPE_C }));
+
+/* ====================== ARAUTO ====================== */
+// Fica atrás dos outros, com um estandarte nas costas do mundo. Do cristal dele saem até três fios de luz; quem está ligado bate mais forte, anda mais e apanha menos.
+// Bater nele corta todos os fios de uma vez e o deixa tonto. Sozinho, só sabe empurrar quem chega perto.
+const IN_FIO = { quantos: 3, alcance: 12, larga: 16, liga: 1.2, dano: 1.35, vel: 1.2, sofre: .65 };
+const IN_ARAUTO = () => {
+  // Cabeça em sino deitado: a boca de osso aberta para a frente, e lá no fundo a voz acesa.
+  const sino = (i, k) => i === 4 ? OSSO : i > 4 ? OCO : i === 3 ? (k % 2 ? OSSO_VELHO : OSSO) : (i + k) % 2 ? BASALTO : LASCADO, dedo = x => ponta([x, -.06, -.04], [x * 1.4, -.2, -.1], .055, .055, OSSO, [0, 0, 1]);
+  return {
+    manto: [...loft('y', [[0, 0, .02, .82, .72], [0, .1, .02, .9, .8], [0, .42, .02, .66, .58], [0, .74, .02, .48, .42], [0, .94, .04, .4, .34]], OITAVO, (i, k) => i === 0 ? VEU_FRACO : (i + k) % 3 ? PANO_ESC : PANO),
+      // Estola de osso e pano, com três losangos acesos descendo pela frente.
+      ...haste([[0, .9, -.2, .2, .05], [0, .6, -.28, .22, .05], [0, .3, -.37, .25, .05], [0, .1, -.42, .22, .04]], (i, k) => k % 2 ? FORRO : PANO), ...[[.74, .1, -.27], [.5, .12, -.34], [.24, .14, -.42]].flatMap(([y, w, z]) => haste([[0, y + w * .85, z + .02, 0, 0], [0, y, z - .02, w, .05], [0, y - w * .85, z - .01, 0, 0]], IN_NEON)),
+      ...[1, 3, 5, 7].flatMap(i => { const a = i * Math.PI / 4 + .4, c = Math.cos(a), s = Math.sin(a); return ponta([s * .41, .12, c * .37 + .02], [s * .56, -.02, c * .5 + .02], .24, .06, PANO, [s, 0, c]); })],
+    gola: [...dois(move3(bloco(0, 0, 0, .34, .26, .44, BASALTO, LASCADO, { b: .05, topo: .7 }), .27, .02, .03, 0, 0, -.42)), ...loft('y', [[0, -.1, .02, .5, .42], [0, .04, .02, .52, .44], [0, .12, .02, .34, .3]], OITAVO, (i, k) => k % 2 ? PANO : FORRO)],
+    cabeca: [...loft('z', [[0, .22, .34, .16, .16], [0, .22, .2, .36, .36], [0, .21, -.04, .44, .44], [0, .2, -.24, .6, .58], [0, .2, -.42, .86, .82], [0, .2, -.44, .7, .66], [0, .2, -.3, .44, .42], [0, .2, -.06, .26, .26]], OITAVO, sino), ...haste([[0, .2, -.06, 0, 0], [0, .2, -.16, .24, .24], [0, .2, -.3, 0, 0]], IN_NEON, HEX6, [0, 1, 0]),
+      ...costura([[.0, .55, -.3, .2, .5]]), ...dois(haste([[.13, .4, .05, .12, .11], [.24, .56, .12, .12, .11], [.26, .78, .24, .06, .06], [.2, .92, .32, 0, 0]], (i, k) => i > 1 ? IN_CR_C : k % 2 ? OSSO : OSSO_VELHO, LOSANGO, [0, 0, 1]))],
+    manga: haste([[0, .06, 0, .14, .14], [0, -.12, 0, .2, .19], [0, -.3, 0, .28, .24], [0, -.33, 0, .2, .17]], (i, k) => i > 1 ? OCO : k % 2 ? PANO : PANO_ESC, OITAVO), mao: [...bloco(0, -.04, 0, .15, .12, .15, OSSO_VELHO, OSSO, { b: .03 }), ...[-.05, 0.001, .05].flatMap(dedo)],
+    // Haste do estandarte, travessa e, no alto, meio aro partido segurando o cristal de onde saem os fios.
+    haste: [...haste([[0, -1.0, 0, .05, .05], [0, -.4, 0, .075, .075], [0, .9, 0, .065, .065]], (i, k) => k % 2 ? OSSO : OSSO_VELHO), ...bloco(0, .62, 0, .66, .09, .1, BASALTO, LASCADO, { b: .025 }), ...dois(ponta([.31, .62, 0], [.43, .7, 0], .09, .08, LASCADO, [0, 0, 1])),
+      ...[-1, 1].flatMap(l => haste([[l * .05, .86, 0, .09, .1], [l * .2, .98, 0, .1, .12], [l * .22, 1.18, 0, .08, .1], [l * .1, 1.34, 0, 0, 0]], (i, k) => k % 2 ? LASCADO : BASALTO, OITAVO)), ...haste([[0, .92, 0, 0, 0], [0, 1.08, 0, .17, .17], [0, 1.17, 0, .15, .15], [0, 1.36, 0, 0, 0]], (i, k) => k % 2 ? IN_CR_C : IN_CR, HEX6)],
+    pano: [...pano(4, 3, (u, v) => { const barra = [.62, .86, .72, .9, .58][Math.round(u * 4)]; return [(u - .5) * .56, -v * barra, ((Math.round(u * 4) % 2) - .5) * .05]; }, (i, j) => (i === 1 || i === 2) && j === 1 ? FORRO : i % 2 ? PANO : PANO_ESC, FORRO), ...haste([[0, -.16, -.06, 0, 0], [0, -.32, -.07, .17, .03], [0, -.48, -.06, 0, 0]], IN_NEON), ...haste([[0, -.16, .06, 0, 0], [0, -.32, .07, .17, .03], [0, -.48, .06, 0, 0]], IN_NEON)],
+  };
+};
+const IN_X_HASTE = .5; // a haste fica à direita do corpo
+function IN_poseArauto(e, m, t, por) {
+  const dt = FA_passou(e, t), s = e.s, fz = m.fz || 'guia', T = m.fzT || 0, dor = e.dor, liga = seguir(e, 'liga', m.fios?.length ? 1 : 0, 5, dt), mole = seguir(e, 'mole', fz === 'atordoa' ? 1 : 0, 9, dt), sopra = seguir(e, 'sopra', fz === 'sopra' ? 1 : 0, 8, dt), solta = seguir(e, 'solta', fz === 'soprou' ? 1 : 0, 26, dt), vf = seguir(e, 'vf', -((m.v?.[0] || 0) * Math.sin(m.yaw || 0) + (m.v?.[2] || 0) * Math.cos(m.yaw || 0)), 4, dt), folego = Math.sin(t * 1.5 + s), rege = Math.sin(t * 3.1 + s);
+  por('manto', null, dor * Math.sin(t * 41) * .03, .05 + folego * .02 - mole * .04 - (m.degrau || 0), 0, trava(vf * .07, -.2, .2) + mole * .22 - sopra * .16 + solta * .2, 0, Math.sin(t * 1.1 + s) * .03 + mole * .1 * Math.sin(t * 6), [1 + folego * .012, 1 - mole * .06, 1 + folego * .012]);
+  por('gola', 'manto', 0, .92, .02, 0, 0, 0); por('cabeca', 'gola', 0, .06, -.02, -.1 - liga * .14 - sopra * .3 + solta * .34 + mole * .55 + folego * .03, Math.sin(t * .7 + s) * .2 * (1 - liga) * (1 - sopra), mole * .2, 1 + solta * .12);
+  // A mão direita segura o estandarte; a esquerda rege quem está ligado.
+  const ergue = liga * .16 + .02 * folego - mole * .1; por('haste', 'manto', IN_X_HASTE, 1.02 + ergue, -.1, -.05 + mole * -.3 + solta * .3 - trava(vf * .07, -.2, .2), 0, mole * -.3 - Math.sin(t * 1.1 + s) * .03); por('bandeira', 'haste', 0, .57, -.02, .05 + trava(vf * .16, -.6, .6) + Math.sin(t * 1.9 + s) * .07, Math.sin(t * 1.2 + s) * .08, 0);
+  por('mangaD', 'manto', .27, .82, -.02, 1.0 + ergue * .8, 0, .5); por('maoD', 'mangaD', 0, -.3, 0, .2, 0, 0); por('mangaE', 'manto', -.27, .82, -.02, mistura(.5, 1.9 + rege * .3, liga) + sopra * .6 - mole * .4, 0, -.3 - liga * (.25 + .2 * Math.cos(t * 3.1 + s))); por('maoE', 'mangaE', 0, -.3, 0, -.3 * liga + rege * .3 * liga, 0, 0);
+}
+ESCULPIDOS.arauto = { malhas: IN_ARAUTO, pose: IN_poseArauto, ritmo: () => 1, max: 8, juntas: { manto: 'manto', gola: 'gola', cabeca: 'cabeca', haste: 'haste', bandeira: 'pano', mangaD: 'manga', mangaE: 'manga', maoD: 'mao', maoE: 'mao' } };
+/* ---------- os fios ---------- */
+const IN_cristal = m => [m.p[0] + Math.cos(m.yaw) * IN_X_HASTE + Math.sin(m.yaw) * .1, m.p[1] + 2.3, m.p[2] - Math.sin(m.yaw) * IN_X_HASTE + Math.cos(m.yaw) * .1];
+// O aliado ganha uma ficha por cima da dele, só enquanto o fio existe. Nada em MOB muda.
+function IN_fortalece(a, m) {
+  const D = a.d, fere = D.aoFerir, g = D.golpes && Object.fromEntries(Object.entries(D.golpes).map(([k, q]) => [k, Object.create(q, { dano: { value: q.dano * IN_FIO.dano } })]));
+  a.fio = { de: m, d: D }; a.d = Object.create(D, { dano: { value: (D.dano || 0) * IN_FIO.dano }, vel: { value: D.vel * IN_FIO.vel }, aoFerir: { value: (o, d, kx, kz) => (fere ? fere(o, d, kx, kz) ?? d : d) * IN_FIO.sofre }, ...(g && { golpes: { value: g } }) });
+}
+const IN_enfraquece = a => { if (a.fio) { a.d = a.fio.d; a.fio = null; } };
+function IN_corta(m) { for (const f of m.fios || []) IN_enfraquece(f.a); m.fios = []; }
+const IN_podeLigar = (m, o) => o !== m && o.d.mau && !o.d.chefe && !o.de && !o.fio && !o.oculto && o.t !== 'arauto' && MOB[o.t] && !m.fios.some(f => f.a === o) && Math.hypot(o.p[0] - m.p[0], o.p[2] - m.p[2]) < IN_FIO.alcance && Math.abs(o.p[1] - m.p[1]) < 5 && IN_ve(IN_cristal(m), [o.p[0], o.p[1] + o.h * .6, o.p[2]]);
+function IN_fios(m, dt) {
+  m.fios = m.fios.filter(f => { const o = f.a, vale = J.mobs.includes(o) && Math.hypot(o.p[0] - m.p[0], o.p[2] - m.p[2]) < IN_FIO.larga && (!o.fio || o.fio.de === m); if (!vale) { if (o.fio?.de === m) IN_enfraquece(o); return false; } f.k = Math.min(1, f.k + dt / IN_FIO.liga); if (f.k === 1 && !o.fio) { IN_fortalece(o, m); efeito('cheio', IN_perto(o)); } return true; });
+  if ((m.procura = (m.procura || 0) - dt) > 0 || m.fios.length >= IN_FIO.quantos) return; m.procura = .5; const o = J.mobs.filter(o => IN_podeLigar(m, o)).sort((a, b) => Math.hypot(a.p[0] - m.p[0], a.p[2] - m.p[2]) - Math.hypot(b.p[0] - m.p[0], b.p[2] - m.p[2]))[0]; if (o) { m.fios.push({ a: o, k: 0 }); efeito('solta', IN_perto(m) * .5); }
+}
+/* ---------- comportamento ---------- */
+function IN_iaArauto(m, dt, c) {
+  m.fz ||= 'guia'; m.fios ||= []; m.fzT = (m.fzT || 0) + dt; const presa = IN_presa(m, c.dist, 20, 30), d = c.dh || 1; m.desperto = presa; let vx = 0, vz = 0;
+  if (m.fz === 'atordoa') { if (m.fzT > 1.8) IN_fase(m, 'guia'); }
+  else {
+    if (presa) IN_fios(m, dt); else if (m.fios.length) IN_corta(m);
+    if (m.fz === 'guia') {
+      if (!presa) { const v = FA_passeio(m, .5); m.yaw += voltas(m.alvoYaw - m.yaw) * Math.min(1, dt * 3); vx = -Math.sin(m.yaw) * v; vz = -Math.cos(m.yaw) * v; }
+      else {
+        IN_vira(m, c.dx, c.dz, dt, 5); const fora = d < 9 ? -1 : d > 13 ? 1 : 0; let gx = c.dx / d * fora, gz = c.dz / d * fora; // longe, mas à vista
+        const meio = m.fios.reduce((q, f) => [q[0] + f.a.p[0] / m.fios.length, q[1] + f.a.p[2] / m.fios.length], [0, 0]); if (m.fios.length) { const ax = meio[0] - J.j.p[0], az = meio[1] - J.j.p[2], l = (-c.dx * az + c.dz * ax) / d / (Math.hypot(ax, az) || 1); gx += -c.dz / d * trava(l * 3, -.8, .8); gz += c.dx / d * trava(l * 3, -.8, .8); } // e com os aliados no meio do caminho
+        vx = gx * m.d.vel; vz = gz * m.d.vel; if (d < 2.8 && m.espera <= 0 && Math.abs(c.dy) < 1.6) { IN_fase(m, 'sopra'); efeito('ventila', IN_perto(m)); }
+      }
+    } else if (m.fz === 'sopra') { IN_vira(m, c.dx, c.dz, dt, 5); if (m.fzT > .75) { IN_fase(m, 'soprou'); m.espera = 2.6; m.bote = 1; efeito('investida', IN_perto(m)); if (presa && d < 3.4 && Math.abs(c.dy) < 1.8 && FA_alcanca(m)) ferir(m.d.dano, `foi varrido pela voz de ${m.d.um}`, c.dx / d * 13, c.dz / d * 13); } }
+    else if (m.fzT > .5) IN_fase(m, 'guia');
+  }
+  if (IN_desliza(m, dt, vx, vz) && presa && m.fz === 'guia') m.procura = Math.min(m.procura || 0, .1); IN_corpo(m, dt, c); if (!J.mobs.includes(m)) IN_corta(m); return true;
+}
+const IN_fereArauto = (m, d) => { if (m.fios?.length) efeito('quebrou', .8); IN_corta(m); IN_fase(m, 'atordoa'); return d; };
+// Fio: nasce no cristal, chega ao aliado e pulsa na direção dele. Quem já está forte leva um anel nos pés.
+function IN_desenhaFios(m, t) {
+  const calmo = CALMO.matches, o = IN_cristal(m);
+  for (const [i, f] of (m.fios || []).entries()) {
+    const a = f.a, q = [a.p[0], a.p[1] + a.h * .6, a.p[2]], forte = a.fio?.de === m, meio = [0, 1, 2].map(k => (o[k] + q[k]) / 2 + (k === 1 ? .7 + (calmo ? 0 : Math.sin(t * 1.6 + i * 2) * .15) : 0)), cor = forte ? MG_VEU.fere : MG_VEU.prende;
+    MG_fio(o, q, { c: meio, esp: forte ? .06 : .035, cor, nucleo: forte ? MG_VEU.nucleo : cor, escuro: .3, ate: f.k, forma: forte ? 1 : 0, s: i + 2 }); MG_fio(o, q, { c: meio, esp: .03, cor: MG_VEU.prende, ate: f.k, torto: .22, alfa: .8, fase: calmo ? 0 : t * 3, s: i + 11 });
+    if (forte) { const y = MG_chao(a.p[0], a.p[2], a.p[1] + .4), r = a.l + .4; MG_anel([a.p[0], y + .07, a.p[2]], r, { larg: .24, esp: .05, seg: 20, cor: MG_VEU.fere, sinal: MG_VEU.nucleo, escuro: .5, n: 6, giro: calmo ? 0 : t * 1.4, chao: MG_chao, s: i }); MG_luz('ia' + i + m.fase.toFixed(0), q, 4, MG_VEU.luz, .5); if (OP.particulas) for (let k = 0; k < 3; k++) { const u = ((calmo ? .3 : t * .9) + k / 3) % 1, w = 1 - u; MG_grao([0, 1, 2].map(e => w * w * o[e] + 2 * w * u * meio[e] + u * u * q[e]), .1, { cor: MG_VEU.nucleo }); } }
+  }
+  if (m.fios?.length) MG_luz('ib' + m.fase.toFixed(0), o, 5, MG_VEU.luz, .7);
+  if (m.fz === 'sopra') { const k = trava(m.fzT / .75), y = MG_chao(m.p[0], m.p[2], m.p[1] + .4); MG_anel([m.p[0], y + .08, m.p[2]], 3.4, { larg: .3, esp: .055, seg: 28, cor: MG_VEU.prende, escuro: .5, prog: suave(0, .3, k), chao: MG_chao, s: 4 }); MG_anel([m.p[0], y + .1, m.p[2]], Math.max(.2, 3.4 * k), { larg: .2, esp: .06, seg: 24, cor: MG_VEU.fere, escuro: .4, chao: MG_chao, s: 6 }); }
+}
+IN_criar('arauto', { n: 'Arauto', um: 'um Arauto', mau: true, vida: 16, l: .42, h: 1.75, vel: 2.1, dano: 2, xp: 11, teto: 1, voz: IN_VOZ('cascudo'), cai: [['essencia', 1, 3], ['lasca', 0, 2]], ia: IN_iaArauto, aoFerir: IN_fereArauto, aoMorrer: IN_corta, traca: IN_desenhaFios, pecas: FA_cores('#4a3a70', '#b14bff', '#bdb1c0', '#463f6c'),
+  nasce: l => l.escuro ? l.caverna ? .15 : .12 : 0 }, 'Não luta bem sozinho: liga até três criaturas por fios de luz e as deixa mais fortes. Acerte o Arauto primeiro, e os fios se cortam de uma vez.', 'No escuro, atrás de outras criaturas do Véu');
+if (TESTE) queueMicrotask(() => Object.assign(window.T, { IN_FIO, IN_cristal, IN_corta }));
+
+/* ====================== INIMIGOS DO VÉU: ENCAIXE NO JOGO ====================== */
+// Nada é salvo: hostil não fica no mundo guardado. Quem tem traca desenha por cima do corpo, com o traço das magias.
+novaFrente({
+  nome: 'inimigos',
+  tick() { for (const a of J.mobs || []) if (a.fio && !J.mobs.includes(a.fio.de)) IN_enfraquece(a); }, // o Arauto pode sair do mundo sem passar por aoMorrer: longe demais, sol ou lava
+  desenhar(t) { if (J.mobs) for (const m of J.mobs) m.d.traca?.(m, t); },
+});
+
 /* ====================== GUARDIÃO DO VÉU: O PLANO DA LUTA ====================== */
 // Conta pura: que golpe vem em cada fase, onde cada magia nasce e quando. teste-guardiao.mjs roda este arquivo no Node e confere, par a par, que sempre há por onde sair.
 const GU_FASES = [1, .68, .36], GU_RAIO = 15, GU_RITMO = [1.12, 1, .92];
