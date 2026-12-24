@@ -94,7 +94,7 @@ func _vai() -> void:
 	print("%d de %d caixas iguais às do jogo" % [bons, tot])
 	print("FALTAS: ", ", ".join(Falta.vistas.keys()))
 	quit(0 if bons == tot else 1)
-func _estado() -> void:
+static func _estado() -> void:
 	var e: Dictionary = Dados.inteiros(JSON.parse_string(FileAccess.get_file_as_string(PASTA + "estado.json")))
 	J.m = Mundo_.new()
 	J.g = Gerador.new()

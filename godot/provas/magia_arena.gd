@@ -1,6 +1,6 @@
 extends SceneTree
 # O Observatório, a cratera e as duas lutas dentro da cena principal, com o terreno de verdade. Mesmas câmeras, golpes e tempos de laboratorio/guardiao/fotos.mjs.
-#   PROVA=magia_arena node godot/ferramentas/vez.mjs tela "node godot/provas/magia-tela.mjs --direto=2024 --teste --qualidade=media --pasta=<pasta> --parte=lugar|luta|fenix"
+#   PROVA=magia_arena node godot/ferramentas/vez.mjs tela "node godot/provas/magia-tela.mjs --direto=2024 --teste --qualidade=media --pasta=<pasta> --parte=lugar|luta|fenix|olhos"
 const DT := 1 / 60.0
 const LUGAR := [["1-longe-noite", .72, [70, 26, 15], [0, 0, 9]], ["2-frente-dia", .2, [43, 2.5, 6], [4, 0, 6]], ["3-frente-noite", .72, [43, 2.5, 6], [4, 0, 6]], ["4-selo-noite", .72, [26.5, -2.6, 2.4], [19, .6, 2.4]], ["6-arena-noite", .72, [12, 5, 9], [-6, -1, 2]]]
 const LUTA := [["selo", 1.0, 1.75, "10-primeira-fase-selo"], ["feixe", 1.0, 2.75, "12-primeira-fase-feixe"], ["chuva", .6, 2.75, "13-segunda-fase-chuva"], ["campo", .6, 3.4, "14-segunda-fase-campo"], ["portais", .6, 2.3, "15-segunda-fase-portais"], ["selo+feixe", .3, 1.45, "16-fase-final-selo-e-feixe"]]
@@ -19,9 +19,10 @@ func parado(p: Vector3) -> void:
 # Um quadro inteiro do jogo, com a câmera da foto no lugar da câmera do jogador.
 func quadro(dt := DT) -> void:
 	var c: Camera3D = alfa.tela.camera
-	c.fov = olho[2]
-	c.position = olho[0]
-	c.look_at(olho[1])
+	if op.parte != "olhos":
+		c.fov = olho[2]
+		c.position = olho[0]
+		c.look_at(olho[1])
 	Laco.quadro(dt)
 	alfa.terreno.atualizar(c.position)
 	await process_frame
@@ -64,16 +65,17 @@ func _vai() -> void:
 	root.add_child(alfa)
 	while alfa.terreno == null: await process_frame
 	alfa.set_process(false) # daqui em diante quem anda o quadro é a prova
-	Partes.cam = Camera3D.new() # a câmera do jogador vai para uma que ninguém vê
-	alfa.tela.mundo.add_child(Partes.cam) # no mesmo mundo: o corpo do jogador é pendurado no dela
+	if op.parte != "olhos": Partes.cam = Camera3D.new() # a câmera do jogador vai para uma que ninguém vê
+	if op.parte != "olhos": alfa.tela.mundo.add_child(Partes.cam) # no mesmo mundo: o corpo do jogador é pendurado no dela
 	J.pronto = true
-	J.vista = 1
+	J.vista = 0 if op.parte == "olhos" else 1
 	J.dia = 3
 	J.clima = {"chove": false, "i": 0.0, "n": 1, "t": 1e9}
 	if op.parte == "fenix": await _fenix()
 	else: await _guardiao()
 	print("faltas: ", ", ".join(Falta.vistas.keys()))
 	await process_frame
+	if op.has("fecho"): alfa.tree_exited.connect(Fecho.soltar)
 	alfa.sair()
 
 func acostuma(p: Vector3) -> void: # a exposição se ajusta à hora

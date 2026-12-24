@@ -3,7 +3,7 @@ class_name Maos
 
 # eixo: para onde o polegar aponta ao longo do cabo; sem ele, a palma fica para cima e a mão aberta apoia o que está em ponto.
 static func bracoNaTela(ponto: Vector3, eixo, lado: int, luz: Vector3) -> void:
-	if not Gente.minha: Gente.usarAparencia()
+	if not Gente.minha: Gente.usarAparencia(J.OP.get("pessoa")) # a escolha gravada
 	var P := Partes.info
 	var L := "D" if lado > 0 else "E"
 	var q := Partes.camera().global_basis
