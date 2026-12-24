@@ -462,6 +462,13 @@ func mundos() -> void:
 			Salvar.salvar()
 			igual(lista[n].nome, Salvar.ler("m:" + lista[n].id), d, 1e-4)
 		else: Salvar.salvar()
+	# Salvar em segundo plano grava o mesmo arquivo, com o retrato do instante em que foi pedido.
+	Salvar.salvar()
+	var antes = Salvar.ler("m:" + J.id)
+	Salvar.salvar(true)
+	J.j.vida = 1
+	J.ed.clear()
+	igual("salvar em segundo plano", Salvar.ler("m:" + J.id), antes)
 	igual("exportar", Salvar.exportarPara(PASTA + "volta.json"), true)
 	# Arquivo estragado: a cópia anterior assume, e o estragado fica guardado ao lado.
 	var a := Salvar.arquivo("m:" + lista[0].id)

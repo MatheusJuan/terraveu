@@ -18,6 +18,10 @@ static func _ilegivel(a: String): # o texto lido como JSON, ou null
 
 # Arquivo ilegível nunca é jogado fora: vai para o lado e a cópia anterior assume.
 static func ler(k: String, p = null):
+	escoar()
+	return _ler(k, p)
+
+static func _ler(k: String, p = null):
 	var a := arquivo(k)
 	var bom = _ilegivel(a)
 	if bom != null: return bom
@@ -30,7 +34,7 @@ static func ler(k: String, p = null):
 	if k == "mundos":
 		var l := _refazerLista()
 		if l:
-			gravar(k, l)
+			_gravar(k, l)
 			return l
 	return p
 
@@ -47,6 +51,10 @@ static func _refazerLista() -> Array:
 
 # Grava ao lado e troca o arquivo de uma vez: queda no meio não estraga o anterior.
 static func gravar(k: String, v) -> bool:
+	escoar()
+	return _gravar(k, v)
+
+static func _gravar(k: String, v) -> bool:
 	var a := arquivo(k)
 	DirAccess.make_dir_recursive_absolute(a.get_base_dir())
 	var f := FileAccess.open(a + ".tmp", FileAccess.WRITE)
@@ -58,6 +66,7 @@ static func gravar(k: String, v) -> bool:
 	return DirAccess.rename_absolute(a + ".tmp", a) == OK
 
 static func apagar(id: String) -> void:
+	escoar()
 	for a in [arquivo("m:" + id), arquivo("m:" + id) + ".bak"]:
 		if FileAccess.file_exists(a): DirAccess.remove_absolute(a)
 	gravar("mundos", ler("mundos", []).filter(func(w): return w.id != id))
@@ -148,7 +157,14 @@ static func abrirMundo(seed_: int, gen := 4, protege = null) -> void:
 	J.livre = true
 static var _J: GDScript = load("res://base/estado.gd")
 
-static func salvar() -> bool:
+# atras: converte e grava em outra linha de execução, para o salvamento automático não engasgar o quadro. Quem lê ou grava depois espera a vez.
+static var _tarefa := -1
+static func escoar() -> void: # espera o que ainda está sendo gravado
+	if _tarefa < 0: return
+	WorkerThreadPool.wait_for_task_completion(_tarefa)
+	_tarefa = -1
+
+static func salvar(atras := false) -> bool:
 	if not J.id or not J.j: return false
 	for f in Frentes.lista:
 		if not f.has("guardar"): continue
@@ -165,19 +181,24 @@ static func salvar() -> bool:
 			if m.get(k) != null: g[k] = m[k]
 		rebanho.append(g)
 	var s := {"seed": J.seed, "gen": J.gen, "protege": J.protege, "frentes": J.frentes, "dif": J.dif, "t": J.t, "dia": J.dia, "j": J.j}
-	s.merge(guardarEd(J.ed))
-	s.merge({"cont": _pares(J.cont), "mapa": _pares(J.mapa), "barcos": J.barcos, "clima": J.clima, "criativo": J.criativo, "voa": J.voa, "chefeDia": 0 if J.mobs.any(func(m): return m.d.get("chefe")) else J.chefeDia, "rebanho": rebanho, "cresce": _pares(J.cresce), "plantas": _pares(J.plantas), "solo": _pares(J.solo), "solto": solto})
-	ok = gravar("m:" + J.id, s)
-	var l: Array = ler("mundos", [])
-	for w in l:
-		if w.id != J.id: continue
-		w.dia = J.dia
-		w.nivel = J.j.nivel
-		w.em = _hoje()
-		gravar("mundos", l)
-		break
+	s.merge({"cont": _pares(J.cont), "mapa": _pares(J.mapa), "barcos": J.barcos, "clima": J.clima, "criativo": J.criativo, "voa": J.voa, "chefeDia": 0 if J.mobs.any(func(m): return m.d.get("chefe")) else J.chefeDia, "rebanho": rebanho, "cresce": _pares(J.cresce), "plantas": _pares(J.plantas), "solo": _pares(J.solo), "solto": solto, "ed": J.ed})
+	escoar()
+	if atras: _tarefa = WorkerThreadPool.add_task(_gravarMundo.bind(J.id, s.duplicate(true)))
+	else: _gravarMundo(J.id, s)
 	J.mudou = false
 	return ok
+
+static func _gravarMundo(id: String, s: Dictionary) -> void:
+	s.merge(guardarEd(s.ed), true)
+	ok = _gravar("m:" + id, s)
+	var l: Array = _ler("mundos", [])
+	for w in l:
+		if w.id != id: continue
+		w.dia = s.dia
+		w.nivel = s.j.nivel
+		w.em = _hoje()
+		_gravar("mundos", l)
+		break
 
 static func _hoje() -> int: return int(Time.get_unix_time_from_system() * 1000)
 static func _base36(n: int) -> String:

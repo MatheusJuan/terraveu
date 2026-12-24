@@ -28,7 +28,7 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 | `tempoDe`, `colhe`, `faltaPara` | igual | 255 blocos com 14 ferramentas, módulos e talentos |
 | `quebrar`, `derrubar`, `quedas`, árvore do Véu, `parDe` | parcial * | Blocos trocados e itens que caem, com o sorteio fixo em dois valores |
 | `usar`, colocar bloco, porta, cama, baú, placa, lanterna de parede | parcial * | 22 usos |
-| `minerar`, `atacar` | igual | 1.350 quadros de broca, picareta, lâmina, laser, arador e construtor; 48 ataques, conferindo o dano entregue a `Vida.ferirMob` |
+| `minerar`, `atacar` | igual | 1.650 quadros de broca, picareta, lâmina, laser, arador e construtor; 48 ataques, conferindo o dano entregue a `Vida.ferirMob` |
 | Itens e mochila: `novo`, `contar`, `guardar`, `tirar`, `clicar`, `converter`, `defesaDe`, `saque` | igual | 1.500 operações em sequência, 60 baús sorteados |
 | Cliques na mochila, baú, forno, refinador e gerador | igual | 2.400 cliques, com botão direito e Shift |
 | Fornalha, fogueira, refinador, geradores | igual | 480 e 400 tiques por caso |
@@ -40,6 +40,7 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 | `dormir`, `adormecer` | parcial | Escrito, sem prova: depende do gerador da frente mundo |
 | `tingir` | parcial | Escrito, sem prova: depende da aparência da frente oficios |
 | `salvar`, `carregar`, importar, exportar | igual | Três mundos exportados pelo original, abertos, regravados e comparados. Aceita `edAlto` e mundo antigo |
+| Salvar sem parar o quadro, `Salvar.salvar(true)` | igual | Grava o mesmo arquivo. Num mundo com 300 chunks mexidos, segurou o quadro por 15 a 21 ms, contra 157 a 196 ms esperando o disco, na mesma volta e com a máquina ocupada |
 | Recusa de arquivo quebrado, incompleto ou de versão mais nova | igual | Mesmas mensagens de `desktop/mundos.cjs`. Nada é gravado |
 | Arquivo estragado no disco | igual | A cópia `.bak` assume, e o estragado fica guardado ao lado |
 | `criarMundo` | parcial | Escrito, sem prova: depende do gerador |
