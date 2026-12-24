@@ -185,6 +185,113 @@ func mudar(x: int, y: int, z: int, id: int) -> bool:
 		_espalhar(k)
 	return true
 
+# Recebe um chunk recém-gerado e acende a luz dele e a que atravessa as bordas.
+func entrar(cx: int, cz: int, b: PackedByteArray, topo: int) -> Chunk:
+	Blocos.carregar()
+	var r := Chunk.new()
+	r.cx = cx
+	r.cz = cz
+	r.b = b
+	r.topo = topo
+	for k in 3:
+		var l := PackedByteArray()
+		l.resize(b.size())
+		r.l.append(l)
+	c[Vector2i(cx, cz)] = r
+	_ult = r
+	var S := PackedByteArray()
+	S.resize(b.size())
+	S.fill(15)
+	var opac := Blocos.OPAC
+	for i in 256:
+		var l := 15
+		for y in range(topo, -1, -1):
+			if l > 0: l = maxi(0, l - opac[b[i | y << 8]])
+			S[i | y << 8] = l
+	r.l[0] = S
+	var x0 := cx * 16
+	var z0 := cz * 16
+	var viz := [chunk(cx + 1, cz), chunk(cx - 1, cz), chunk(cx, cz + 1), chunk(cx, cz - 1)]
+	_ult = r
+	for k in 3:
+		var lim := topo + 1
+		if k:
+			var E := Blocos.EMITE[k]
+			for i in b.size():
+				if E[b[i]]:
+					r.l[k][i] = E[b[i]]
+					_por(x0 + (i & 15), i >> 8, z0 + (i >> 4 & 15))
+		else:
+			for i in (topo + 1) * 256:
+				var l := S[i] - 1
+				if l < 1: continue
+				var x := i & 15
+				var z := i >> 4 & 15
+				if (x < 15 and S[i + 1] < l) or (x and S[i - 1] < l) or (z < 15 and S[i + 16] < l) or (z and S[i - 16] < l) or (i > 255 and S[i - 256] < l): _por(x0 + x, i >> 8, z0 + z)
+		for d in 4:
+			var v: Chunk = viz[d]
+			if not v: continue
+			var ate := mini(H - 1, maxi(lim, v.topo + 1) + (15 if k else 0)) # luz de bloco passa da altura do terreno
+			for y in ate + 1:
+				for t in 16:
+					var a := (0 if d else 15) | t << 4 if d < 2 else t | (15 if d == 2 else 0) << 4
+					var e := (15 if d else 0) | t << 4 if d < 2 else t | (0 if d == 2 else 15) << 4
+					var la: int = r.l[k][a | y << 8]
+					var le: int = v.l[k][e | y << 8]
+					if la > le + 1: _por(x0 + (a & 15), y, z0 + (a >> 4))
+					elif le > la + 1: _por(v.cx * 16 + (e & 15), y, v.cz * 16 + (e >> 4))
+		_espalhar(k)
+	sujos.clear()
+	return r
+
+# Água: devolve o bloco que a célula deve ter agora, ou -1 se nada muda.
+func fluir(x: int, y: int, z: int) -> int:
+	var id := pegar(x, y, z)
+	var fonte: int = Blocos.num.agua
+	if id == fonte or Blocos.LAVA[id] or Blocos.NIVEL[id] == 8 or (id and Blocos.TIPO[id] != 3 and Blocos.TIPO[id] != 2): return -1 # nível 8 fora da fonte é planta submersa
+	var q := 7 if Blocos.NIVEL[pegar(x, y + 1, z)] else 0
+	var fontes := 0
+	if not q:
+		for d in [0, 1, 4, 5]:
+			var X: int = x + DX[d]
+			var Z: int = z + DZ[d]
+			var n := Blocos.NIVEL[pegar(X, y, Z)]
+			if n < 2: continue
+			if n == 8: fontes += 1
+			if n == 8 or Blocos.SOLIDO[pegar(X, y - 1, Z)]: q = maxi(q, n - 1)
+	var baixo := pegar(x, y - 1, z)
+	if fontes > 1 and (Blocos.SOLIDO[baixo] or baixo == fonte): q = 8
+	var alvo := fonte + 8 - q if q else 0
+	return -1 if alvo == id or (not q and Blocos.TIPO[id] == 2) else alvo
+
+# A lava anda menos que a água e nunca vira fonte.
+func fluirLava(x: int, y: int, z: int) -> int:
+	var id := pegar(x, y, z)
+	if id == Blocos.num.magma or Blocos.NIVEL[id] or (id and not Blocos.LAVA[id] and Blocos.TIPO[id] != 2): return -1
+	var q := 6 if Blocos.LAVA[pegar(x, y + 1, z)] else 0
+	if not q:
+		for d in [0, 1, 4, 5]:
+			var X: int = x + DX[d]
+			var Z: int = z + DZ[d]
+			var n := Blocos.LAVA[pegar(X, y, Z)]
+			if n < 3: continue
+			if n == 8 or Blocos.SOLIDO[pegar(X, y - 1, Z)]: q = maxi(q, n - 2)
+	var alvo: int = Blocos.num.magma1 + 7 - q if q else 0
+	return -1 if alvo == id or (not q and not Blocos.LAVA[id]) else alvo
+
+# O que há além do recorte exportado: rocha-mãe sem luz, a mesma parede em que o jogador esbarra.
+var _fora: Chunk
+func _alem() -> Chunk:
+	if not _fora:
+		_fora = Chunk.new()
+		_fora.b.resize(36864)
+		_fora.b.fill(Blocos.num.matriz)
+		for k in 3:
+			var escuro := PackedByteArray()
+			escuro.resize(36864)
+			_fora.l.append(escuro)
+	return _fora
+
 # Cópia do chunk com uma borda de 1, só das alturas pedidas, para montar a malha em outra linha de execução.
 func recorte(q: Chunk, y0: int, y1: int) -> Dictionary:
 	var max_y := mini(H - 1, q.topo + 1)
@@ -193,7 +300,9 @@ func recorte(q: Chunk, y0: int, y1: int) -> Dictionary:
 	var r := {"cx": q.cx, "cz": q.cz, "y0": y0, "y1": y1, "b": PackedByteArray(), "l": [PackedByteArray(), PackedByteArray(), PackedByteArray()]}
 	var de := []
 	for i in range(-1, 2):
-		for j in range(-1, 2): de.append(chunk(q.cx + i, q.cz + j))
+		for j in range(-1, 2):
+			var viz := chunk(q.cx + i, q.cz + j)
+			de.append(viz if viz else _alem())
 	for k in 4:
 		var o := PackedByteArray()
 		for y in range(y0 - 1, y1 + 2):

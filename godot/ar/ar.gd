@@ -51,6 +51,21 @@ static func particulas(dt: float) -> void: # src/jogo.js:1360
 			var nt := Tela.atual.ceu.noite > .4
 			part(c.x, c.y, c.z, Vector3(.6, 1.4, .5) if nt else Vector3(1, .95, .75), {"v": Vector3(_al(-.4, .4), _al(-.1, .3), _al(-.4, .4)), "g": 0, "vida": _al(2, 4), "tam": .05 if nt else .025, "brilho": 2.0 if nt else .15})
 
+# O laço de J.part em desenharPecas (src/jogo.js:1506). A luz só é relida quando a partícula muda de célula.
+static func desenharPart() -> void:
+	for p in J.part:
+		var s: float = p.tam * (1 - (p.t / p.vida) ** 2)
+		var luz := Vector3(8, 4, 4)
+		if not p.brilho:
+			var onde := Vector3i(p.p.floor())
+			if p.get("onde") != onde:
+				p.onde = onde
+				p.luz = luzEm(onde)
+			luz = p.luz
+		var c := cos(p.t * 3) * s
+		var n := sin(p.t * 3) * s
+		Desenho.peca(Transform3D(Vector3(c, 0, -n), Vector3(0, s, 0), Vector3(n, 0, c), p.p), p.c, luz, {"redondo": .5, "brilho": p.brilho})
+
 # src/jogo.js:1369. A luz do lugar, de 0 a 15: céu, quente e fria.
 static func luzEm(p) -> Vector3:
 	var x := floori(p[0])
@@ -120,6 +135,8 @@ static var _k := [0.0, 0.0] # pântano e vulcão
 static var _alvo := [0.0, 0.0]
 static var _conta := 0
 
+static func liga() -> void: Frentes.nova({"nome": "ar", "aoMudar": Clima.aoMudar})
+
 static func abrir(pai: Node) -> void:
 	_vida = criarAmbiente(pai)
 	_biomas = criarAr(pai)
@@ -164,8 +181,12 @@ static func arBiomas() -> void: # src/jogo.js:2243
 	_biomas.mat.set_shader_parameter("forca", forca)
 	_biomas.no.visible = forca > .01
 	if forca <= .05: return
+	var novas := 2 # por quadro. Longe do bioma quase toda tentativa falha, e cada uma pergunta ao gerador até oito vezes
 	for i in _biomas.fim.size():
-		if Laco.tempo > _biomas.fim[i] and randf() < _dt * 1.5: _nasce_bioma(i, p)
+		if Laco.tempo > _biomas.fim[i] and randf() < _dt * 1.5:
+			_nasce_bioma(i, p)
+			novas -= 1
+			if not novas: return
 
 static func _nasce_bioma(i: int, p: Vector3) -> void:
 	var bio := 7 if _k[1] > _k[0] else 6

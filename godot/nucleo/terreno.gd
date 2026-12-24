@@ -7,7 +7,7 @@ var mundo := Mundo.new()
 var dist := 7 # chunks à vista
 var mato := true
 var alcance := 304.0 # até onde vai o relevo distante
-var ed := {} # Vector2i → { posição no chunk: bloco }, o que se salva
+var ed := {} # Vector2i → { posição no chunk: bloco }: as mesmas listas de J.ed, com outra chave
 var cheio := false # tudo o que está à vista já tem malha
 var medidas := {"ler": 0.0, "lidos": 0, "refazer": 0.0, "refeitos": 0, "espera": 0.0} # em ms
 var _centro := Vector2i(9999, 9999)
@@ -25,6 +25,7 @@ const NOMES := ["sol", "planta", "arv", "arvL", "agu", "vid"]
 func _ready() -> void:
 	Blocos.carregar()
 	Regiao.carregar()
+	if mundo == J.m: _olha_trocas()
 	_longe()
 
 func _exit_tree() -> void:
@@ -35,6 +36,14 @@ func _exit_tree() -> void:
 func abrir(trocas: Dictionary) -> void:
 	ed = trocas
 	for k: Vector2i in ed: _prende(k)
+
+# Chunk mexido por Blocar.por() entra aqui pela primeira vez: ele e os vizinhos ficam na memória, porque a luz do recorte é de antes da troca.
+func _olha_trocas() -> void:
+	for k: int in J.ed:
+		var q := Vector2i((k >> 16) - 32768, (k & 65535) - 32768)
+		if ed.has(q): continue
+		ed[q] = J.ed[k]
+		_prende(q)
 
 func _prende(k: Vector2i) -> void:
 	for i in range(-1, 2):
@@ -60,6 +69,7 @@ func atualizar(p: Vector3) -> void:
 			medidas.ler += r.ms
 			medidas.lidos += 1
 		else: _instala(r)
+	if mundo == J.m and ed.size() != J.ed.size(): _olha_trocas()
 	_aplica_trocas()
 	var falta := 0
 	for k in _lista:

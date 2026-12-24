@@ -15,6 +15,10 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 
 **`Blocar.por`:** até a frente mundo entregar o dela, a prova roda com uma versão de ensaio, fora do Git. Os itens com * dependem dela e precisam ser repetidos com a verdadeira.
 
+## Pela cena da alfa
+
+`provas/jogador_alfa.gd` abre a cena principal sem janela e joga por tecla e botão: criar, andar, pular, quebrar, recolher, colocar, salvar e reabrir. Falta uma coisa: ao reabrir, `J.ed` volta certo, mas ainda não é aplicado ao terreno, e o bloco quebrado reaparece. Nada foi visto com imagem.
+
 ## Itens
 
 | Item | Estado | Como foi provado |
@@ -23,12 +27,12 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 | Jetpack, voo do construtor | igual | Mesmas cenas |
 | Ar, lava, fogo, espinheiro, fome, veneno, recuperação | igual | Mesmas cenas, com vida, fome e fôlego comparados |
 | `ferir`, `morrer`, armadura, dificuldade, `ganhar` | igual | 80 golpes sorteados |
-| `renascer` | parcial | Escrito, sem prova: depende do carregamento da frente tela |
+| `renascer` | igual | Lugar, vida, fome, ar, fogo e veneno depois de renascer |
 | `mirar`, `raioCaixa` | igual | 400 raios |
 | `tempoDe`, `colhe`, `faltaPara` | igual | 255 blocos com 14 ferramentas, módulos e talentos |
 | `quebrar`, `derrubar`, `quedas`, árvore do Véu, `parDe` | parcial * | Blocos trocados e itens que caem, com o sorteio fixo em dois valores |
 | `usar`, colocar bloco, porta, cama, baú, placa, lanterna de parede | parcial * | 22 usos |
-| `minerar`, `atacar` | igual | 1.350 quadros de broca, picareta, lâmina, laser, arador e construtor; 48 ataques, conferindo o dano entregue a `Vida.ferirMob` |
+| `minerar`, `atacar` | igual | 1.650 quadros de broca, picareta, lâmina, laser, arador e construtor; 48 ataques, conferindo o dano entregue a `Vida.ferirMob` |
 | Itens e mochila: `novo`, `contar`, `guardar`, `tirar`, `clicar`, `converter`, `defesaDe`, `saque` | igual | 1.500 operações em sequência, 60 baús sorteados |
 | Cliques na mochila, baú, forno, refinador e gerador | igual | 2.400 cliques, com botão direito e Shift |
 | Fornalha, fogueira, refinador, geradores | igual | 480 e 400 tiques por caso |
@@ -37,9 +41,10 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 | Receitas, baús por perto, `organizar`, reparos, módulos, armadura, talentos | igual | 40 mochilas sorteadas e 19 obras |
 | Bateria, laser, estilingue, comer, itens no chão, `largar`, mão esquerda | igual | Quadro a quadro |
 | `abrigo` | igual * | Quatro casos |
-| `dormir`, `adormecer` | parcial | Escrito, sem prova: depende do gerador da frente mundo |
-| `tingir` | parcial | Escrito, sem prova: depende da aparência da frente oficios |
+| `dormir`, `adormecer`, amanhecer | igual | Seis noites: de dia, livre, hostil perto e longe, manso perto e madrugada. O gerador é falso e devolve as alturas do original |
+| `tingir` | igual | Em pé e agachado, com a aparência da frente oficios |
 | `salvar`, `carregar`, importar, exportar | igual | Três mundos exportados pelo original, abertos, regravados e comparados. Aceita `edAlto` e mundo antigo |
+| Salvar sem parar o quadro, `Salvar.salvar(true)` | igual | Grava o mesmo arquivo. Num mundo com 300 chunks mexidos, segurou o quadro por 15 a 21 ms, contra 157 a 196 ms esperando o disco, na mesma volta e com a máquina ocupada |
 | Recusa de arquivo quebrado, incompleto ou de versão mais nova | igual | Mesmas mensagens de `desktop/mundos.cjs`. Nada é gravado |
 | Arquivo estragado no disco | igual | A cópia `.bak` assume, e o estragado fica guardado ao lado |
 | `criarMundo` | parcial | Escrito, sem prova: depende do gerador |

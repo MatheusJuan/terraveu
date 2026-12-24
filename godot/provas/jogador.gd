@@ -16,7 +16,7 @@ func _initialize() -> void:
 	Blocos.carregar()
 	Itens.sorteioFixo = -1.0
 	var so := OS.get_cmdline_user_args() # partes a rodar; sem nenhuma, todas
-	for p in ["tabelas", "cenas", "mira", "itens", "fornos", "quebra", "dano", "arvores", "maos", "bateria", "receitas", "cliques", "maquinas", "golpes", "mundos"]:
+	for p in ["tabelas", "cenas", "mira", "itens", "fornos", "quebra", "dano", "arvores", "maos", "bateria", "receitas", "cliques", "maquinas", "golpes", "sono", "mundos"]:
 		if so and not p in so: continue
 		daParte = 0
 		contas = 0
@@ -441,6 +441,45 @@ func golpes() -> void:
 		Jogador_.atacar()
 		igual("atacar %s com %s" % [q[2], q[0]], [5000 - m.vida, J.recarga, j.inv[0].get("d") if j.inv[0] else null, j.exa], q.slice(5))
 
+class GeradorFalso: # só devolve as alturas que o original usou
+	var alturas: Dictionary
+	func coluna(x: int, z: int) -> Dictionary: return {"h": alturas["%d,%d" % [x, z]]}
+
+func sono() -> void:
+	var falso := GeradorFalso.new()
+	falso.alturas = G.sono.alturas
+	var bichos := {"hostil perto": ["espreita", 6], "manso perto": ["bolim", 6], "hostil longe": ["espreita", 16], "madrugada": ["espreita", 14]}
+	Salvar.pasta = "user://prova-jogador"
+	for q in G.sono.l:
+		var j := lugar([.5, 11.0001, .5], {"j": {"fome": 4, "vida": 7}})
+		J.g = falso
+		J.id = null
+		J.R.noite = q[1]
+		J.t = q[2]
+		J.dia = 3
+		if bichos.has(q[0]):
+			var d: Dictionary = Dados.ler("MOB")[bichos[q[0]][0]]
+			J.mobs.append({"t": bichos[q[0]][0], "d": d, "p": Vector3(bichos[q[0]][1], 11.0001, 0), "v": Vector3.ZERO, "l": d.l, "h": d.h, "vida": d.vida})
+		Jogador_.dormir({"x": 1, "y": 11, "z": 1, "id": 0})
+		var s = J.dorme
+		igual("dormir, " + q[0], [s.de, s.x, s.y, s.z, s.yaw] if s else null, q[3])
+		if s: Jogador_._amanhecer(J.epoca)
+		igual("amanhecer, " + q[0], [j.nasce, j.cama, J.dia, J.t, j.fome, j.vida, J.mobs.map(func(m): return m.t)], q.slice(4))
+	J.R.noite = 0.0
+	var j := lugar([3, 11.0001, 3], {"j": {"nasce": [1.5, 12.05, 1.5], "vida": 0, "fome": 2, "ar": 1, "fogo": 3, "envenenado": 5, "tal": {"vigor": 2}}})
+	J.g = null
+	J.estado = "morto"
+	Jogador_.renascer()
+	igual("renascer", v(j.p) + v(j.v) + [j.vida, j.fome, j.sac, j.ar, j.fogo, j.envenenado, j.pico, j.inv0, J.estado], G.renascer)
+	j = lugar()
+	J.OP.erase("pessoa")
+	j.inv[0] = Itens.novo("tinta_verde", 3)
+	Jogador_.tingir(Itens.itens.tinta_verde)
+	igual("tingir", [J.OP.pessoa, j.inv[0]], G.tingir[0])
+	j.agacha = true
+	Jogador_.tingir(Itens.itens.tinta_ciano)
+	igual("tingir agachado", [J.OP.pessoa, j.inv[0]], G.tingir[1])
+
 # ---------- 12 ----------
 func mundos() -> void:
 	Salvar.pasta = "user://prova-jogador"
@@ -462,6 +501,13 @@ func mundos() -> void:
 			Salvar.salvar()
 			igual(lista[n].nome, Salvar.ler("m:" + lista[n].id), d, 1e-4)
 		else: Salvar.salvar()
+	# Salvar em segundo plano grava o mesmo arquivo, com o retrato do instante em que foi pedido.
+	Salvar.salvar()
+	var antes = Salvar.ler("m:" + J.id)
+	Salvar.salvar(true)
+	J.j.vida = 1
+	J.ed.clear()
+	igual("salvar em segundo plano", Salvar.ler("m:" + J.id), antes)
 	igual("exportar", Salvar.exportarPara(PASTA + "volta.json"), true)
 	# Arquivo estragado: a cópia anterior assume, e o estragado fica guardado ao lado.
 	var a := Salvar.arquivo("m:" + lista[0].id)
