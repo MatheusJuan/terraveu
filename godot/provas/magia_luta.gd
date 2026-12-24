@@ -35,7 +35,7 @@ func _init() -> void:
 		x = x * 16807 % 2147483647
 		return x / 2147483647.0
 	MagiaFora.troca = trocas()
-	var ok := poses() if quem == "fenix" else true
+	var ok := poses() if quem == "fenix" else poses_gu()
 	ok = luta(quem) and ok
 	limpa()
 	print("Tudo certo." if ok else "FALHOU")
@@ -69,10 +69,9 @@ func trocas() -> Dictionary:
 		"CH_some": func(m):
 			J.mobs = J.mobs.filter(func(o): return not is_same(o, m) and not is_same(o.get("de"), m))
 			CH.m = null,
-		"lugar": func(_f, qual, a):
-			if qual == "perto": return [g.casa]
-			if qual == "crateraEm": return g.casa if M.hip(a[0] - g.casa.x, a[1] - g.casa.z) < 40 else null
-			return null,
+		"observatorios": func(_x, _z, _r): return [g.casa],
+		"crateraEm": func(a, b): return g.casa if M.hip(a - g.casa.x, b - g.casa.z) < 40 else null,
+		"craterasPerto": func(_x, _z): return [g.casa],
 	}
 func cria(t: String, p: Vector3) -> Dictionary:
 	var d: Dictionary = Dados.ler("MOB")[t]
@@ -217,6 +216,54 @@ func poses() -> bool:
 	for q in g.poses.cor:
 		var c := FenixModelo.FX_corDe(q[0], q[1])
 		for i in 4: cor = maxf(cor, absf(c[i] - q[i + 2]))
-	var ok: bool = pior < 1e-3 and cor < 1e-6 and n == g.poses.poses.size()
+	var lug := 0
+	var ch := Fenix.chifres(g.casa)
+	for i in ch.size(): lug += int(absf(ch[i].x - g.poses.chifres[i][0]) + absf(ch[i].y - g.poses.chifres[i][1]) + absf(ch[i].z - g.poses.chifres[i][2]) + absf(ch[i].r - g.poses.chifres[i][3]) > 1e-6)
+	for i in 300: lug += int(int(Fenix.dentroDaCratera(g.casa, g.casa.x + sin(i * 7.1) * 52, g.casa.y + sin(i * 3.7) * 22, g.casa.z + cos(i * 5.3) * 52)) != int(g.poses.dentro[i]))
+	print("ok     " if lug == 0 else "FALHOU ", "garras e limite da cratera: %d garras e 300 pontos, %d diferentes" % [ch.size(), lug])
+	var ok: bool = pior < 1e-3 and cor < 1e-6 and n == g.poses.poses.size() and lug == 0
 	print("ok     " if ok else "FALHOU ", "pose da ave: %d juntas em %d instantes, maior diferença %.5f bloco (%s); brasa pelo calor, %.7f; %d µs por pose" % [g.poses.poses[0].M.size(), n, pior, onde, cor, us / 320])
+	return ok
+
+func poses_gu() -> bool:
+	var pior := 0.0
+	var onde := ""
+	var n := 0
+	var t := 5.0
+	var us := 0
+	var W := {}
+	var linha := []
+	var b := {"t": "guardiao", "p": Vector3.ZERO, "anda": 0.0, "fase": 1.3, "dor": 0.0, "golpeT": 9.0, "espera": -1.0, "bote": 0.0, "h": 3.3, "yaw": 0.0}
+	for q in 420:
+		var dt := 1 / 60.0
+		t += dt
+		b.anda = 2.3 if q > 40 and q < 190 else 0.0
+		b.p.z -= b.anda * dt
+		b.p.x += b.anda * dt * .3
+		b.dor = .1 if q % 100 < 8 else 0.0
+		b.espera = .5 - (q - 200) / 45.0 * .4 if q > 200 and q < 245 else -1.0
+		b.bote = 1 - (q - 245) / 20.0 if q >= 245 and q < 265 else 0.0
+		b.golpeT = 1 - .88 * minf(1, (q - 280) / 70.0) if q > 280 and q < 380 else 4.48 - (q - 380) * dt if q >= 380 and q < 400 else 9.0
+		var t0 := Time.get_ticks_usec()
+		W = GuardiaoModelo.pose(GuardiaoModelo.estadoVisual(b, dt), b, t)
+		us += Time.get_ticks_usec() - t0
+		if q % 14 != 13: continue
+		var s: Dictionary = g.poses.poses[n]
+		n += 1
+		for j in s.M:
+			var e: Array = s.M[j]
+			var w: Transform3D = W[j]
+			var d := maxf(w.origin.distance_to(Vector3(e[12], e[13], e[14])), maxf(w.basis.x.distance_to(Vector3(e[0], e[1], e[2])), w.basis.y.distance_to(Vector3(e[4], e[5], e[6]))))
+			if d > pior:
+				pior = d
+				onde = "%s no quadro %d" % [j, q]
+	MagiaFora.troca.peca = func(m, cor, _l, _o): linha.append([m, cor])
+	GuardiaoModelo.linha(W, Transform3D.IDENTITY, Vector3(15, 0, 0))
+	var pl := 0.0 if linha.size() == g.poses.linha.size() else 9.0
+	for i in linha.size():
+		var e: Array = g.poses.linha[i]
+		var w: Transform3D = linha[i][0]
+		pl = maxf(pl, maxf(w.origin.distance_to(Vector3(e[12], e[13], e[14])), maxf(w.basis.x.distance_to(Vector3(e[0], e[1], e[2])), linha[i][1].distance_to(Vector3(e[16], e[17], e[18])))))
+	var ok: bool = pior < 1e-3 and pl < 1e-3 and n == g.poses.poses.size()
+	print("ok     " if ok else "FALHOU ", "pose do Guardião: %d juntas em %d instantes, maior diferença %.5f bloco (%s); linha do Véu %.5f; %d µs por pose" % [g.poses.poses[0].M.size(), n, pior, onde, pl, us / 420])
 	return ok
