@@ -140,9 +140,10 @@ function esculpirPeixe(e) {
 const cardume = new Map(); // esculpido na primeira vez que a espécie aparece
 function desenharPeixes() {
   for (const f of J.peixes) {
-    let F = cardume.get(f.e.nome); if (!F) { const malhas = esculpirPeixe(f.e); cardume.set(f.e.nome, F = prepararModelo({ malhas: () => malhas, juntas: Object.fromEntries(Object.keys(malhas).map(k => [k, k])), max: 60 })); }
+    let F = cardume.get(f.e.nome); if (!F) { const malhas = (f.e.molde || esculpirPeixe)(f.e); cardume.set(f.e.nome, F = prepararModelo({ malhas: () => malhas, juntas: Object.fromEntries(Object.keys(malhas).map(k => [k, k])), max: 60 })); }
     const [, , lz] = f.e.t, r = Math.sin(f.fase), por = F.por; monta(mA, ...f.p, 0, f.yaw, 0, f.tam, f.tam, f.tam);
-    if (f.e.chao) { const onda = Math.sin(f.fase * .6); por('corpo', null, 0, onda * .02, 0, onda * .04, 0, 0); por('asaD', 'corpo', .06, 0, 0, 0, 0, onda * .38); por('asaE', 'corpo', -.06, 0, 0, 0, 0, onda * -.38); por('rabo', 'corpo', 0, .01, lz * .48, Math.sin(f.fase * .6 - 1) * .1, r * .16, 0); }
+    if (f.e.pose) f.e.pose(f, por);
+    else if (f.e.chao) { const onda = Math.sin(f.fase * .6); por('corpo', null, 0, onda * .02, 0, onda * .04, 0, 0); por('asaD', 'corpo', .06, 0, 0, 0, 0, onda * .38); por('asaE', 'corpo', -.06, 0, 0, 0, 0, onda * -.38); por('rabo', 'corpo', 0, .01, lz * .48, Math.sin(f.fase * .6 - 1) * .1, r * .16, 0); }
     else { por('corpo', null, 0, 0, 0, 0, r * .1, 0); por('rabo', 'corpo', 0, 0, lz * .47, 0, Math.sin(f.fase - .7) * -.45, 0); }
     desenharJuntas(F, mA, luzEm(f.p));
   }
