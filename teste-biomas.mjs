@@ -2,6 +2,7 @@
 //   node teste-biomas.mjs nascer [semente...]   quem nasce onde, com o povoar() de verdade e um juiz que refaz a conta por fora; sem semente: terra, 2024, 7 e abc
 //   node teste-biomas.mjs jeito [criatura...]   comportamento de cada uma
 //   node teste-biomas.mjs forma [criatura...]   poses: sem salto com uma hora de relógio, nada abaixo do chão, tamanho
+//   node teste-biomas.mjs censo [semente...]    tabela de quantas nascem em cada bioma, com todas as criaturas do jogo concorrendo
 //   node teste-biomas.mjs regras                blocos, texturas, limites de população, Calmo, relevo antigo e as onze aprovadas intactas
 import { jogo } from './laboratorio/fenix/nodo.mjs';
 const [parte, ...args] = process.argv.slice(2), falhas = [], confere = (nome, ok, info = '') => { console.log(ok ? 'ok    ' : 'FALHOU', nome, typeof info === 'string' ? info : JSON.stringify(info)); if (!ok) falhas.push(nome); };
@@ -135,6 +136,13 @@ if (parte === 'forma') {
   }
 }
 
+if (parte === 'censo') {
+  // Onde cada uma nasceu de fato, e não onde o jogador estava. 120 passadas de dia e 120 à noite por lugar.
+  const tab = {}, soma = (onde, k) => { const l = tab[onde] ??= {}; l[k] = (l[k] || 0) + 1; }, onde = (x, y, z) => { const s = noSalao(x, y, z), c = J.g.coluna(x, z); return s ? 'Caverna: ' + s.tipo : y < Math.min(c.h, MAR) - 3 && !c.mar ? 'Fundo da terra' : brejo(c) ? 'Brejo do Bosque' : c.mar ? 'Mar' : N.NOME_BIOMA[c.bio]; };
+  for (const s of args.length ? args : ['terra', '2024', '7', 'abc']) { abre(s); J.livre = false; const L = Object.entries(LUGARES).map(([n, f]) => [n, acha(f)]).filter(l => l[1]).map(([n, q]) => () => ir(q[0], q[1], n === 'mar fundo' ? MAR + .4 : undefined)); for (const tipo of ['cristal', 'vila', 'lago']) { const q = salas(tipo)[0]; if (q) L.push(() => entra(q)); }
+    for (const vai of L) { vai(); const p = [...J.j.p]; for (const noite of [false, true]) { hora(noite); for (let i = 0; i < 120; i++) { J.mobs.length = 0; T.povoar(); T.FRENTES.find(f => f.nome === 'biomas').nascer(); for (const m of J.mobs) soma(onde(...m.p.map(Math.floor)), NOVAS.includes(m.t) ? m.t : m.d.mau ? 'outros hostis' : 'outros pacíficos'); } J.mobs.length = 0; J.peixes.length = 0; for (let i = 0; i < 180; i++) { J.j.vida = 20; J.j.ar = 12; J.j.v = [0, 0, 0]; J.j.p = [...p]; hora(noite); T.simular(1); } for (const f of J.peixes) if (f.e.nome === 'lume') soma(onde(...f.p.map(Math.floor)), 'peixelume'); J.peixes.length = 0; } } }
+  const col = [...NOVAS, 'outros pacíficos', 'outros hostis']; console.log(`| Onde nasceu | ${col.map(k => MOB[k]?.n || k[0].toUpperCase() + k.slice(1)).join(' | ')} |\n|---|${col.map(() => '---:|').join('')}`); for (const [o, l] of Object.entries(tab).sort()) console.log(`| ${o} | ${col.map(k => l[k] || '').join(' | ')} |`); confere('as oito aparecem', NOVAS.every(k => Object.values(tab).some(l => l[k])), NOVAS.filter(k => !Object.values(tab).some(l => l[k])));
+}
 if (parte === 'regras') {
   const F = T.Frentes.find(f => f.nome === 'biomas'); confere('nenhum bloco, item ou terreno novo', !F?.blocos && !F?.gerar && !F?.itens && blocos.length === 256, `${blocos.length} blocos`); confere('no máximo quatro texturas', (F?.texturas?.length || 0) <= 4 && N.TEX.length <= 256, `${F?.texturas?.length || 0} novas, ${N.TEX.length} no total`);
   confere('todas com diário, ovo, modelo e regra de lugar', NOVAS.every(k => T.BICHOS[k]?.every(Boolean) && T.ESCULPIDOS[k] && MOB[k].n && MOB[k].voz && MOB[k].pecas?.length && MOB[k].cai.every(c => N.itens[c[0]])), NOVAS.filter(k => !MOB[k]?.cai?.every(c => N.itens[c[0]])).join());
@@ -146,4 +154,4 @@ if (parte === 'regras') {
     confere(`${nome}: no máximo ${max} hostis, e cada criatura dentro do seu teto`, !passou, passou || pior); }
   J.dif = 1; J.criativo = false;
 }
-if (!['nascer', 'jeito', 'forma', 'regras'].includes(parte)) { console.log('Diga a parte: nascer, jeito, forma ou regras.'); process.exitCode = 2; } else { console.log(falhas.length ? `${falhas.length} falha(s): ${falhas.join('; ')}` : parte + ': tudo certo'); if (falhas.length) process.exitCode = 1; }
+if (!['nascer', 'jeito', 'forma', 'regras', 'censo'].includes(parte)) { console.log('Diga a parte: nascer, jeito, forma, regras ou censo.'); process.exitCode = 2; } else { console.log(falhas.length ? `${falhas.length} falha(s): ${falhas.join('; ')}` : parte + ': tudo certo'); if (falhas.length) process.exitCode = 1; }
