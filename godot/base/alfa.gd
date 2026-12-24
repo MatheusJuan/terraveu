@@ -24,6 +24,14 @@ func _ready() -> void:
 	Laco.liga()
 	tela.mundo.add_child(MagiasDesenho.new())
 	Laco.tente(Tela_, "monta", [self])
+	if op.has("pasta"): Salvar.pasta = op.pasta
+	if op.has("relato"):
+		Entrada.solto = true
+		add_child(load("res://roteiros/relato.gd").new())
+	if op.has("bancada"):
+		var b: Node = load("res://roteiros/bancada_alfa.gd").new()
+		b.cena = self
+		return add_child(b)
 	if op.has("direto"): Salvar.criarMundo("Alfa", "100" if op.direto == "1" else op.direto, 1)
 	else: Tela_.menuInicial()
 

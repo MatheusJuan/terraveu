@@ -3,6 +3,7 @@ class_name Fecho
 # Chamar por último, quando a cena principal sai da árvore e o programa vai fechar.
 static func soltar() -> void:
 	for c in ProjectSettings.get_global_class_list():
+		if not ResourceLoader.exists(c.path): continue # no executável, as provas ficam de fora
 		var s = load(c.path)
 		for p in s.get_property_list():
 			var v = s.get(p.name)

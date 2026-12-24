@@ -1,6 +1,6 @@
 extends SceneTree
 # Joga pela cena principal da alfa, sem janela: cria um mundo, anda, quebra, coloca, salva, volta a abrir e confere que nada mudou.
-#   node godot/ferramentas/vez.mjs leve provas/jogador_alfa.gd
+#   node godot/ferramentas/vez.mjs leve provas/jogador_alfa.gd [-- semente]
 var ruins := 0
 var cena: Node
 
@@ -41,7 +41,7 @@ func roda() -> void:
 	cena.op = {}
 	root.add_child(cena)
 	await process_frame
-	Salvar.criarMundo("Prova", "100", 1)
+	Salvar.criarMundo("Prova", OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args() else "100", 1)
 	confere("o mundo abre", await pronto())
 	J.estado = "jogo"
 	for i in 600: # sem janela os quadros são curtos: espera encostar
@@ -84,14 +84,19 @@ func roda() -> void:
 	tecla(KEY_2, false)
 	var n: int = J.j.inv[1].n
 	J.j.pit = -.7
-	for i in 16: # procura em volta um pedaço de chão limpo: numa flor ou parede colada, o bloco cairia em cima do jogador, e o jogo recusa
+	var onde := ""
+	for volta in 5: # numa flor, parede colada ou bicho parado, o jogo recusa: tenta outros lados
+		for i in 16:
+			await espera(2)
+			if J.alvo and J.alvo.n.y == 1 and Itens.blocos[J.alvo.id].tipo == 1: break
+			J.j.yaw += TAU / 16
+		onde = "mira %s, jogador %s, bicho na mira %s, estado %s" % [J.alvo, J.j.p, J.alvoMob != null, J.estado]
+		botao(MOUSE_BUTTON_RIGHT, true)
 		await espera(2)
-		if J.alvo and J.alvo.n.y == 1 and Itens.blocos[J.alvo.id].tipo == 1: break
-		J.j.yaw += TAU / 16
-	botao(MOUSE_BUTTON_RIGHT, true)
-	await espera(2)
-	botao(MOUSE_BUTTON_RIGHT, false)
-	confere("coloca bloco com o botão direito", J.j.inv[1] == null or J.j.inv[1].n == n - 1, J.j.inv[1])
+		botao(MOUSE_BUTTON_RIGHT, false)
+		if J.j.inv[1].n < n: break
+		J.j.yaw += 1.0
+	confere("coloca bloco com o botão direito", J.j.inv[1] == null or J.j.inv[1].n == n - 1, [J.j.inv[1], onde])
 	# Vai a 200 blocos e volta: a troca tem de continuar lá, como em chunks() do original. Hoje o Terreno prende na memória o chunk mexido.
 	var casa: Vector3 = J.j.p
 	for lugar in [Vector3(casa.x + 200, 100, casa.z), casa]:

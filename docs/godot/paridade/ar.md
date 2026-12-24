@@ -4,12 +4,12 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 
 | Item | Estado | Como foi provado |
 |---|---|---|
-| `Desenho.peca` (`R.peca`) | igual | Fotos: média 1,8 de dia, 3,6 de noite, 0,7 na mão. O que sobra é o halo do brilho |
+| `Desenho.peca` (`R.peca`) | igual | Fotos: média 1,3 de dia, 2,1 de noite, 0,6 na mão. O que sobra é o halo do brilho |
 | `Desenho.parte` (`porParte`) | igual | As mesmas fotos; 721 partes de 84 modelos com a geometria crua do jogo; `provas/ar_desenho.gd` |
 | Céu por hora (`Render.ceu`) | igual | Dez horas contra o Node, erro abaixo de 1e-6: `provas/ar_conta.gd` |
 | `arTempo`: céu fechado, névoa, luz | igual | Cinco tempestades contra o Node, erro abaixo de 1e-4; fotos |
-| Chuva, neve, areia, respingos (`40-clima`) | igual | Fotos sem a mão e sem a geada: média 2,7 na chuva 3, 2,1 na neve 1, 4,4 na neve 3, contra 2,0 no tempo seco; brilho igual a 0,4. Quantidade: 4.552 gotas contra 4.547 |
-| Chão molhado e anéis na água | igual | Fotos `chuva_3` e `agua_chuva` |
+| Chuva, neve, areia, respingos (`40-clima`) | igual | Fotos sem a mão e sem a geada: média 2,2 na chuva 2, 2,7 na chuva 3, 2,0 na neve 1, 4,6 na neve 3, 5,9 na areia 3, contra 1,7 no tempo seco; brilho igual a 0,4. Quantidade: 4.552 gotas contra 4.547 |
+| Chão molhado e anéis na água | igual | Fotos `chuva_3` e `agua_chuva`: média 2,7 e 3,8 |
 | Mapa do céu (nada cai sob teto) | igual | Andando e trocando blocos, dá no mesmo que reler tudo: `provas/ar_conta.gd` |
 | Geada na tela | igual | O desenho é o canvas do próprio jogo, em `gerado/ar/geada.gz` |
 | Raios e trovão | parcial | Clarão portado, sem foto. O som depende de `Som.efeito("trovao")` |
@@ -18,21 +18,21 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 | `desenharFogos` | igual | Trinta labaredas em três instantes contra o Node: matriz, cor e luz com erro de 5e-7 |
 | `faiscas`, `fogos`, `fumaca` | igual | Faixas de lugar, velocidade e vida, e a fumaça da cápsula só nos três primeiros dias: `provas/ar_conta.gd`. O estalo depende de `Som.estalo` |
 | `ventilar` | igual | Faixa verde e erro único em `provas/ar_conta.gd` |
-| Vida no ar (`arAmbiente`) | igual | Fotos de dia e de noite; nasce nos seis biomas do jogo |
+| Vida no ar (`arAmbiente`) | igual | Fotos de dia e de noite, média 1,7 e 2,1; nasce nos seis biomas do jogo |
 | Céu tingido do vulcão | igual | Todas as fotos de mundo estão ao lado do vulcão |
-| Gases do pântano, fumaça e fagulhas do vulcão | igual | Fotos `vulcao` e `pantano`: metade dos pontos a 1; a pluma sai da mesma cratera. O recorte do mundo não tem pântano: a foto usa a campina com os dois lados achando que é um |
-| Lanterna e luzes de magia (cinco vagas) | igual | Foto `pecas_magia`: média 3,7, igual à da cena sem elas |
+| Gases do pântano, fumaça e fagulhas do vulcão | igual | Fotos `vulcao` e `pantano`: média 1,7 e 2,4; a pluma sai da mesma cratera. O recorte do mundo não tem pântano: a foto usa a campina com os dois lados achando que é um |
+| Lanterna e luzes de magia (cinco vagas) | igual | Foto `pecas_magia`: média 2,2, igual à da cena sem elas |
 | Luz volumétrica | parcial | Mesma conta; a sombra vem do mapa do céu, e não do mapa de sombra, que o Godot não empresta. Foto `tarde`. Grão igual ao do jogo, 1,0 (era 3,25) |
-| Raios de sol | igual | Foto `sol`, de frente para ele: média 3,4. Grão por ponto: 0,75 contra 0,50 do jogo (era 2,75) |
-| Sombra do sol | igual | O mapa é o do motor; o viés é a conta de `sombra()`, posta no sombreador com `LIGHT_VERTEX`. Fotos: peças a 1,7; Alta e Ultra a 5,2 e 5,1 (eram 14,8), com planta e árvore fazendo sombra. **Depende da frente mundo:** ligar `cast_shadow` de `planta`, `arv` e `arvL` quando `Tela.QUAL[...].tapas > 6` |
-| Brilho em volta das luzes | parcial | É o do motor; o halo sai um pouco mais largo |
+| Raios de sol | igual | Foto `sol`, de frente para ele: média 4,0. Grão por ponto: 0,75 contra 0,50 do jogo (era 2,75) |
+| Sombra do sol | igual | O mapa é o do motor; o viés é a conta de `sombra()`, posta no sombreador com `LIGHT_VERTEX`. Fotos: quatro criaturas na mesma pose a 2,1 de manhã e 1,2 à tarde; Alta e Ultra a 5,5 e 5,4 (eram 14,8), com planta e árvore fazendo sombra. **Depende da frente mundo:** ligar `cast_shadow` de `planta`, `arv` e `arvL` quando `Tela.QUAL[...].tapas > 6` |
+| Brilho em volta das luzes | parcial | É o do motor, com força e pesos medidos contra as fotos. Peças acesas de noite: 2,1 (eram 3,6); de dia: 1,3 (era 1,8). O formato do halo ainda não é idêntico |
 | Contorno do bloco e rachadura | igual | Sombreador da POC; posição e progresso em `provas/ar_conta.gd` |
-| Qualidades, distância e resolução dinâmica | igual | Tabela `QUAL` comparada com a do jogo; queda e volta da resolução em `provas/ar_conta.gd` |
+| Qualidades, distância e resolução dinâmica | igual | Tabela `QUAL` comparada com a do jogo; queda e volta da resolução em `provas/ar_conta.gd`. Fotos do mesmo entardecer: Média 3,5, Baixa 5,4, Alta 5,5, Ultra 5,4 |
 | Som da chuva e do vento | falta | O ar já chama `Som.chuva(ganho, corte)` e `Som.vento(ganho, freq)`; quem toca é a frente tela |
 
 **Custo na CPU:** 1,4 ms por quadro num temporal andando, com a máquina ocupada (`provas/ar_custo.gd`).
 
-**Custo na placa,** 1280 × 720, Média, câmera parada ao entardecer, variantes alternadas na mesma abertura (`provas/ar_ritmo.gd`), mediana por quadro: sem luz no ar, 10,0 ms; com ela, 11,5 ms; temporal de força 3, 11,5 ms; nevasca, 12,0 ms. Outras sessões rodavam no computador: vale a diferença, não o valor.
+**Custo na placa,** 1280 × 720, Média, câmera parada ao entardecer, variantes alternadas na mesma abertura (`provas/ar_ritmo.gd`), mediana por quadro: sem luz no ar, 7,5 ms; com ela, 8,4 ms; temporal de força 3, 8,5 ms; nevasca, 8,6 ms. Outras sessões rodavam no computador: vale a diferença, não o valor.
 
 **Na cena da alfa** (`provas/ar_alfa.gd`): entra no mundo, chove, o teto vale na hora, segue o mundo novo e fecha com código 0. Primeira chuva: pior quadro de 17 ms, contra 12 a 15 ms de mediana.
 
