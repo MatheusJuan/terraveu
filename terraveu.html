@@ -10330,7 +10330,7 @@ const BI_virar = (m, dt, gira) => { m.yaw += voltas(m.alvoYaw - m.yaw) * Math.mi
 function BI_boiar(m, dt, tona, { vel, fundo, sai, gira = 5 }) {
   BI_virar(m, dt, gira); const k = Math.min(1, dt * 3), sx = -Math.sin(m.yaw), sz = -Math.cos(m.yaw); m.v[0] += (sx * vel - m.v[0]) * k; m.v[2] += (sz * vel - m.v[2]) * k; m.v[1] += ((tona - fundo - m.p[1]) * 5 - m.v[1]) * Math.min(1, dt * 7);
   const topou = BI_andar(m, dt); m.chao = true; if (!topou[0] && !topou[2]) return false;
-  if (sai) { m.sobe = .45; m.boia = m.chao = false; m.v = [sx * 2.4, SOLIDO[J.m.get(Math.floor(m.p[0] + sx * .8), Math.floor(tona) + 1, Math.floor(m.p[2] + sz * .8))] ? 8.6 : 6.6, sz * 2.4]; } return true;
+  if (sai) { m.sobe = .45; m.boia = m.chao = false; m.v = [sx * 2.4, SOLIDO[J.m.get(Math.floor(m.p[0] + sx * .8), Math.floor(tona) + 1, Math.floor(m.p[2] + sz * .8))] ? 8.6 : 6.6, sz * 2.4]; m.vai = [sx * 2.4, sz * 2.4]; } return true;
 }
 // Quem não teme fogo nem lava: as contas da fauna rodam como sempre, com as fagulhas, e a vida volta ao que era.
 function BI_ileso(m, f) { const v = m.vida; m.vida = 99; f(); m.vida = v; m.fogo = 0; }
@@ -10338,7 +10338,7 @@ function BI_ileso(m, f) { const v = m.vida; m.vida = 99; f(); m.vida = v; m.fogo
 const BI_fase = (e, n, dt, v) => e[n] = (e[n] || 0) + dt * v;
 // Lasca de cristal de a até b: seis faces, com a ponta mais clara.
 const BI_lasca = (a, b, w, m, escuro, claro, ref = [0, 0, 1]) => haste([[...a, w * .8, w * .8], [...a.map((v, i) => v + (b[i] - v) * .62), w, w], [...b, 0, 0]], (i, k) => i ? claro : k % 2 ? m : escuro, HEX6, ref);
-// Quem vive na água ou no teto não cabe no sorteio de povoar(), que só acha chão seco: cada uma põe aqui a própria busca. tenta() devolve a criatura, ou nada.
+// Quem vive na água ou no teto não cabe no sorteio de povoar(), que só acha chão seco: cada uma põe aqui a própria busca. tenta(vagas) cria até esse tanto.
 const BI_NASCEM = [];
 // Nado de verdade, nas três direções: antes de andar confere se o próximo ponto ainda serve. Devolve true se bateu num limite.
 const BI_naAgua = (x, y, z) => !!NIVEL[J.m.get(Math.floor(x), Math.floor(y), Math.floor(z))];
@@ -10403,20 +10403,22 @@ function BI_iaRa(m, dt, c) {
   if (!susto && (m.coro = (m.coro ?? sorte(2, 9)) - dt) <= 0) { m.coro = R.noite > .4 ? sorte(4, 9) : sorte(12, 26); m.canta = sorte(1.4, 2.4); if (c.dist < 26) efeito('ra', .8 * (1 - c.dist / 28)); for (const o of J.mobs) if (o.t === 'ra' && o !== m && !(o.canta > 0) && o.coro > .9 && Math.hypot(o.p[0] - m.p[0], o.p[2] - m.p[2]) < 13) o.coro = sorte(.35, .9); }
   m.sobe = (m.sobe || 0) - dt; const tona = BI_molhado(m) && !(m.sobe > 0) ? BI_tona(...m.p) : null; m.boia = tona !== null;
   if (m.boia) { // na água só os olhos e o lombo ficam de fora; depois de um tempo, volta para a beira
+    m.vai = null;
     m.molho = (m.molho ?? sorte(4, 10)) - dt; if ((m.busca = (m.busca || 0) - dt) <= 0) { m.busca = .7; m.margem = acharMargem(m); } let vel = .35;
     if (susto) { vel = 2.4; m.alvoYaw = Math.atan2(c.dx, c.dz); } else if (m.molho <= 0 && m.margem) { vel = 1.3; m.alvoYaw = Math.atan2(m.p[0] - m.margem[0], m.p[2] - m.margem[1]); } else if (m.pensa <= 0) { m.pensa = sorte(1.5, 4); m.alvoYaw = sorte(6.28); }
     if (BI_boiar(m, dt, tona, { vel, fundo: .3, sai: susto || m.molho <= 0 }) && m.boia) m.alvoYaw += 2.2; FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
   }
   BI_virar(m, dt, m.chao ? 9 : 2);
   if (m.chao) {
-    m.molho = null; m.v[0] = m.v[2] = 0;
-    if (m.prepara > 0) { if ((m.prepara -= dt) <= 0) { const f = susto ? 5.2 : sorte(1.7, 2.7); m.v = [-Math.sin(m.yaw) * f, m.barrado ? 8 : susto ? 6.4 : sorte(4.4, 5.4), -Math.cos(m.yaw) * f]; m.barrado = false; m.pulo = susto ? sorte(.05, .16) : sorte(1.4, 4.5); m.pulou = true; } }
+    m.molho = m.vai = null; m.v[0] = m.v[2] = 0;
+    if (m.prepara > 0) { if ((m.prepara -= dt) <= 0) { const f = susto ? 5.2 : sorte(1.7, 2.7); m.v = [-Math.sin(m.yaw) * f, m.barrado ? 8 : susto ? 6.4 : sorte(4.4, 5.4), -Math.cos(m.yaw) * f]; m.vai = [m.v[0], m.v[2]]; m.barrado = false; m.pulo = susto ? sorte(.05, .16) : sorte(1.4, 4.5); m.pulou = true; } }
     else if (m.pulo <= 0 && !(m.canta > 0)) {
       const longe = m.poca ? m.poca[3] : 99, paraAgua = m.poca && Math.atan2(m.p[0] - m.poca[0], m.p[2] - m.poca[2]); m.alvoYaw = susto ? (m.poca && Math.abs(voltas(paraAgua - Math.atan2(c.dx, c.dz))) < 1.9 ? paraAgua : Math.atan2(c.dx, c.dz) + sorte(-.5, .5)) : longe > 4 && m.poca ? paraAgua + sorte(-.5, .5) : m.yaw + sorte(-1.6, 1.6);
       if (susto && m.barrado) m.alvoYaw += sorte(-1.5, 1.5); m.prepara = susto ? .09 : .2;
     }
   }
-  const noar = !m.chao || m.pulou; m.pulou = false; m.v[1] = Math.max(-40, m.v[1] - 26 * dt); const topou = BI_andar(m, dt); if (noar && (topou[0] || topou[2])) { m.barrado = true; if (!susto && Math.random() < .5) m.alvoYaw += sorte(1.4, 2.6); } FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
+  const noar = !m.chao || m.pulou; m.pulou = false; m.v[1] = Math.max(-40, m.v[1] - 26 * dt); if (m.vai) [m.v[0], m.v[2]] = m.vai; const topou = BI_andar(m, dt); // o impulso segue no ar: senão, encostada num degrau, ela pularia reto e não sairia do lugar
+  if (noar && (topou[0] || topou[2])) { m.barrado = true; if (!susto && Math.random() < .5) m.alvoYaw += sorte(1.4, 2.6); } FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
 }
 // Beira de verdade: chão seco com água de brejo ou lodo a até quatro blocos.
 const BI_naBeira = l => { const c = J.g.coluna(l.x, l.z); if (NIVEL[J.m.get(l.x, l.y - 1, l.z)] || !BI_fora(l.x, l.z)) return false; if (BI_ehPantano(c)) return !!BI_perto(l.x, l.z, 4, (x, z) => J.m.get(x, J.g.coluna(x, z).h, z) === B.lodo_toxico); return !!BI_perto(l.x, l.z, 4, (x, z) => NIVEL[J.m.get(x, BI_MAR, z)] && BI_ehBrejo(J.g.coluna(x, z))); };
@@ -10470,7 +10472,7 @@ function BI_banheira(m) { let melhor = null; for (let i = 0; i < 16; i++) { cons
 function BI_iaSalamandra(m, dt, c) {
   m.apaga = Math.max(0, (m.apaga || 0) - dt); m.achata = Math.max(0, (m.achata || 0) - dt); m.sobe = (m.sobe || 0) - dt; const agua = BI_molhado(m), lava = !agua && BI_molhado(m, LAVA) && !(m.sobe > 0) ? BI_tona(...m.p, LAVA) : null; m.boia = lava !== null;
   // Na água ela se apaga, fica cinzenta e só pensa em sair.
-  if (agua) { if (!(m.apaga > 11)) { if (!m.apaga && c.dist < 20) efeito('apaga', .5); for (let i = 0; i < 6; i++) part(m.p[0] + sorte(-.3, .3), m.p[1] + .3, m.p[2] + sorte(-.3, .3), [.7, .7, .74], { v: [0, 1.4, 0], g: 0, vida: 1, tam: .14 }); } m.apaga = 12; m.medo = 1; }
+  if (agua) { if (!(m.apaga > 11)) { if (!m.apaga && c.dist < 20) efeito('apaga', .5); for (let i = 0; i < 6; i++) part(m.p[0] + sorte(-.3, .3), m.p[1] + .3, m.p[2] + sorte(-.3, .3), [.7, .7, .74], { v: [0, 1.4, 0], g: 0, vida: 1, tam: .14 }); } m.apaga = 12; m.medo = 1; if ((m.busca = (m.busca || 0) - dt) <= 0) { m.busca = .8; m.margem = acharMargem(m); } }
   if ((m.acha = (m.acha || 0) - dt) <= 0) { m.acha = sorte(2, 4); m.lava = BI_banheira(m); }
   const perto = c.dist < (J.j.agacha ? 1.6 : 3.4); if (perto && !(m.medo > 0) && !m.boia) { m.medo = 2.6; m.achata = .32; m.zig = 1; }
   if (m.boia) return BI_ileso(m, () => { // só o lombo e as guelras de fora
@@ -10479,7 +10481,8 @@ function BI_iaSalamandra(m, dt, c) {
   }), true;
   if (m.chao) m.banho = null; let vel = 0;
   if (m.achata > 0) vel = 0; else if (m.medo > 0) { // corre em zigue-zague, para a lava se houver uma do lado certo
-    if ((m.troca = (m.troca || 0) - dt) <= 0) { m.troca = sorte(.25, .45); m.zig = -(m.zig || 1); const foge = Math.atan2(c.dx, c.dz), casa = m.lava && Math.atan2(m.p[0] - m.lava[0], m.p[2] - m.lava[2]); m.alvoYaw = (casa !== null && casa !== undefined && !agua && Math.abs(voltas(casa - foge)) < 1.8 ? casa : foge) + m.zig * .45; } vel = m.d.vel * 2.6;
+    if (agua && m.margem) m.alvoYaw = Math.atan2(m.p[0] - m.margem[0], m.p[2] - m.margem[1]); // na água, a terra mais perto vale mais que fugir de alguém
+    else if ((m.troca = (m.troca || 0) - dt) <= 0) { m.troca = sorte(.25, .45); m.zig = -(m.zig || 1); const foge = Math.atan2(c.dx, c.dz), casa = m.lava && Math.atan2(m.p[0] - m.lava[0], m.p[2] - m.lava[2]); m.alvoYaw = (casa !== null && casa !== undefined && !agua && Math.abs(voltas(casa - foge)) < 1.8 ? casa : foge) + m.zig * .45; } vel = m.d.vel * 2.6;
   } else { if (!m.quer && m.lava && Math.random() < dt * .05) m.quer = 12; m.quer = Math.max(0, (m.quer || 0) - dt); if (m.quer && m.lava) { m.alvoYaw = Math.atan2(m.p[0] - m.lava[0], m.p[2] - m.lava[2]); vel = m.d.vel; if (m.lava[3] > .5 && Math.hypot(m.p[0] - m.lava[0], m.p[2] - m.lava[2]) < .4) m.quer = 0; } else vel = FA_passeio(m, .5); }
   // Fagulhas de quem está acesa, poucas.
   if (!m.apaga && Math.random() < dt * 1.6) part(m.p[0] - Math.sin(m.yaw) * .4 + sorte(-.2, .2), m.p[1] + .38, m.p[2] - Math.cos(m.yaw) * .4 + sorte(-.2, .2), C.brasa, { v: [sorte(-.2, .2), .8, sorte(-.2, .2)], g: 0, vida: .7, tam: .04, brilho: 1.3 });
@@ -10621,13 +10624,14 @@ function BI_iaMorcego(m, dt, c) {
   }
   // Perdeu a presa: sobe até o teto e se pendura de novo.
   const y = BI_tetoEm(...m.p); if (y === null) { FA_voar(m, dt, [Math.cos(m.fase * .3) * 2, .6, Math.sin(m.fase * .3) * 2], c); if ((m.perdido = (m.perdido || 0) + dt) > 14 && c.dist > 20) FA_sumir(m); return true; }
-  m.perdido = 0; m.v = [m.v[0] * .9, 2.6, m.v[2] * .9]; if (BI_andar(m, dt)[1]) { m.dorme = m.chao = true; m.v = [0, 0, 0]; } FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
+  m.perdido = 0; m.v = [m.v[0] * .9, 2.6, m.v[2] * .9]; if (BI_andar(m, dt)[1]) { if (SOLIDO[J.m.get(Math.floor(m.p[0]), Math.floor(m.p[1] + m.h + .15), Math.floor(m.p[2]))]) { m.dorme = m.chao = true; m.v = [0, 0, 0]; } else { m.v[0] = (Math.floor(m.p[0]) + .5 - m.p[0]) * 3; m.v[2] = (Math.floor(m.p[2]) + .5 - m.p[2]) * 3; } } // encostou só numa quina: vai para o meio do vão e continua subindo
+  FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
 }
 FA_criar('morcego', { n: 'Morcego de prisma', um: 'um Morcego de prisma', mau: true, aguentaSol: true, voa: true, teto: 4, vida: 9, l: .24, h: .5, vel: 5, dano: 3, xp: 7, voz: [2400, 1500], cai: [['lasca', 1, 2], ['couro', 0, 1]], ia: BI_iaMorcego, golpes: { rasante: { arma: .7, corre: .75, volta: 1.5, alcance: 1.05, dano: 3, empurra: 5, pausa: 1.4 } }, pecas: FA_cores('#e04fbf', '#6c4be6', '#ffae57') }, 'Pendurado, parece um cristal do teto. Quando para no ar com as asas abertas, saia da linha: o rasante vem reto.', 'Teto das cavernas de cristal e dos lagos subterrâneos');
 // Dois ou três no teto de um salão, longe do jogador e de luz de gente. A vila subterrânea fica sem eles.
-BI_NASCEM.push({ t: 'morcego', tenta() {
+BI_NASCEM.push({ t: 'morcego', tenta(vagas) {
   const j = J.j, s = J.g.cavernasPerto(j.p[0], j.p[2]).find(s => s.tipo !== 'vila' && Math.hypot((j.p[0] - s.x) / s.ax, (j.p[2] - s.z) / s.az) < 1.5 && j.p[1] < s.y + s.alto + 8); if (!s || Math.random() > .3) return null;
-  const a = sorte(6.28), d = Math.sqrt(Math.random()) * .8, x0 = s.x + Math.cos(a) * s.ax * d, z0 = s.z + Math.sin(a) * s.az * d; let nasceu = null; for (let i = 0, n = 2 + (Math.random() < .5); i < n; i++) {
+  const a = sorte(6.28), d = Math.sqrt(Math.random()) * .7, x0 = s.x + Math.cos(a) * s.ax * d, z0 = s.z + Math.sin(a) * s.az * d; let nasceu = null; for (let i = 0, n = Math.min(vagas, 2 + (Math.random() < .5)); i < n; i++) {
     const x = Math.floor(x0 + (i && sorte(-2.5, 2.5))), z = Math.floor(z0 + (i && sorte(-2.5, 2.5))); if (!J.m.chunk(x >> 4, z >> 4)) continue; const y = BI_tetoEm(x, s.y + 6, z, s.alto + 4), p = y && [x + .5, y - .52, z + .5]; if (!p || y < s.y + 9 || y > s.y + s.alto + 2 || Math.hypot(...p.map((v, k) => v - j.p[k])) < 15 || J.m.get(x, y - 1, z) || J.m.get(x, y - 2, z) || FA_luzDeGente(x, y - 3, z)) continue;
     const m = criarMob('morcego', p); m.dorme = m.oculto = true; m.chao = true; nasceu = m; } return nasceu;
 } });
@@ -10764,7 +10768,7 @@ const BI_SERPENTE = () => {
     anel: [...loft('z', [[0, 0, -.6, .5, .54], [0, .01, -.2, .68, .72], [0, .01, .2, .68, .72], [0, 0, .6, .5, .54]], P, pele), ...dois(bloco(.335, .03, 0, .05, .09, .13, BI_LUZ_MAR, BI_LUZ_MAR, { b: .02 }))],
     vela: leque([[[0, .3, -.4], [0, .56, -.3]], [[0, .34, -.14], [0, .86, .02]], [[0, .34, .14], [0, .9, .34]], [[0, .3, .4], [0, .6, .62]]]),
     remo: leque([[[0, .05, -.1], [.5, -.12, -.1]], [[0, .02, .06], [.78, -.24, .22]], [[0, -.02, .2], [.7, -.3, .56]], [[0, -.05, .3], [.4, -.24, .7]]]),
-    cauda: [...loft('z', [[0, 0, -.4, .5, .56], [0, 0, .1, .3, .38], [0, 0, .5, .1, .16]], P, pele), ...leque([[[0, .12, .1], [0, .62, .5]], [[0, .08, .34], [0, .8, 1.05]], [[0, .02, .5], [0, .36, 1.2]], [[0, -.02, .52], [0, -.1, 1.12]], [[0, -.06, .44], [0, -.52, .98]], [[0, -.1, .2], [0, -.42, .5]]])],
+    cauda: [...loft('z', [[0, 0, -.6, .5, .56], [0, 0, .1, .3, .38], [0, 0, .5, .1, .16]], P, pele), ...leque([[[0, .12, .1], [0, .62, .5]], [[0, .08, .34], [0, .8, 1.05]], [[0, .02, .5], [0, .36, 1.2]], [[0, -.02, .52], [0, -.1, 1.12]], [[0, -.06, .44], [0, -.52, .98]], [[0, -.1, .2], [0, -.42, .5]]])],
   };
 };
 // Ponto do rastro a tantos blocos atrás da cabeça, no espaço dela. Sem rastro (laboratório e retrato), o corpo ondula reto para trás.
@@ -10780,7 +10784,7 @@ function BI_poseSerpente(e, m, t, por) {
   const olha = Math.sin(t * .7 + s) * .12 * (1 - ergue); por('cabeca', null, pts[0][0], pts[0][1], pts[0][2], ergue * -.12 + sil * .03 + e.dor * .3, olha + Math.sin(f) * .08, 0); por('crista', 'cabeca', 0, .27, .02, (1 - abre) * .75, 0, 0, [1, .55 + abre * .55 + sil * .03, 1]); por('queixo', 'cabeca', 0, -.17, .0, -(ergue * .42 + bote * .75 + Math.max(0, sil) * .04 + e.dor * .3), 0, 0);
   for (const [l, n] of [[1, 'D'], [-1, 'E']]) por('guelra' + n, 'cabeca', l * .3, .0, .3, 0, l * (.5 - abre * .75 + sil * .05), 0, [l * (.7 + abre * .45), .8 + abre * .35, 1]);
   for (let i = 0; i < BI_ANEIS; i++) {
-    const a = pts[i], b = pts[i + 1], d = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], n = Math.hypot(...d) || 1, k = [.86, .94, 1, 1, .98, .92, .84, .75, .66, .56, .47][i], rx = Math.asin(trava(d[1] / n, -1, 1)), ry = Math.atan2(-d[0], -d[2]); por(i === BI_ANEIS - 1 ? 'cauda' : 's' + i, null, b[0], b[1], b[2], rx, ry, 0, [k, k, Math.max(k, .82)]);
+    const a = pts[i], b = pts[i + 1], d = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], n = Math.hypot(...d) || 1, k = [.86, .94, 1, 1, .98, .92, .84, .75, .66, .56, .47][i], rx = Math.asin(trava(d[1] / n, -1, 1)), ry = Math.atan2(-d[0], -d[2]); por(i === BI_ANEIS - 1 ? 'cauda' : 's' + i, null, b[0], b[1], b[2], rx, ry, 0, [k, k, Math.max(k, .82, n / (i ? .9 : .72))]); // estica com a distância: no bote, os gomos se afastam
     if (i < 8 && i % 2 === 1) por('v' + i, 's' + i, 0, 0, 0, 0, 0, Math.sin(f - i) * .06); if (i === 2) for (const [l, q] of [[1, 'D'], [-1, 'E']]) por('r' + q, 's2', l * .3, -.08, 0, Math.sin(f * 1.3) * .2, l * -.1, l * Math.sin(f * 1.3 + 1) * .35, [l, 1, 1]);
   }
 }
@@ -10821,7 +10825,7 @@ function BI_chamarSerpente(perto = 24, longe = 36) { const j = J.j; for (let i =
 // Uma vez por segundo, quem tem busca própria tenta nascer, com os mesmos limites de povoar().
 function BI_nascer() {
   if (J.estado !== 'jogo' || J.gen < 2) return; let maus = 0; const ha = {}; for (const m of J.mobs) { ha[m.t] = (ha[m.t] || 0) + 1; if (m.d.mau) maus++; }
-  for (const { t, tenta } of BI_NASCEM) { const D = MOB[t]; if (D.mau && (!J.dif || J.criativo || maus >= (J.dif === 2 ? 16 : 10)) || (ha[t] || 0) >= (D.teto ?? 99)) continue; const m = tenta(ha[t] || 0); if (m && D.mau) maus++; }
+  for (const { t, tenta } of BI_NASCEM) { const D = MOB[t], vagas = Math.min((D.teto ?? 99) - (ha[t] || 0), !D.mau ? 99 : !J.dif || J.criativo ? 0 : (J.dif === 2 ? 16 : 10) - maus), antes = J.mobs.length; if (vagas <= 0) continue; tenta(vagas); if (D.mau) maus += J.mobs.length - antes; }
 }
 novaFrente({ nome: 'biomas', nascer: BI_nascer, tick(dt) { BI_cuidarLume(dt); if ((J.biEspera = (J.biEspera ?? 1) - dt) <= 0) { J.biEspera = 1; BI_nascer(); } } });
 if (TESTE) queueMicrotask(() => { window.BI_T = { BI_ehBrejo, BI_ehPantano, BI_ehVulcao, BI_naBeira, BI_NASCEM, BI_nascer, teto: BI_tetoEm, marFundo: BI_marFundo, chamarSerpente: BI_chamarSerpente, FREQ: BI_FREQ, lume: () => PEIXES.find(e => e.nome === 'lume') }; });

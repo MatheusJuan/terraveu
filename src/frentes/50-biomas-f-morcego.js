@@ -49,13 +49,14 @@ function BI_iaMorcego(m, dt, c) {
   }
   // Perdeu a presa: sobe até o teto e se pendura de novo.
   const y = BI_tetoEm(...m.p); if (y === null) { FA_voar(m, dt, [Math.cos(m.fase * .3) * 2, .6, Math.sin(m.fase * .3) * 2], c); if ((m.perdido = (m.perdido || 0) + dt) > 14 && c.dist > 20) FA_sumir(m); return true; }
-  m.perdido = 0; m.v = [m.v[0] * .9, 2.6, m.v[2] * .9]; if (BI_andar(m, dt)[1]) { m.dorme = m.chao = true; m.v = [0, 0, 0]; } FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
+  m.perdido = 0; m.v = [m.v[0] * .9, 2.6, m.v[2] * .9]; if (BI_andar(m, dt)[1]) { if (SOLIDO[J.m.get(Math.floor(m.p[0]), Math.floor(m.p[1] + m.h + .15), Math.floor(m.p[2]))]) { m.dorme = m.chao = true; m.v = [0, 0, 0]; } else { m.v[0] = (Math.floor(m.p[0]) + .5 - m.p[0]) * 3; m.v[2] = (Math.floor(m.p[2]) + .5 - m.p[2]) * 3; } } // encostou só numa quina: vai para o meio do vão e continua subindo
+  FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
 }
 FA_criar('morcego', { n: 'Morcego de prisma', um: 'um Morcego de prisma', mau: true, aguentaSol: true, voa: true, teto: 4, vida: 9, l: .24, h: .5, vel: 5, dano: 3, xp: 7, voz: [2400, 1500], cai: [['lasca', 1, 2], ['couro', 0, 1]], ia: BI_iaMorcego, golpes: { rasante: { arma: .7, corre: .75, volta: 1.5, alcance: 1.05, dano: 3, empurra: 5, pausa: 1.4 } }, pecas: FA_cores('#e04fbf', '#6c4be6', '#ffae57') }, 'Pendurado, parece um cristal do teto. Quando para no ar com as asas abertas, saia da linha: o rasante vem reto.', 'Teto das cavernas de cristal e dos lagos subterrâneos');
 // Dois ou três no teto de um salão, longe do jogador e de luz de gente. A vila subterrânea fica sem eles.
-BI_NASCEM.push({ t: 'morcego', tenta() {
+BI_NASCEM.push({ t: 'morcego', tenta(vagas) {
   const j = J.j, s = J.g.cavernasPerto(j.p[0], j.p[2]).find(s => s.tipo !== 'vila' && Math.hypot((j.p[0] - s.x) / s.ax, (j.p[2] - s.z) / s.az) < 1.5 && j.p[1] < s.y + s.alto + 8); if (!s || Math.random() > .3) return null;
-  const a = sorte(6.28), d = Math.sqrt(Math.random()) * .8, x0 = s.x + Math.cos(a) * s.ax * d, z0 = s.z + Math.sin(a) * s.az * d; let nasceu = null; for (let i = 0, n = 2 + (Math.random() < .5); i < n; i++) {
+  const a = sorte(6.28), d = Math.sqrt(Math.random()) * .7, x0 = s.x + Math.cos(a) * s.ax * d, z0 = s.z + Math.sin(a) * s.az * d; let nasceu = null; for (let i = 0, n = Math.min(vagas, 2 + (Math.random() < .5)); i < n; i++) {
     const x = Math.floor(x0 + (i && sorte(-2.5, 2.5))), z = Math.floor(z0 + (i && sorte(-2.5, 2.5))); if (!J.m.chunk(x >> 4, z >> 4)) continue; const y = BI_tetoEm(x, s.y + 6, z, s.alto + 4), p = y && [x + .5, y - .52, z + .5]; if (!p || y < s.y + 9 || y > s.y + s.alto + 2 || Math.hypot(...p.map((v, k) => v - j.p[k])) < 15 || J.m.get(x, y - 1, z) || J.m.get(x, y - 2, z) || FA_luzDeGente(x, y - 3, z)) continue;
     const m = criarMob('morcego', p); m.dorme = m.oculto = true; m.chao = true; nasceu = m; } return nasceu;
 } });

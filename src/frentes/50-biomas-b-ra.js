@@ -53,20 +53,22 @@ function BI_iaRa(m, dt, c) {
   if (!susto && (m.coro = (m.coro ?? sorte(2, 9)) - dt) <= 0) { m.coro = R.noite > .4 ? sorte(4, 9) : sorte(12, 26); m.canta = sorte(1.4, 2.4); if (c.dist < 26) efeito('ra', .8 * (1 - c.dist / 28)); for (const o of J.mobs) if (o.t === 'ra' && o !== m && !(o.canta > 0) && o.coro > .9 && Math.hypot(o.p[0] - m.p[0], o.p[2] - m.p[2]) < 13) o.coro = sorte(.35, .9); }
   m.sobe = (m.sobe || 0) - dt; const tona = BI_molhado(m) && !(m.sobe > 0) ? BI_tona(...m.p) : null; m.boia = tona !== null;
   if (m.boia) { // na água só os olhos e o lombo ficam de fora; depois de um tempo, volta para a beira
+    m.vai = null;
     m.molho = (m.molho ?? sorte(4, 10)) - dt; if ((m.busca = (m.busca || 0) - dt) <= 0) { m.busca = .7; m.margem = acharMargem(m); } let vel = .35;
     if (susto) { vel = 2.4; m.alvoYaw = Math.atan2(c.dx, c.dz); } else if (m.molho <= 0 && m.margem) { vel = 1.3; m.alvoYaw = Math.atan2(m.p[0] - m.margem[0], m.p[2] - m.margem[1]); } else if (m.pensa <= 0) { m.pensa = sorte(1.5, 4); m.alvoYaw = sorte(6.28); }
     if (BI_boiar(m, dt, tona, { vel, fundo: .3, sai: susto || m.molho <= 0 }) && m.boia) m.alvoYaw += 2.2; FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
   }
   BI_virar(m, dt, m.chao ? 9 : 2);
   if (m.chao) {
-    m.molho = null; m.v[0] = m.v[2] = 0;
-    if (m.prepara > 0) { if ((m.prepara -= dt) <= 0) { const f = susto ? 5.2 : sorte(1.7, 2.7); m.v = [-Math.sin(m.yaw) * f, m.barrado ? 8 : susto ? 6.4 : sorte(4.4, 5.4), -Math.cos(m.yaw) * f]; m.barrado = false; m.pulo = susto ? sorte(.05, .16) : sorte(1.4, 4.5); m.pulou = true; } }
+    m.molho = m.vai = null; m.v[0] = m.v[2] = 0;
+    if (m.prepara > 0) { if ((m.prepara -= dt) <= 0) { const f = susto ? 5.2 : sorte(1.7, 2.7); m.v = [-Math.sin(m.yaw) * f, m.barrado ? 8 : susto ? 6.4 : sorte(4.4, 5.4), -Math.cos(m.yaw) * f]; m.vai = [m.v[0], m.v[2]]; m.barrado = false; m.pulo = susto ? sorte(.05, .16) : sorte(1.4, 4.5); m.pulou = true; } }
     else if (m.pulo <= 0 && !(m.canta > 0)) {
       const longe = m.poca ? m.poca[3] : 99, paraAgua = m.poca && Math.atan2(m.p[0] - m.poca[0], m.p[2] - m.poca[2]); m.alvoYaw = susto ? (m.poca && Math.abs(voltas(paraAgua - Math.atan2(c.dx, c.dz))) < 1.9 ? paraAgua : Math.atan2(c.dx, c.dz) + sorte(-.5, .5)) : longe > 4 && m.poca ? paraAgua + sorte(-.5, .5) : m.yaw + sorte(-1.6, 1.6);
       if (susto && m.barrado) m.alvoYaw += sorte(-1.5, 1.5); m.prepara = susto ? .09 : .2;
     }
   }
-  const noar = !m.chao || m.pulou; m.pulou = false; m.v[1] = Math.max(-40, m.v[1] - 26 * dt); const topou = BI_andar(m, dt); if (noar && (topou[0] || topou[2])) { m.barrado = true; if (!susto && Math.random() < .5) m.alvoYaw += sorte(1.4, 2.6); } FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
+  const noar = !m.chao || m.pulou; m.pulou = false; m.v[1] = Math.max(-40, m.v[1] - 26 * dt); if (m.vai) [m.v[0], m.v[2]] = m.vai; const topou = BI_andar(m, dt); // o impulso segue no ar: senão, encostada num degrau, ela pularia reto e não sairia do lugar
+  if (noar && (topou[0] || topou[2])) { m.barrado = true; if (!susto && Math.random() < .5) m.alvoYaw += sorte(1.4, 2.6); } FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
 }
 // Beira de verdade: chão seco com água de brejo ou lodo a até quatro blocos.
 const BI_naBeira = l => { const c = J.g.coluna(l.x, l.z); if (NIVEL[J.m.get(l.x, l.y - 1, l.z)] || !BI_fora(l.x, l.z)) return false; if (BI_ehPantano(c)) return !!BI_perto(l.x, l.z, 4, (x, z) => J.m.get(x, J.g.coluna(x, z).h, z) === B.lodo_toxico); return !!BI_perto(l.x, l.z, 4, (x, z) => NIVEL[J.m.get(x, BI_MAR, z)] && BI_ehBrejo(J.g.coluna(x, z))); };

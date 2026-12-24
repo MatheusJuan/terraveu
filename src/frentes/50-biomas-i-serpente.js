@@ -18,7 +18,7 @@ const BI_SERPENTE = () => {
     anel: [...loft('z', [[0, 0, -.6, .5, .54], [0, .01, -.2, .68, .72], [0, .01, .2, .68, .72], [0, 0, .6, .5, .54]], P, pele), ...dois(bloco(.335, .03, 0, .05, .09, .13, BI_LUZ_MAR, BI_LUZ_MAR, { b: .02 }))],
     vela: leque([[[0, .3, -.4], [0, .56, -.3]], [[0, .34, -.14], [0, .86, .02]], [[0, .34, .14], [0, .9, .34]], [[0, .3, .4], [0, .6, .62]]]),
     remo: leque([[[0, .05, -.1], [.5, -.12, -.1]], [[0, .02, .06], [.78, -.24, .22]], [[0, -.02, .2], [.7, -.3, .56]], [[0, -.05, .3], [.4, -.24, .7]]]),
-    cauda: [...loft('z', [[0, 0, -.4, .5, .56], [0, 0, .1, .3, .38], [0, 0, .5, .1, .16]], P, pele), ...leque([[[0, .12, .1], [0, .62, .5]], [[0, .08, .34], [0, .8, 1.05]], [[0, .02, .5], [0, .36, 1.2]], [[0, -.02, .52], [0, -.1, 1.12]], [[0, -.06, .44], [0, -.52, .98]], [[0, -.1, .2], [0, -.42, .5]]])],
+    cauda: [...loft('z', [[0, 0, -.6, .5, .56], [0, 0, .1, .3, .38], [0, 0, .5, .1, .16]], P, pele), ...leque([[[0, .12, .1], [0, .62, .5]], [[0, .08, .34], [0, .8, 1.05]], [[0, .02, .5], [0, .36, 1.2]], [[0, -.02, .52], [0, -.1, 1.12]], [[0, -.06, .44], [0, -.52, .98]], [[0, -.1, .2], [0, -.42, .5]]])],
   };
 };
 // Ponto do rastro a tantos blocos atrás da cabeça, no espaço dela. Sem rastro (laboratório e retrato), o corpo ondula reto para trás.
@@ -34,7 +34,7 @@ function BI_poseSerpente(e, m, t, por) {
   const olha = Math.sin(t * .7 + s) * .12 * (1 - ergue); por('cabeca', null, pts[0][0], pts[0][1], pts[0][2], ergue * -.12 + sil * .03 + e.dor * .3, olha + Math.sin(f) * .08, 0); por('crista', 'cabeca', 0, .27, .02, (1 - abre) * .75, 0, 0, [1, .55 + abre * .55 + sil * .03, 1]); por('queixo', 'cabeca', 0, -.17, .0, -(ergue * .42 + bote * .75 + Math.max(0, sil) * .04 + e.dor * .3), 0, 0);
   for (const [l, n] of [[1, 'D'], [-1, 'E']]) por('guelra' + n, 'cabeca', l * .3, .0, .3, 0, l * (.5 - abre * .75 + sil * .05), 0, [l * (.7 + abre * .45), .8 + abre * .35, 1]);
   for (let i = 0; i < BI_ANEIS; i++) {
-    const a = pts[i], b = pts[i + 1], d = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], n = Math.hypot(...d) || 1, k = [.86, .94, 1, 1, .98, .92, .84, .75, .66, .56, .47][i], rx = Math.asin(trava(d[1] / n, -1, 1)), ry = Math.atan2(-d[0], -d[2]); por(i === BI_ANEIS - 1 ? 'cauda' : 's' + i, null, b[0], b[1], b[2], rx, ry, 0, [k, k, Math.max(k, .82)]);
+    const a = pts[i], b = pts[i + 1], d = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], n = Math.hypot(...d) || 1, k = [.86, .94, 1, 1, .98, .92, .84, .75, .66, .56, .47][i], rx = Math.asin(trava(d[1] / n, -1, 1)), ry = Math.atan2(-d[0], -d[2]); por(i === BI_ANEIS - 1 ? 'cauda' : 's' + i, null, b[0], b[1], b[2], rx, ry, 0, [k, k, Math.max(k, .82, n / (i ? .9 : .72))]); // estica com a distância: no bote, os gomos se afastam
     if (i < 8 && i % 2 === 1) por('v' + i, 's' + i, 0, 0, 0, 0, 0, Math.sin(f - i) * .06); if (i === 2) for (const [l, q] of [[1, 'D'], [-1, 'E']]) por('r' + q, 's2', l * .3, -.08, 0, Math.sin(f * 1.3) * .2, l * -.1, l * Math.sin(f * 1.3 + 1) * .35, [l, 1, 1]);
   }
 }

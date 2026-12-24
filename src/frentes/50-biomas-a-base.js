@@ -23,7 +23,7 @@ const BI_virar = (m, dt, gira) => { m.yaw += voltas(m.alvoYaw - m.yaw) * Math.mi
 function BI_boiar(m, dt, tona, { vel, fundo, sai, gira = 5 }) {
   BI_virar(m, dt, gira); const k = Math.min(1, dt * 3), sx = -Math.sin(m.yaw), sz = -Math.cos(m.yaw); m.v[0] += (sx * vel - m.v[0]) * k; m.v[2] += (sz * vel - m.v[2]) * k; m.v[1] += ((tona - fundo - m.p[1]) * 5 - m.v[1]) * Math.min(1, dt * 7);
   const topou = BI_andar(m, dt); m.chao = true; if (!topou[0] && !topou[2]) return false;
-  if (sai) { m.sobe = .45; m.boia = m.chao = false; m.v = [sx * 2.4, SOLIDO[J.m.get(Math.floor(m.p[0] + sx * .8), Math.floor(tona) + 1, Math.floor(m.p[2] + sz * .8))] ? 8.6 : 6.6, sz * 2.4]; } return true;
+  if (sai) { m.sobe = .45; m.boia = m.chao = false; m.v = [sx * 2.4, SOLIDO[J.m.get(Math.floor(m.p[0] + sx * .8), Math.floor(tona) + 1, Math.floor(m.p[2] + sz * .8))] ? 8.6 : 6.6, sz * 2.4]; m.vai = [sx * 2.4, sz * 2.4]; } return true;
 }
 // Quem não teme fogo nem lava: as contas da fauna rodam como sempre, com as fagulhas, e a vida volta ao que era.
 function BI_ileso(m, f) { const v = m.vida; m.vida = 99; f(); m.vida = v; m.fogo = 0; }
@@ -31,7 +31,7 @@ function BI_ileso(m, f) { const v = m.vida; m.vida = 99; f(); m.vida = v; m.fogo
 const BI_fase = (e, n, dt, v) => e[n] = (e[n] || 0) + dt * v;
 // Lasca de cristal de a até b: seis faces, com a ponta mais clara.
 const BI_lasca = (a, b, w, m, escuro, claro, ref = [0, 0, 1]) => haste([[...a, w * .8, w * .8], [...a.map((v, i) => v + (b[i] - v) * .62), w, w], [...b, 0, 0]], (i, k) => i ? claro : k % 2 ? m : escuro, HEX6, ref);
-// Quem vive na água ou no teto não cabe no sorteio de povoar(), que só acha chão seco: cada uma põe aqui a própria busca. tenta() devolve a criatura, ou nada.
+// Quem vive na água ou no teto não cabe no sorteio de povoar(), que só acha chão seco: cada uma põe aqui a própria busca. tenta(vagas) cria até esse tanto.
 const BI_NASCEM = [];
 // Nado de verdade, nas três direções: antes de andar confere se o próximo ponto ainda serve. Devolve true se bateu num limite.
 const BI_naAgua = (x, y, z) => !!NIVEL[J.m.get(Math.floor(x), Math.floor(y), Math.floor(z))];

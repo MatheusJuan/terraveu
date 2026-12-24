@@ -46,7 +46,7 @@ function BI_banheira(m) { let melhor = null; for (let i = 0; i < 16; i++) { cons
 function BI_iaSalamandra(m, dt, c) {
   m.apaga = Math.max(0, (m.apaga || 0) - dt); m.achata = Math.max(0, (m.achata || 0) - dt); m.sobe = (m.sobe || 0) - dt; const agua = BI_molhado(m), lava = !agua && BI_molhado(m, LAVA) && !(m.sobe > 0) ? BI_tona(...m.p, LAVA) : null; m.boia = lava !== null;
   // Na água ela se apaga, fica cinzenta e só pensa em sair.
-  if (agua) { if (!(m.apaga > 11)) { if (!m.apaga && c.dist < 20) efeito('apaga', .5); for (let i = 0; i < 6; i++) part(m.p[0] + sorte(-.3, .3), m.p[1] + .3, m.p[2] + sorte(-.3, .3), [.7, .7, .74], { v: [0, 1.4, 0], g: 0, vida: 1, tam: .14 }); } m.apaga = 12; m.medo = 1; }
+  if (agua) { if (!(m.apaga > 11)) { if (!m.apaga && c.dist < 20) efeito('apaga', .5); for (let i = 0; i < 6; i++) part(m.p[0] + sorte(-.3, .3), m.p[1] + .3, m.p[2] + sorte(-.3, .3), [.7, .7, .74], { v: [0, 1.4, 0], g: 0, vida: 1, tam: .14 }); } m.apaga = 12; m.medo = 1; if ((m.busca = (m.busca || 0) - dt) <= 0) { m.busca = .8; m.margem = acharMargem(m); } }
   if ((m.acha = (m.acha || 0) - dt) <= 0) { m.acha = sorte(2, 4); m.lava = BI_banheira(m); }
   const perto = c.dist < (J.j.agacha ? 1.6 : 3.4); if (perto && !(m.medo > 0) && !m.boia) { m.medo = 2.6; m.achata = .32; m.zig = 1; }
   if (m.boia) return BI_ileso(m, () => { // só o lombo e as guelras de fora
@@ -55,7 +55,8 @@ function BI_iaSalamandra(m, dt, c) {
   }), true;
   if (m.chao) m.banho = null; let vel = 0;
   if (m.achata > 0) vel = 0; else if (m.medo > 0) { // corre em zigue-zague, para a lava se houver uma do lado certo
-    if ((m.troca = (m.troca || 0) - dt) <= 0) { m.troca = sorte(.25, .45); m.zig = -(m.zig || 1); const foge = Math.atan2(c.dx, c.dz), casa = m.lava && Math.atan2(m.p[0] - m.lava[0], m.p[2] - m.lava[2]); m.alvoYaw = (casa !== null && casa !== undefined && !agua && Math.abs(voltas(casa - foge)) < 1.8 ? casa : foge) + m.zig * .45; } vel = m.d.vel * 2.6;
+    if (agua && m.margem) m.alvoYaw = Math.atan2(m.p[0] - m.margem[0], m.p[2] - m.margem[1]); // na água, a terra mais perto vale mais que fugir de alguém
+    else if ((m.troca = (m.troca || 0) - dt) <= 0) { m.troca = sorte(.25, .45); m.zig = -(m.zig || 1); const foge = Math.atan2(c.dx, c.dz), casa = m.lava && Math.atan2(m.p[0] - m.lava[0], m.p[2] - m.lava[2]); m.alvoYaw = (casa !== null && casa !== undefined && !agua && Math.abs(voltas(casa - foge)) < 1.8 ? casa : foge) + m.zig * .45; } vel = m.d.vel * 2.6;
   } else { if (!m.quer && m.lava && Math.random() < dt * .05) m.quer = 12; m.quer = Math.max(0, (m.quer || 0) - dt); if (m.quer && m.lava) { m.alvoYaw = Math.atan2(m.p[0] - m.lava[0], m.p[2] - m.lava[2]); vel = m.d.vel; if (m.lava[3] > .5 && Math.hypot(m.p[0] - m.lava[0], m.p[2] - m.lava[2]) < .4) m.quer = 0; } else vel = FA_passeio(m, .5); }
   // Fagulhas de quem está acesa, poucas.
   if (!m.apaga && Math.random() < dt * 1.6) part(m.p[0] - Math.sin(m.yaw) * .4 + sorte(-.2, .2), m.p[1] + .38, m.p[2] - Math.cos(m.yaw) * .4 + sorte(-.2, .2), C.brasa, { v: [sorte(-.2, .2), .8, sorte(-.2, .2)], g: 0, vida: .7, tam: .04, brilho: 1.3 });
