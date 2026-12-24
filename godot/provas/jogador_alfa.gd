@@ -1,0 +1,112 @@
+extends SceneTree
+# Joga pela cena principal da alfa, sem janela: cria um mundo, anda, quebra, coloca, salva, volta a abrir e confere que nada mudou.
+#   node godot/ferramentas/vez.mjs leve provas/jogador_alfa.gd
+var ruins := 0
+var cena: Node
+
+func confere(o_que: String, certo: bool, extra = "") -> void:
+	print("  ", "certo " if certo else "ERRADO ", o_que, " ", extra)
+	if not certo: ruins += 1
+
+func _initialize() -> void:
+	Salvar.pasta = "user://prova-alfa"
+	var dir := Salvar.pasta.path_join("saves")
+	if DirAccess.dir_exists_absolute(dir):
+		for f in DirAccess.get_files_at(dir): DirAccess.remove_absolute(dir.path_join(f))
+	roda()
+
+func espera(quadros: int) -> void:
+	for i in quadros: await process_frame
+
+func pronto() -> bool:
+	for i in 1500:
+		if J.pronto: return true
+		await process_frame
+	return false
+
+func tecla(k: Key, apertada: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = k
+	e.pressed = apertada
+	Entrada.evento(e)
+
+func botao(b: MouseButton, apertado: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = b
+	e.pressed = apertado
+	Entrada.evento(e)
+
+func roda() -> void:
+	cena = load("res://cenas/alfa.tscn").instantiate()
+	cena.op = {}
+	root.add_child(cena)
+	await process_frame
+	Salvar.criarMundo("Prova", "100", 1)
+	confere("o mundo abre", await pronto())
+	J.estado = "jogo"
+	await espera(40)
+	var de: Vector3 = J.j.p
+	confere("fica em pé no chão", J.j.chao, J.j.p)
+	tecla(KEY_W, true)
+	await espera(60)
+	tecla(KEY_W, false)
+	confere("anda com W", Vector2(J.j.p.x - de.x, J.j.p.z - de.z).length() > 1, J.j.p.distance_to(de))
+	tecla(KEY_SPACE, true)
+	var topo: float = J.j.p.y
+	for i in 30:
+		await process_frame
+		topo = maxf(topo, J.j.p.y)
+	tecla(KEY_SPACE, false)
+	confere("pula com Espaço", topo > de.y + .5 or topo - J.j.p.y > .5, topo)
+	await espera(60)
+	# Olha para o chão à frente e quebra segurando o botão.
+	J.j.pit = -1.35
+	await espera(3)
+	var a = J.alvo
+	confere("tem bloco na mira", a != null, a)
+	if a:
+		botao(MOUSE_BUTTON_LEFT, true)
+		for i in 400:
+			await process_frame
+			if J.m.pegar(a.x, a.y, a.z) != a.id: break
+		botao(MOUSE_BUTTON_LEFT, false)
+		confere("quebra segurando o botão", J.m.pegar(a.x, a.y, a.z) != a.id)
+		confere("a troca fica anotada para salvar", J.ed.size() > 0, J.ed.size())
+	tecla(KEY_W, true) # o item cai no buraco: chega perto para puxar
+	await espera(60)
+	tecla(KEY_W, false)
+	await espera(60)
+	confere("recolhe o que caiu", J.j.inv.filter(func(s): return s != null).size() > 1, J.j.inv.slice(0, 4))
+	J.j.inv[1] = Itens.novo("tabua", 5)
+	tecla(KEY_2, true)
+	tecla(KEY_2, false)
+	var n: int = J.j.inv[1].n
+	J.j.pit = -.7
+	for i in 16: # procura em volta um pedaço de chão limpo: numa flor ou parede colada, o bloco cairia em cima do jogador, e o jogo recusa
+		await espera(2)
+		if J.alvo and J.alvo.n.y == 1 and Itens.blocos[J.alvo.id].tipo == 1: break
+		J.j.yaw += TAU / 16
+	botao(MOUSE_BUTTON_RIGHT, true)
+	await espera(2)
+	botao(MOUSE_BUTTON_RIGHT, false)
+	confere("coloca bloco com o botão direito", J.j.inv[1] == null or J.j.inv[1].n == n - 1, J.j.inv[1])
+	confere("salva", Salvar.salvar())
+	var id: String = J.id
+	var p: Vector3 = J.j.p
+	var ed := J.ed.duplicate(true)
+	var inv: Array = J.j.inv.duplicate(true)
+	confere("está na lista de mundos", Salvar.ler("mundos", []).any(func(w): return w.id == id and w.nome == "Prova"))
+	J.ed = {}
+	confere("reabre", Salvar.carregar(id))
+	confere("no mesmo lugar", J.j.p.distance_to(p) < .01, J.j.p)
+	confere("com as mesmas trocas e a mesma mochila", J.ed == ed and J.j.inv == inv)
+	confere("o mundo reaberto fica pronto", await pronto())
+	J.estado = "jogo"
+	await espera(30)
+	if a: confere("o bloco quebrado continua quebrado", J.m.pegar(a.x, a.y, a.z) != a.id, J.m.pegar(a.x, a.y, a.z))
+	confere("não cai pelo chão", absf(J.j.p.y - p.y) < 1, J.j.p)
+	print("jogador na alfa: ", "tudo certo" if not ruins else "%d erros" % ruins, " | falta: ", ", ".join(Falta.vistas.keys()))
+	J.id = null
+	cena.queue_free()
+	await process_frame
+	quit(1 if ruins else 0)

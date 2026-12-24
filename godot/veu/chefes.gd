@@ -193,7 +193,7 @@ static func CH_desenhaEfeitos(t: float) -> void:
 		if k >= .03: Desenho.parte("ch_solto", "monte", Mat.monta(q.x, q.y - .04, q.z, 0, q.g, 0, q.r * 2, q.h * 1.3 * k, q.r * 2), Ve.luz(q.x, q.y + .8, q.z))
 	# Tremor leve. A câmera é refeita a cada quadro, então nada se acumula.
 	var v: float = CH.tremor * (.15 if Ve.calmo() else 1.0)
-	var c := (Engine.get_main_loop() as SceneTree).root.get_camera_3d() if v > .01 else null
+	var c := Ve.camera() if v > .01 else null
 	if c:
 		c.rotation += Vector3(sin(t * 47) * .007 * v, 0, sin(t * 39 + 2) * .008 * v)
 		c.position.y += sin(t * 53 + 1) * .035 * v

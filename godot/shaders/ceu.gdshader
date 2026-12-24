@@ -42,6 +42,8 @@ void fragment() {
 		c = planeta(d, c); if (uNoite > .01) c += meteoros(d);
 		c += uSolCor * smoothstep(.99935, .9997, dot(d, uSol)) * 9.;
 		vec4 n = vec4(0.); for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) n += texture(uNuv, SCREEN_UV + (vec2(float(x), float(y)) * 2. - 1.) * uNPx) * .25;
-		c = c * (1. - n.a) + n.rgb; ALBEDO = c * mix(.02, 1., uCeuCam);
+		c = c * (1. - n.a) + n.rgb;
+		if (uFecha > 0.) { float m = texture(uRuido, d.xz / (abs(d.y) + .45) * .22 + uTempo * vec2(.011, .004)).r; c = mix(c, uCorT * (.62 + .8 * m), uFecha); }
+		ALBEDO = c * mix(.02, 1., uCeuCam);
 	}
 }

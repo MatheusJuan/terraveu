@@ -23,6 +23,7 @@ func foto(nome: String, desenha: Callable, hora := .2) -> void:
 		tempo += .016
 		tela.ceu.aplicar(hora, .004)
 		tela.atualizar(0, 1.05)
+		Partes.novo_quadro = true # como Corpo_.desenharPecas: quem saiu de cena some, mesmo num quadro sem gente
 		desenha.call()
 		Desenho.fim_do_quadro()
 		await process_frame
