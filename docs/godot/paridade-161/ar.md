@@ -17,8 +17,29 @@ Fotos de 0 a 255, na mesma câmera, hora e instante. "Vitrine": blocos arrumados
 | Vento na sombra das copas (Alta e Ultra) | igual | Vitrine de cima, em dois instantes: 1,86 e 1,83, forma 0,983 |
 | Peça sólida (`vB` 3): trilho, vagonete e cristais gigantes | igual | Vitrine: 0,84 de dia, 0,70 com a lanterna, 0,69 de perto, 0,65 à tarde |
 | `sombraCada` 2 na Alta | de fora | O porte usa a sombra do motor, refeita a cada quadro. O mapa que serve à luz no ar tem cadência própria (`MAPA_CADA`), mantida |
-| Cenas naturais: vulcão de perto e de longe, duas minas, floresta em dois instantes | falta | As fotos do jogo estão tiradas; as do Godot dependem da malha da frente mundo |
-| Raios, luz no ar e brilho: `crepusculo-alta`, `nascer`, `nascer-alta` | falta | Idem. `lado-sol.mjs` agora para o vento no mesmo instante dos dois lados: sem isso, a copa anda entre a foto com o efeito e a foto sem ele |
+| Cenas naturais, com a malha da frente mundo (`ce4bad1`) | igual | Floresta em dois instantes: 0,94 e 0,94, com 46% da imagem mudando nos dois lados, forma 0,998. Minas: 0,60 e 0,60. Vulcão: 1,57 de perto e 1,48 de longe; o que sobra é a fumaça, que é sorteada |
+| Raios, luz no ar e brilho: `nascer`, `nascer-alta`, `crepusculo-alta` | igual | Tabela abaixo |
+| Desempenho com o vento e a lava | falta | Não medido: o computador estava dividido com outras frentes |
+
+## Raios de sol, cada efeito isolado
+
+Foto com o efeito menos foto sem ele. "Soma": o que ele acrescenta à imagem, no jogo e no Godot. "1.57": a forma medida antes, na alfa.
+
+| Cena | Efeito | Soma no jogo | Soma no Godot | Forma | 1.57 |
+|---|---|---|---|---|---|
+| `nascer` | raios | 7,32 | 7,34 | 0,993 | - |
+| `nascer` | luz no ar | 7,22 | 7,24 | 0,986 | - |
+| `nascer` | brilho | 2,38 | 2,41 | 0,985 | - |
+| `nascer-alta` | raios | 8,88 | 8,78 | 0,997 | 0,975 |
+| `nascer-alta` | luz no ar | 6,56 | 6,55 | 0,988 | 0,851 |
+| `nascer-alta` | brilho | 1,79 | 1,78 | 0,983 | 0,809 |
+| `crepusculo-alta` | raios | 2,46 | 2,45 | 0,994 | 0,727 |
+| `crepusculo-alta` | luz no ar | 20,46 | 20,42 | 0,997 | 0,957 |
+| `crepusculo-alta` | brilho | 0,41 | 0,42 | 0,966 | 0,308 |
+
+Imagem inteira: 1,54 no `nascer`, 2,07 no `nascer-alta` e 2,32 no `crepusculo-alta`; na 1.57 eram 3,41, 4,10 e 4,84.
+
+Parte da melhora é da medida, não do desenho: antes, o relógio corria entre uma foto e outra (nuvens, capim) e cada lado lia o ponto de nascer num instante da queda, até um centímetro de diferença. Agora o instante e o lugar são os mesmos dos dois lados (`lado-sol.mjs`).
 
 ## Para quem juntar
 

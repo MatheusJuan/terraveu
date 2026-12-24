@@ -87,6 +87,7 @@ func _poe_vitrine(c: Dictionary) -> void:
 		var i := MeshInstance3D.new()
 		i.mesh = m
 		i.position = Vector3(q.cx * 16, 0, q.cz * 16)
+		if c.has("tomba") and q.k == "arv": i.transform = Transform3D(Basis.IDENTITY, _v(c.piv)) * Transform3D(Basis(Vector3.RIGHT, c.tomba), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -_v(c.piv)) * i.transform
 		i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if q.k == "sol" or Terreno.sombra_das_plantas() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_vitrine.add_child(i)
 

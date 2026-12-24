@@ -3,6 +3,7 @@ extends SceneTree
 # Procura erro de script e estado impossível.   node godot/ferramentas/vez.mjs leve provas/jogador_solto.gd [-- semente quadros]
 const TECLAS := [KEY_W, KEY_W, KEY_W, KEY_A, KEY_S, KEY_D, KEY_SPACE, KEY_SHIFT, KEY_C]
 const UMA := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_Q, KEY_F, KEY_E, KEY_J, KEY_M, KEY_R, KEY_V]
+const Erros := preload("res://provas/jogador_erros.gd")
 var ruins := 0
 
 func erro(t: String) -> void:
@@ -32,6 +33,7 @@ func confere(q: int) -> void:
 			if s and (not Itens.itens.has(s.k) or s.n < 1 or s.n > Itens.itens[s.k].max): erro("quadro %d: item %s" % [q, s])
 
 func _initialize() -> void:
+	OS.add_logger(Erros.new())
 	var a := OS.get_cmdline_user_args()
 	seed(int(a[0]) if a else 1)
 	Salvar.pasta = "user://prova-solto"
@@ -101,7 +103,9 @@ func roda(quadros: int) -> void:
 	Salvar.salvar()
 	var d = Salvar.ler("m:" + J.id)
 	if not d is Dictionary or d.j.inv.size() != 33: erro("o mundo salvo não abre")
+	if Erros.n: erro("%d erros de script" % Erros.n)
 	print("jogador solto: %s em %d quadros | %d mortes, %d quadros de tela, %d trocas de bloco, %d itens no chão, %d criaturas" % ["nada impossível" if not ruins else "%d ERROS" % ruins, quadros, mortes, telas, J.ed.values().reduce(func(n, m): return n + m.size(), 0), J.solto.size(), J.mobs.size()])
 	Salvar.apagar(J.id)
 	J.id = null
-	cena.sair() if cena.has_method("sair") else quit()
+	cena.sair()
+	quit(1 if ruins else 0)
