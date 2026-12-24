@@ -124,7 +124,9 @@ D.folha_mar = folhas(['#1f6f6a', '#2f9384', '#4dbb9b', '#8be0b4'], 1, 4.2, 7.5, 
 D.folha_rubra = folhas(['#7d2347', '#b83a5c', '#e2607a', '#ff9d92'], 2, 3, 8.5, 86);
 D.folha_gelo = folhas(['#4b7397', '#7aa6c6', '#b3d6ea', '#f1fbff'], 3, 1.8, 8, 120);
 const laminas = (cs, s, n, alt) => c => { const r = Nucleo.sorteio(s); for (let i = 0; i < n; i++) { const x = 6 + r() * 52, d = (r() - .5) * 26, h = alt * (.55 + r() * .45) * DESENHO, w = 1.6 + r() * 2; c.fillStyle = cs[i % cs.length]; c.beginPath(); c.moveTo(x - w, DESENHO); c.quadraticCurveTo(x - w + d * .2, DESENHO - h * .6, x + d, DESENHO - h); c.quadraticCurveTo(x + w + d * .3, DESENHO - h * .5, x + w, DESENHO); c.fill(); } };
-const relvado = ([fundo, meio, ponta], semente) => c => {
+// forma: quantas folhas, altura no desenho, largura, abertura para os lados e de quantas em quantas há espiga (0 = nenhuma).
+const relvado = ([fundo, meio, ponta], semente, forma) => c => {
+  if (forma) return relvadoForma(c, [fundo, meio, ponta], semente, forma);
   const r = Nucleo.sorteio(semente);
   for (let i = 0; i < 26; i++) {
     const tras = i < 11, x = 9 + r() * 46, h = (tras ? 20 + r() * 16 : 24 + r() * 26), d = (x - 32) * .45 + (r() - .5) * 16, w = 1 + r() * .9, g = c.createLinearGradient(0, DESENHO, 0, DESENHO - h);
@@ -133,7 +135,19 @@ const relvado = ([fundo, meio, ponta], semente) => c => {
     if (i % 9 === 4) { c.fillStyle = ponta; c.beginPath(); c.ellipse(x + d, DESENHO - h, 1.5, 3, d * .04, 0, 7); c.fill(); }
   }
 };
-D.capim = relvado(['#1f6656', '#429c78', '#9bdc97'], 4); D.capim_ouro = relvado(['#86511f', '#c78e3b', '#f3d27e'], 5);
+function relvadoForma(c, [fundo, meio, ponta], semente, { folhas, h: [h0, h1], w: [w0, w1], abre, espiga }) {
+  const r = Nucleo.sorteio(semente);
+  for (let i = 0; i < folhas; i++) {
+    const tras = i < folhas * .42, x = 9 + r() * 46, h = tras ? h0 * .85 + r() * (h1 - h0) * .6 : h0 + r() * (h1 - h0), d = (x - 32) * abre + (r() - .5) * 16 * (abre + .3), w = w0 + r() * (w1 - w0), g = c.createLinearGradient(0, DESENHO, 0, DESENHO - h);
+    g.addColorStop(0, fundo); g.addColorStop(tras ? 1 : .55, meio); if (!tras) g.addColorStop(1, ponta); c.fillStyle = g;
+    c.beginPath(); c.moveTo(x - w, DESENHO); c.quadraticCurveTo(x - w * .3, DESENHO - h * .7, x + d, DESENHO - h); c.quadraticCurveTo(x + w * .9, DESENHO - h * .6, x + w, DESENHO); c.fill();
+    if (espiga && i % espiga === 0) { c.fillStyle = ponta; c.beginPath(); c.ellipse(x + d, Math.max(3, DESENHO - h), 1.5, 3, d * .04, 0, 7); c.fill(); }
+  }
+}
+const CAPIM_BAIXO = { folhas: 36, h: [34, 60], w: [1.6, 2.8], abre: .35, espiga: 0 }, CAPIM_ALTO = { folhas: 30, h: [34, 62], w: [.9, 1.7], abre: .22, espiga: 4 };
+for (const [k, cores, s] of [['capim', ['#1f6656', '#429c78', '#9bdc97'], 4], ['capim_ouro', ['#86511f', '#c78e3b', '#f3d27e'], 5]]) {
+  D[k] = relvado(cores, s); D[k + '_baixo'] = relvado(cores, s + 5, CAPIM_BAIXO); D[k + '_alto'] = relvado(cores, s + 7, CAPIM_ALTO);
+}
 { // matos por bioma
 const oval = (c, x, y, rx, ry, g, k) => { c.fillStyle = k; c.beginPath(); c.ellipse(x, y, rx, ry, g, 0, 7); c.fill(); };
 const trevo = (c, x, y, t, k, l) => { for (let i = 0; i < 3; i++) { const g = i * 2.094 - 1.57; oval(c, x + Math.cos(g) * t, y + Math.sin(g) * t, t, t * .82, g, k); } oval(c, x, y, t * .35, t * .35, 0, l); };
@@ -282,7 +296,9 @@ vec3 iluminar(vec3 alb,vec3 N,vec3 w,vec4 L,float esp,float emi,float planta){
 const VT_TERRENO = /* glsl */`
 in vec4 aD; in vec4 aL; out vec3 vW; out vec3 vUv; out vec4 vL; flat out int vN; flat out int vB;
 const vec3 NO[7]=vec3[7](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,1,0));
-void terreno(){ int nf=int(aD.y+.5); vN=nf&7; vB=nf>>3; vUv=vec3(aD.zw/16.,aD.x); vL=aL; vW=(modelMatrix*vec4(position,1.)).xyz; if(vB==1) vW+=vento(vW,.055); if(vB==6) vW+=vento(vW,.045); if(vB==2) vW+=vento(vW,.13); }`;
+void terreno(){ int nf=int(aD.y+.5); vN=nf&7; vB=nf>>3; vUv=vec3(aD.zw/16.,aD.x); vL=aL; vW=(modelMatrix*vec4(position,1.)).xyz; if(vB==1) vW+=vento(vW,.055); if(vB==6) vW+=vento(vW,.045); if(vB==2) vW+=vento(vW,.13);
+  // Árvores: o balanço grande usa ondas largas, para a copa ir inteira; o miúdo faz as folhas tremerem.
+  if(vB>=8){ float k=float(vB-8)/15.; vW+=vento(vW*vec3(.25,0.,.25),.42*k*k)+vento(vW,.05*k); } }`;
 const FS_CEU = /* glsl */`
 float dens(vec3 p){ vec2 q=p.xz*.0011+uTempo*vec2(.0009,.0004); float b=textureLod(uRuido,q,0.).r*.68+textureLod(uRuido,q*3.3+.3,0.).g*.32, h=(p.y-150.)/46.; return clamp((b-.53+uCob*.3-.035*uNoite-pow(abs(h-.32),1.6)*.32)*6.,0.,1.); }
 vec4 nuvens(vec3 d,int n,float j){

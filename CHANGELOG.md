@@ -4,6 +4,13 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.59.0 | 24/12/2026 | Capim em três alturas e árvores ao vento
+
+### Adicionado
+- As árvores balançam com o vento: o pé fica firme, a copa vai e volta e as folhas tremem, inclusive nas árvores distantes.
+- O capim nasce baixo, médio ou alto. O alto, com espigas, forma touceiras e chega perto da altura dos olhos; o baixo forra o chão.
+- Vale também nos mundos já salvos. Onde há teto logo acima, o alto fica médio.
+
 ## 1.58.0 | 24/12/2026 | Golpes com peso
 
 ### Adicionado

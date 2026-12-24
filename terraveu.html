@@ -469,6 +469,13 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.59.0 | 24/12/2026 | Capim em três alturas e árvores ao vento
+
+### Adicionado
+- As árvores balançam com o vento: o pé fica firme, a copa vai e volta e as folhas tremem, inclusive nas árvores distantes.
+- O capim nasce baixo, médio ou alto. O alto, com espigas, forma touceiras e chega perto da altura dos olhos; o baixo forra o chão.
+- Vale também nos mundos já salvos. Onde há teto logo acima, o alto fica médio.
+
 ## 1.58.0 | 24/12/2026 | Golpes com peso
 
 ### Adicionado
@@ -1669,7 +1676,7 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
   'barro','musgo_topo','musgo_lado','espinho','espinho_ponta',
   'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2',
-  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX, ...PL.TEX, 'brasa_flor','sol_seco','estrela_gelo','flor_fel','flor_abissal','chapeu_lume','talo_cogu', ...FR.flatMap(f => f.texturas || [])];
+  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX, ...PL.TEX, 'brasa_flor','sol_seco','estrela_gelo','flor_fel','flor_abissal','chapeu_lume','talo_cogu','capim_baixo','capim_alto','capim_ouro_baixo','capim_ouro_alto', ...FR.flatMap(f => f.texturas || [])];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -3005,6 +3012,7 @@ class Saida {
 function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f, leve = false) {
   const sorte = k => acaso(k, X, Z);
   const gira = sorte(901) * 6.2832, esc = .86 + sorte(902) * .28, cg = Math.cos(gira), sg = Math.sin(gira);
+  const balanca = !/^(cristal_|teto_|trilho|vagonete)/.test(tipo); // cristal, trilho e vagonete ficam parados
   const P = p => [x + .5 + (p[0] * cg - p[2] * sg) * esc, y + p[1] * esc, z + .5 + (p[0] * sg + p[2] * cg) * esc];
   // centro: ponto de dentro da peça, para saber para que lado a face olha (e sombrear).
   const tri = (a, b, c, tex, centro) => {
@@ -3013,7 +3021,8 @@ function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f, leve = false) {
     let nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0]; const m = Math.hypot(nx, ny, nz) || 1;
     if (nx * ((A[0] + B_[0] + C[0]) / 3 - O[0]) + ny * ((A[1] + B_[1] + C[1]) / 3 - O[1]) + nz * ((A[2] + B_[2] + C[2]) / 3 - O[2]) < 0) nx = -nx, ny = -ny, nz = -nz;
     const luz = Math.max(95, Math.min(255, 185 + 75 * (nx * .45 + ny * .8 + nz * .35) / m)) | 0, t = T[tex];
-    const V = (p, tu, tv) => pla.v(p[0], p[1], p[2], t, 6, tu, tv, s, q, f, luz);
+    // nf leva o quanto o ponto balança (vB 8 a 23), pela altura acima da base: o pé fica preso e a copa é o que mais se move.
+    const V = (p, tu, tv) => pla.v(p[0], p[1], p[2], t, balanca ? 6 | 8 + Math.round(Math.max(0, Math.min(1, ((p[1] - y) / esc - 1) / 7)) * 15) << 3 : 6, tu, tv, s, q, f, luz);
     V(A, 0, 0); V(B_, 16, 0); V(C, 8, 16); V(C, 8, 16);
   };
   const anel = (c, r, n, giro) => Array.from({ length: n }, (_, k) => [c[0] + Math.cos(k / n * 6.2832 + giro) * r, c[1], c[2] + Math.sin(k / n * 6.2832 + giro) * r]);
@@ -3144,6 +3153,13 @@ function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f, leve = false) {
     for (let k = 0; k < 5; k++) { const a = k * 1.256; bola([c[0] + Math.cos(a) * .42, 4.05 - (k % 2) * .22, c[2] + Math.sin(a) * .42], .24, .29, .24, 'av_fruto', 3, false); }
   }
 }
+// Capim em três alturas, sem gastar número de bloco: a posição decide. O alto nasce em touceiras (ruído suave), o resto se divide entre baixo e médio.
+const CAPIM_ALTURAS = [['_baixo', .45], ['', .9], ['_alto', 1.6]];
+function alturaCapim(X, Z) {
+  const x = X / 6, z = Z / 6, x0 = Math.floor(x), z0 = Math.floor(z), tx = sob(x - x0), tz = sob(z - z0), n = (a, b) => acaso(911, a, b);
+  const mancha = lerp(lerp(n(x0, z0), n(x0 + 1, z0), tx), lerp(n(x0, z0 + 1), n(x0 + 1, z0 + 1), tx), tz), s = acaso(913, X, Z);
+  return mancha > .66 && s < .8 ? 2 : s < .6 ? 0 : 1;
+}
 // nf: bits 0-2 = face (6 = planta), bits 3-4 = balanço (1 folha, 2 topo de planta), bit 5 = bloco de modelo.
 function malhar(P, mato = true) {
   const OP = VEDA; // na malha, só cubo inteiro esconde o vizinho; no resto do jogo os modelos que eram cubo seguem contando como opacos
@@ -3218,7 +3234,14 @@ function malhar(P, mato = true) {
         pla.v(x, h, z + 1, def.tex[0], 6, 0, 0, s, q, f, 255); pla.v(x + 1, h, z + 1, def.tex[0], 6, 16, 0, s, q, f, 255); pla.v(x + 1, h, z, def.tex[0], 6, 16, 16, s, q, f, 255); pla.v(x, h, z, def.tex[0], 6, 0, 16, s, q, f, 255);
         if (def.lado) cruz(x, y, z, T[def.lado], i, 1, .46 + a * .1, a * 6, 2);
       } else
-      cruz(x, y, z, id === B.capim && b[i - 324] === B.relva_ouro ? T.capim_ouro : def.frutos ? T.arbusto_vazio : def.tex[0], i, corda ? 1 : 1.1, id === B.capim ? .7 + a * .35 : 1, corda ? .785 : .5 + a * .6, corda || id === B.cristal ? 0 : 2);
+      {
+        let tex = def.frutos ? T.arbusto_vazio : def.tex[0], alt = 1;
+        if (id === B.capim) { // o alto vira médio se houver teto logo acima
+          let v = alturaCapim(X0 + x, Z0 + z); if (v === 2 && OP[b[i + 324]]) v = 1;
+          const [sufixo, h] = CAPIM_ALTURAS[v]; tex = T[(b[i - 324] === B.relva_ouro ? 'capim_ouro' : 'capim') + sufixo]; alt = h * (.85 + a * .3);
+        }
+        cruz(x, y, z, tex, i, corda ? 1 : 1.1, alt, corda ? .785 : .5 + a * .6, corda || id === B.cristal ? 0 : 2);
+      }
     } else if (tipo === 3) {
       const s = Math.max(LS[i], LS[i + 324]) * 17, q = LQ[i] * 17, f = LF[i] * 17, NIV = def.lava ? LAVA : NIVEL, saida = def.lava ? sol : agu, cima = NIV[b[i + 324]];
       const hs = cima ? [1, 1, 1, 1] : [alturaAgua(i, -1, -1, NIV), alturaAgua(i, 1, -1, NIV), alturaAgua(i, 1, 1, NIV), alturaAgua(i, -1, 1, NIV)];
@@ -3392,7 +3415,9 @@ D.folha_mar = folhas(['#1f6f6a', '#2f9384', '#4dbb9b', '#8be0b4'], 1, 4.2, 7.5, 
 D.folha_rubra = folhas(['#7d2347', '#b83a5c', '#e2607a', '#ff9d92'], 2, 3, 8.5, 86);
 D.folha_gelo = folhas(['#4b7397', '#7aa6c6', '#b3d6ea', '#f1fbff'], 3, 1.8, 8, 120);
 const laminas = (cs, s, n, alt) => c => { const r = Nucleo.sorteio(s); for (let i = 0; i < n; i++) { const x = 6 + r() * 52, d = (r() - .5) * 26, h = alt * (.55 + r() * .45) * DESENHO, w = 1.6 + r() * 2; c.fillStyle = cs[i % cs.length]; c.beginPath(); c.moveTo(x - w, DESENHO); c.quadraticCurveTo(x - w + d * .2, DESENHO - h * .6, x + d, DESENHO - h); c.quadraticCurveTo(x + w + d * .3, DESENHO - h * .5, x + w, DESENHO); c.fill(); } };
-const relvado = ([fundo, meio, ponta], semente) => c => {
+// forma: quantas folhas, altura no desenho, largura, abertura para os lados e de quantas em quantas há espiga (0 = nenhuma).
+const relvado = ([fundo, meio, ponta], semente, forma) => c => {
+  if (forma) return relvadoForma(c, [fundo, meio, ponta], semente, forma);
   const r = Nucleo.sorteio(semente);
   for (let i = 0; i < 26; i++) {
     const tras = i < 11, x = 9 + r() * 46, h = (tras ? 20 + r() * 16 : 24 + r() * 26), d = (x - 32) * .45 + (r() - .5) * 16, w = 1 + r() * .9, g = c.createLinearGradient(0, DESENHO, 0, DESENHO - h);
@@ -3401,7 +3426,19 @@ const relvado = ([fundo, meio, ponta], semente) => c => {
     if (i % 9 === 4) { c.fillStyle = ponta; c.beginPath(); c.ellipse(x + d, DESENHO - h, 1.5, 3, d * .04, 0, 7); c.fill(); }
   }
 };
-D.capim = relvado(['#1f6656', '#429c78', '#9bdc97'], 4); D.capim_ouro = relvado(['#86511f', '#c78e3b', '#f3d27e'], 5);
+function relvadoForma(c, [fundo, meio, ponta], semente, { folhas, h: [h0, h1], w: [w0, w1], abre, espiga }) {
+  const r = Nucleo.sorteio(semente);
+  for (let i = 0; i < folhas; i++) {
+    const tras = i < folhas * .42, x = 9 + r() * 46, h = tras ? h0 * .85 + r() * (h1 - h0) * .6 : h0 + r() * (h1 - h0), d = (x - 32) * abre + (r() - .5) * 16 * (abre + .3), w = w0 + r() * (w1 - w0), g = c.createLinearGradient(0, DESENHO, 0, DESENHO - h);
+    g.addColorStop(0, fundo); g.addColorStop(tras ? 1 : .55, meio); if (!tras) g.addColorStop(1, ponta); c.fillStyle = g;
+    c.beginPath(); c.moveTo(x - w, DESENHO); c.quadraticCurveTo(x - w * .3, DESENHO - h * .7, x + d, DESENHO - h); c.quadraticCurveTo(x + w * .9, DESENHO - h * .6, x + w, DESENHO); c.fill();
+    if (espiga && i % espiga === 0) { c.fillStyle = ponta; c.beginPath(); c.ellipse(x + d, Math.max(3, DESENHO - h), 1.5, 3, d * .04, 0, 7); c.fill(); }
+  }
+}
+const CAPIM_BAIXO = { folhas: 36, h: [34, 60], w: [1.6, 2.8], abre: .35, espiga: 0 }, CAPIM_ALTO = { folhas: 30, h: [34, 62], w: [.9, 1.7], abre: .22, espiga: 4 };
+for (const [k, cores, s] of [['capim', ['#1f6656', '#429c78', '#9bdc97'], 4], ['capim_ouro', ['#86511f', '#c78e3b', '#f3d27e'], 5]]) {
+  D[k] = relvado(cores, s); D[k + '_baixo'] = relvado(cores, s + 5, CAPIM_BAIXO); D[k + '_alto'] = relvado(cores, s + 7, CAPIM_ALTO);
+}
 { // matos por bioma
 const oval = (c, x, y, rx, ry, g, k) => { c.fillStyle = k; c.beginPath(); c.ellipse(x, y, rx, ry, g, 0, 7); c.fill(); };
 const trevo = (c, x, y, t, k, l) => { for (let i = 0; i < 3; i++) { const g = i * 2.094 - 1.57; oval(c, x + Math.cos(g) * t, y + Math.sin(g) * t, t, t * .82, g, k); } oval(c, x, y, t * .35, t * .35, 0, l); };
@@ -3671,7 +3708,9 @@ vec3 iluminar(vec3 alb,vec3 N,vec3 w,vec4 L,float esp,float emi,float planta){
 const VT_TERRENO = /* glsl */`
 in vec4 aD; in vec4 aL; out vec3 vW; out vec3 vUv; out vec4 vL; flat out int vN; flat out int vB;
 const vec3 NO[7]=vec3[7](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,1,0));
-void terreno(){ int nf=int(aD.y+.5); vN=nf&7; vB=nf>>3; vUv=vec3(aD.zw/16.,aD.x); vL=aL; vW=(modelMatrix*vec4(position,1.)).xyz; if(vB==1) vW+=vento(vW,.055); if(vB==6) vW+=vento(vW,.045); if(vB==2) vW+=vento(vW,.13); }`;
+void terreno(){ int nf=int(aD.y+.5); vN=nf&7; vB=nf>>3; vUv=vec3(aD.zw/16.,aD.x); vL=aL; vW=(modelMatrix*vec4(position,1.)).xyz; if(vB==1) vW+=vento(vW,.055); if(vB==6) vW+=vento(vW,.045); if(vB==2) vW+=vento(vW,.13);
+  // Árvores: o balanço grande usa ondas largas, para a copa ir inteira; o miúdo faz as folhas tremerem.
+  if(vB>=8){ float k=float(vB-8)/15.; vW+=vento(vW*vec3(.25,0.,.25),.42*k*k)+vento(vW,.05*k); } }`;
 const FS_CEU = /* glsl */`
 float dens(vec3 p){ vec2 q=p.xz*.0011+uTempo*vec2(.0009,.0004); float b=textureLod(uRuido,q,0.).r*.68+textureLod(uRuido,q*3.3+.3,0.).g*.32, h=(p.y-150.)/46.; return clamp((b-.53+uCob*.3-.035*uNoite-pow(abs(h-.32),1.6)*.32)*6.,0.,1.); }
 vec4 nuvens(vec3 d,int n,float j){

@@ -16,7 +16,7 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
   'barro','musgo_topo','musgo_lado','espinho','espinho_ponta',
   'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2',
-  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX, ...PL.TEX, 'brasa_flor','sol_seco','estrela_gelo','flor_fel','flor_abissal','chapeu_lume','talo_cogu', ...FR.flatMap(f => f.texturas || [])];
+  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX, ...PL.TEX, 'brasa_flor','sol_seco','estrela_gelo','flor_fel','flor_abissal','chapeu_lume','talo_cogu','capim_baixo','capim_alto','capim_ouro_baixo','capim_ouro_alto', ...FR.flatMap(f => f.texturas || [])];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -1352,6 +1352,7 @@ class Saida {
 function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f, leve = false) {
   const sorte = k => acaso(k, X, Z);
   const gira = sorte(901) * 6.2832, esc = .86 + sorte(902) * .28, cg = Math.cos(gira), sg = Math.sin(gira);
+  const balanca = !/^(cristal_|teto_|trilho|vagonete)/.test(tipo); // cristal, trilho e vagonete ficam parados
   const P = p => [x + .5 + (p[0] * cg - p[2] * sg) * esc, y + p[1] * esc, z + .5 + (p[0] * sg + p[2] * cg) * esc];
   // centro: ponto de dentro da peça, para saber para que lado a face olha (e sombrear).
   const tri = (a, b, c, tex, centro) => {
@@ -1360,7 +1361,8 @@ function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f, leve = false) {
     let nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0]; const m = Math.hypot(nx, ny, nz) || 1;
     if (nx * ((A[0] + B_[0] + C[0]) / 3 - O[0]) + ny * ((A[1] + B_[1] + C[1]) / 3 - O[1]) + nz * ((A[2] + B_[2] + C[2]) / 3 - O[2]) < 0) nx = -nx, ny = -ny, nz = -nz;
     const luz = Math.max(95, Math.min(255, 185 + 75 * (nx * .45 + ny * .8 + nz * .35) / m)) | 0, t = T[tex];
-    const V = (p, tu, tv) => pla.v(p[0], p[1], p[2], t, 6, tu, tv, s, q, f, luz);
+    // nf leva o quanto o ponto balança (vB 8 a 23), pela altura acima da base: o pé fica preso e a copa é o que mais se move.
+    const V = (p, tu, tv) => pla.v(p[0], p[1], p[2], t, balanca ? 6 | 8 + Math.round(Math.max(0, Math.min(1, ((p[1] - y) / esc - 1) / 7)) * 15) << 3 : 6, tu, tv, s, q, f, luz);
     V(A, 0, 0); V(B_, 16, 0); V(C, 8, 16); V(C, 8, 16);
   };
   const anel = (c, r, n, giro) => Array.from({ length: n }, (_, k) => [c[0] + Math.cos(k / n * 6.2832 + giro) * r, c[1], c[2] + Math.sin(k / n * 6.2832 + giro) * r]);
@@ -1491,6 +1493,13 @@ function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f, leve = false) {
     for (let k = 0; k < 5; k++) { const a = k * 1.256; bola([c[0] + Math.cos(a) * .42, 4.05 - (k % 2) * .22, c[2] + Math.sin(a) * .42], .24, .29, .24, 'av_fruto', 3, false); }
   }
 }
+// Capim em três alturas, sem gastar número de bloco: a posição decide. O alto nasce em touceiras (ruído suave), o resto se divide entre baixo e médio.
+const CAPIM_ALTURAS = [['_baixo', .45], ['', .9], ['_alto', 1.6]];
+function alturaCapim(X, Z) {
+  const x = X / 6, z = Z / 6, x0 = Math.floor(x), z0 = Math.floor(z), tx = sob(x - x0), tz = sob(z - z0), n = (a, b) => acaso(911, a, b);
+  const mancha = lerp(lerp(n(x0, z0), n(x0 + 1, z0), tx), lerp(n(x0, z0 + 1), n(x0 + 1, z0 + 1), tx), tz), s = acaso(913, X, Z);
+  return mancha > .66 && s < .8 ? 2 : s < .6 ? 0 : 1;
+}
 // nf: bits 0-2 = face (6 = planta), bits 3-4 = balanço (1 folha, 2 topo de planta), bit 5 = bloco de modelo.
 function malhar(P, mato = true) {
   const OP = VEDA; // na malha, só cubo inteiro esconde o vizinho; no resto do jogo os modelos que eram cubo seguem contando como opacos
@@ -1565,7 +1574,14 @@ function malhar(P, mato = true) {
         pla.v(x, h, z + 1, def.tex[0], 6, 0, 0, s, q, f, 255); pla.v(x + 1, h, z + 1, def.tex[0], 6, 16, 0, s, q, f, 255); pla.v(x + 1, h, z, def.tex[0], 6, 16, 16, s, q, f, 255); pla.v(x, h, z, def.tex[0], 6, 0, 16, s, q, f, 255);
         if (def.lado) cruz(x, y, z, T[def.lado], i, 1, .46 + a * .1, a * 6, 2);
       } else
-      cruz(x, y, z, id === B.capim && b[i - 324] === B.relva_ouro ? T.capim_ouro : def.frutos ? T.arbusto_vazio : def.tex[0], i, corda ? 1 : 1.1, id === B.capim ? .7 + a * .35 : 1, corda ? .785 : .5 + a * .6, corda || id === B.cristal ? 0 : 2);
+      {
+        let tex = def.frutos ? T.arbusto_vazio : def.tex[0], alt = 1;
+        if (id === B.capim) { // o alto vira médio se houver teto logo acima
+          let v = alturaCapim(X0 + x, Z0 + z); if (v === 2 && OP[b[i + 324]]) v = 1;
+          const [sufixo, h] = CAPIM_ALTURAS[v]; tex = T[(b[i - 324] === B.relva_ouro ? 'capim_ouro' : 'capim') + sufixo]; alt = h * (.85 + a * .3);
+        }
+        cruz(x, y, z, tex, i, corda ? 1 : 1.1, alt, corda ? .785 : .5 + a * .6, corda || id === B.cristal ? 0 : 2);
+      }
     } else if (tipo === 3) {
       const s = Math.max(LS[i], LS[i + 324]) * 17, q = LQ[i] * 17, f = LF[i] * 17, NIV = def.lava ? LAVA : NIVEL, saida = def.lava ? sol : agu, cima = NIV[b[i + 324]];
       const hs = cima ? [1, 1, 1, 1] : [alturaAgua(i, -1, -1, NIV), alturaAgua(i, 1, -1, NIV), alturaAgua(i, 1, 1, NIV), alturaAgua(i, -1, 1, NIV)];
