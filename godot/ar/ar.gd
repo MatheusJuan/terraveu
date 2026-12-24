@@ -5,11 +5,7 @@ class_name Ar
 const RODA := [[0, 0, 1.0], [30, 0, .9], [21, 21, .9], [0, 30, .9], [-21, 21, .9], [-30, 0, .9], [-21, -21, .9], [0, -30, .9], [21, -21, .9], [65, 0, .7], [46, 46, .7], [0, 65, .7], [-46, 46, .7], [-65, 0, .7], [-46, -46, .7], [0, -65, .7], [46, -46, .7]]
 const MAR := 36 # src/nucleo.js:8
 
-static func opcao(k: String, padrao):
-	for dono in [J, Tela_]:
-		var op = (dono as Script).get("OP")
-		if op is Dictionary: return op.get(k, padrao)
-	return padrao
+static func opcao(k: String, padrao): return J.OP.get(k, padrao)
 static func qualidade() -> String:
 	var q = opcao("qual", null)
 	return q if q else "media"
@@ -147,9 +143,10 @@ static func arBiomas() -> void: # src/jogo.js:2243
 	_antes = Laco.tempo
 	var tela := Tela.atual
 	var ceu := tela.ceu
-	var foto = (J as Script).get("foto") # a foto pode parar noutra hora do dia
-	foto = foto.get("hora") if foto is Dictionary else null
+	var foto = J.R.get("hora") # o modo fotografia pode parar noutra hora do dia
 	ceu.conta(foto if foto != null else J.t, tela.nev)
+	J.R.noite = ceu.noite
+	J.R.dia = ceu.dia
 	for g in [_vida, _biomas, _lufadas]: g.mat.set_shader_parameter("escala", tela.escala)
 	if J.g == null: return
 	var p := tela.camera.global_position
@@ -331,13 +328,17 @@ static func fecha(dt: float) -> void:
 	tela.submersa = J.m != null and (Blocos.NIVEL[J.m.pegar(floori(c.x), floori(c.y), floori(c.z))] > 0 if Corpo_.vistaAtual() or J.j == null else true if J.subm else false)
 	tela.dano = Corpo_.dano
 	tela.brilho = opcao("brilho", 1.0)
+	tela.volume = opcao("volume", 1) and qualidade() != "baixa"
 	var u := tela.ceu.u
-	u.uMao = Corpo_.luzMao
-	u.uMaoP = Corpo_.pontoMao
+	var farol: float = J.R.get("uMao", 0.0) # o robô de farol aceso escreve em J.R ao se desenhar
+	u.uMao = maxf(farol, Corpo_.luzMao)
+	u.uMaoP = J.R.uMaoP if farol > Corpo_.luzMao else Corpo_.pontoMao
+	J.R.uMao = 0.0
 	u.uMgN = Magias.MG_luzN
 	for i in 5:
 		u["uMgP%d" % i] = Magias.MG_luzP[i]
 		u["uMgC%d" % i] = Magias.MG_luzC[i]
 	tela.ceu.publica()
 	var ceu := tela.ceu_da_camera
-	tela.atualizar(dt, ((1.05 + tela.ceu.noite * .85) * ceu + 1.9 * (1 - ceu)) * (1 - .3 * (J.clima.get("i", 0.0) if J.j != null and J.clima else 0.0) * ceu))
+	J.R.expAlvo = ((1.05 + tela.ceu.noite * .85) * ceu + 1.9 * (1 - ceu)) * (1 - .3 * (J.clima.get("i", 0.0) if J.j != null and J.clima else 0.0) * ceu)
+	tela.atualizar(dt, J.R.expAlvo)

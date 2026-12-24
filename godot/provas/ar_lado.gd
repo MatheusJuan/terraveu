@@ -68,27 +68,35 @@ func _no_mundo(c: Dictionary) -> void:
 		if terreno.cheio and i > 12: break
 	J.clima = {"chove": true, "i": 1.0, "n": int(c.clima[1]), "t": 1e9, "tipo": c.clima[0]} if c.clima else {"chove": false, "i": 0.0, "n": 1, "t": 1e9}
 	Laco.tempo = c.tempo - 6
+	Clima.refazer()
+	var olho := _v(c.p)
+	Corpo_.ceu = (Ar.luzEm(olho).x / 15) ** 2
 	var gasto := 0
-	for i in 60:
-		Laco.tempo += .1
+	for i in 90: # trinta quadros de verdade, para medir; depois, seis segundos em passos largos
+		var dt := .1 if i >= 30 else 1 / 60.0
+		if i == 30: Laco.tempo = c.tempo - 6
+		Laco.tempo += dt
 		RenderingServer.global_shader_parameter_set("uTempo", Laco.tempo)
 		terreno.atualizar(_v(c.pe))
 		var t := Time.get_ticks_usec()
-		Ar.particulas(.1)
+		Ar.particulas(dt)
 		Ar.arBiomas()
 		Ar.arTempo()
 		Ar.arAmbiente()
 		for p in J.part: Desenho.peca(Mat.monta(p.p.x, p.p.y, p.p.z, 0, p.t * 3, 0, p.tam * (1 - (p.t / p.vida) ** 2), p.tam * (1 - (p.t / p.vida) ** 2), p.tam * (1 - (p.t / p.vida) ** 2)), p.c, Vector3(8, 4, 4) if p.brilho else Ar.luzEm(p.p), {"redondo": .5, "brilho": p.brilho})
 		Desenho.fim_do_quadro()
-		Ar.fecha(.1)
-		gasto += Time.get_ticks_usec() - t
+		Ar.fecha(dt)
+		if i >= 5 and i < 30: gasto += Time.get_ticks_usec() - t
 		await process_frame
-	print("%s: ar em %.2f ms por quadro" % [c.nome, gasto / 60000.0])
+	var diz := {}
+	for k in ["uFecha", "uCob", "uCorT", "uNev", "uBruma", "uAmb", "uLuzCor", "uMolha", "uPingo", "uMao"]: diz[k] = tela.ceu.u[k]
+	print("godot %s uCeuCam %.4f %s exp %.3f desenha %d olho %s; ar em %.2f ms por quadro" % [c.nome, tela.ceu_da_camera, diz, tela.exposicao, Clima.no.multimesh.visible_instance_count if Clima.no.visible else 0, Ar.luzEm(olho), gasto / 25000.0])
 
 func _mat(l: Array) -> Transform3D: return Transform3D(Vector3(l[0], l[4], l[8]), Vector3(l[1], l[5], l[9]), Vector3(l[2], l[6], l[10]), Vector3(l[3], l[7], l[11]))
 func _v(l: Array) -> Vector3: return Vector3(l[0], l[1], l[2])
 
 func _monta(c: Dictionary) -> void:
+	tela.volume = false
 	tela.camera.position = _v(c.p)
 	tela.camera.rotation = Vector3(c.olhar, c.giro, 0)
 	tela.camera.fov = c.get("campo", 74)
@@ -96,6 +104,12 @@ func _monta(c: Dictionary) -> void:
 	for p in c.get("pecas", []): Desenho.peca(_mat(p[0]), _v(p[1]), _v(p[2]), p[3] if p.size() > 3 else {})
 	for p in c.get("partes", []): Desenho.parte(p[0], p[1], _mat(p[2]), _v(p[3]), int(p[4]) if p.size() > 4 else 0, p[5] if p.size() > 5 else null)
 	Desenho.fim_do_quadro()
-	tela.ceu.aplicar(c.hora, .0043)
+	tela.ceu.conta(c.hora, .0043)
+	var l: Array = c.get("magia", [])
+	tela.ceu.u.merge({"uMao": c.get("uMao", 0.0), "uMaoP": tela.camera.position, "uMgN": l.size()})
+	for i in l.size():
+		tela.ceu.u["uMgP%d" % i] = Vector4(l[i][0][0], l[i][0][1], l[i][0][2], l[i][0][3])
+		tela.ceu.u["uMgC%d" % i] = Vector4(l[i][1][0], l[i][1][1], l[i][1][2], l[i][1][3])
+	tela.ceu.publica()
 	tela.exposicao = 1.05 + tela.ceu.noite * .85
 	tela.atualizar(0, tela.exposicao)

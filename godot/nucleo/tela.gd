@@ -30,6 +30,9 @@ var _fxaa := ShaderMaterial.new()
 var _raios := MeshInstance3D.new()
 var _raio := ShaderMaterial.new()
 var passos_raio := 10
+var volume := true # luz no ar: opção do jogador, fora da qualidade Baixa
+var _volumes := MeshInstance3D.new()
+var _volume := ShaderMaterial.new()
 
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -78,7 +81,10 @@ func _ready() -> void:
 	sol.shadow_enabled = true
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sol.directional_shadow_max_distance = 112
-	sol.shadow_blur = 1.0
+	# Os números de sombra() no jogo: o ponto anda um quarto de bloco na direção do sol e um pouco na da face, e a borda se espalha por uns 10 cm.
+	sol.shadow_bias = .2
+	sol.shadow_normal_bias = 1.2
+	sol.shadow_blur = 1.6
 	mundo.add_child(sol)
 	var q := MeshInstance3D.new()
 	q.mesh = QuadMesh.new()
@@ -96,6 +102,13 @@ func _ready() -> void:
 	_raios.extra_cull_margin = 16384
 	_raios.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	camera.add_child(_raios)
+	_volumes.mesh = QuadMesh.new()
+	_volume.shader = preload("res://shaders/volume.gdshader")
+	_volume.render_priority = 126
+	_volumes.mesh.material = _volume
+	_volumes.extra_cull_margin = 16384
+	_volumes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	camera.add_child(_volumes)
 	_fim.shader = preload("res://shaders/fim.gdshader")
 	_fim.set_shader_parameter("cena", mundo.get_texture())
 	_ldr.disable_3d = true
@@ -144,7 +157,7 @@ func atualizar(dt: float, exposicao_alvo: float) -> void:
 	_fim.set_shader_parameter("uBrilho", brilho)
 	_geada.visible = gelo > .001
 	if _geada.visible:
-		if not _geada.texture: _geada.texture = load("res://gerado/ar/geada.png")
+		if not _geada.texture: _geada.texture = ImageTexture.create_from_image(Image.create_from_data(960, 540, false, Image.FORMAT_RGBA8, Texturas.abre("ar/geada.gz", 960 * 540 * 4)))
 		_geada.modulate.a = gelo
 	sol.basis = Basis.looking_at(-ceu.luz, Vector3.UP if absf(ceu.luz.y) < .99 else Vector3.RIGHT)
 	var inv := camera.get_camera_projection().inverse()
@@ -159,3 +172,11 @@ func atualizar(dt: float, exposicao_alvo: float) -> void:
 		_raio.set_shader_parameter("uTela", Vector3(u.x, u.y, forca))
 		_raio.set_shader_parameter("passos", passos_raio)
 	_raios.visible = forca > .001
+	# Mais forte ao amanhecer, ao entardecer e de noite. De dia é um véu fino: poucos passos bastam.
+	var ar := ceu_da_camera * (.13 + ceu.por * 1.5 + ceu.noite * .5) if volume and not submersa else 0.0
+	_volumes.visible = ar > .01
+	if _volumes.visible:
+		_volume.set_shader_parameter("uForca", ar)
+		_volume.set_shader_parameter("passos", maxi(8, passos_raio) if ar > .25 else 4)
+		_volume.set_shader_parameter("tapa", Clima.mundo != null)
+		_volume.set_shader_parameter("uTopo", Clima.mapa)
