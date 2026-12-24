@@ -13,12 +13,14 @@ class Grupo:
 	var mm := MultiMesh.new()
 	var no := MultiMeshInstance3D.new()
 	var n := 0
+	var teto := 0
 	func _init(malha: Mesh, maximo: int, material: Material, mao: bool, pai: Node) -> void:
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
 		mm.use_custom_data = true
 		mm.mesh = malha
 		mm.instance_count = maximo
+		teto = maximo
 		mm.visible_instance_count = 0
 		mm.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5) # sempre à vista: quem chama já escolheu o que aparece
 		no.multimesh = mm
@@ -60,15 +62,18 @@ static func soltar() -> void:
 
 # Três níveis de luz (0 a 15, com fração) num número só: 255 / 15 = 17, então os inteiros passam exatos.
 static func empacota(l: Vector3) -> float:
-	return clampi(roundi(l.x * 17), 0, 255) + clampi(roundi(l.y * 17), 0, 255) * 256.0 + clampi(roundi(l.z * 17), 0, 255) * 65536.0
+	l = (l.clampf(0, 15) * 17).round()
+	return l.x + l.y * 256.0 + l.z * 65536.0
 
 static func _por(g: Grupo, m: Transform3D, cor: Color, custom: Color) -> void:
-	if g.n >= g.mm.instance_count: return
-	if not g.n: _vivos.append(g)
-	g.mm.set_instance_transform(g.n, m)
-	g.mm.set_instance_color(g.n, cor)
-	g.mm.set_instance_custom_data(g.n, custom)
-	g.n += 1
+	var i := g.n
+	if i >= g.teto: return
+	if not i: _vivos.append(g)
+	g.n = i + 1
+	var mm := g.mm
+	mm.set_instance_transform(i, m)
+	mm.set_instance_color(i, cor)
+	mm.set_instance_custom_data(i, custom)
 
 # cor: pode passar de 1. op: { brilho, redondo, lado, topo, mao }, como em src/render.js.
 static func peca(m: Transform3D, cor: Vector3, luz: Vector3, op := {}) -> void:

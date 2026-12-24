@@ -21,6 +21,19 @@ class MundoFalso:
 	func pegar(_x: int, y: int, _z: int) -> int: return Blocos.num.pedra if y < 10 else 0
 	func chunk(_a, _b): return null
 	func luz(_x, _y, _z, k: int) -> int: return 0 if k else 15
+class Telhado: # um chão ondulado, com o que alguém construiu por cima
+	var postos := {}
+	func altura(x: int, z: int) -> int: return postos.get(Vector2i(x, z), 40 + posmod(x * 3 + z * 5, 7))
+	func pegar(_x, _y, _z) -> int: return 0
+	func luz(_x, _y, _z, k: int) -> int: return 0 if k else 15
+	func chunk(cx: int, cz: int):
+		var c := Mundo.Chunk.new()
+		c.b.resize(256 * 144)
+		c.topo = 61
+		for i in 256: c.b[i | altura(cx * 16 + (i & 15), cz * 16 + (i >> 4)) << 8] = Blocos.num.pedra
+		_guarda[Vector2i(cx, cz)] = c
+		return c
+	var _guarda := {}
 class Gerador:
 	var bio := 0
 	func coluna(_x, _z) -> Dictionary: return {"h": 40, "bio": bio, "poca": true, "brasa": true, "centro": [0, 0]}
@@ -120,6 +133,25 @@ func _roda() -> void:
 	Ar.arBiomas()
 	ve("na caverna a névoa é a curta", is_equal_approx(tela.ceu.u.uNev, tela.nev_perto))
 	J.caverna = false
+	# O mapa do céu: a volta curta tem de dar no mesmo que reler tudo, andando para os quatro lados e trocando blocos.
+	var tl := Telhado.new()
+	J.m = tl
+	Clima.refazer()
+	Clima.mundo = null
+	var certo := true
+	var anda := Vector3.ZERO
+	for i in 40:
+		anda += [Vector3(3, 0, 0), Vector3(-1.4, 0, 2.2), Vector3(0, 0, -4), Vector3(-2, 0, 0)][i % 4]
+		tela.camera.position = anda
+		if i % 5 == 4:
+			var b := Vector3i(floori(anda.x) + i % 7 - 3, 60, floori(anda.z) + i % 11 - 5)
+			tl.postos[Vector2i(b.x, b.z)] = 60
+			Clima.aoMudar(b.x, b.y, b.z)
+		Clima.desenharChuva(1 / 60.0)
+		for d in 64: for e2 in [Vector2i(d, 0), Vector2i(d, 63), Vector2i(0, d), Vector2i(63, d), Vector2i(29 + d % 7, 27 + d % 11)]:
+			var o: Vector2i = Clima.canto + e2
+			if Clima.no_mapa(o.x, o.y) != tl.altura(o.x, o.y) + 1.0: certo = false
+	ve("mapa do céu certo andando e construindo", certo)
 	J.lz = {"travado": .5, "tot": 1.0, "calor": 1.0, "tentou": false}
 	Ar.ventilar()
 	ve("ventilar na faixa verde esfria", J.lz.travado == 0 and J.lz.calor == 0)

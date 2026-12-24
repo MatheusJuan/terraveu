@@ -83,7 +83,7 @@ func _no_mundo(c: Dictionary) -> void:
 		Ar.arBiomas()
 		Ar.arTempo()
 		Ar.arAmbiente()
-		for p in J.part: Desenho.peca(Mat.monta(p.p.x, p.p.y, p.p.z, 0, p.t * 3, 0, p.tam * (1 - (p.t / p.vida) ** 2), p.tam * (1 - (p.t / p.vida) ** 2), p.tam * (1 - (p.t / p.vida) ** 2)), p.c, Vector3(8, 4, 4) if p.brilho else Ar.luzEm(p.p), {"redondo": .5, "brilho": p.brilho})
+		Ar.desenharPart()
 		Desenho.fim_do_quadro()
 		Ar.fecha(dt)
 		if i >= 5 and i < 30: gasto += Time.get_ticks_usec() - t
