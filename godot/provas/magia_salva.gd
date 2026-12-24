@@ -51,6 +51,7 @@ func reabre() -> void:
 func _init() -> void:
 	Blocos.carregar()
 	Tela_.T = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/tela/tabelas.json")) # o diário escreve o nome do bioma
+	J.g = Blocar.gerador(2024, 4)
 	J.estado = "jogo"
 	J.pronto = true
 	J.dif = 1
