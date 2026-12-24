@@ -1,0 +1,34 @@
+// A prova do executável, do abrir ao reabrir, com teclado e mouse entregues à janela dele pelo Windows (WM_KEYDOWN, WM_MOUSEMOVE, WM_LBUTTONDOWN...).
+// Tudo numa área de trabalho à parte (mesa.ps1): nada aparece na tela. Não cobre o mouse preso no jogo nem a perda de foco, que dependem da área de trabalho de quem usa.
+//   node godot/ferramentas/prova-exe.mjs [executável]
+import fs from 'node:fs'; import path from 'node:path'; import readline from 'node:readline'; import { GODOT } from './comum.mjs'; import { rodar } from './abrir-godot.mjs';
+const exe = path.resolve(process.argv[2] || path.join(GODOT, 'saida/poc/Terraveu-POC-Godot.exe')), S = path.join(GODOT, 'saida/prova'), dorme = ms => new Promise(f => setTimeout(f, ms)), falhas = []; fs.rmSync(S, { recursive: true, force: true }); fs.mkdirSync(S, { recursive: true });
+const confere = (n, ok, info) => { console.log(ok ? 'ok' : 'FALHOU', n, info === undefined ? '' : JSON.stringify(info)); if (!ok) falhas.push(n); };
+async function sessao(faz) {
+  let est = {}, saida = '', pronto = 0; const t0 = performance.now();
+  const r = rodar({ exe, mostra: false, limite: 90, args: ['--teste', '--pasta=' + S + '/salvo', '--relato=' + S], quando: p => {
+    readline.createInterface({ input: p.stdout }).on('line', l => { if (l[0] === '@') est = JSON.parse(l.slice(1)); else if (l.startsWith('mesa: feito')) p.fila?.shift()?.(); else { saida += l + '\n'; if (l.startsWith('pronto')) pronto = performance.now() - t0; } });
+    (async () => {
+      while (!pronto) await dorme(50); await dorme(300); const fila = [];
+      p.fila = fila; const manda = c => new Promise(f => { fila.push(f); p.stdin.write(c + '\n'); }), m = { manda, get e() { return est; }, tecla: async (k, ms = 60) => { await manda('desce ' + k); await dorme(ms); await manda('sobe ' + k); }, ate: async (f, seg = 6) => { for (let i = 0; i < seg * 20; i++) { if (f(est)) return true; await dorme(50); } return false; }, foto: async nome => { await m.tecla('F12'); for (let i = 0; i < 60; i++) { const q = fs.readdirSync(S).find(n => n.startsWith('foto-')); if (q) { await dorme(150); fs.renameSync(path.join(S, q), path.join(S, nome + '.png')); return; } await dorme(50); } }, pronto };
+      try { await faz(m); } catch (e) { confere('roteiro sem erro', false, e.message); } await manda('fecha'); p.stdin.end();
+    })();
+  } }); const { codigo, saida: tudo } = await r; confere('fecha pelo X da janela e sai com 0', codigo === 0, codigo); confere('sem erro no registro', !/ERROR|SCRIPT/.test(tudo), tudo.match(/.*(ERROR|SCRIPT).*/)?.[0]); return est;
+}
+let antes, casa;
+await sessao(async m => {
+  confere('abre na tela inicial', await m.ate(e => e.estado === 'pausa'), Math.round(m.pronto) + ' ms até o mundo pronto'); await m.foto('1-inicio'); await m.tecla('Enter'); confere('Enter em Jogar começa', await m.ate(e => e.estado === 'jogo'));
+  confere('fica de pé no chão', await m.ate(e => e.chao)); const a = [...m.e.p]; await m.manda('desce W'); await m.manda('desce Espaco'); await dorme(1000); await m.manda('sobe Espaco'); await m.manda('sobe W'); await dorme(500); const b = m.e.p; confere('W anda, com Espaço para subir o degrau', Math.hypot(b[0] - a[0], b[2] - a[2]) > 1, [a, b]);
+  const y = m.e.p[1]; await m.manda('desce Espaco'); let alto = 0; for (let i = 0; i < 12; i++) { alto = Math.max(alto, m.e.p[1] - y); await dorme(60); } await m.manda('sobe Espaco'); confere('Espaço pula', alto > .2, alto); await m.ate(e => e.chao);
+  const o = m.e.olhar, g = m.e.giro; await m.manda('move 640 360'); await m.manda('move 700 660'); confere('mouse olha', await m.ate(e => e.olhar < o - .4 && e.giro !== g), [m.e.giro, m.e.olhar]); confere('o chão entra na mira', await m.ate(e => e.alvo), m.e.alvo);
+  casa = m.e.alvo; const nT = m.e.inv.reduce((s, q) => s + (q?.k === 'terra' ? q.n : 0), 0); await m.manda('aperta 1'); const caiu = await m.ate(e => e.trocas >= 1, 12); await m.manda('solta 1'); await dorme(300); confere('botão esquerdo quebra', caiu, casa); confere('o bloco vai para a mochila', m.e.inv.some(q => q && q.k !== 'tabua' && q.n >= 1) && m.e.trocas >= 1, m.e.inv.filter(Boolean).map(q => q.k + ' ' + q.n)); await m.foto('2-quebrou');
+  // Procura um lugar livre girando a cabeça, como quem joga: a célula mirada pode ter uma flor ou um bicho.
+  const poe = async (tecla, i, k) => { await m.tecla(tecla); if (!await m.ate(e => e.sel === i)) return null; const n = m.e.inv[i].n; for (const [x, y] of [[700, 660], [860, 640], [1020, 660], [860, 600], [540, 640], [700, 600]]) { await m.manda(`move ${x} ${y}`); await dorme(300); await m.manda('aperta 2'); await dorme(60); await m.manda('solta 2'); if (await m.ate(e => (e.inv[i]?.n ?? 0) < n && e.postos.some(q => q[3].startsWith(k)), 1)) return m.e.postos.find(q => q[3].startsWith(k)); } return null; };
+  const tijolo = await poe('2', 1, 'tijolo'); confere('2 escolhe o tijolo e o botão direito põe', tijolo, tijolo); await dorme(400); await m.foto('3-pos'); const lanterna = await poe('5', 4, 'lanterna') || await poe('5', 4, 'tocha'); confere('põe uma lanterna', lanterna, lanterna); await dorme(400);
+  await m.tecla('E'); confere('E abre a mochila', await m.ate(e => e.mochila)); await m.foto('4-mochila'); await m.tecla('E'); await m.ate(e => !e.mochila); await m.tecla('V'); confere('V mostra o corpo', await m.ate(e => e.vista === 1)); await m.manda('move 900 420'); await dorme(700); await m.foto('5-terceira-pessoa'); await m.tecla('V'); await m.tecla('V'); await m.ate(e => e.vista === 0);
+  const c0 = JSON.stringify(m.e.bichos); await dorme(1500); confere('as criaturas se mexem', JSON.stringify(m.e.bichos) !== c0, m.e.bichos.map(q => q[0] + ' ' + q[1])); confere('malha refeita', m.e.espera_ms > 0, { media_ms: +m.e.refazer_ms.toFixed(1), ate_aparecer_ms: +m.e.espera_ms.toFixed(1) });
+  await m.tecla('Esc'); confere('Esc pausa', await m.ate(e => e.estado === 'pausa')); await dorme(300); antes = m.e;
+});
+const arq = path.join(S, 'salvo/mundo.json'); confere('o mundo ficou na pasta à parte', fs.existsSync(arq), fs.existsSync(arq) && fs.statSync(arq).size + ' bytes');
+await sessao(async m => { await m.ate(e => e.estado === 'pausa'); const e = m.e; confere('reabre no mesmo lugar', e.p.every((v, i) => Math.abs(v - antes.p[i]) < .01) && Math.abs(e.giro - antes.giro) < .001, [antes.p, e.p]); confere('com a mesma mochila', JSON.stringify(e.inv) === JSON.stringify(antes.inv)); const ord = l => JSON.stringify([...l].sort()); confere('e os mesmos blocos quebrados e postos', e.trocas >= 3 && ord(e.postos) === ord(antes.postos), e.postos); await m.tecla('Enter'); await m.ate(q => q.estado === 'jogo'); await dorme(500); await m.foto('6-reaberto'); });
+console.log(falhas.length ? falhas.length + ' falha(s): ' + falhas.join('; ') : 'executável: tudo certo'); process.exit(falhas.length ? 1 : 0);

@@ -13,6 +13,7 @@ var medidas := {"ler": 0.0, "lidos": 0, "refazer": 0.0, "refeitos": 0, "espera":
 var _centro := Vector2i(9999, 9999)
 var _lista: Array[Vector2i] = []
 var _lendo := {}
+var _tarefas: Array[int] = [] # toda tarefa tem de ser encerrada com uma espera; esquecida, derruba o programa ao fechar
 var _chegou := [] # do que as outras linhas de execução terminaram
 var _tranca := Mutex.new()
 var _presos := {} # chunks que nunca saem da memória: os mexidos e os vizinhos deles
@@ -27,7 +28,8 @@ func _ready() -> void:
 	_longe()
 
 func _exit_tree() -> void:
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(_i): pass, 1)) # deixa a fila esvaziar
+	for t in _tarefas: WorkerThreadPool.wait_for_task_completion(t)
+	_tarefas.clear()
 
 # Prepara as trocas que vieram do salvamento. Quem foi mexido e os vizinhos ficam sempre na memória, para a luz de um não se perder no outro.
 func abrir(trocas: Dictionary) -> void:
@@ -41,6 +43,10 @@ func _prende(k: Vector2i) -> void:
 func atualizar(p: Vector3) -> void:
 	var c := Vector2i(floori(p.x / 16), floori(p.z / 16))
 	if c != _centro: _recentra(c)
+	for i in range(_tarefas.size() - 1, -1, -1):
+		if WorkerThreadPool.is_task_completed(_tarefas[i]):
+			WorkerThreadPool.wait_for_task_completion(_tarefas[i])
+			_tarefas.remove_at(i)
 	_tranca.lock()
 	var chegou := _chegou
 	_chegou = []
@@ -62,7 +68,7 @@ func atualizar(p: Vector3) -> void:
 			if d <= dist + .5: falta += 1
 			if _lendo.size() < 16 and not _lendo.has(k):
 				_lendo[k] = true
-				WorkerThreadPool.add_task(_le.bind(k))
+				_tarefas.append(WorkerThreadPool.add_task(_le.bind(k)))
 		else:
 			var q: Mundo.Chunk = mundo.c[k]
 			if d <= dist + .5 and not q.no:
@@ -169,7 +175,7 @@ func _manda(q: Mundo.Chunk) -> void:
 		vivas.append(-1 if not Blocos.lista[id].arvore else (q.l[0][i] if q.l[0][i] or i + 256 > 36863 else q.l[0][i + 256]) * 17 | q.l[1][i] * 17 << 8 | q.l[2][i] * 17 << 16)
 	var mexido := q.sujas != 0
 	q.sujas = 0
-	WorkerThreadPool.add_task(_refaz.bind(q, faixas, vivas, mexido, mato), true)
+	_tarefas.append(WorkerThreadPool.add_task(_refaz.bind(q, faixas, vivas, mexido, mato), true))
 
 # Em outra linha de execução: troca as fatias mudadas e monta as malhas.
 func _refaz(q: Mundo.Chunk, faixas: Array, vivas: PackedInt32Array, mexido: bool, com_mato: bool) -> void:

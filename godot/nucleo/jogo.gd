@@ -39,6 +39,7 @@ var _musica := AudioStreamPlayer.new()
 var _aviso_inicial := ""
 
 func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE # senão a raiz engole o clique, e o botão direito não chega ao jogo
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("=", true, 1)
 		op[p[0]] = p[1] if p.size() > 1 else "1"
@@ -89,6 +90,12 @@ func _ready() -> void:
 		var b: Node = load("res://roteiros/bancada.gd").new()
 		b.jogo = self
 		add_child(b)
+
+# Texturas e materiais guardados em classes viveriam mais que a placa de vídeo, e o programa cairia ao fechar.
+func _exit_tree() -> void:
+	tela.queue_free()
+	Malhas.materiais.clear()
+	Texturas.soltar()
 
 func _do_zero() -> void:
 	var i: Dictionary = Regiao.info
@@ -167,7 +174,6 @@ func sair() -> void:
 
 func recomecar() -> void:
 	DirAccess.rename_absolute(Guardado.pasta.path_join("mundo.json"), Guardado.pasta.path_join("mundo-anterior.json"))
-	Guardado.pasta = Guardado.pasta
 	get_tree().reload_current_scene()
 
 func _notification(q: int) -> void:
@@ -182,6 +188,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				if _hud.mochila_aberta(): _hud.abrir_mochila(false)
 				elif estado == "jogo": pausar()
 				elif estado == "pausa": jogar()
+			KEY_F12:
+				if op.has("relato"): get_viewport().get_texture().get_image().save_png(op.relato.path_join("foto-%d.png" % Time.get_ticks_msec()))
 			KEY_F3: _hud.dados = not _hud.dados
 			KEY_F11: get_window().mode = Window.MODE_WINDOWED if get_window().mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 			KEY_E:
@@ -223,9 +231,10 @@ func _process(dt: float) -> void:
 		for b in bichos:
 			if joga or b.tipo == "fenix" and not parado: b.passo(dt, terreno.mundo, j.corpo.p)
 	_mostra_eu(dt)
-	terreno.atualizar(tela.camera.global_position if parado else j.corpo.p)
+	terreno.atualizar(j.corpo.p)
 	_ar(dt)
 	_mostra_marca()
+	if op.has("relato"): _relata(dt)
 	_musica.volume_linear = move_toward(_musica.volume_linear, .5 if estado != "jogo" else 0.0, dt * .5) # o tema toca no menu e some no jogo, como lá
 	_hud.atualizar(dt)
 
@@ -251,6 +260,22 @@ func _mostra_eu(_dt: float) -> void:
 	if _eu_anim.current_animation != clipe or clipe == "golpe" and j.golpe > .97: _eu_anim.play(clipe)
 	_eu_anim.speed_scale = clampf(v / (6.1 if clipe == "corre" else 4.3), .4, 1.3) if clipe in ["anda", "corre"] else 1.0
 	_eu_malha.set_instance_shader_parameter("luz_do_lugar", Fisica.luz_em(terreno.mundo, j.corpo.p + Vector3.UP))
+
+# Para a prova do executável (ferramentas/prova-exe.mjs): diz o estado quatro vezes por segundo.
+var _fala := 0.0
+func _relata(dt: float) -> void:
+	_fala -= dt
+	if _fala > 0: return
+	_fala = .25
+	var p := j.corpo.p
+	var n := 0
+	var postos := []
+	for k: Vector2i in terreno.ed:
+		n += terreno.ed[k].size()
+		for i: int in terreno.ed[k]:
+			var o := Vector3i(k.x * 16 + (i & 15), i >> 8, k.y * 16 + (i >> 4 & 15))
+			postos.append([o.x, o.y, o.z, Blocos.lista[terreno.mundo.pegar(o.x, o.y, o.z)].k])
+	print("@", JSON.stringify({"estado": estado, "p": [snappedf(p.x, .001), snappedf(p.y, .001), snappedf(p.z, .001)], "giro": snappedf(j.giro, .0001), "olhar": snappedf(j.olhar, .0001), "chao": j.corpo.chao, "vista": j.vista, "sel": sel, "inv": inv, "trocas": n, "postos": postos, "mochila": _hud.mochila_aberta(), "alvo": [alvo.x, alvo.y, alvo.z, Blocos.lista[alvo.id].k] if alvo else null, "refazer_ms": terreno.medidas.refazer / maxi(1, terreno.medidas.refeitos), "espera_ms": terreno.medidas.espera, "bichos": bichos.map(func(b): return [b.tipo, b.anim.current_animation, snappedf(b.position.x, .1), snappedf(b.position.z, .1)])}))
 
 # Quem leva um tapa foge. Não há dano na POC.
 func _assusta() -> void:
@@ -337,7 +362,7 @@ func _usar() -> void:
 	elif s.k == "placa_vidro" and absf(sin(j.giro)) > .7: id = Blocos.num.placa_z
 	var b: Dictionary = Blocos.lista[id]
 	var era := m.pegar(x, y, z)
-	if era and Blocos.TIPO[era] != 3 and not Blocos.lista[era].troca or y >= Mundo.H - 1: return
+	if era and Blocos.TIPO[era] != 3 and not Blocos.lista[era].troca or y >= Mundo.H - 1: return _hud.recado("Não há espaço para isso aqui")
 	if b.tipo == 2 and not Blocos.SOLIDO[m.pegar(x, y - 1, z)]: return
 	if Blocos.SOLIDO[id]:
 		for c: Fisica.Corpo in [j.corpo] + bichos.map(func(q): return q.corpo):

@@ -50,7 +50,9 @@ func _ready() -> void:
 	var barra := HBoxContainer.new()
 	barra.add_theme_constant_override("separation", 6)
 	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for i in 9: _espacos.append(_espaco(barra))
+	for i in 9:
+		_espacos.append(_espaco(barra))
+		_espacos[i].mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_no_lugar(raiz, barra, Control.PRESET_CENTER_BOTTOM, Vector2(0, -18))
 	var grade := GridContainer.new()
 	grade.columns = 9

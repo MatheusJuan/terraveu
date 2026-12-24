@@ -21,6 +21,12 @@ static func carregar() -> void:
 	ruido = ImageTexture.create_from_image(im)
 	RenderingServer.global_shader_parameter_set("uRuido", ruido)
 
+static func soltar() -> void:
+	cor = null
+	nrm = null
+	alt = null
+	ruido = null
+
 static func _camadas(nome: String, canais: int, formato: Image.Format) -> Texture2DArray:
 	var lado := int(info.lado)
 	var n: int = info.nomes.size()
