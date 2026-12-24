@@ -17,6 +17,7 @@ func roda() -> void:
 		await process_frame
 	J.estado = "jogo"
 	for i in 20: Jogador_.soltar(Itens.novo("terra", 1), J.j.p + Vector3(3 + i % 4, 1, 3), Vector3.ZERO)
+	for i in 240: Jogador_.soltos(1 / 60.0) # assentam no chão
 	J.tecla.KeyW = true
 	var o := Jogador_.olho()
 	var f := Jogador_.frente()

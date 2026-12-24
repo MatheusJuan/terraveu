@@ -897,7 +897,8 @@ static func _solto(o: Dictionary, dt: float, alvo: Vector3) -> bool:
 	o.v.x *= f
 	o.v.z *= f
 	for a in [0, 2]:
-		if Fisica.eixo(J.m, o, a, o.v[a] * dt): o.v[a] = 0
+		if absf(o.v[a]) < 1e-3: o.v[a] = 0 # parado: só falta ver se o chão continua embaixo. Desvia no máximo 0,1 mm do original
+		elif Fisica.eixo(J.m, o, a, o.v[a] * dt): o.v[a] = 0
 	o.chao = false
 	if Fisica.eixo(J.m, o, 1, o.v.y * dt):
 		o.chao = o.v.y < 0

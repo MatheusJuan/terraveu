@@ -48,13 +48,14 @@ func roda(quadros: int) -> void:
 	J.estado = "jogo"
 	var nomes := Itens.itens.keys().filter(func(k): return not Itens.itens[k].get("so"))
 	for i in range(1, 33): J.j.inv[i] = Itens.novo(nomes.pick_random(), 1)
+	for k in J.j.mod: J.j.mod[k] = 5
 	var mortes := 0
 	var telas := 0
 	var tarefa := ""
 	var ini := Time.get_ticks_msec()
 	for q in quadros:
 		if q % 100 == 0: print("  quadro %d, %.1f s, %s" % [q, (Time.get_ticks_msec() - ini) / 1e3, J.estado])
-		if q % 45 == 0: # uma tarefa sorteada por vez
+		if q % 90 == 0: # uma tarefa sorteada por vez
 			for k in TECLAS: tecla(k, false)
 			botao(MOUSE_BUTTON_LEFT, false)
 			botao(MOUSE_BUTTON_RIGHT, false)
