@@ -4,6 +4,15 @@ Fonte da tela "Atualizações" desta edição, que tem numeração própria e co
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 0.2.1 | 24/12/2026 | Sombra distante sem piscar
+
+### Corrigido
+- A sombra ao longe, nas copas e nos morros, não fica mais piscando com o passar do dia.
+
+### Ajustado
+- As copas das árvores ficaram um pouco mais claras.
+- O Sandworm voltou à pele de antes: o bloco de arenito tinha a textura de mesmo nome.
+
 ## 0.2.0 | 24/12/2026 | Primeira edição nativa
 
 ### Adicionado
@@ -14,5 +23,3 @@ Formato: `## versão | data | título`, depois as seções `### Adicionado`, `##
 
 ### Ajustado
 - Pedaços novos do mapa entram com menos engasgos.
-- Sandworm com a pele de antes: o bloco de arenito tinha a textura de mesmo nome (correção da 1.61.1 do original).
-

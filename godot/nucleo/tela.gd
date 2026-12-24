@@ -79,7 +79,7 @@ func _ready() -> void:
 	mundo.add_child(camera)
 	camera.current = true
 	sol.shadow_enabled = true
-	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL # um mapa só: com duas faixas, a sombra de longe piscava a cada passo do sol
 	sol.directional_shadow_max_distance = 112
 	# O viés é o do jogo, em onde_ha_sombra() (shaders/comum.gdshaderinc): o do motor muda de uma faixa para a outra.
 	sol.shadow_bias = 0
@@ -197,11 +197,10 @@ func qualidade(nome: String, dist := 0) -> Dictionary:
 	if dist:
 		if dist > q.dist: q.longe = maxf(q.longe, dist * 16 + 220)
 		q.dist = dist
-	RenderingServer.directional_shadow_atlas_set_size(q.sombra, false)
+	RenderingServer.directional_shadow_atlas_set_size(q.sombra * 2, false) # um mapa para a distância toda pede o dobro do tamanho
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if q.sombra == 2048 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	# O motor corta a sombra pela profundidade; o jogo, pela distância no plano do sol (uAlcance, no sombreador). Olhando para o sol, a copa mais longe ainda tem de estar na sombra.
 	sol.directional_shadow_max_distance = minf(q.dist * 16 + 24, 168)
-	sol.directional_shadow_split_1 = 11.2 / sol.directional_shadow_max_distance
 	RenderingServer.global_shader_parameter_set("uAlcance", minf(q.dist * 16, 120))
 	camera.far = maxf(700, q.longe * 1.5)
 	nev = 1.3 / q.longe
