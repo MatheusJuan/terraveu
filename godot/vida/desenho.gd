@@ -18,7 +18,10 @@ static func liga() -> void:
 static func fase_de(m: Dictionary) -> float: return m.e.fase if m.has("e") else 0.0
 
 static func desenhar(t: float) -> void:
-	if not J.j: return
+	if not J.j: # no menu ninguém do mundo anterior fica na cena
+		for q in _donos: if is_instance_valid(q[1]): q[1].queue_free()
+		_donos.clear()
+		return
 	var dt := clampf(t - _antes, 0, .1) if _antes >= 0 else 0.0
 	_antes = t
 	_quadro += 1

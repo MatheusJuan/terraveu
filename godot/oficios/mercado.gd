@@ -93,12 +93,19 @@ static func favoritar(k: String):
 	J.j.postoFav = null if J.j.get("postoFav") == k else k
 	J.mudou = true
 	Som.efeito("opcao")
-static func botaoFavorito(k: String) -> Dictionary: return {"on": J.j.get("postoFav") == k, "texto": "★ Favorito" if J.j.get("postoFav") == k else "☆ Favoritar"}
+static func botaoFavorito(k: String) -> String:
+	Oficios.ouve()
+	var on: bool = J.j.get("postoFav") == k
+	return '<button class="favorito%s" data-favorito="%s" aria-pressed="%s">%s</button>' % [" on" if on else "", k, "true" if on else "false", "★ Favorito" if on else "☆ Favoritar"]
 static func desenharMercadores(t: float):
 	var conversando: bool = J.tela and J.tela.t == "troca"
 	if conversando:
 		if not atendem(): fecharPosto()
-		else: encarar()
+		else:
+			encarar()
+			if Tela_.pagina:
+				_escreve()
+				_teclas()
 	if not atendem(): return
 	for e in postos():
 		if _longe(e) > 70 or not J.m.chunk(e.x >> 4, e.z >> 4): continue
@@ -121,8 +128,8 @@ static func usadas() -> Dictionary:
 	return J.j.trocas.n
 # Amigo mercador paga cerca de 25% a menos nas ofertas que pedem 4 unidades ou mais.
 static func preco(p: Dictionary, q: int) -> int: return floori(q * .75 + .5) if p.get("trocas", 0) >= AMIGO() and q >= 4 else q
-# A conversa pronta para a frente tela desenhar. A tela chama de volta: perguntar(k, x), dica(k), trocar(k, i), favoritar(k), aba(k, "trocas" ou "conversa"), outros(k).
-static func telaTroca(k: String) -> Dictionary:
+# Diálogo cinematográfico: a câmera vira para o mercador, a fala aparece embaixo e as respostas em lista. Devolve [html, fala].
+static func htmlTroca(k: String) -> Array:
 	var p: Dictionary = postoDe(k)
 	var m: Dictionary = mercadores()[p.tipo]
 	var T: Dictionary = J.tela
@@ -130,7 +137,7 @@ static func telaTroca(k: String) -> Dictionary:
 	var trocas: int = p.get("trocas", 0)
 	var amigo := trocas >= AMIGO()
 	var vendo: bool = T.get("aba") == "trocas"
-	var i = T.get("falou")
+	var i = T.get("falou") # nada, "dica" ou o número da pergunta
 	var ouviu: Array = p.ouviu if p.get("ouviu") else []
 	var lista := assuntos(p.tipo)
 	var falta := lista.map(func(a): return a[0]).filter(func(x): return x > trocas)
@@ -140,38 +147,85 @@ static func telaTroca(k: String) -> Dictionary:
 		T.pagina = 0
 		T.confianca = trocas
 	if T.get("ola") == null: T.ola = saudacao(p, k)
-	var paginas := ceili(T.lista.size() / 4.0)
 	var fala: String = "Veja o que eu tenho. O estoque volta a cada dia." if vendo else T.ola + " O que quer saber?" if i == null else T.dica if i is String else lista[i][2]
-	var ofertas := []
+	var opcao := func(dado: String, texto: String, classe := "") -> String: return '<button class="opcao %s" %s><kbd></kbd>%s</button>' % [classe, dado, texto]
+	var fig := func(item: String, q: int, antes := 0) -> String: return '<span class="troca-item"><img src="%s" alt=""><span>%s<b>%d×</b> %s</span></span>' % [Tela_.ico(item), "<s>%d×</s> " % antes if antes > q else "", q, Tela_.esc(Itens.itens[item].n)]
+	var ofertas := ""
+	var opcoes := ""
 	if vendo:
 		for o in m.ofertas.size():
 			var q: Array = m.ofertas[o]
 			var custo := preco(p, q[1])
 			var tem := Itens.contar(J.j.inv, q[0])
 			var resta: int = q[4] - n.get("%s:%d" % [k, o], 0)
-			ofertas.append({"i": o, "de": q[0], "custo": custo, "antes": q[1], "para": q[2], "vem": q[3], "pode": tem >= custo and resta > 0, "texto": "você tem %d · restam %d" % [tem, resta] if resta > 0 else "esgotado hoje"})
-	var opcoes := [] # [ação, valor, texto, classe]
-	if vendo: opcoes.append(["ver", "conversa", "Voltar à conversa", ""])
+			ofertas += '<button class="oferta" data-troca="%d" %s>%s<i>→</i>%s<small>%s</small></button>' % [o, "" if tem >= custo and resta > 0 else "disabled", fig.call(q[0], custo, q[1]), fig.call(q[2], q[3]), "você tem %d · restam %d" % [tem, resta] if resta > 0 else "esgotado hoje"]
+		ofertas = '<div class="ofertas">%s</div>' % ofertas
+		opcoes = opcao.call('data-ver="conversa"', "Voltar à conversa")
 	else:
-		for x in T.lista.slice(T.pagina * 4, T.pagina * 4 + 4): opcoes.append(["pergunta", x, lista[x][1], "on" if not i is String and i == x else "ouvida" if x in ouviu else ""])
-		if paginas > 1: opcoes.append(["outros", null, "Outros assuntos", ""])
-		opcoes.append(["dica", null, "Tem alguma dica?", "on" if i is String else ""])
-		opcoes.append(["ver", "trocas", "Vamos negociar", "troca-ir"])
-	opcoes.append(["fechar", null, "Até a próxima", ""])
-	T.dito = fala
-	T.quadro = {"k": k, "nome": m.n, "cor": m.cor, "icone": Dados.ler("ICONES")[m.icone] if m.icone is int else m.icone, "lugar": Dados.ler("POSTO")[p.tipo][0], "narra": Dados.ler("POSTO")[p.tipo][1] if not vendo and i == null else "", "eu": "" if vendo or i == null else "Tem alguma dica?" if i is String else lista[i][1], "fala": fala, "confianca": mini(trocas, AMIGO()), "de": AMIGO(), "amigo": amigo, "favorito": botaoFavorito(k), "vendo": vendo, "ofertas": ofertas, "opcoes": opcoes,
-		"dica": "" if vendo or falta.is_empty() else "%s para ganhar confiança e perguntar mais." % ("Vire Amigo mercador" if falta[0] >= AMIGO() else "Faça uma troca")}
-	return T.quadro
-static func aba(k: String, qual: String) -> Dictionary:
-	J.tela.aba = qual
-	Som.efeito("mover")
-	return telaTroca(k)
-static func outros(k: String) -> Dictionary:
-	J.tela.pagina = (J.tela.pagina + 1) % ceili(J.tela.lista.size() / 4.0)
-	Som.efeito("mover")
-	return telaTroca(k)
-# Quantas letras da fala já apareceram: duas a cada 22 ms desde que ela começou. A frente tela pinta; clicar na fala mostra tudo.
-static func digitar(texto: String, desde_ms: int) -> int: return mini(texto.length(), int(desde_ms / 22) * 2)
+		for x in T.lista.slice(T.pagina * 4, T.pagina * 4 + 4): opcoes += opcao.call('data-pergunta="%d"' % x, lista[x][1], "on" if i is int and i == x else "ouvida" if x in ouviu else "")
+		if T.lista.size() > 4: opcoes += opcao.call("data-outros", "Outros assuntos")
+		opcoes += opcao.call("data-dica", "Tem alguma dica?", "on" if i is String else "") + opcao.call('data-ver="trocas"', "Vamos negociar", "troca-ir")
+	opcoes += opcao.call('data-acao="fechar"', "Até a próxima")
+	var posto: Array = Dados.ler("POSTO")[p.tipo]
+	return [('<div class="dialogo%s" style="--npc:%s"><header class="quem"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="%s" fill="currentColor"/></svg><div><h2>%s</h2><small>%s</small>' % [" negociando" if vendo else "", m.cor, Dados.ler("ICONES")[m.icone] if m.icone is int else m.icone, m.n, posto[0]]
+		+ '<p class="amizade%s" aria-label="Confiança %d de %d">' % [" on" if amigo else "", mini(trocas, AMIGO()), AMIGO()] + "".join(range(AMIGO()).map(func(x): return '<i class="%s"></i>' % ("cheio" if x < trocas else ""))) + "<span>%s</span></p></div></header>" % ("Amigo mercador · 25% de desconto" if amigo else "Confiança")
+		+ '<div class="cantos">' + botaoFavorito(k) + '<button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></div>' + ofertas + '<section class="conversa" aria-live="polite">'
+		+ ("" if vendo else '<p class="narra">%s</p>' % posto[1] if i == null else '<p class="eu"><b>Você</b>%s</p>' % ("Tem alguma dica?" if i is String else lista[i][1]))
+		+ '<p class="fala" aria-label="%s"></p><div class="perguntas">%s</div>' % [Tela_.esc(fala), opcoes]
+		+ ("" if vendo or not falta else '<small class="dica">%s para ganhar confiança e perguntar mais.</small>' % ("Vire Amigo mercador" if falta[0] >= AMIGO() else "Faça uma troca")) + "</section></div>"), fala]
+static func telaTroca(k: String):
+	var h := htmlTroca(k)
+	if Tela_.pagina:
+		Oficios.ouve()
+		Tela_.S("#tela").html = h[0]
+		Tela_.pagina.raiz.classe("emDialogo", true)
+		var x := 0
+		for e in Tela_.todos(".opcao kbd"):
+			x += 1
+			e.texto = str(x)
+	digitar(h[1])
+# A fala é escrita aos poucos, duas letras a cada 22 ms; o resto já ocupa o lugar, para nada pular na tela.
+static func digitar(texto: String) -> void:
+	J.tela.desde = -1e9 if J.tela.get("dito") == texto else float(Time.get_ticks_msec())
+	J.tela.dito = texto
+	J.tela.letras = -1
+	_escreve()
+static func _escreve() -> void:
+	var T: Dictionary = J.tela
+	if not T.get("dito") or not Tela_.pagina: return
+	var c := mini(T.dito.length(), int(minf((Time.get_ticks_msec() - T.desde) / 22, 1e6)) * 2)
+	if c == T.letras: return
+	T.letras = c
+	var e := Tela_.S("#tela .fala")
+	if e: e.html = '<span>%s</span><span class="resto">%s</span>' % [Tela_.esc(T.dito.left(c)), Tela_.esc(T.dito.substr(c))]
+static var _numeros := {}
+static func _teclas() -> void: # 1 a 9 escolhem a resposta
+	for n in 9:
+		var ap := Input.is_physical_key_pressed(KEY_1 + n) or Input.is_physical_key_pressed(KEY_KP_1 + n)
+		var nova: bool = ap and not _numeros.get(n, false)
+		_numeros[n] = ap
+		if not nova: continue
+		var l := Tela_.todos(".opcao")
+		if n < l.size(): return Tela_.pagina.clicar(l[n])
+static func clique(a: Elem) -> void:
+	var k: String = J.tela.k
+	if a.perto(".conversa .fala"):
+		J.tela.desde = -1e9
+		return _escreve()
+	var e := a.perto("[data-ver]")
+	if e:
+		J.tela.aba = e.dado("ver")
+		Som.efeito("mover")
+		return telaTroca(k)
+	if a.perto("[data-dica]"): return dica(k)
+	if a.perto("[data-outros]"):
+		J.tela.pagina = (J.tela.pagina + 1) % ceili(J.tela.lista.size() / 4.0)
+		Som.efeito("mover")
+		return telaTroca(k)
+	e = a.perto("[data-pergunta]")
+	if e: return perguntar(k, int(e.dado("pergunta")))
+	e = a.perto("[data-troca]")
+	if e: trocar(k, int(e.dado("troca")))
 # A câmera se volta para o mercador; na negociação ele fica à esquerda, abrindo espaço para a lista.
 static func encarar():
 	var p = postoDe(J.tela.get("k"))

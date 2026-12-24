@@ -13,6 +13,7 @@ var _tracar := {}
 var _repinta := {}
 var _ids := {}
 var _tudo := false
+var fixos := {} # os position: fixed que moram dentro de uma área que rola
 var _vivos := {} # Elem → animação em curso
 var _trans := [] # transições em curso
 var alvo: Elem # embaixo do cursor
@@ -56,6 +57,7 @@ func retracar(e: Elem) -> void:
 	_repinta[e] = true
 func repintar(e: Elem) -> void: _repinta[e] = true
 func solta_ci(e: Elem) -> void:
+	fixos.erase(e)
 	_sujos.erase(e)
 	_tracar.erase(e)
 	_repinta.erase(e)
@@ -273,6 +275,7 @@ func _absolutos(e: Elem) -> void:
 # ---------- pintura ----------
 func _no_de(e: Elem) -> RID:
 	var p := e.pai
+	if fixos.has(e): p = raiz
 	return p.ci.get("s", p.ci.get("c", p.ci.r)) if p and p.ci.has("r") else get_canvas_item()
 # Repinta quem mudou de tamanho ou de estilo; quem só mudou de lugar, só muda de lugar.
 func _pintar(e: Elem, no: RID, ordem: int, tudo := false) -> void:
@@ -280,6 +283,10 @@ func _pintar(e: Elem, no: RID, ordem: int, tudo := false) -> void:
 		if e.ci: _apagar(e)
 		return
 	var novo := not e.ci.has("r")
+	if novo and e.pai and e.cs.get("position") == "fixed" and _recortado(e): # position: fixed escapa do recorte de quem rola
+		fixos[e] = true
+		no = _no_de(e)
+		ordem += 900000
 	if tudo or novo or e._pw != e.w or e._ph != e.h or not is_same(e._pcs, e.cs) or _repinta.has(e):
 		e._ordem = ordem
 		e._pw = e.w
@@ -289,6 +296,7 @@ func _pintar(e: Elem, no: RID, ordem: int, tudo := false) -> void:
 		_repinta.erase(e)
 		if novo: _anima(e)
 	else:
+		if fixos.has(e): ordem = e._ordem
 		if ordem != e._ordem:
 			e._ordem = ordem
 			RenderingServer.canvas_item_set_draw_index(e.ci.r, ordem)
@@ -311,7 +319,14 @@ func _pinta_um(e: Elem) -> void:
 	e._pcs = e.cs
 	Pintura.pinta(e, _no_de(e), e._ordem)
 	_anima(e)
+static func _recortado(e: Elem) -> bool:
+	var p := e.pai
+	while p:
+		if p.cs.get("overflow", "visible") != "visible" and p.pai and p.pai.pai: return true
+		p = p.pai
+	return false
 func _apagar(e: Elem) -> void:
+	fixos.erase(e)
 	for f in e.filhos: if f.tag != "#t": _apagar(f)
 	if e.campo:
 		e.campo.queue_free()
@@ -467,7 +482,12 @@ func _process(dt: float) -> void:
 
 # ---------- cursor e eventos ----------
 # O elemento embaixo do ponto, do que está por cima para o que está por baixo.
-func em(p: Vector2) -> Elem: return _em(raiz, p, Vector2.ZERO) if raiz else null
+func em(p: Vector2) -> Elem:
+	if not raiz: return null
+	for f: Elem in fixos:
+		var r := _em(f, p, retangulo(f.pai).position)
+		if r: return r
+	return _em(raiz, p, Vector2.ZERO)
 func _em(e: Elem, p: Vector2, o: Vector2) -> Elem:
 	if Tracado.some(e) or not e.ci.has("r") or e.cs.get("visibility", "visible") == "hidden": return null
 	o += Vector2(e.x, e.y)

@@ -118,7 +118,7 @@ static func passoQuadro(dt: float) -> void:
 	Ar.arTempo()
 	Ar.arAmbiente()
 	for f in Frentes.lista:
-		if f.has("desenhar"): f.desenhar.call(tempo)
+		if f.has("desenhar") and (J.j or f.nome in ["magias", "vida_desenho"]): f.desenhar.call(tempo) # sem jogador, só quem precisa limpar o que mostrava
 	Corpo_.desenharPecas(dt)
 	Desenho.fim_do_quadro()
 	tente(Ar, "fecha", [dt]) # luzes, névoa e exposição na Tela
