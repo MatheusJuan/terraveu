@@ -3,7 +3,7 @@
 // r.com = { f: fase, t: segundos nela } vai no salvamento do robô. Robô que já existia não tem r.com, e nada disto roda para ele.
 const OF_novoDespertar = () => ({ f: 'carga', t: 0 }), OF_DESPERTO = 25, OF_FASES = ['carga', 'olhos', 'juntas', 'estreia', 'nome'];
 // Movimentos do teste de juntas: as ações que cada um já sabe posar, sem efeito no mundo.
-const OF_GESTOS = { semeador: ['regar', 'colher'] };
+const OF_GESTOS = { semeador: ['regar', 'colher'], lenhador: ['cortar', 'mudar'], escavador: ['minerar'], carregador: ['pegar', 'entregar'], pescador: ['juntar'], construtor: ['assentar'], cuidador: ['tosar'], explorador: [], sentinela: [] };
 RO_ACOES.estreia = { cima: true, alc: 1.2, dur: 1.4, gasto: 0, durante(r, f, dt) { if (Math.random() < dt * 14) part(r.p[0] + sorte(-.25, .25), r.p[1] + .5, r.p[2] + sorte(-.25, .25), [.5, 2.2, 1.7], { v: [sorte(-.5, .5), sorte(.6, 1.6), sorte(-.5, .5)], vida: .6, tam: .05, g: 2, brilho: 1.4 }); }, fim() {} };
 function OF_faseSegue(r, f) { r.com = { f, t: 0 }; r.tarefa = null; r._.rk = null; r._.rota = null; J.mudou = true; }
 // Primeira tarefa: a do ofício, se já houver o que fazer; senão, um passeio curto até o lado da estação.
