@@ -123,6 +123,11 @@ static func CH_vigiaToca(dt: float) -> void:
 	var j: Dictionary = J.j
 	var CH := Chefes.CH
 	var v: Dictionary = CH.vigia
+	if v.get("solta"):
+		v.solta[0] -= dt
+		if v.solta[0] <= 0:
+			Chefes.CH_som.sopro(260, 130, 1.5, .22 * v.solta[1])
+			v.solta = null
 	v.t -= dt
 	if v.t <= 0: # de meio em meio segundo, e uma região por vez
 		v.t = .5
@@ -151,7 +156,7 @@ static func CH_vigiaToca(dt: float) -> void:
 		var k := Chefes.CH_alto(n, 30)
 		Chefes.CH_som.tom(46, 62, 1.3, .34 * k, "sawtooth")
 		Chefes.CH_som.sopro(140, 300, 1.4, .3 * k)
-		(Engine.get_main_loop() as SceneTree).create_timer(1.5).timeout.connect(Chefes.CH_som.sopro.bind(260, 130, 1.5, .22 * k))
+		v.solta = [1.5, k] # a segunda metade do fôlego, um segundo e meio depois
 		for i in 4: Ve.part(n.x + t.dx * 2.8 + _s(-.3, .3), n.y + 1.2, n.z + t.dz * 2.8 + _s(-.3, .3), Vector3(.8, .9, 1), {"v": Vector3(t.dx * _s(.5, 1), _s(.2, .5), t.dz * _s(.5, 1)), "g": 0, "vida": 1.6, "tam": .18, "brilho": .2})
 	# Acorda com passos a 9 blocos, com quem se abaixa a 4, ou com um tiro. No Calmo, dorme sempre.
 	var tiro := false
