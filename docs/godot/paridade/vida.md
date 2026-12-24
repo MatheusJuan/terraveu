@@ -6,7 +6,7 @@ Original: criaturas de `src/jogo.js`, `src/frentes/10-fauna*`, `src/frentes/50-b
 
 | Passo | Comando |
 |---|---|
-| Modelos, fora do Git | `node godot/ferramentas/modelos.mjs`, depois `node godot/ferramentas/vez.mjs leve importa` |
+| Modelos, fora do Git | `node godot/ferramentas/modelos.mjs`, depois `node godot/ferramentas/vez.mjs leve importa`, e `node godot/vida/dor.mjs` |
 | Gabarito | `node godot/vida/gabarito.mjs veu` e `node godot/vida/gabarito-serpente.mjs` |
 | Comportamento | `node godot/ferramentas/vez.mjs leve provas/vida.gd`, com `-- lobo ver` para uma só, mostrando onde a conta se separa |
 | Nascimento | `... leve provas/vida_nasce.gd` |
@@ -35,7 +35,8 @@ O gabarito roda o jogo original no Node, com sorteio de semente fixa e as contas
 | `Boneco`: clipe por estado | igual | 55 estados das 25 criaturas com modelo tocam o clipe certo |
 | Corpo da serpente pelo rastro | igual | Gomo a gomo contra a pose do jogo, 0,1 mm |
 | Cabeça da coruja que acompanha quem passa | parcial | Portada, sem comparação de imagem |
-| Pose misturada e encolher de dor | parcial | Um clipe por estado, com transição de 0,16 s. O vermelho de quem apanha está lá; o encolher, não |
+| Encolher de dor e o vermelho de quem apanha | igual | A diferença de cada junta vem da pose do jogo (`node godot/vida/dor.mjs`), somada ao clipe |
+| Pose misturada | parcial | Um clipe por estado, com transição de 0,16 s |
 | Chicote do cipó no alcance da presa | parcial | Três alcances gravados (2,2, 3,2 e 4,2 blocos), e não o exato |
 | Bolim tosado e os três cogumelos do fujão | parcial | Juntas ligadas pelo código, sem comparação de imagem |
 | As 30 criaturas vivas na alfa | igual * | `provas/vida_alfa.gd`: nascem, andam, são feridas, morrem e soltam itens no mundo de verdade, sem erro de script. As 26 fotografadas no terreno e conferidas a olho (`provas/vida_foto.gd`). O asterisco: falta a foto lado a lado com o jogo |

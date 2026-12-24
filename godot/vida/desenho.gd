@@ -1,7 +1,7 @@
 class_name VidaDesenho
 # desenharPecas() do original, na parte das criaturas: cada uma em J.mobs ganha um Boneco, e o estado dela escolhe o clipe.
 # Criatura de outra frente entra com "clipe" em Vida.registrar_mob: func(m, e, b) -> chama b.toca() ou b.conduz(). Sem isso, vale parado, anda e corre pela velocidade.
-# e = { v, fase, ar, passada }: a mesma suavização de estadoVisual(), em src/modelos.js.
+# e = { v, fase, ar, dor }: a mesma suavização de estadoVisual(), em src/modelos.js.
 
 const F = preload("res://vida/fora.gd")
 static var _quadro := 0
@@ -48,6 +48,8 @@ static func desenhar(t: float) -> void:
 			else: anda(m, e, b)
 			b.passo(b._guarda)
 			_dt = b._guarda
+			e.dor += ((1.0 if m.dor > 0 else 0.0) - e.dor) * (1 - exp(-_dt * 18))
+			if e.dor > .02: _encolhe(m.t, b, e.dor)
 			b._guarda = 0.0
 			if m.d.get("depois"): m.d.depois.call(m, e, b, t)
 		b.poe(m.p, m.yaw, escala, luz, m.dor > 0)
@@ -64,7 +66,7 @@ static func luz_em(p: Vector3) -> Vector3:
 
 # Avança passo e transições. O passo anda pela distância real: parou, a perna para junto.
 static func estado(m: Dictionary, dt: float, escala := 1.0) -> Dictionary:
-	if not m.has("e"): m.e = {"p": m.p, "v": m.anda, "fase": 0.0, "ar": 0.0, "passada": 0.0, "s": m.fase, "chao": 0.0}
+	if not m.has("e"): m.e = {"p": m.p, "v": m.anda, "fase": 0.0, "ar": 0.0, "s": m.fase, "dor": 0.0}
 	var e: Dictionary = m.e
 	var d := Vida.hip(m.p.x - e.p.x, m.p.z - e.p.z) / escala
 	e.p = m.p
@@ -192,6 +194,20 @@ static func _serpente(m: Dictionary, _e: Dictionary, b: Boneco) -> void:
 	if not golpe(m, b): b.toca("parado", 1, .3)
 static func clipes() -> Dictionary: return {"bolim": _bolim, "pipoco": _pipoco, "espreita": _espreita, "lascado": _lascado, "cascudo": _cascudo, "fujao": _fujao, "raposa": _raposa, "escorpiao": _escorpiao, "aranha": _aranha, "tatu": _tatu, "cabra": _cabra, "caranguejo": _caranguejo, "mariposa": _mariposa, "coruja": _coruja, "lobo": _lobo, "cipo": _cipo, "ra": _ra, "salamandra": _salamandra, "eremita": _eremita, "peixelume": _peixelume, "morcego": _morcego, "sanguessuga": _sanguessuga, "golem": _golem, "serpente": _serpente}
 
+# Quem apanha encolhe: o que a dor muda em cada junta, tirado da pose do jogo por godot/vida/dor.mjs, por cima do clipe.
+static var _dores = null
+static func _encolhe(tipo: String, b: Boneco, k: float) -> void:
+	if _dores == null:
+		_dores = {}
+		var d = Dados.ler("DOR") if FileAccess.file_exists("res://gerado/dados/DOR.json") else {}
+		for c in d:
+			_dores[c] = []
+			for j in d[c]: _dores[c].append([j, Vector3(d[c][j].p[0], d[c][j].p[1], d[c][j].p[2]), Quaternion(d[c][j].q[0], d[c][j].q[1], d[c][j].q[2], d[c][j].q[3]).normalized()])
+	for q in _dores.get(tipo, []):
+		var i := b.esq.find_bone(q[0])
+		if i < 0: continue
+		b.esq.set_bone_pose_position(i, b.esq.get_bone_pose_position(i) + q[1] * k)
+		b.esq.set_bone_pose_rotation(i, b.esq.get_bone_pose_rotation(i) * Quaternion.IDENTITY.slerp(q[2], k))
 # seguir() de src/hostis.js, com o valor guardado em m.e.
 static var _dt := 0.0
 static func _segue(m: Dictionary, nome: String, alvo: float, vel: float) -> float:
