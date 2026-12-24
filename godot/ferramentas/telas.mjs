@@ -53,10 +53,10 @@ window.PV=(()=>{
 })()`;
 // O estado de prova: o mesmo vai para o Godot (estado.json), que tem de montar o mesmo HTML.
 const ESTADO = String.raw`(()=>{ const {J,OP,novo,itens}=PV, j=J.j; J.pronto=false; document.querySelector('#recado').classList.remove('on'); // parado: vida, XP e missões não andam enquanto se mede
-  Object.assign(OP,{mini:1,miniZoom:2,miniGira:1,miniForma:0,miniTam:1,guia:1,bussola:1,dist:0,sens:1,som:.7,musica:.5,ambiente:.7,fov:74,brilho:1}); J.dif=0; J.mobs.length=0; J.alvoMob=null; J.tiro=null; J.clima.i=0; Object.assign(J.lz,{calor:0,travado:0,tentou:false}); j.fixo=null; J.dia=3; J.t=.2;
+  Object.assign(OP,{mini:1,miniZoom:2,miniGira:1,miniForma:0,miniTam:1,guia:1,bussola:1,dist:0,sens:1,som:.7,musica:.5,ambiente:.7,fov:74,brilho:1}); J.dif=0; J.mobs.length=0; J.alvoMob=null; J.tiro=null; J.recarga=J.recargaTot=0; document.querySelector('#recarga').hidden=true; J.clima.i=0; Object.assign(J.lz,{calor:0,travado:0,tentou:false}); j.fixo=null; J.dia=3; J.t=.2;
   const p=(k,n=1,o={})=>Object.assign(novo(k,n),o), inv=Array(33).fill(null);
   [[0,p('multi')],[1,p('tabua',32)],[2,p('lanterna',7)],[3,p('carne_assada',4)],[4,p('estilingue')],[5,p('celula',1,{c:40})],[8,p('terra',60)],[9,p('pedra',60)],[10,p('carvao',18)],[11,p('ferro_bruto',9)],[12,p('cobre_bruto',5)],[13,p('ferro',6)],[14,p('cobre',12)],[17,p('felpa',3)],[20,p('pic_ferro',1,{d:12})],[25,p('sopa_abobora',2)],[32,p('essencia',5)]].forEach(([i,s])=>inv[i]=s);
-  j.inv=inv; j.veste=[p('elmo_couro',1,{d:50}),null,p('bota_cobre',1,{mk:2})]; j.mao2=[p('lanterna',3)]; Object.assign(j,{vida:13.4,fome:9.2,xp:11.7,nivel:4,pontos:2,tal:{vigor:1,sorte:3},abates:7,feitos:5,bat:52,ar:12,fab:2,refino:1,mod:{pic:2,mac:1,pa:1,esp:3,enx:1,las:1},sel:1,passo:5,yaw:.6,cama:[Math.floor(j.p[0])+20,60,Math.floor(j.p[2])-12],usouRoda:true,capsula:null,postos:[]});
+  j.inv=inv; j.veste=[p('elmo_couro',1,{d:50}),null,p('bota_cobre',1,{mk:2})]; j.mao2=[p('lanterna',3)]; Object.assign(j,{vida:13.4,fome:9.2,xp:11.7,nivel:4,pontos:2,tal:{vigor:1,sorte:3,forca:2},abates:7,feitos:5,bat:52,ar:12,fab:2,refino:1,mod:{pic:2,mac:1,pa:1,esp:3,enx:1,las:1},sel:1,passo:5,yaw:.6,cama:[Math.floor(j.p[0])+20,60,Math.floor(j.p[2])-12],usouRoda:true,capsula:null,postos:[]});
   j.fogueiras=[{p:[Math.floor(j.p[0])+30,60,Math.floor(j.p[2])-40],nome:'Fogueira 1',cor:0,icone:0},{p:[Math.floor(j.p[0])-60,60,Math.floor(j.p[2])+9],nome:'Mina do norte',cor:3,icone:2}];
   j.diario={bolim:{dia:1,lugar:'Campina',vencidos:2},espreita:{dia:2,lugar:'Subterrâneo',vencidos:0},galhudo:{dia:2,lugar:'Bosque rubro',vencidos:1}};
   const vagas=(n,l)=>{ const a=Array(n).fill(null); l.forEach(([i,s])=>a[i]=s); return a; };
@@ -78,6 +78,8 @@ const CENAS = {
   fab_refinar: `T.J.cont.set('7,1,1',{t:'forno',fab:true,slots:[PV.novo('ferro_bruto',4),PV.novo('carvao',3),null],fogo:5,total:20,prog:1,xp:0}); AV("abrirTela('forno','7,1,1')")`,
   dica_multi: `AV("abrirTela('mochila')"); document.querySelector('#tela .esp[data-l=inv][data-i="0"]').dispatchEvent(new MouseEvent('mousemove',{clientX:500,clientY:300,bubbles:true}))`,
   dica_comida: `AV("abrirTela('mochila')"); document.querySelector('#tela .esp[data-l=inv][data-i="25"]').dispatchEvent(new MouseEvent('mousemove',{clientX:1200,clientY:700,bubbles:true}))`,
+  // O arco da recarga em quatro instantes. O fundo liso é para comparar a foto com a do Godot.
+  ...Object.fromEntries([.1, .35, .65, .95].map((v, i) => ['hud_recarga' + i, `AV("estado('jogo')"); T.J.recargaTot=.9; T.J.recarga=.9*(1-${v}); AV('hud()'); AV('mostrarRecarga()')`])),
   hud_tiro: `AV("estado('jogo')"); T.J.j.sel=4; T.J.tiro={t:.5}; AV('hud()'); AV('bussola()')`,
   mapa: `AV("abrirTela('mapa')")`, diario: `AV("abrirTela('diario')")`, placa: `T.J.cont.set('6,1,1',{t:'placa',texto:'Mina <norte>'}); AV("abrirTela('placa','6,1,1')")`, roda: `AV("fecharTela()"); AV('abrirRoda()')`,
   pausa: `AV("estado('pausa')"); AV("mostrar('pausa')")`, morte: `AV("estado('morto')"); PV.$('#morte p').textContent='Uma espreita venceu você. Seus itens ficaram no local, e o nível caiu pela metade.'`,
@@ -99,11 +101,17 @@ try {
   for (const [L, A] of TAMANHOS) {
     await a.cmd('Emulation.setDeviceMetricsOverride', { width: L, height: A, deviceScaleFactor: 1, mobile: false });
     for (const [n, faz] of Object.entries(CENAS)) try {
-      await a.js(`(async()=>{ PV.solta(); document.querySelector('#carga').hidden=true; document.querySelector('#abertura').hidden=true; ${/^(inicio|mundos|novo|opcoes|controles|personagem|atualizacoes|hud|hud_luta|hud_tiro|hud_chefe|hud_criativo|roda|pausa|morte|abertura|carga)$/.test(n) ? `if(T.J.tela) AV("fecharTela()"); ` : ''} if(T.J.roda) AV("fecharRoda(false)"); if(T.J.j) ${ESTADO}; ${faz}; await PV.pausa(${FOTOS ? 700 : 120}); })()`);
+      await a.js(`(async()=>{ PV.solta(); document.querySelector('#carga').hidden=true; document.querySelector('#abertura').hidden=true; ${/^(inicio|mundos|novo|opcoes|controles|personagem|atualizacoes|hud\w*|roda|pausa|morte|abertura|carga)$/.test(n) ? `if(T.J.tela) AV("fecharTela()"); ` : ''} if(T.J.roda) AV("fecharRoda(false)"); if(T.J.j) ${ESTADO}; ${faz}; await PV.pausa(${FOTOS ? 700 : 120}); })()`);
+      if (/^hud_recarga/.test(n)) { // só a mira e o arco, sem o jogo atrás
+        await a.js(`(()=>{ PV.congela(); const s=document.createElement('style'); s.id='liso'; s.textContent='#jogo,#clima,canvas:not([id]){visibility:hidden!important}html,body{background:#5f86a8!important}'; document.head.append(s); })()`); await a.foto(path.join(GERADO, `provas/tela/${n}-${L}.png`)); await a.js(`document.querySelector('#liso').remove(); PV.solta(); 0`);
+      }
       if (FOTOS) await a.foto(path.join(GERADO, `provas/tela/${n}-${L}.png`));
       saida[`${n}-${L}`] = await a.js(`(async()=>{ PV.congela(); await PV.pausa(60); return {L:${L},A:${A},corpo:PV.corpo(),caixas:PV.mede()}; })()`);
     } catch (e) { erros.push(n + ': ' + e.message.split('\n')[0]); }
   }
+  // Onde o arco se esconde: [caso, aparece?], com a recarga pela metade.
+  gravar('provas/tela/recarga.json', JSON.stringify(await a.js(`(()=>{ ${ESTADO}; const J=T.J, e=document.querySelector('#recarga'), b=document.body, l=[], ve=n=>{ AV('mostrarRecarga()'); l.push([n, getComputedStyle(e).display!=='none', e.style.getPropertyValue('--p')]); };
+    AV("estado('jogo')"); J.recargaTot=.9; J.recarga=.45; ve('jogo'); J.recarga=0; ve('pronto'); J.recarga=.45; J.criativo=true; ve('criativo'); J.criativo=false; for(const s of ['tela','pausa','morto']){ AV("estado('"+s+"')"); ve(s); } AV("estado('jogo')"); b.classList.add('vistaFrente'); ve('vistaFrente'); b.classList.remove('vistaFrente'); J.recarga=.2997; ve('jogo'); return l; })()`)));
   erros.push(...a.erros);
 } finally { await a.fechar(); solta(); }
 await tabelas(); for (const k in saida) gravar(`provas/tela/${k}.json`, JSON.stringify(saida[k]));

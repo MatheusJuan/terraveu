@@ -24,7 +24,22 @@ func _vai() -> void:
 		p.relogio += 5 # as animações de entrada já terminaram
 		for i in 3: await process_frame
 		await RenderingServer.frame_post_draw
-		v.get_texture().get_image().save_png("res://gerado/provas/tela/meu/%s.png" % n)
+		var i := v.get_texture().get_image()
+		i.save_png("res://gerado/provas/tela/meu/%s.png" % n)
 		print("foto ", n)
+		if n.begins_with("hud_recarga"): _arco(i, Image.load_from_file(ProjectSettings.globalize_path("res://gerado/provas/tela/%s.png" % n)), Vector2(g.L, g.A) / 2)
 		v.free()
 	quit()
+# O arco da recarga contra a foto do Edge: quanto do anel está dourado, e a maior diferença de cor fora da beirada dele (0 a 255).
+func _arco(meu: Image, jogo: Image, meio: Vector2) -> void:
+	var dourado := [0, 0]
+	var anel := 0
+	var pior := 0.0
+	for y in range(-25, 25): for x in range(-25, 25):
+		var d := Vector2(x + .5, y + .5).length()
+		var c := [jogo.get_pixel(meio.x + x, meio.y + y), meu.get_pixel(meio.x + x, meio.y + y)]
+		if d > 14.2 and d < 16.2:
+			anel += 1
+			for k in 2: dourado[k] += int(c[k].r - c[k].b > .157)
+		if d > 18.5 or d < 11.5: for k in 3: pior = maxf(pior, absf(c[0][k] - c[1][k]) * 255)
+	print("  %s  dourado no jogo %.1f%%, no Godot %.1f%%; fora do anel, pior diferença %.0f" % ["certo" if absi(dourado[0] - dourado[1]) <= 1 and pior < 4 else "ERRO ", 100.0 * dourado[0] / anel, 100.0 * dourado[1] / anel, pior])

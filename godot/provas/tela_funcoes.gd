@@ -59,6 +59,7 @@ var CENAS := {
 		J.cont["6,1,1"] = {"t": "placa", "texto": "Mina <norte>"}
 		Tela_.abrirTela("placa", "6,1,1"),
 	"dica_multi": func(): _dica(0, 500, 300), "dica_comida": func(): _dica(25, 1200, 700),
+	"hud_recarga0": func(): _recarga(.1), "hud_recarga1": func(): _recarga(.35), "hud_recarga2": func(): _recarga(.65), "hud_recarga3": func(): _recarga(.95),
 	"hud_tiro": func():
 		Tela_._med.clear()
 		J.j.sel = 4
@@ -72,6 +73,12 @@ var CENAS := {
 	"pausa": func():
 		Tela_.estado("pausa")
 		Tela_.mostrar("pausa")}
+func _recarga(v: float) -> void:
+	Tela_._med.clear()
+	(J as Script).set("recargaTot", .9)
+	J.recarga = .9 * (1 - v)
+	_hud()
+	Tela_.mostrarRecarga()
 func _dica(i: int, x: float, y: float) -> void:
 	Tela_.abrirTela("mochila")
 	Tela_.pagina.atualizar()
@@ -103,7 +110,7 @@ func _vai() -> void:
 	var tot := 0
 	for n in CENAS:
 		if args and not n in args: continue
-		var de_tela: bool = not n in ["mundos", "opcoes", "atualizacoes", "novo", "pausa", "roda", "hud", "hud_luta", "hud_tiro", "hud_chefe", "hud_criativo"]
+		var de_tela: bool = not n in ["mundos", "opcoes", "atualizacoes", "novo", "pausa", "roda", "hud", "hud_luta", "hud_tiro", "hud_chefe", "hud_criativo", "hud_recarga0", "hud_recarga1", "hud_recarga2", "hud_recarga3"]
 		for vez in 2 if de_tela else 1: # a segunda vez vem da gaveta, depois de mexer em tudo
 			if vez: _bagunca()
 			var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PASTA + n + "-1280.json"))
@@ -145,6 +152,23 @@ func _vai() -> void:
 				else: bons += 1
 			print("%s%s: %d diferenças em %d (chamar %.0f ms, estilo %.0f, traçado %.0f, tudo %.0f)" % [n, " de novo" if vez else "", ruins.size(), meu.size(), mc, p.medido.get("estilo", 0) / 1000.0, p.medido.get("traca", 0) / 1000.0, ms])
 			for r in ruins.slice(0, 40 if detalha else 5): print("    ", r)
+	if not args or args.any(func(x): return x.contains("recarga")): # onde o arco aparece, e quanto dele
+		_estado()
+		(J as Script).set("recargaTot", .9)
+		var errou := []
+		for q in JSON.parse_string(FileAccess.get_file_as_string(PASTA + "recarga.json")):
+			Tela_.estado(q[0] if q[0] in ["tela", "pausa", "morto"] else "jogo")
+			J.criativo = q[0] == "criativo"
+			p.raiz.classe("vistaFrente", q[0] == "vistaFrente")
+			J.recarga = 0.0 if q[0] == "pronto" else .2997 if q[2] == "66.7%" else .45
+			Tela_.mostrarRecarga()
+			p.atualizar()
+			var e := Tela_.S("#recarga")
+			if Pagina._some(e) == q[1] or q[1] and str(e.linha.get("--p")) != q[2]: errou.append("%s: %s %s" % [q, not Pagina._some(e), e.linha.get("--p")])
+		J.criativo = false
+		p.raiz.classe("vistaFrente", false)
+		print("recarga: ", "aparece e some como no jogo, em 8 casos" if errou.is_empty() else errou)
+		if errou: tot += 1
 	if not args: # as coordenadas mudam de largura andando, e cada uma continua numa linha
 		var quebrou := []
 		_estado()
@@ -206,6 +230,8 @@ static func _estado() -> void:
 	J.mobs = []
 	J.alvoMob = null
 	J.tiro = null
+	J.recarga = 0.0
+	Tela_.S("#recarga").oculto = true
 	J.criativo = false
 	Tela_.pagina.raiz.classe("criativo", false)
 	Tela_.S("#chefe").oculto = true
