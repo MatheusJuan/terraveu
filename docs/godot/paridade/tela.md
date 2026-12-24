@@ -42,13 +42,13 @@ Original: `src/pagina.html`, as telas de `src/jogo.js`, `src/foto.js`, `src/pers
 | Personagem | igual | Painel igual no traçado; prévia e troca de traje vistas no jogo. A tela é da frente dos ofícios |
 | Placa | igual | Campo nasce com foco, Enter grava e fecha, feito com teclado no jogo |
 | Morte, carga, abertura, cápsula | igual | Caixas iguais e percurso no jogo: criar, acordar, morrer, renascer, viajar, sair e reabrir |
-| Cenários do menu | parcial | As sete regiões do jogo convertidas; uma vista. Troca com dissolvência sem prova |
+| Cenários do menu | igual | As sete regiões vistas no jogo; na troca, a imagem da antiga segura a tela até a nova estar desenhada e se dissolve |
 | Logo da desenvolvedora e barra de carregamento | igual | Vistos no jogo sem atalho: tecla pula o logo, a barra termina e a logo desliza até o lugar |
-| Modo fotografia: câmera, ajustes, filtros, enquadramento, trajeto, foto | parcial | Aberto no jogo, filtro Véu e corte 2,39 vistos. O desfoque é o do Godot, não o do original. Hora do dia e foto em arquivo provadas; bloom sem prova |
+| Modo fotografia: câmera, ajustes, filtros, enquadramento, trajeto, foto | parcial | Aberto no jogo; filtro Véu, corte 2,39, hora do dia e foto em arquivo provados. Exposição e bloom entram no passe final, como no original, e mudam a luz da imagem. O desfoque é o do Godot, não o do original |
 | Modo fotografia: gravar vídeo | falta | O Godot não tem codificador para usar com o jogo aberto. O botão avisa |
 | Efeitos sonoros | igual | 144 sons gravados do próprio jogo; todo efeito que o porte pede existe e não é mudo. Falta ouvir no jogo |
 | `Som.tom`, `chiado`, `sopro` | igual | Dez casos amostra por amostra contra o Edge: o erro fica de 23 a 80 dB abaixo do som |
-| Trilhas e som ambiente | parcial | Gravados do jogo em laço, com os mesmos níveis, entradas e escolha de faixa. A brisa não varre a frequência como no original, e ninguém ouviu a mistura |
+| Trilhas, ambiente, brisa, vento e chuva | parcial | Gravados do jogo em laço, com os mesmos níveis e a mesma escolha de faixa. Brisa, vento e chuva passam por filtro que se mexe, com as frequências do original. Medidos por barramento; ninguém ouviu a mistura |
 | Eco de caverna | parcial | Reverberação do Godot, não a sala sintética do original. Acertada por medida: mesma energia, e a queda acompanha a do jogo com até 1,5 dB em 1,4 s (`provas/som_eco.gd`). O timbre é um pouco mais grave |
 | Teclado nos menus e campos de texto | igual | Tab até Opções, Enter, seta na barra, busca digitada e placa, no jogo |
 
@@ -60,13 +60,19 @@ Original: `src/pagina.html`, as telas de `src/jogo.js`, `src/foto.js`, `src/pers
 
 ## Tempo
 
-| Abrir | Antes | Agora |
-|---|---|---|
-| Mochila, primeira vez no mundo | 103 ms | montada uma vez atrás da cortina da carga |
-| Mochila, no jogo, com a máquina ocupada | 155 a 163 ms | 48 a 76 ms |
-| Diário, no jogo, com a máquina ocupada | 82 a 89 ms | 59 a 79 ms |
+Com a máquina livre (um milhão de voltas de laço em 13 a 19 ms), sem janela:
 
-- **Como:** o painel que fecha fica guardado inteiro (`Pagina.guardar`) e volta se o HTML que o montou for o mesmo. O corpo da página entrou no cache de estilo, que antes não valia para ninguém.
-- **No original**, montar e traçar a mochila leva 5,7 ms no Edge, sem contar a pintura e com a mochila vazia. Não é a mesma medida, mas o porte ainda é mais lento.
-- **HUD:** 0,4 ms por atualização, bússola 1,1 ms, minimapa 0,4 ms.
-- Falta medir tudo de novo com a máquina livre.
+| | Antes | Agora |
+|---|---|---|
+| Abrir a mochila | 103 ms | 9 a 12 ms |
+| Abrir o baú | 87 ms | 9 ms |
+| Abrir o fabricador | 99 ms | 9 ms |
+| Abrir o mapa | 43 ms | 20 ms |
+| Abrir o diário | 52 ms | 21 ms |
+| Fechar uma tela ou pausar | 20 ms | 6 a 8 ms |
+| HUD, por atualização | 0,23 ms | 0,25 ms |
+| Bússola, por atualização | 0,81 ms | 0,64 ms |
+
+- **Primeira vez:** a mochila custa 123 ms e é montada uma vez atrás da cortina da carga, onde não se vê. Baú e fabricador custam de 54 a 60 ms na primeira vez.
+- **Como:** o painel que fecha fica guardado inteiro (`Pagina.guardar`) e volta se o HTML que o montou for o mesmo; o corpo da página entrou no cache de estilo; estilo igual não repinta; elemento absoluto que some não retraça o pai.
+- **No original**, montar e traçar a mochila leva 5,7 ms no Edge, sem contar a pintura e com a mochila vazia. Não é a mesma medida.

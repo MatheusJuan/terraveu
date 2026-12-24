@@ -63,7 +63,7 @@ func _vai() -> void:
 		diz(d > -50, "efeito %s: %.1f dB" % [n, d])
 	Som.tom(300, 500, .2, .3, "triangle")
 	diz(await pico("Efeitos", .5) > -50, "Som.tom")
-	print("  música no jogo: ", await pico("Musica", 3), " dB · faixa ", Som._faixa, " · ambiente: ", await pico("Ambiente", 1), " dB")
+	print("  música no jogo: ", await pico("Musica", 3), " dB · faixa ", Som._faixa, " · ambiente: ", await pico("Ambiente", 1), " dB · brisa: ", await pico("Brisa", 1), " dB em ", roundi(Som._filtros.Brisa.cutoff_hz), " Hz")
 	Tela_.abrirTela("mao")
 	await quadros(5)
 	await clica("#busca")
@@ -148,12 +148,13 @@ func _vai() -> void:
 		await get_tree().process_frame
 		if J.pronto: break
 	diz(J.estado == "jogo" and J.pronto, "reabriu o mundo pela lista (%s, pronto %s, carga %s)" % [J.estado, J.pronto, J.cargaV])
+	await quadros(80) # a cortina da carga sai da frente
 	await foto("10-reaberto")
 	Tela_.pausar()
 	await quadros(3)
 	await clica("#pausa [data-faz=sair]")
 	var vistas := {}
-	for k in 7: # os cenários se revezam sozinhos: aqui a hora da troca é adiantada
+	for k in 8: # os cenários se revezam sozinhos: aqui a hora da troca é adiantada
 		for i in 900:
 			await get_tree().process_frame
 			if not CenaMenu.falta and not CenaMenu.c.is_empty(): break
