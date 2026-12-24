@@ -57,7 +57,7 @@ func _roda() -> void:
 	ve("chove", Clima.no.visible and Clima.no.multimesh.visible_instance_count > 1000, Clima.no.multimesh.visible_instance_count)
 	await foto("chuva")
 	var toca := func(nome: String) -> float: return Som._lacos[nome].volume_db if Som._lacos.has(nome) and Som._lacos[nome].playing else -99.0
-	ve("a chuva e o vento tocam", toca.call("laco:chuva") > -30 and toca.call("tempestade") > -45, "%.0f e %.0f dB" % [toca.call("laco:chuva"), toca.call("tempestade")])
+	ve("a chuva e o vento tocam", toca.call("laco:chuva") > -30 and toca.call("vento") > -45, "%.0f e %.0f dB" % [toca.call("laco:chuva"), toca.call("vento")])
 	ve("o trovão existe", Som.tem("trovao"))
 
 	# Um modelo que ninguém viu ainda, inteiro, na frente da câmera.

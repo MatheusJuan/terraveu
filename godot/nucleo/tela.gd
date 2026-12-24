@@ -4,11 +4,12 @@ extends TextureRect
 
 # QUAL de src/render.js, conferida em provas/ar_conta.gd. tapas acima de 6: planta e árvore também fazem sombra. nuvens, raios e sombra são nuv, vel e sombra de lá.
 const QUAL := {
-	"baixa": {"nome": "Baixa", "cada": 4, "relevo": 8, "dist": 5, "longe": 208.0, "sombra": 1024, "tapas": 4, "nuvens": 10, "raios": 6, "ssr": 0, "escala": .7, "mato": false, "fxaa": false},
-	"media": {"nome": "Média", "cada": 4, "relevo": 12, "dist": 7, "longe": 304.0, "sombra": 1536, "tapas": 6, "nuvens": 14, "raios": 10, "ssr": 14, "escala": .8, "mato": true, "fxaa": true},
-	"alta": {"nome": "Alta", "cada": 3, "relevo": 18, "dist": 9, "longe": 400.0, "sombra": 2048, "tapas": 9, "nuvens": 20, "raios": 16, "ssr": 24, "escala": 1.0, "mato": true, "fxaa": true},
-	"ultra": {"nome": "Ultra", "cada": 2, "relevo": 28, "dist": 13, "longe": 480.0, "sombra": 2048, "tapas": 14, "nuvens": 28, "raios": 24, "ssr": 40, "escala": 1.0, "mato": true, "fxaa": true},
+	"baixa": {"nome": "Baixa", "relevo": 8, "dist": 5, "longe": 208.0, "sombra": 1024, "tapas": 4, "nuvens": 10, "raios": 6, "ssr": 0, "escala": .7, "mato": false, "fxaa": false},
+	"media": {"nome": "Média", "relevo": 12, "dist": 7, "longe": 304.0, "sombra": 1536, "tapas": 6, "nuvens": 14, "raios": 10, "ssr": 14, "escala": .8, "mato": true, "fxaa": true},
+	"alta": {"nome": "Alta", "relevo": 18, "dist": 9, "longe": 400.0, "sombra": 2048, "tapas": 9, "nuvens": 20, "raios": 16, "ssr": 24, "escala": 1.0, "mato": true, "fxaa": true},
+	"ultra": {"nome": "Ultra", "relevo": 28, "dist": 13, "longe": 480.0, "sombra": 2048, "tapas": 14, "nuvens": 28, "raios": 24, "ssr": 40, "escala": 1.0, "mato": true, "fxaa": true},
 }
+const MAPA_CADA := {"baixa": 4, "media": 4, "alta": 3, "ultra": 2} # de quantos em quantos quadros o mapa do sol é refeito
 static var atual: Tela # a que está na cena
 var mundo := SubViewport.new() # aqui dentro mora tudo o que é 3D
 var camera := Camera3D.new()
@@ -211,7 +212,7 @@ func qualidade(nome: String, dist := 0) -> Dictionary:
 	passos_nuvem = q.nuvens
 	passos_raio = q.raios
 	sol_no_mapa.alcance = minf(q.dist * 16, 120)
-	sol_no_mapa.cada = q.cada
+	sol_no_mapa.cada = MAPA_CADA.get(nome, 4)
 	sol_no_mapa.size = Vector2i.ONE * int(q.sombra / 2) # metade do mapa do jogo: aqui ele só serve à luz no ar, que é borrada, e perto do jogador ainda sobram 4 cm por ponto
 	_quadros = 0
 	_ajustou = 0
