@@ -340,7 +340,7 @@ static func desenharPecas(dt: float):
 static func desenharViajante(tempo: float, s, dt: float) -> void:
 	var j = J.j
 	if (J.recuo if J.recuo != null else 4.0) < .8: return
-	if not Gente.minha: Gente.usarAparencia()
+	if not Gente.minha: Gente.usarAparencia(J.OP.get("pessoa")) # a escolha gravada
 	var esq = Jogador_.naEsquerda()
 	var p := Gente.v3(j.p)
 	Gente.EU.merge({"p": p, "v": Gente.v3(j.v), "yaw": j.yaw, "pit": j.pit, "chao": j.get("chao"), "agacha": j.get("agacha"), "corre": j.get("corre"), "jato": j.get("jato"), "voa": J.voa, "barco": j.get("barco") != null, "golpe": J.golpe, "comendo": J.comendo, "tiro": maxf(.05, num(Jogador_.forcaTiro())) if J.tiro else 0.0, "linha": Maos.alvoDaLinha(), "item": s.k if s and not is_same(s, esq) else null, "esq": "lanterna" if esq else null, "veste": j.get("veste"), "nada": J.m != null and Blocos.NIVEL[J.m.pegar(floori(p.x), floori(p.y + .7), floori(p.z))] > 0}, true)

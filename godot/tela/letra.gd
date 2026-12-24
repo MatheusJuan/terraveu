@@ -50,6 +50,11 @@ static func fonte(peso: int, ital := false) -> FontVariation:
 	_fontes[k] = v
 	return v
 
+static func larga() -> void:
+	_medidos.clear()
+	_fontes.clear()
+	_base = null
+
 # O TextServer só mede em tamanho inteiro: 12,5 vira 25 com escala de meio.
 static func _tam(t: float) -> Array:
 	var i := roundi(t)

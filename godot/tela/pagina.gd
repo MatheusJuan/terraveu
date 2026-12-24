@@ -4,7 +4,7 @@ extends Control
 #   sujar(e) → estilo de novo; se algo de tamanho mudou, retraça do ponto em que muda até onde o tamanho volta a ser o mesmo; senão, só repinta.
 #   atualizar() faz tudo o que ficou pendente. _process já chama uma vez por quadro.
 
-const SO_PINTA := {"color": 1, "background": 1, "background-image": 1, "background-size": 1, "background-position": 1, "background-repeat": 1, "opacity": 1, "transform": 1, "transform-origin": 1, "translate": 1, "box-shadow": 1, "text-shadow": 1, "border-top-color": 1, "border-right-color": 1, "border-bottom-color": 1, "border-left-color": 1, "border-radius": 1, "fill": 1, "stroke": 1, "filter": 1, "mask": 1, "visibility": 1, "cursor": 1, "pointer-events": 1, "outline": 1, "outline-offset": 1, "animation": 1, "animation-delay": 1, "transition": 1, "clip-path": 1, "backdrop-filter": 1, "text-decoration": 1, "z-index": 1, "accent-color": 1, "_id": 1, "_puro": 1, "_v": 1, "_mold": 1}
+const SO_PINTA := {"color": 1, "background": 1, "background-image": 1, "background-size": 1, "background-position": 1, "background-repeat": 1, "opacity": 1, "transform": 1, "transform-origin": 1, "translate": 1, "box-shadow": 1, "text-shadow": 1, "border-top-color": 1, "border-right-color": 1, "border-bottom-color": 1, "border-left-color": 1, "border-radius": 1, "fill": 1, "stroke": 1, "filter": 1, "mask": 1, "visibility": 1, "cursor": 1, "pointer-events": 1, "outline": 1, "outline-offset": 1, "animation": 1, "animation-delay": 1, "transition": 1, "clip-path": 1, "backdrop-filter": 1, "text-decoration": 1, "z-index": 1, "accent-color": 1, "_id": 1, "_puro": 1, "_v": 1, "_mold": 1, "_dono": 1}
 const LUGAR := {"left": 1, "right": 1, "top": 1, "bottom": 1}
 var css := Css.new()
 var raiz: Elem
@@ -70,7 +70,16 @@ func solta_ci(e: Elem) -> void:
 	if _apertado == e: _apertado = null
 	if _arrasta == e: _arrasta = null
 	if e.ci: Pintura.solta(e)
-func _exit_tree() -> void: if raiz: raiz.soltar()
+# As variáveis estáticas vivem mais que o servidor de vídeo e o de som: o que é deles sai antes.
+func _exit_tree() -> void:
+	if raiz: raiz.soltar()
+	raiz = null
+	Pintura.larga()
+	if Tela_.pagina == self:
+		Tela_.pagina = null
+		Tela_.marcas.clear()
+		Cartografia._tex = null
+		Som.desmonta()
 
 # ---------- estilo ----------
 # 0 igual, 1 pintar, 2 mudar de lugar, 3 traçar
@@ -102,7 +111,7 @@ func _estilo(e: Elem, pai: Dictionary, casar: bool) -> void:
 		else: _marca(e)
 		if antes and not parado: _transita(e, antes, cs)
 	if cs.get("display", "inline") == "none": return
-	if casar and not e.pseudo and e.tag != "input": _pseudos(e, cs)
+	if casar and not e.pseudo and e.tag != "input" and css.tem_pseudo(e): _pseudos(e, cs)
 	if not herda: return
 	var fechado: bool = e.tag == "details" and not e.atr.has("open")
 	for f in e.filhos:
@@ -187,6 +196,7 @@ func atualizar() -> void:
 			_estilo(e, e.pai.cs if e.pai else {}, true)
 	medido.estilo = Time.get_ticks_usec() - t0
 	if _tracar: _retraca()
+	if medido.has("so_traca"): medido.pinta = Time.get_ticks_usec() - medido.so_traca
 	medido.traca = Time.get_ticks_usec() - t0 - medido.estilo
 	if _repinta:
 		var l := _repinta
@@ -200,6 +210,7 @@ static func _some(e: Elem) -> bool:
 	return false
 func _limpa_larguras(e: Elem) -> void:
 	e._max = -1
+	e._feito = false
 	for f in e.filhos: _limpa_larguras(f)
 func _retraca() -> void:
 	var l := _tracar
@@ -217,6 +228,7 @@ func _retraca() -> void:
 			continue
 		var p := e
 		while p: # daqui para cima as larguras próprias podem ter mudado
+			p._feito = false
 			if p._max >= 0:
 				p._ant = Vector2(p._min, p._max)
 				p._max = -1
@@ -237,6 +249,7 @@ func _retraca() -> void:
 				p = p.pai
 				continue
 			var antes := [p.w, p.h, p.base, p.cheio]
+			p._feito = false
 			Tracado.traca(p, p._ew, p._eh)
 			# O pai só precisa saber se algo que ele usa mudou: o tamanho, as larguras próprias e, quando foi ele quem esticou, a altura do conteúdo.
 			var igual: bool = absf(p.w - antes[0]) < .01 and absf(p.h - antes[1]) < .01 and absf(p.base - antes[2]) < .01 and p._ant.x >= 0 and Tracado.larguras(p).is_equal_approx(p._ant)
@@ -245,6 +258,7 @@ func _retraca() -> void:
 			p = p.pai
 		if not p.pai: Tracado.traca(p, Css.vw, Css.vh)
 		feitos[p] = true
+	medido.so_traca = Time.get_ticks_usec()
 	for p: Elem in feitos:
 		if _dentro_de(p, feitos): continue
 		_absolutos(p)
@@ -569,7 +583,8 @@ func _gui_input(ev: InputEvent) -> void:
 		var e := em(ev.position)
 		if e != alvo: _cursor_em(e)
 		if ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			if ev.pressed: rolar(e, (-1 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else 1) * 100.0 * maxf(ev.factor, 1.0))
+			if ev.pressed and Foto.ativo and not (e and e.perto(".fui")): Foto.roda(1 if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+			elif ev.pressed: rolar(e, (-1 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else 1) * 100.0 * maxf(ev.factor, 1.0))
 			return
 		var d := {"x": ev.position.x, "y": ev.position.y, "botao": {MOUSE_BUTTON_LEFT: 0, MOUSE_BUTTON_MIDDLE: 1, MOUSE_BUTTON_RIGHT: 2}.get(ev.button_index, 3), "shift": ev.shift_pressed}
 		if ev.pressed: apertar(e, d)
@@ -705,6 +720,11 @@ func _todos_foco(e: Elem, l: Array[Elem]) -> void:
 	if Tracado.some(e) or e.tag == "#t" or not e.ci.has("r"): return
 	if focavel(e): l.append(e)
 	for f in e.filhos: _todos_foco(f, l)
+func _unhandled_key_input(ev: InputEvent) -> void:
+	if Tela_.pagina == self and ev is InputEventKey and Foto.tecla(ev): return get_viewport().set_input_as_handled()
+	if J.estado == "jogo" or not ev is InputEventKey or not ev.pressed: return
+	if Tela_.pagina == self and CenaMenu.pula(): return get_viewport().set_input_as_handled()
+	if tecla(ev): get_viewport().set_input_as_handled()
 # Tab, setas, Enter e Espaço, onde a página está à frente. Devolve se usou a tecla.
 func tecla(ev: InputEventKey) -> bool:
 	if not ev.pressed: return false
