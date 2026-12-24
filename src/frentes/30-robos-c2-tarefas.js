@@ -20,6 +20,8 @@ function RO_beira(r) {
   let m = 0, d = 1e9; l.forEach(([x, z], i) => { const q = Math.hypot(x - r.e[0], z - r.e[2]); if (q < d) { d = q; m = i; } }); v.beiraK = k; return v.beira = [...l.slice(m), ...l.slice(0, m)];
 }
 const RO_degrau = (r, x, z, n) => { if (n < 0) return false; const l = RO_beira(r), q = l[n % l.length]; return q[0] === x && q[1] === z; };
+// O que o bloco rende. A Peneira só guarda minério, e cada segundo veio dá um a mais.
+const RO_rende = (r, id) => { const k = blocos[id].drop, p = RO_T(r).peneira; return !k || p && !/^v_/.test(blocos[id].k) ? [] : [[k, p && r.veios % 2 ? 2 : 1]]; };
 RO_TIPOS.escavador = {
   n: 'Escavador', cor: '#ffd23f', vel: 1.5, tom: .6, slots: 9, precisaArea: true, lado: 9, ladoMin: 3, semInicio: true, resgata: true, op: { fundo: '8' },
   frases: { pronto: 'Chegou ao fundo pedido. Marque outra área ou aumente a profundidade.', trabalhando: 'Cava por camadas e deixa uma escada na beirada.' },
@@ -28,7 +30,7 @@ RO_TIPOS.escavador = {
     for (let n = r.camada ?? -3; n < fundo; n++) {
       const y = a.y - 1 - n, l = []; if (y < 3) break; for (let x = a.x0; x <= a.x1; x++) for (let z = a.z0; z <= a.z1; z++) if (!RO_degrau(r, x, z, n) && RO_cavavel(r, x, y, z)) { if (RO_foge(r, [x, y, z])) foge = true; else l.push([x, y, z]); }
       const p = RO_perto(r, l); if (!p) continue; r.camada = n; const b = blocos[J.m.get(...p)];
-      if (b.drop && !RO_cabe(r.slots, [[b.drop, 1]])) return RO_descarregar(r) || 'bau_cheio'; return { a: 'minerar', p, dur: .6 + b.dureza * 1.1, gasto: .4 + b.dureza * .3 };
+      if (!RO_cabe(r.slots, RO_rende(r, J.m.get(...p)))) return RO_descarregar(r) || 'bau_cheio'; return { a: 'minerar', p, dur: .6 + b.dureza * 1.1, gasto: .4 + b.dureza * .3 };
     }
     return RO_descarregar(r) || (foge ? 'bloqueado' : 'pronto');
   },
@@ -38,7 +40,7 @@ RO_TIPOS.escavador = {
 Object.assign(RO_ACOES, {
   // Nunca em cima do bloco que vai tirar.
   minerar: { serve: (x, y, z) => (x || z) && Math.hypot(x, y, z) <= 1.75 && y >= -1 && y <= 1, durante(r, f, dt) { const v = r._; if ((v.lasca = (v.lasca || 0) - dt) > 0) return; v.lasca = .2; const id = J.m.get(...f.p); if (!id) return; if (RO_dist(...r.p, J.j.p) < 24) estilhaco(...f.p, id, 2); RO_som(r.p, q => { Som.chiado(420 + Math.random() * 160, .16, .22 * q, 2); }); },
-    fim(r, { p: [x, y, z] }) { if (!RO_cavavel(r, x, y, z)) return; const b = blocos[J.m.get(x, y, z)], l = b.drop ? [[b.drop, 1]] : []; if (!RO_cabe(r.slots, l)) return; por(x, y, z, 0, false); RO_por(r, l); RO_som(r.p, q => Som.chiado(240, .16, .35 * q, 1, 'lowpass')); } },
+    fim(r, { p: [x, y, z] }) { if (!RO_cavavel(r, x, y, z)) return; const id = J.m.get(x, y, z), l = RO_rende(r, id); if (!RO_cabe(r.slots, l)) return; if (/^v_/.test(blocos[id].k)) r.veios = (r.veios || 0) + 1; por(x, y, z, 0, false); RO_por(r, l); RO_som(r.p, q => Som.chiado(240, .16, .35 * q, 1, 'lowpass')); } },
 });
 
 /* ---------- Carregador ---------- */
@@ -89,7 +91,7 @@ RO_TIPOS.explorador = {
     const v = r._, j = RO_dono(r); v.eco = Math.max(0, (v.eco || 0) - dt); if (v.salto) { RO_pular(r, dt); return true; } if (r.bat <= 0 && !doca) return false;
     if (v.recarga || !r.lig) return !doca && RO_recuar(r, dt); if (r.bat < 12 && !(doca && r.bat > 90)) { v.recarga = true; return !doca && RO_recuar(r, dt); }
     if (r.op.modo !== 'seguir' || RO_dist(...r.p, j.p) > 60) { if (!doca) return RO_recuar(r, dt); r.anda = 0; RO_estado(r, 'esperando'); return true; }
-    r.bat = Math.max(0, r.bat - dt * (r.op.luz ? .13 : .07)); r.tarefa = null; RO_estado(r, 'seguindo'); RO_seguir(r, RO_ombro(r, j), 0, dt);
+    r.bat = Math.max(0, r.bat - dt * (r.op.luz ? .13 : .07) * (this.gasta || 1)); r.tarefa = null; RO_estado(r, 'seguindo'); RO_seguir(r, RO_ombro(r, j), 0, dt);
     if ((v.ecoT = (v.ecoT ?? 2) - dt) <= 0) { v.ecoT = 7; RO_sondar(r); } if (r.op.poe) RO_deixarLuz(r); return true;
   },
   ficha: () => [], opcoes: () => [['modo', 'Tarefa', [['seguir', 'Acompanhar'], ['ficar', 'Ficar na estação']]], ['luz', 'Farol', [['1', 'Aceso'], ['', 'Apagado']]], ['veio', 'Sonar procura', [['', 'Todos'], ...Object.values(blocos).filter(b => /^v_/.test(b.k) && b.nivel <= RO_NIVEL).map(b => [b.k, itens[b.drop].n])]], ['poe', 'Deixar lanternas da bagagem no escuro', [['1', 'Sim'], ['', 'Não']]]],
@@ -102,7 +104,7 @@ function RO_ombro(r, j) {
 }
 // Sonar: até três veios perto, só no subsolo. O adamante não aparece: esse se acha no olho.
 function RO_sondar(r) {
-  const [X, Y, Z] = r.p.map(Math.floor), l = [], S = RO_SONAR; r._.ecos = []; if (!RO_subsolo(X, Y, Z)) return;
+  const [X, Y, Z] = r.p.map(Math.floor), l = [], S = RO_T(r).sonar ?? RO_SONAR; r._.ecos = []; if (!S || !RO_subsolo(X, Y, Z)) return;
   for (let x = -S; x <= S; x++) for (let y = -S; y <= S; y++) for (let z = -S; z <= S; z++) { const d = Math.hypot(x, y, z); if (d > S) continue; const id = J.m.get(X + x, Y + y, Z + z); if (RO_ehVeio(id) && blocos[id].nivel <= RO_NIVEL && (!r.op.veio || blocos[id].k === r.op.veio)) l.push([d, X + x, Y + y, Z + z, id]); }
   l.sort((a, b) => a[0] - b[0]); for (const [, x, y, z, id] of l) if (r._.ecos.length < 3 && r._.ecos.every(e => RO_dist(...e.p, [x, y, z]) > 2)) r._.ecos.push({ p: [x, y, z], id, ate: RO.t + 6 });
   if (r._.ecos.length) { r._.eco = 1.4; RO_som(r.p, v => { Som.tom(1500, 1480, .12, .13 * v); Som.tom(2200, 2180, .16, .1 * v, 'sine', .16); }); }
@@ -119,7 +121,7 @@ function RO_deixarLuz(r) {
 }
 // O farol usa a mesma luz da lanterna na mão, no lugar do robô. Com lanterna na mão, a do jogador continua valendo.
 function RO_farol() {
-  if (!J.j || naEsquerda()) return; const c = R.cam.position; let m = null, d = 26; for (const r of RO.lista) if (r.t === 'explorador' && r.op.luz && r.bat > 0 && r.lig && r.est === 'seguindo') { const q = RO_dist(...r.p, [c.x, c.y, c.z]); if (q < d) { d = q; m = r; } } if (m) { U.uMao.value = Math.max(U.uMao.value, 1); U.uMaoP.value.set(m.p[0], m.p[1] + .4, m.p[2]); }
+  if (!J.j || naEsquerda()) return; const c = R.cam.position; let m = null, d = 26; for (const r of RO.lista) if (r.t === 'explorador' && r.op.luz && r.bat > 0 && r.lig && r.est === 'seguindo') { const q = RO_dist(...r.p, [c.x, c.y, c.z]); if (q < d) { d = q; m = r; } } if (m) { U.uMao.value = Math.max(U.uMao.value, RO_T(m).farol || 1); U.uMaoP.value.set(m.p[0], m.p[1] + .4, m.p[2]); }
 }
 
 /* ---------- Pescador ---------- */
@@ -137,16 +139,18 @@ RO_TIPOS.pescador = {
   extra(r, F, base, luz, t) { const f = r.tarefa; if (f?.a !== 'pescar' || !f.f) return; const a = v3(0, .15, -.6).applyMatrix4(F.M.vara).applyMatrix4(base), morde = f.dur - f.t < 1.6, c = v3(f.p[0] + .5 - Math.sin(r.yaw) * .3, f.p[1] + .92 + (morde ? -.1 + Math.sin(t * 26) * .05 : Math.sin(t * 2.4) * .02), f.p[2] + .5 - Math.cos(r.yaw) * .3), d = c.clone().sub(a), L = d.length(); if (L < .05) return; mC.compose(a.clone().addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L, .012, .012)); R.peca(mC, C.creme, luz, { redondo: .3, brilho: .1 }); for (const [dy, s, cor] of [[0, .1, C.coral], [.05, .065, C.creme]]) { monta(mA, c.x, c.y + dy, c.z, 0, 0, 0, s, s * .8, s); R.peca(mA, cor, luz, { redondo: .8, brilho: .15 }); } },
 };
 Object.assign(RO_ACOES, { pescar: { cima: true, gasto: 1, durante(r, f, dt) { if (f.dur - f.t < 1.6 && Math.random() < dt * 16) part(f.p[0] + .5 + sorte(-.3, .3), f.p[1] + 1, f.p[2] + .5 + sorte(-.3, .3), [.7, .85, 1], { v: [sorte(-1, 1), sorte(1, 2.4), sorte(-1, 1)], vida: .5, tam: .06, brilho: .3 }); },
-  fim(r, { p: [x, y, z] }) { const k = RO_ISCAS.find(k => RO_tem(r, k)); if (!k || !NIVEL[J.m.get(x, y, z)]) return; const q = Math.random(), l = [['peixe_cru' + SUFIXO[q < .8 ? 0 : q < .97 ? 1 : 2], 1]]; if (!RO_cabe(r.slots, l)) return; tirar(r.slots, k, 1); RO_por(r, l); RO_som(r.p, v => { Som.chiado(700, .35, .25 * v); Som.tom(520, 780, .14, .12 * v, 'triangle'); }); } } });
+  fim(r, { p: [x, y, z] }) { const k = RO_ISCAS.find(k => RO_tem(r, k)); if (!k || !NIVEL[J.m.get(x, y, z)]) return; const q = Math.random(), [boa, otima] = RO_T(r).sorte || [.8, .97], l = [['peixe_cru' + SUFIXO[q < boa ? 0 : q < otima ? 1 : 2], 1]]; if (!RO_cabe(r.slots, l)) return; tirar(r.slots, k, 1); RO_por(r, l); RO_som(r.p, v => { Som.chiado(700, .35, .25 * v); Som.tom(520, 780, .14, .12 * v, 'triangle'); }); } } });
 
 /* ---------- Construtor ---------- */
 // Só cubos cheios, dos que o jogador já tem. Nunca troca nem tira o que está lá: preenche o vazio da planta.
 const RO_ehTijolo = k => { const b = blocos[itens[k]?.bloco]; return !!b && b.tipo === 1 && b.solido && !b.folha && !b.arada && !b.vira && !b.gerador && !b.arvore && !b.tronco && !b.muda && b.k !== 'caixote'; };
-const RO_PLANTAS = { piso: 'Piso', muro: 'Muro', cabana: 'Cabana' };
+const RO_PLANTAS = { piso: 'Piso', muro: 'Muro', cabana: 'Cabana' }; // a Ponte é do Construtor de pontes: OF_ESP
 function RO_planta(r) {
   const a = r.area, v = r._, k = JSON.stringify(a) + r.op.planta; if (v.plantaK === k) return v.planta; const l = [], y0 = a.y, borda = (x, z) => x === a.x0 || x === a.x1 || z === a.z0 || z === a.z1, mx = a.x0 + a.x1 >> 1, mz = a.z0 + a.z1 >> 1;
   // A abertura fica no meio do lado virado para a estação.
   const dx = r.e[0] - (a.x0 + a.x1) / 2, dz = r.e[2] - (a.z0 + a.z1) / 2, vao = Math.abs(dx) > Math.abs(dz) ? [dx > 0 ? a.x1 : a.x0, mz] : [mx, dz > 0 ? a.z1 : a.z0], ehVao = (x, z) => x === vao[0] && z === vao[1], cada = f => { for (let x = a.x0; x <= a.x1; x++) for (let z = a.z0; z <= a.z1; z++) f(x, z); };
+  // Ponte: o piso inteiro e, com três de largura ou mais, uma mureta em cada lado comprido.
+  if (r.op.planta === 'ponte') { const X = a.x1 - a.x0, Z = a.z1 - a.z0, lado = (x, z) => X >= Z ? z === a.z0 || z === a.z1 : x === a.x0 || x === a.x1; cada((x, z) => l.push([x, y0 - 1, z])); if (Math.min(X, Z) > 1) cada((x, z) => { if (lado(x, z)) l.push([x, y0, z]); }); v.plantaK = k; return v.planta = l; }
   if (r.op.planta !== 'muro') cada((x, z) => l.push([x, y0 - 1, z])); if (r.op.planta !== 'piso') for (let h = 0; h < 3; h++) cada((x, z) => { if (borda(x, z) && !(ehVao(x, z) && (h < 2 || r.op.planta === 'muro'))) l.push([x, y0 + h, z]); }); if (r.op.planta === 'cabana') cada((x, z) => l.push([x, y0 + 3, z]));
   v.plantaK = k; return v.planta = l;
 }
@@ -160,7 +164,7 @@ RO_TIPOS.construtor = {
     const y = Math.min(...falta.map(p => p[1])), l = falta.filter(p => p[1] === y && !RO_foge(r, p)), p = RO_perto(r, l.filter(p => !RO_noCaminho(r, ...p))); if (p) return { a: 'assentar', p, k: tem.k }; return l.length ? { a: 'afastar', p: l[0] } : 'bloqueado';
   },
   ficha(r) { if (!r.area) return []; const l = RO_planta(r), n = l.filter(p => !RO_vazio(...p)).length; return [['Obra', n / l.length, `${n} de ${l.length} blocos`]]; },
-  opcoes(r) { const l = [...new Set([...r.slots, ...(RO_bau(r) || [])].filter(s => s && RO_ehTijolo(s.k)).map(s => s.k))].slice(0, 8); return [['planta', 'O que montar', Object.entries(RO_PLANTAS)], ['bloco', 'Com qual bloco', [['', 'O que tiver'], ...l.map(k => [k, itens[k].n])]]]; },
+  opcoes(r) { const l = [...new Set([...r.slots, ...(RO_bau(r) || [])].filter(s => s && RO_ehTijolo(s.k)).map(s => s.k))].slice(0, 8); return [['planta', 'O que montar', Object.entries(RO_T(r).plantas || RO_PLANTAS)], ['bloco', 'Com qual bloco', [['', 'O que tiver'], ...l.map(k => [k, itens[k].n])]]]; },
 };
 Object.assign(RO_ACOES, {
   // Alcança até quatro blocos acima do pé, e nunca de dentro do lugar da peça.
@@ -177,23 +181,23 @@ RO_TIPOS.cuidador = {
   reserva: k => Object.values(COMIDA).some(l => l.includes(k)) ? 16 : 0, frases: { esperando: 'Todos cuidados. Ele confere de novo sozinho.', trabalhando: 'Tosa, recolhe e alimenta quem está no cercado.' },
   decidir(r) {
     const v = r._, l = RO_noCercado(r), todos = RO_noCercado(r, 1), perto = q => q.sort((a, b) => RO_dist(...a.p, r.p) - RO_dist(...b.p, r.p))[0], vai = (a, m) => { v.quem = m; return { a, p: m.p.map(Math.floor) }; }, livre = m => !(v.nao?.get(m) > RO.t); v.nao ??= new WeakMap(); let falta = false;
-    const la = perto(l.filter(m => RO_felpaDe(m) && RO_adulto(m) && !(m.pelado > 0) && livre(m))); if (la) return RO_cabe(r.slots, [['felpa', 5]]) ? vai('tosar', la) : RO_descarregar(r) || 'bau_cheio';
+    const la = !RO_T(r).semTosa && perto(l.filter(m => RO_felpaDe(m) && RO_adulto(m) && !(m.pelado > 0) && livre(m))); if (la) return RO_cabe(r.slots, [['felpa', 5]]) ? vai('tosar', la) : RO_descarregar(r) || 'bau_cheio';
     const o = perto(J.solto.filter(o => o.id > 4 && RO_naArea(r, Math.floor(o.p[0]), Math.floor(o.p[2])) && Math.abs(o.p[1] - r.area.y) < 4 && livre(o) && guardar(r.slots.map(s => s && { ...s }), { ...o.s }) < o.s.n)); if (o) return vai('juntar', o);
     if (r.op.cria && !rebanhoCheio()) for (const t of new Set(l.map(m => m.t))) {
-      const seus = l.filter(m => m.t === t), come = COMIDA[t]; if (!come || todos.filter(m => m.t === t).length >= +r.op.lote) continue; /* o encostado na cerca também conta */ const fome = seus.filter(m => RO_adulto(m) && !(m.amor > 0) && !(m.cria > 0)), amando = seus.some(m => m.amor > 0); if (fome.length + (amando ? 1 : 0) < 2) continue;
+      const seus = l.filter(m => m.t === t), come = COMIDA[t]; if (!come || todos.filter(m => m.t === t).length >= r.op.lote * (RO_T(r).lote || 1)) continue; /* o encostado na cerca também conta */ const fome = seus.filter(m => RO_adulto(m) && !(m.amor > 0) && !(m.cria > 0)), amando = seus.some(m => m.amor > 0); if (fome.length + (amando ? 1 : 0) < 2) continue;
       const k = come.find(k => RO_tem(r, k)); if (k) { const m = perto(fome.filter(livre)); if (m) return { ...vai('tratar', m), k }; continue; } const b = RO_bau(r), kb = b && come.find(k => contar(b, k)); if (kb && RO_vagas(r)) return { a: 'abastecer', p: deChave(r.bau), k: kb, n: 12 }; falta = true;
     }
     return RO_descarregar(r) || (falta ? 'sem_comida' : 'esperando');
   },
   ficha: r => [['No cercado', r.area ? RO_noCercado(r).length / 12 : 0, r.area ? `${RO_noCercado(r).length} animais` : '']],
-  opcoes: () => [['cria', 'Criar filhotes', [['1', 'Sim'], ['', 'Não']]], ['lote', 'Até quantos de cada', RO_ops([[4, '4'], [6, '6'], [8, '8'], [12, '12']])]],
+  opcoes: r => [['cria', 'Criar filhotes', [['1', 'Sim'], ['', 'Não']]], ['lote', 'Até quantos de cada', [4, 6, 8, 12].map(n => [String(n), String(n * (RO_T(r).lote || 1))])]],
 };
 // O alvo anda: a rota segue o animal, e quem fugiu do cercado ou sumiu é deixado para depois.
 const RO_doBicho = vivo => ({ alc: 1.8, segue(r, f) { const m = r._.quem; if (!m || !vivo().includes(m) || !RO_naArea(r, Math.floor(m.p[0]), Math.floor(m.p[2]))) return null; f.d ??= RO.t + 14; if (RO.t > f.d) { r._.nao?.set(m, RO.t + 20); return null; } return m.p.map(Math.floor); } });
 const RO_junto = (r, m) => m && RO_dist(...m.p, r.p) < 3;
 Object.assign(RO_ACOES, {
   tosar: { ...RO_doBicho(() => J.mobs), dur: 1.5, gasto: .6, durante(r, f, dt) { const m = r._.quem; if (!m) return; RO_virar(r, m.p[0], m.p[2], dt); if (Math.random() < dt * 14) part(m.p[0] + sorte(-.3, .3), m.p[1] + m.h * .7, m.p[2] + sorte(-.3, .3), C.creme, { v: [sorte(-.8, .8), sorte(.6, 1.6), sorte(-.8, .8)], vida: .7, tam: .09, g: 4 }); },
-    fim(r) { const m = r._.quem, q = m && J.mobs.includes(m) && RO_felpaDe(m); if (!q || !RO_adulto(m) || m.pelado > 0 || !RO_junto(r, m)) return; const a = Math.max(1, q[1]), l = [['felpa', a + (Math.random() * (q[2] - a + 1) | 0)]]; if (!RO_cabe(r.slots, l)) return; m.pelado = 200; m.manso = true; RO_por(r, l); RO_som(r.p, v => Som.chiado(3000, .18, .25 * v)); } },
+    fim(r) { const m = r._.quem, q = m && J.mobs.includes(m) && RO_felpaDe(m); if (!q || !RO_adulto(m) || m.pelado > 0 || !RO_junto(r, m)) return; const a = Math.max(1, q[1]), l = [['felpa', a + (Math.random() * (q[2] - a + 1) | 0)]]; if (!RO_cabe(r.slots, l)) return; m.pelado = RO_T(r).pelado || 200; m.manso = true; RO_por(r, l); RO_som(r.p, v => Som.chiado(3000, .18, .25 * v)); } },
   tratar: { ...RO_doBicho(() => J.mobs), dur: 1.3, gasto: .4, durante(r, f, dt) { const m = r._.quem; if (m) RO_virar(r, m.p[0], m.p[2], dt); },
     fim(r, { k }) { const m = r._.quem; if (!m || !J.mobs.includes(m) || m.amor > 0 || m.cria > 0 || !RO_adulto(m) || !COMIDA[m.t]?.includes(k) || !RO_tem(r, k) || !RO_junto(r, m)) return; tirar(r.slots, k, 1); m.amor = 30; m.manso = true; coracoes(m); RO_som(r.p, v => Som.tom(m.d.voz[0], m.d.voz[1], .25, .2 * v, 'triangle')); } },
   juntar: { ...RO_doBicho(() => J.solto), dur: .6, gasto: .2, fim(r) { const o = r._.quem, i = J.solto.indexOf(o); if (i < 0 || !RO_junto(r, o)) return; const n = guardar(r.slots, o.s); if (n) o.s.n = n; else J.solto.splice(i, 1); RO_som(r.p, v => Som.tom(500, 900, .07, .14 * v)); } },

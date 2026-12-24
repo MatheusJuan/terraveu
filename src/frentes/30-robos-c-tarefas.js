@@ -77,6 +77,8 @@ const RO_solta = a => { const n = c => a.folhas.reduce(q => q + (Math.random() <
 // Solo de verdade: o que se cava com a pá, menos canteiro. Vale para areia, cinza, limo e os chãos de fronteira, sem lista de nomes.
 const RO_solo = id => { const b = blocos[id]; return b.ferr === 'pa' && !!Nucleo.OP[id] && !b.arada; }, RO_vazio = (x, y, z) => { const id = J.m.get(x, y, z), b = blocos[id]; return !id || !!b.troca && !NIVEL[id] && !(itens[b.k] && posto(x, y, z)); }; // mato vale como vazio; musgo-lume posto pelo jogador, não
 const RO_podePlantar = (x, y, z) => RO_vazio(x, y, z) && RO_solo(J.m.get(x, y - 1, z)), RO_ehMuda = k => k === 'muda_fruta' || !!blocos[itens[k]?.bloco]?.muda;
+// A madeira do corte. O Serrador entrega metade já em tábuas, pela receita de sempre; tronco sem receita de tábua sai inteiro.
+const RO_madeira = (r, a) => { const k = blocos[a.id].drop, n = a.troncos.length, t = RO_T(r).serra && receitas.find(q => q.k === 'tabua' && q.usa[k]), m = t ? n >> 1 : 0; return [[k, n - m], ...(m ? [['tabua', m * t.n]] : [])]; };
 RO_TIPOS.lenhador = {
   n: 'Lenhador', cor: '#ff9a3c', vel: 2, tom: .7, slots: 9, precisaArea: true, op: { replanta: '1' },
   reserva: k => RO_ehMuda(k) ? 8 : 0,
@@ -90,32 +92,32 @@ RO_TIPOS.lenhador = {
     RO_varrer(r, 6, 6, (x, y, z, id) => { if (!RO_veu(id) && (FOLHAS_DE[madeiraDe(id)] === undefined || FOLHAS_DE[madeiraDe(J.m.get(x, y - 1, z))] !== undefined)) return false; const p = [x, y, z]; if ((v.nao.get(String(p)) || 0) > RO.t) return true; RO_foge(r, p) ? foge = true : bases.push(p); return true; });
     while (bases.length) {
       const p = RO_perto(r, bases), a = RO_arvore(...p); bases.splice(bases.indexOf(p), 1); if (!a) { v.nao.set(String(p), RO.t + 30); continue; }
-      if (!RO_cabe(r.slots, [[blocos[a.id].drop, a.troncos.length], ['graveto', 6], ['bagas', 3], [a.muda, 3], ...(a.veu ? [['muda_fruta', 1], ['tronco_mar_musgo', 1], ['tronco_rubro_musgo', 1]] : [])])) return RO_descarregar(r) || 'bau_cheio'; return { a: 'cortar', p, dur: 2 + a.troncos.length * .9, gasto: 2 + a.troncos.length * .5, ...(a.veu === 'bulbeira' && { folga: 1.3 }) }; // o tronco da Bulbeira passa do bloco: ele corta pela quina
+      if (!RO_cabe(r.slots, [...RO_madeira(r, a), ['graveto', 6], ['bagas', 3], [a.muda, 3], ...(a.veu ? [['muda_fruta', 1], ['tronco_mar_musgo', 1], ['tronco_rubro_musgo', 1]] : [])])) return RO_descarregar(r) || 'bau_cheio'; return { a: 'cortar', p, dur: 2 + a.troncos.length * .9, gasto: 2 + a.troncos.length * .5, ...(a.veu === 'bulbeira' && { folga: 1.3 }) }; // o tronco da Bulbeira passa do bloco: ele corta pela quina
     }
     return RO_descarregar(r) || (r.op.replanta && r.falta.length ? 'sem_muda' : foge ? 'bloqueado' : 'esperando');
   },
-  ficha: r => [['Tocos para replantar', 0, String(r.falta.length)]],
+  ficha: r => RO_T(r).serra ? [] : [['Tocos para replantar', 0, String(r.falta.length)]],
   opcoes: () => [['replanta', 'Replantar', [['1', 'Sim'], ['', 'Não']]]],
 };
 Object.assign(RO_ACOES, {
   cortar: { alc: 1.6, durante(r, f, dt) { const v = r._; if ((v.lasca = (v.lasca || 0) - dt) > 0) return; v.lasca = .16; const [x, y, z] = f.p, id = J.m.get(x, y, z); if (!id) return; if (RO_dist(...r.p, J.j.p) < 30) estilhaco(x, y, z, id, 2, [Math.sign(r.p[0] - x - .5), 0, Math.sign(r.p[2] - z - .5)]); RO_som(r.p, q => Som.chiado(900 + Math.random() * 300, .13, .2 * q, 2)); },
     fim(r, { p: [x, y, z] }) {
-      const a = RO_arvore(x, y, z); if (!a) return; const l = [[blocos[a.id].drop, a.troncos.length], ...RO_solta(a)], perto = RO_dist(...r.p, J.j.p) < 48;
+      const a = RO_arvore(x, y, z); if (!a) return; const l = [...RO_madeira(r, a), ...RO_solta(a)], perto = RO_dist(...r.p, J.j.p) < 48;
       if (!RO_cabe(r.slots, l)) return; const base = Math.min(...a.troncos.map(t => t[1])), chaves = new Set(), pecas = [];
       if (a.veu && perto) { tombarDoVeu(a.troncos, r.p, 0); RO_som(r.p, v => Som.tom(90, 45, 1.1, .3 * v, 'sawtooth')); } // sai inteira, com a cena da queda: o caule que sobrasse seria uma parede invisível
       else for (const [X, Y, Z] of [...a.troncos, ...a.folhas]) { pecas.push([X - x, Y - base, Z - z, J.m.get(X, Y, Z)]); por(X, Y, Z, 0, false); for (const [u, w] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) chaves.add(chave(X + u >> 4, Z + w >> 4)); }
       if (!a.veu && perto) { remalhar(chaves); const dx = x + .5 - r.p[0], dz = z + .5 - r.p[2]; J.quedas.push({ o: [x + .5, base, z + .5], dir: Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dz) || 1], pecas, t: 0, madeira: 0, tronco: madeiraDe(a.id), folhas: 0 }); RO_som(r.p, v => Som.tom(90, 45, 1.1, .3 * v, 'sawtooth')); } // só a cena da queda: a madeira já está com o robô
-      RO_por(r, l); if (r.falta.length < 40) r.falta.push([x, base, z, a.muda]); r._.pensa = 1.7; // espera a árvore cair antes de mexer no toco
+      RO_por(r, l); if (!RO_T(r).serra && r.falta.length < 40) r.falta.push([x, base, z, a.muda]); r._.pensa = 1.7; // espera a árvore cair antes de mexer no toco
     } },
   mudar: { alc: 1.6, dur: 1.2, gasto: .6, fim(r, { p: [x, y, z], k }) {
-    if (!RO_podePlantar(x, y, z) || !RO_ehMuda(k) || !RO_tem(r, k)) return; tirar(r.slots, k, 1); por(x, y, z, itens[k].bloco, false); J.cresce.set(chaveDe(x, y, z), 240); RO.mudas.add(chaveDe(x, y, z)); r.falta = r.falta.filter(q => q[0] !== x || q[1] !== y || q[2] !== z); RO_som(r.p, v => Som.chiado(800, .12, .35 * v));
+    if (!RO_podePlantar(x, y, z) || !RO_ehMuda(k) || !RO_tem(r, k)) return; tirar(r.slots, k, 1); por(x, y, z, itens[k].bloco, false); J.cresce.set(chaveDe(x, y, z), 240 * (RO_T(r).broto || 1)); RO.mudas.add(chaveDe(x, y, z)); r.falta = r.falta.filter(q => q[0] !== x || q[1] !== y || q[2] !== z); RO_som(r.p, v => Som.chiado(800, .12, .35 * v));
   } },
 });
 
 /* ---------- Sentinela ---------- */
 const RO_VISTA = 12, RO_TIRO = 7.5, RO_DANO = 2.5; // enxerga, atira e quanto tira: perto de um sexto do dano da lâmina Mk I por segundo
 RO_TIPOS.sentinela = {
-  n: 'Sentinela', cor: '#59c8ff', vel: 4.4, tom: 1, slots: 0, vida: 24, acompanha: true, op: { modo: 'seguir' },
+  n: 'Sentinela', cor: '#59c8ff', vel: 4.4, tom: 1, slots: 0, vida: 24, vista: RO_VISTA, tiro: RO_TIRO, ritmo: 1.2, acompanha: true, op: { modo: 'seguir' },
   decidir: () => 'esperando',
   // Cuida de tudo sozinha, menos da recarga, que é a de todos.
   passo(r, dt, doca) {
@@ -129,20 +131,20 @@ RO_TIPOS.sentinela = {
     r.bat = Math.max(0, r.bat - dt * (doca ? 0 : .04)); r.tarefa = null; const guarda = r.op.modo === 'guardar', centro = guarda ? RO_doca(r) : j.p;
     if (!guarda && RO_dist(...r.p, j.p) > 60) { if (!doca) return RO_recuar(r, dt); RO_estado(r, 'esperando'); return true; }
     if ((v.olhaT = (v.olhaT || 0) - dt) <= 0) { v.olhaT = .35; v.mob = RO_hostil(r, centro); }
-    let m = v.mob; if (m && (!J.mobs.includes(m) || RO_dist(...m.p, centro) > RO_VISTA + 3)) m = v.mob = null; RO_apanhar(r); if (r.vida <= 0) return true; v.tiroT = (v.tiroT || 0) - dt;
+    let m = v.mob; if (m && (!J.mobs.includes(m) || RO_dist(...m.p, centro) > this.vista + 3)) m = v.mob = null; RO_apanhar(r); if (r.vida <= 0) return true; v.tiroT = (v.tiroT || 0) - dt;
     if (m) {
-      const d = RO_dist(...m.p, r.p), ve = d < RO_TIRO && RO_linha(r, m); RO_estado(r, 'lutando');
-      if (ve) { r.anda = 0; v.rota = null; RO_virar(r, m.p[0], m.p[2], dt); if (v.tiroT <= 0) { v.tiroT = 1.2; r.bat = Math.max(0, r.bat - .8); v.coice = 1; RO.tiros.push({ r, m, de: [r.p[0], r.p[1] + .62, r.p[2]], t: 0 }); RO_som(r.p, q => { Som.tom(980, 320, .12, .2 * q, 'square'); Som.chiado(2600, .06, .14 * q); }); } return true; }
-      return RO_seguir(r, m.p, RO_TIRO - 2.5, dt, true), true;
+      const d = RO_dist(...m.p, r.p), ve = d < this.tiro && RO_linha(r, m); RO_estado(r, 'lutando');
+      if (ve) { r.anda = 0; v.rota = null; RO_virar(r, m.p[0], m.p[2], dt); if (v.tiroT <= 0) { v.tiroT = this.ritmo; r.bat = Math.max(0, r.bat - .8); v.coice = 1; RO.tiros.push({ r, m, de: [r.p[0], r.p[1] + .62, r.p[2]], t: 0 }); RO_som(r.p, q => { Som.tom(980, 320, .12, .2 * q, 'square'); Som.chiado(2600, .06, .14 * q); }); } return true; }
+      return RO_seguir(r, m.p, this.tiro - 2.5, dt, true), true;
     }
     RO_estado(r, guarda ? 'guarda' : 'seguindo'); if (guarda) { if (doca) { r.anda = 0; return true; } return RO_seguir(r, RO_doca(r), 0, dt), true; }
     const [onde, longe] = RO_aoLado(r, j); RO_seguir(r, onde, longe, dt); return true;
   },
-  ficha: r => [['Carcaça', r.vida / RO_TIPOS.sentinela.vida, `${Math.ceil(r.vida)} de ${RO_TIPOS.sentinela.vida}`]],
+  ficha: r => [['Carcaça', r.vida / RO_T(r).vida, `${Math.ceil(r.vida)} de ${RO_T(r).vida}`]],
   opcoes: () => [['modo', 'Tarefa', [['seguir', 'Acompanhar'], ['guardar', 'Guardar a estação']]]],
 };
 // Hostil mais perto de quem ela protege. Chefe só quando não há outro: ela ajuda, não segura a luta.
-function RO_hostil(r, c) { if (J.criativo) return null; let m = null, d = RO_VISTA; for (const o of J.mobs) { if (!o.d.mau || o.oculto) continue; /* camuflada: ela não denuncia */ const q = RO_dist(...o.p, c) + (o.d.chefe ? 6 : 0); if (q < d) { d = q; m = o; } } return m; }
+function RO_hostil(r, c) { if (J.criativo) return null; let m = null, d = RO_T(r).vista; for (const o of J.mobs) { if (!o.d.mau || o.oculto) continue; /* camuflada: ela não denuncia */ const q = RO_dist(...o.p, c) + (o.d.chefe ? 6 : 0); if (q < d) { d = q; m = o; } } return m; }
 const RO_linha = (r, m) => { const o = [r.p[0], r.p[1] + .6, r.p[2]], q = [m.p[0] - o[0], m.p[1] + m.h * .5 - o[1], m.p[2] - o[2]], n = Math.hypot(...q) || 1; return !mirar(o, q.map(v => v / n), n - .3); };
 // Tiro que acerta: metade do XP se for o golpe final, e quase nada contra chefe.
 function RO_acertar(r, m) {

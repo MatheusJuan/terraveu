@@ -212,6 +212,7 @@ const RO_LADO = 17, RO_ALCANCE = 16; // maior lado da área e distância da esta
 const RO_quadro = (a, b) => ({ x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[2], b[2]), z1: Math.max(a[2], b[2]), y: Math.round((a[1] + b[1]) / 2) + 1 });
 function RO_problema(r, a) {
   const T = RO_T(r), lado = T.lado || RO_LADO, min = T.ladoMin || 1; if (RO.mira?.a && Math.min(a.x1 - a.x0, a.z1 - a.z0) + 1 < min) return `A área precisa de pelo menos ${min} × ${min} blocos`; if (a.x1 - a.x0 >= lado || a.z1 - a.z0 >= lado) return `A área vai até ${lado} × ${lado} blocos`;
+  if (RO.mira?.a && T.largo && Math.min(a.x1 - a.x0, a.z1 - a.z0) >= T.largo) return `A ponte vai até ${lado} de comprimento e ${T.largo} de largura`;
   if (Math.max(Math.abs(a.x0 - r.e[0]), Math.abs(a.x1 - r.e[0]), Math.abs(a.z0 - r.e[2]), Math.abs(a.z1 - r.e[2])) > RO_ALCANCE || Math.abs(a.y - r.e[1]) > RO_ALCANCE) return `Fique a até ${RO_ALCANCE} blocos da estação`;
   const o = RO_ocupada(r, a); return o ? o.dono !== r.dono ? 'Esta área é de outra pessoa' : `Já há outro robô deste tipo nesta área` : '';
 }

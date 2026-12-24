@@ -97,4 +97,36 @@ const OF_ESP = {
     irrigador: { n: 'Irrigador', mais: 'Tanque em dobro e rega 5 × 5', menos: 'Colhe em dobro do tempo', usa: { placa_vidro: 2, cobre: 3 }, muda: { tanque: 24, rega: 2 }, tempo: { colher: 2 } },
     colhedor: { n: 'Colhedor', mais: 'Colhe e planta em metade do tempo', menos: 'Não rega', usa: { ferro: 3, corda: 1 }, muda: { tanque: 0 }, tempo: { colher: .5, plantar: .5 } },
   },
+  cuidador: {
+    criador: { n: 'Criador', mais: 'Cria o dobro de animais de cada tipo e trata em metade do tempo', menos: 'Não tosa', usa: { tabua: 8, corda: 2 }, muda: { lote: 2, semTosa: true, frases: { esperando: 'Todos cuidados. Ele confere de novo sozinho.', trabalhando: 'Recolhe e alimenta quem está no cercado.' } }, tempo: { tratar: .5 } },
+    tosador: { n: 'Tosador', mais: 'Tosa em metade do tempo, e a felpa volta antes', menos: 'Não cria filhotes', usa: { ferro: 3, couro: 1 }, muda: { pelado: 120, frases: { esperando: 'Todos tosados. Ele confere de novo sozinho.', trabalhando: 'Tosa e recolhe a felpa de quem está no cercado.' } }, op: { cria: '' }, sem: ['cria', 'lote'], tempo: { tosar: .5 } },
+  },
+  pescador: {
+    paciente: { n: 'Paciente', mais: 'Seis em cada dez peixes saem bons ou perfeitos', menos: 'Demora metade a mais por peixe', usa: { cobre: 2, corda: 3 }, muda: { sorte: [.4, .85] }, tempo: { pescar: 1.5 } },
+    rede: { n: 'Rede', mais: 'Pesca em metade do tempo', menos: 'Só traz peixe comum', usa: { corda: 6, ferro: 1 }, muda: { sorte: [1, 1] }, tempo: { pescar: .5 } },
+  },
+  lenhador: {
+    viveirista: { n: 'Viveirista', mais: 'A muda que ele planta cresce em metade do tempo', menos: 'Corta mais devagar', usa: { tijolo: 4, cobre: 2 }, muda: { broto: .5 }, tempo: { cortar: 1.6 } },
+    serrador: { n: 'Serrador', mais: 'Corta quase no dobro do ritmo e entrega metade da madeira em tábuas', menos: 'Não replanta', usa: { ferro: 5 }, muda: { serra: true }, op: { replanta: '' }, sem: ['replanta'], tempo: { cortar: .55 } },
+  },
+  carregador: {
+    duplo: { n: 'Baú duplo', mais: 'Leva o dobro por viagem', menos: 'Anda mais devagar', usa: { tabua: 12, ferro: 3 }, muda: { slots: 12, vel: 2.1 } },
+    expresso: { n: 'Expresso', mais: 'Anda quase no dobro da velocidade', menos: 'Leva metade por viagem', usa: { cobre: 5 }, muda: { slots: 3, vel: 5.4 } },
+  },
+  construtor: {
+    mestre: { n: 'Mestre de obras', mais: 'Aceita áreas de até 17 × 17', menos: 'Assenta mais devagar', usa: { couro: 2, cobre: 3 }, muda: { lado: 17 }, tempo: { assentar: 1.5 } },
+    pontes: { n: 'Pontes', mais: 'Monta ponte com mureta, em faixas de até 17 blocos', menos: 'Até 5 de largura, e não monta cabana', usa: { viga: 4, corda: 2 }, muda: { lado: 17, ladoMin: 1, largo: 5, plantas: { ponte: 'Ponte', piso: 'Piso', muro: 'Muro' } }, op: { planta: 'ponte' } },
+  },
+  explorador: {
+    farol: { n: 'Farol', mais: 'Luz bem mais forte, e gasta metade da bateria', menos: 'Sem sonar', usa: { placa_vidro: 2, prisma: 1 }, muda: { farol: 1.35, gasta: .5, sonar: 0, frases: { seguindo: 'Ilumina o caminho. Sem sonar.', esperando: 'Na estação. Ele sai quando você pedir para acompanhar.' } }, sem: ['veio'] },
+    prospector: { n: 'Prospector', mais: 'O sonar alcança 10 blocos', menos: 'Luz fraca', usa: { cobre: 4, prisma: 1 }, muda: { sonar: 10, farol: .6, frases: { seguindo: 'No subsolo, o sonar aponta veios a até 10 blocos.', esperando: 'Na estação. Ele sai quando você pedir para acompanhar.' } } },
+  },
+  escavador: {
+    perfurador: { n: 'Perfurador', mais: 'Cava em metade do tempo', menos: 'Só poços de 3 × 3', usa: { ferro: 4, prisma: 1 }, muda: { lado: 3 }, tempo: { minerar: .5 } },
+    peneira: { n: 'Peneira', mais: 'Guarda só minério, e a cada dois veios vem um a mais', menos: 'Cava mais devagar e descarta a pedra', usa: { ferro: 3, corda: 3 }, muda: { peneira: true, frases: { pronto: 'Chegou ao fundo pedido. Marque outra área ou aumente a profundidade.', trabalhando: 'Cava, peneira e guarda só o minério.' } }, tempo: { minerar: 1.4 } },
+  },
+  sentinela: {
+    escudo: { n: 'Escudo', mais: 'Carcaça em dobro', menos: 'Atira menos', usa: { ferro: 6, couro: 2 }, muda: { vida: 48, ritmo: 2 } },
+    vigia: { n: 'Vigia', mais: 'Enxerga a 18 blocos e atira a 12', menos: 'Carcaça mais frágil', usa: { placa_vidro: 2, prisma: 1 }, muda: { vista: 18, tiro: 12, vida: 14, frases: { guarda: 'Cuida do que chegar a até 18 blocos da estação.' } } },
+  },
 };
