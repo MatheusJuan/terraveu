@@ -1,13 +1,14 @@
 // O executável da alfa pelo caminho de quem joga: menu, criar mundo, acordar, andar, olhar, quebrar, recolher, pôr, mochila, terceira pessoa, pausar, salvar e sair, fechar, abrir de novo e continuar.
 // Teclado e mouse chegam à janela pelo Windows, numa área de trabalho à parte (mesa.ps1). Não cobre o mouse preso no jogo, a perda de foco nem o som.
 //   node godot/ferramentas/prova-alfa.mjs <executável> [pasta das fotos]
+//   node godot/ferramentas/prova-alfa.mjs <executável> --blocos=<pasta com saves/>    numa cópia: os cinco blocos da 1.61, o trilho e o vagonete, postos, recolhidos, salvos e reabertos
 //   node godot/ferramentas/prova-alfa.mjs <executável> --salvo=<pasta com saves/>     só abre uma cópia de mundos já gravados, por outra versão, anda, salva e reabre
 import fs from 'node:fs'; import path from 'node:path'; import readline from 'node:readline'; import { GODOT } from './comum.mjs'; import { rodar } from './abrir-godot.mjs';
 const exe = path.resolve(process.argv[2]), S = path.join(GODOT, 'saida/prova-alfa', String(Date.now())), dorme = ms => new Promise(f => setTimeout(f, ms)), falhas = []; fs.mkdirSync(S, { recursive: true });
 const confere = (n, ok, info) => { console.log(ok ? 'ok    ' : 'FALHOU', n, info === undefined ? '' : JSON.stringify(info)?.slice(0, 220)); if (!ok) falhas.push(n); return ok; };
 async function sessao(faz) {
   let est = null; const fila = [], resto = [];
-  const { codigo } = await rodar({ exe, mostra: false, limite: 110, args: ['--teste', '--relato', '--qualidade=baixa', '--pasta=' + S.replace(/\\/g, '/') + '/salvo'], quando: p => {
+  const { codigo } = await rodar({ exe, mostra: false, limite: 170, args: ['--teste', '--relato', '--qualidade=baixa', '--pasta=' + S.replace(/\\/g, '/') + '/salvo'], quando: p => {
     readline.createInterface({ input: p.stdout }).on('line', l => { if (l[0] === '@') est = JSON.parse(l.slice(1)); else if (l.startsWith('mesa: feito')) fila.shift()?.(); else if (l.startsWith('tecla ')) ouvidas.push(l.slice(6)); else resto.push(l); }); p.stderr.on('data', d => resto.push(String(d)));
     (async () => {
       while (!est) await dorme(50); const manda = c => new Promise(f => { fila.push(f); p.stdin.write(c + '\n'); });
@@ -18,6 +19,25 @@ async function sessao(faz) {
   } }); const erros = resto.join('\n').match(/.*(SCRIPT ERROR|^ERROR).*/gm) || []; confere('fecha pelo X e sai com 0', codigo === 0, codigo); confere('sem erro no registro', !erros.length, [...new Set(erros)].slice(0, 4)); return est;
 }
 let antes, ouvidas = []; const resto_teclas = () => ouvidas.splice(0);
+const deBlocos = process.argv.find(x => x.startsWith('--blocos='))?.slice(9);
+if (deBlocos) { // os cinco blocos da 1.61, o trilho e o vagonete: pôr, recolher, salvar, reabrir. A mochila é escrita na cópia do mundo; o resto é teclado e mouse
+  const B = JSON.parse(fs.readFileSync(path.join(GODOT, 'gerado/dados/B.json'), 'utf8')), CINCO = ['arenito', 'folhico', 'ardosia', 'obsidiana', 'neve_dura'], TRILHO = [B.trilho_x, B.trilho_z]; fs.cpSync(deBlocos, path.join(S, 'salvo'), { recursive: true });
+  const w = JSON.parse(fs.readFileSync(path.join(S, 'salvo/saves/mundos.json'), 'utf8'))[0], arq = path.join(S, 'salvo/saves/m-' + w.id + '.json'), leia = () => JSON.parse(fs.readFileSync(arq, 'utf8')), g = leia(); [...CINCO, 'trilho', 'vagonete'].forEach((k, i) => { g.j.inv[i + 1] = { k, n: k === 'vagonete' ? 1 : 3 }; }); fs.writeFileSync(arq, JSON.stringify(g));
+  const altos = () => { const c = {}; for (const v of Object.values(leia().edAlto ?? {})) { const b = Buffer.from(v, 'base64'); for (let i = 0; i < b.length; i += 4) { const id = b.readUInt16LE(i + 2); c[id] = (c[id] || 0) + 1; } } return c; }; // quatro bytes por troca: lugar e bloco
+  const entra = async m => { await m.ate(e => e.estado === 'menu'); await m.clica('Jogar'); await dorme(500); await m.clica(w.nome); await m.ate(e => e.pronto && e.p && e.estado === 'jogo', 40); await m.ate(e => e.chao); await dorme(500); let x = 640, y = 360, k = 0; const move = async (a, b) => { x = Math.round(a); y = Math.round(b); await m.manda(`move ${x} ${y}`); await dorme(230); };
+    await move(640, 360); const y0 = m.e.yaw; await move(740, 360); k = (m.e.yaw - y0) / 100; m.vira = async (yaw, pit) => { for (let i = 0; i < 9; i++) { const d = Math.atan2(Math.sin(yaw - m.e.yaw), Math.cos(yaw - m.e.yaw)), q = pit - m.e.pit; if (Math.abs(d) < .02 && Math.abs(q) < .02) break; await move(x + d / k, y + q / k); } };
+    m.poe = async (i, giro) => { await m.tecla(String(i + 1)); const n = m.e.inv[i][1]; for (const [a, b] of [[0, -.8], [0, -.95], [.2, -.7], [-.2, -.85], [.35, -1], [-.35, -.65]]) { await m.vira(giro + a, b); await m.manda('aperta 2'); await dorme(80); await m.manda('solta 2'); if (await m.ate(e => (e.inv[i]?.[1] ?? 0) < n, 1)) { await dorme(250); return [m.e.yaw, m.e.pit]; } } return null; };
+    m.procura = async (ids, onde) => { for (const [a, b] of [[0, 0], [0, -.12], [0, .12], [.12, 0], [-.12, 0], [.12, -.12], [-.12, -.12], [0, -.24], [.2, .1], [-.2, .1]]) { if (ids.includes(m.e.alvo?.[3])) return true; await m.vira(onde[0] + a, onde[1] + b); } return ids.includes(m.e.alvo?.[3]); };
+    m.quebra = async () => { const a = String(m.e.alvo.slice(0, 4)); await m.tecla('1'); await m.manda('aperta 1'); const f = await m.ate(e => String(e.alvo?.slice(0, 4)) !== a, 14); await m.manda('solta 1'); return f; }; };
+  const tem = (e, k) => e.inv.reduce((s, v) => s + (v?.[0] === k ? v[1] : 0), 0), onde = {}; let aoSair;
+  await sessao(async m => { await entra(m); let i = 0; for (const k of CINCO) { onde[k] = await m.poe(i + 1, i * 1.05); i++; confere('põe ' + k, onde[k] && await m.procura([B[k]], onde[k]), m.e.alvo); if (onde[k]) onde[k] = [m.e.yaw, m.e.pit]; }
+    const t = await m.poe(6, 5.4); confere('deita o trilho', t && await m.procura(TRILHO, t), m.e.alvo); const n = tem(m.e, 'trilho'); await m.tecla('8'); await m.manda('aperta 2'); await dorme(80); await m.manda('solta 2'); confere('o vagonete toma o lugar do trilho', await m.ate(e => tem(e, 'vagonete') === 0 && e.alvo?.[3] === B.vagonete, 3), m.e.alvo); confere('e o trilho é solto, para recolher', await m.ate(e => tem(e, 'trilho') > n || e.soltos.some(o => o[0] === 'trilho'), 6), [m.e.inv[6], m.e.soltos]); /* como no original: cai no chão, e às vezes já ao alcance */
+    confere('recolhe o vagonete', m.e.alvo?.[3] === B.vagonete && await m.quebra() && await m.ate(e => tem(e, 'vagonete') === 1, 6), m.e.inv); const u = await m.poe(6, 5.4), antes = tem(m.e, 'trilho'); confere('recolhe o trilho', u && await m.procura(TRILHO, u) && await m.quebra() && await m.ate(e => tem(e, 'trilho') > antes, 6), m.e.inv);
+    aoSair = structuredClone(m.e); await m.tecla('Esc'); await m.ate(e => e.estado === 'pausa'); await dorme(300); await m.clica('Salvar e sair'); await m.ate(e => e.estado === 'menu'); confere('nada falta', !m.e.faltas.length, m.e.faltas); });
+  const salvos = altos(); confere('os cinco estão no arquivo, com o número da 1.61', CINCO.every(k => salvos[B[k]] >= 1), { salvos, numeros: CINCO.map(k => B[k]) });
+  await sessao(async m => { await entra(m); confere('reabre no mesmo lugar', m.e.p.every((v, i) => Math.abs(v - aoSair.p[i]) < .6), m.e.p); for (const k of CINCO) if (onde[k]) { await m.vira(...onde[k]); confere(k + ' continua lá', await m.procura([B[k]], onde[k]), m.e.alvo); } });
+  console.log(falhas.length ? falhas.length + ' falha(s): ' + falhas.join('; ') : 'blocos, trilho e vagonete no executável: tudo certo'); process.exit(falhas.length ? 1 : 0);
+}
 const velho = process.argv.find(x => x.startsWith('--salvo='))?.slice(8);
 if (velho) {
   fs.cpSync(velho, path.join(S, 'salvo'), { recursive: true }); const lista = () => JSON.parse(fs.readFileSync(path.join(S, 'salvo/saves/mundos.json'), 'utf8')), w = lista()[0], arq = path.join(S, 'salvo/saves/m-' + w.id + '.json'), blocos = () => { const m = JSON.parse(fs.readFileSync(arq, 'utf8')), t = new Map(Object.entries(m.edAlto ?? {}).map(([k, v]) => ['alto ' + k, JSON.stringify(v)])); /* cada troca são três bytes: lugar no chunk e bloco */ for (const [k, v] of Object.entries(m.ed)) { const b = Buffer.from(v, 'base64'); for (let i = 0; i < b.length; i += 3) t.set(k + ' ' + b.readUInt16LE(i), b[i + 2]); } return t; }, ed = blocos(); let onde;

@@ -20,7 +20,7 @@ Os mundos desta edição ficam em `%APPDATA%\Terraveu-Godot`. Os que foram criad
 
 ## Paridade
 
-253 itens iguais ao original, 31 parciais, nenhum faltando. A lista está em [PARIDADE.md](PARIDADE.md). "Igual" só com prova contra o original.
+254 itens iguais ao original, 31 parciais, nenhum faltando. A lista está em [PARIDADE.md](PARIDADE.md). "Igual" só com prova contra o original.
 
 Parciais que podem ser notados:
 
@@ -79,7 +79,7 @@ Na Média 720p, a 0.2.0 faz de 1,5 a 1,8 vez os quadros do original. A placa é 
 
 **Quanto confiar:** é uma volta por situação. O mesmo executável, na Média 720p, deu 91 FPS parado numa janela em que o computador estava um pouco ocupado, e 106 na que está na tabela. O ganho sobre a prévia se manteve nas duas: 18 a 20% na primeira, 15 a 17% na segunda.
 
-**Sombra e plantas, isoladas:** medidas antes da otimização, tirando uma parte de cada vez. Na Média 720p, a sombra custava 2,8 dos 8,7 ms da cena, e as plantas, 1,4. Na Alta 1080p, perto de 7 e de 6. Não foram isoladas de novo depois.
+**Sombra e plantas, isoladas:** medidas antes da otimização, tirando uma parte de cada vez. Na Média 720p, a sombra custava 2,8 dos 8,7 ms da cena, e as plantas, 1,4. Na Alta 1080p, perto de 7 e de 6. Outro programa usou o navegador por dois minutos durante essa medida, então valem como ordem de grandeza. As tabelas acima são de outra hora, com a máquina reservada. Não foram isoladas de novo depois.
 
 ### O que foi otimizado, com a mesma imagem
 
@@ -101,6 +101,21 @@ A página dos raios dizia 44 e 48 FPS na Alta em 1920 × 1080. **Não valem:** a
 - **Lutas:** contra o Sandworm e o Urso, golpe a golpe, iguais ao original até a derrota.
 
 Num mundo antigo, o que foi construído não muda, mas a pedra em volta ganha as transições novas. É o jogo original que decide assim.
+
+## Checklist da 1.61.0, no executável entregue
+
+| Item | Como foi conferido |
+|---|---|
+| Degradê dos Picos | Foto pelo executável, e lado a lado com o original (captura 7) |
+| Minas e parte subterrânea | Foto pelo executável; mina contra o original na captura 1; gerador igual em 789 pedaços de nove mundos |
+| Vulcão: lava, barro e obsidiana | Foto pelo executável; contra o original na captura 1 |
+| Cinco blocos novos | Postos com o mouse, salvos com os números 256 a 260, reabertos no mesmo lugar |
+| Capim em três alturas | Foto pelo executável; malha igual à do original, byte a byte |
+| Copas e vento | Foto pelo executável em dois instantes, com as copas em outra posição; movimento comparado com o original na ficha [ar](paridade-161/ar.md) |
+| Trilho e vagonete | Trilho posto, vagonete no lugar dele, trilho solto no chão; os dois recolhidos |
+| Texturas e sombreadores | 252 camadas, a mesma lista do original; ficha [ar](paridade-161/ar.md) |
+
+A prova dos blocos e do trilho é `prova-alfa.mjs --blocos=<pasta>`, numa cópia de mundo: 22 de 22, duas vezes seguidas. A mochila é preenchida no arquivo da cópia; o resto é teclado e mouse.
 
 ## Aviso do Godot às 10h44
 
@@ -139,5 +154,7 @@ Num mundo antigo, o que foi construído não muda, mas a pedra em volta ganha as
 3. Raios de sol na 0.2.0.
 4. A mesma cena antes e depois da otimização.
 5. Menu no tamanho em que a janela abre.
+6. As paisagens da 1.61, fotografadas pelo executável entregue.
+7. Picos, dunas e geada, original e Godot, com o código final.
 
 A captura 1 foi refeita com o código final. A 2 é da frente de imagem, antes da junção final. O executável saiu do commit `3331975`; os commits seguintes mudam só ferramentas de teste e documentos.

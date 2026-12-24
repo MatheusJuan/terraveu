@@ -26,6 +26,8 @@ const mundo = { seco: olha(aqui, null), chuva_2: olha(aqui, ['chuva', 2]), chuva
   vulcao: olha({ p: [628.5, 60, 298.5], giro: 3.2, olhar: .16 }, null), vulcao_longe: olha({ p: [628.5, 62, 238.5], giro: 3.2, olhar: .05 }, null),
   // Lugares da 1.61 na semente 100: duas minas com trilho e vagonete, e o bosque com mais árvores, em dois instantes do vento.
   mina: olha({ p: [-49.5, 15, 66.5], giro: Math.PI, olhar: -.4 }, null), mina_2: olha({ p: [32.5, 25, -66.5], giro: 0, olhar: -.4 }, null), floresta: olha({ p: [-19.5, 46, -139.5], giro: 0, olhar: -.08 }, null), floresta_depois: { ...olha({ p: [-19.5, 46, -139.5], giro: 0, olhar: -.08 }, null), tempo: 108.3 },
+  // O degradê de pedra dos Picos, de perto e de longe, e as laterais com arenito e com neve compactada.
+  picos: olha({ p: [68.5, 88.5, 212.5], giro: -.787, olhar: .3 }, null), picos_longe: olha({ p: [188.5, 57.5, 50.5], giro: Math.PI, olhar: .3 }, null), dunas: olha({ p: [-435.5, 54.5, 18.5], giro: Math.PI, olhar: .12 }, null), geada: olha({ p: [44.5, 50.5, 502.5], giro: 0, olhar: .15 }, null),
   pantano: { ...olha({ ...aqui, olhar: .02 }, null), finge: 6 },
   // De frente para o sol, para os raios; e o mesmo entardecer nos outros três níveis, todos com sete chunks à vista.
   // Do zero e com a mesma sequência de sorteios dos dois lados: o quadro em que o raio cai, e as lufadas nos mesmos lugares.

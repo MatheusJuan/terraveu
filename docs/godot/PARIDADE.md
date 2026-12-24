@@ -14,12 +14,12 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas. [paridade/
 | [paridade/robos](paridade/robos.md) | 29 | 4 | 0 | 0 |
 | [paridade/tela](paridade/tela.md) | 22 | 2 | 0 | 0 |
 | [paridade-161/mundo](paridade-161/mundo.md) | 16 | 2 | 0 | 0 |
-| [paridade-161/ar](paridade-161/ar.md) | 15 | 2 | 0 | 0 |
+| [paridade-161/ar](paridade-161/ar.md) | 16 | 2 | 0 | 0 |
 | [paridade-161/jogador](paridade-161/jogador.md) | 11 | 0 | 0 | 0 |
 | [paridade-161/oficios](paridade-161/oficios.md) | 8 | 1 | 0 | 0 |
 | [paridade-161/veu](paridade-161/veu.md) | 9 | 0 | 0 | 0 |
 | [paridade-161/tela](paridade-161/tela.md) | 12 | 0 | 0 | 0 |
-| **Total** | **253** | **31** | **0** | **2** |
+| **Total** | **254** | **31** | **0** | **2** |
 
 ## Tudo o que não está igual
 
