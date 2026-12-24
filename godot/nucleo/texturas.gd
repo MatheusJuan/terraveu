@@ -6,6 +6,7 @@ static var cor: Texture2DArray
 static var nrm: Texture2DArray
 static var alt: Texture2DArray
 static var ruido: ImageTexture
+static var lava: Array[ImageTexture] = [] # as duas pinturas de uLava e uLava2
 
 static func abre(arquivo: String, tamanho: int) -> PackedByteArray:
 	return FileAccess.get_file_as_bytes("res://gerado/" + arquivo).decompress(tamanho, FileAccess.COMPRESSION_GZIP)
@@ -20,8 +21,17 @@ static func carregar() -> void:
 	im.generate_mipmaps()
 	ruido = ImageTexture.create_from_image(im)
 	RenderingServer.global_shader_parameter_set("uRuido", ruido)
+	var px := abre("texturas/lava.gz", info.lava.reduce(func(s, l): return s + int(l[0]) * int(l[1]) * 4, 0))
+	var em := 0
+	for l in info.lava:
+		var n := int(l[0]) * int(l[1]) * 4
+		var q := Image.create_from_data(int(l[0]), int(l[1]), false, Image.FORMAT_RGBA8, px.slice(em, em + n))
+		q.generate_mipmaps()
+		lava.append(ImageTexture.create_from_image(q))
+		em += n
 
 static func soltar() -> void:
+	lava.clear()
 	cor = null
 	nrm = null
 	alt = null
