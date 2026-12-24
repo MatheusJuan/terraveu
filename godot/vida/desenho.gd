@@ -16,7 +16,10 @@ static func liga() -> void:
 static func fase_de(m: Dictionary) -> float: return m.e.fase if m.has("e") else 0.0
 
 static func desenhar(t: float) -> void:
-	if not J.j: return
+	if not J.j: # no menu ninguém do mundo anterior fica na cena
+		for q in _donos: if is_instance_valid(q[1]): q[1].queue_free()
+		_donos.clear()
+		return
 	var dt := clampf(t - _antes, 0, .1) if _antes >= 0 else 0.0
 	_antes = t
 	_quadro += 1
@@ -25,7 +28,6 @@ static func desenhar(t: float) -> void:
 		if Boneco.existe("bolim"): Boneco.livra("bolim", ["corpo", "tosado", "topete"])
 		if Boneco.existe("fujao"): Boneco.livra("fujao", ["cogumelo", "cogu_pao", "cogu_amargo"].reduce(func(a, k): return a + [k + "0", k + "1", k + "2"], []))
 	for m in J.mobs:
-		if m.fogo > 0: Corpo_.labaredas(m.p, m.l, m.h, t + m.fase)
 		var luz := luz_em(m.p + Vector3(0, m.h * .6, 0))
 		if m.d.get("desenha"): continue # a frente dona desenha sozinha
 		if not Boneco.existe(m.t):
