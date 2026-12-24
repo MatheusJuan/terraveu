@@ -12,6 +12,7 @@ static var _amb: AudioStreamPlaybackPolyphonic
 static var _lacos := {} # nome → AudioStreamPlayer
 static var _tema: AudioStreamPlayer
 static var _feitos := {} # tons e chiados já calculados
+static var _tarefas: Array[int] = [] # cálculos em andamento: tarefa esquecida derruba o programa ao fechar
 static var _eco: AudioEffectReverb
 static var _faixa := "" # trilha no ar
 static var _prox := 0.0
@@ -49,6 +50,7 @@ static func monta(pai: Node) -> void:
 		_bytes = FileAccess.get_file_as_bytes("res://gerado/som/som.gz").decompress(int(_info.bytes), FileAccess.COMPRESSION_GZIP)
 	volumes()
 static func desmonta() -> void:
+	_encerra(true)
 	no = null
 	_multi = null
 	_amb = null
@@ -155,12 +157,19 @@ static func _sintese(p: Array, vol: float, atraso: float) -> void:
 	if not no: return
 	var k := str(p)
 	if _feitos.has(k): return _depois(_feitos[k], vol, atraso)
-	WorkerThreadPool.add_task(func():
+	_encerra()
+	_tarefas.append(WorkerThreadPool.add_task(func():
 		var w := _faz(p)
 		(func():
 			if _feitos.size() > 300: _feitos.clear()
 			_feitos[k] = w
-			_depois(w, vol, atraso)).call_deferred())
+			_depois(w, vol, atraso)).call_deferred()))
+# Dá baixa nas tarefas que terminaram; ao sair, espera por todas.
+static func _encerra(todas := false) -> void:
+	for i in range(_tarefas.size() - 1, -1, -1):
+		if todas or WorkerThreadPool.is_task_completed(_tarefas[i]):
+			WorkerThreadPool.wait_for_task_completion(_tarefas[i])
+			_tarefas.remove_at(i)
 static func _depois(w: AudioStreamWAV, vol: float, atraso: float) -> void:
 	if not no: return
 	if atraso > .02: no.get_tree().create_timer(atraso).timeout.connect(func(): _toca(w, vol))
