@@ -44,6 +44,20 @@ func semeador() -> void:
 		mede("%s: canteiros por rega" % q[0], r[q[0]].regou, q[1])
 		mede("%s: regas por tanque" % q[0], r[q[0]].cheio, q[2])
 		mede("%s: pés colhidos por minuto" % q[0], r[q[0]].colheu, q[3], 4)
+	var soma := lado("semeador", func(e): # a mesma sorte para os três: em 200 colheitas iguais, a mesma conta
+		var s := robo("semeador", 5, 0, e)
+		var o := {}
+		seed(7)
+		for i in 200:
+			s.slots.fill(null)
+			P.por(0, -1, 0, "arada_umida")
+			P.por(0, 0, 0, "grao3")
+			seed(1000 + i)
+			RoTarefas.fim(s, {"a": "colher", "p": [X0, Y, Z0]})
+			for q in s.slots:
+				if q: o[q.k] = o.get(q.k, 0) + q.n
+		return o)
+	P.confere("Os três rendem o mesmo por pé: em 200 colheitas iguais, a mesma conta", soma.comum.size() >= 2 and soma.irrigador == soma.comum and soma.colhedor == soma.comum, soma)
 	P.confere("Colhedor: não fica em alerta por não regar", r.colhedor.est == "esperando", r)
 
 func pescador() -> void:
@@ -330,6 +344,23 @@ func replanta() -> void:
 			var certo: bool = agora.tronco == 0 and agora.tabua == q[1] * 4 if modo[2] else agora.tabua == 0 and agora.tronco == q[1]
 			if a < 0 or t < 0 or not P.igual(era, agora) or not certo or r.falta.size() or J.solto.size() or P.pega(0, 0, 0) != muda: ruins.append([q, a, t, era, agora, P.livre(r)])
 		P.confere("Lenhador %s: nas %d espécies, salva e abre entre o corte e o replantio, replanta a mesma, e mudas e madeira fecham" % [modo[0], especies.size()], ruins.is_empty(), ruins)
+	var espera := {}
+	for modo in [["comum", null, ""], ["viveirista", "viveirista", ""], ["tronco", "serrador", ""], ["tabua", "serrador", "1"]]:
+		P.limpa()
+		P.bau(6, 0)
+		var q := robo("lenhador", 5, 0, modo[1], {"bauEm": [6, 0]})
+		q.op.merge({"replanta": "", "tabua": modo[2]}, true)
+		bica(7, 2)
+		arvore(0, 0)
+		P.anda(60, func(): # tira toda muda que a árvore soltar
+			for i in q.slots.size():
+				if q.slots[i] and q.slots[i].k == "muda_fruta": q.slots[i] = null
+			return q.est == "sem_muda")
+		var v := [q.est, q.falta.size()]
+		q.slots[0] = Itens.novo("muda_fruta", 1)
+		P.anda(25, func(): return P.pega(0, 0, 0) == "muda_fruta")
+		espera[modo[0]] = v + [P.pega(0, 0, 0)]
+	P.confere("Nos quatro modos, sem muda ele avisa, espera e replanta quando ela chega", espera.values().all(func(v): return v == ["sem_muda", 1, "muda_fruta"]), espera)
 	P.limpa()
 	var r := robo("lenhador", 5, 0, "serrador")
 	P.confere("A chave das tábuas só existe no Serrador, e começa desligada", RoTela.opcoes(r).map(func(o): return o[0]) == ["tabua"] and not r.op.get("tabua") and RoTela.opcoes(P.robo("lenhador", -5, 0)).is_empty(), RoTela.opcoes(r))

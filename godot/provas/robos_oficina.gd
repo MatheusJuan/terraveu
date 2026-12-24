@@ -4,7 +4,7 @@ const P := preload("res://provas/robos_bancada.gd")
 const X0 := P.X0
 const Y := P.Y
 const Z0 := P.Z0
-const PARTES := ["pesquisa", "oficina", "montagem", "despertar", "nove", "esp", "pecas"]
+const PARTES := ["pesquisa", "oficina", "montagem", "vizinhos", "despertar", "nove", "esp", "pecas"]
 var KO := P.chave(0, -5)
 func _init() -> void: P.roda(self, PARTES)
 
@@ -215,6 +215,40 @@ func montagem() -> void:
 	P.anda(9)
 	Oficina.OF_tiraModulo(KO)
 	P.confere("Recolher a mesa no meio devolve a mesa e as peças", P.conta("ferro", [J.j.inv]) == 4 and P.conta("modulo_montagem", [J.j.inv]) == 1 and P.pega(0, 0, -5) == "robo_estacao" and mesa() == null, J.j.inv)
+
+# A garra com o jogador longe, e o baú colado na mesa.
+func vizinhos() -> void:
+	P.limpa()
+	Oficina.o.feitos = ["semeador"]
+	ergue()
+	P.da([["ferro", 4]])
+	Oficina.OF_escolhe(KO, "semeador")
+	Oficina.OF_encaixa(KO)
+	P.anda(3)
+	var T: float = vis().T
+	var g := P.descarrega(func(_x, _z): return true)
+	P.anda(10)
+	P.confere("Mundo descarregado com a garra no ar: ela para, e a oficina não se desmonta", vis().T == T and mesa() and mesa().t == "semeador" and soma("ferro") == 4, [T, vis().T, mesa()])
+	P.volta(g)
+	P.anda(8)
+	P.confere("De volta, o encaixe termina, uma vez", mesa().passo == 1 and soma("ferro") == 4 and P.conta("ferro", [J.j.inv]) == 0, mesa())
+	var k := P.chave(0, -4)
+	P.por(0, 0, -4, "bau")
+	J.cont[k] = {"t": "bau", "slots": range(24).map(func(_i): return null)}
+	P.anda(.2)
+	P.eu(0, -1.6)
+	var l := []
+	for y in [.3, .5, .65, .75, .85]:
+		J.bau = null
+		if J.tela: Tela_.fecharTela()
+		P.natural(0, 0, -4, "bau") # fechado de novo
+		P.mira(0, y, -4)
+		if not J.alvo or not Robos.blocos[J.alvo.id].k.begins_with("bau"): continue
+		P.usa(0, y, -4)
+		l.append("bau" if J.bau else J.tela.t if J.tela else "nada")
+	J.bau = null
+	if J.tela: Tela_.fecharTela()
+	P.confere("Baú encostado na mesa abre o baú, não a mesa", l.size() > 2 and l.all(func(q): return q == "bau"), l)
 
 func roca() -> void:
 	for x in range(1, 5):
