@@ -80,7 +80,7 @@ func atualizar(p: Vector3) -> void:
 		_hor_pede = true
 		_tarefas.append(WorkerThreadPool.add_task(_horizonte.bind(p.x, p.z, alcance, dist * 16 - 40.0)))
 	Malhas.materiais.longe.set_shader_parameter("uCorte", Vector3(c.x, c.y, dist + .5))
-	var hor := _longe.get_child_count() > 0
+	var hor := _longe.get_child_count() > 0 and not _hor_pede
 	cheio = feito == tudo and hor
 	if not _abriu: _confere_carga(1.0 if cheio else (gerado + feito * 2 + (tudo * .15 if hor else 0.0)) / (tudo * 3.15), nove == 9)
 
@@ -88,8 +88,8 @@ func atualizar(p: Vector3) -> void:
 func recarregar() -> void:
 	_abriu = false
 	_quadros = 0
-	_carga = 0.0
-	_carga_em = Time.get_ticks_msec()
+	_carga = J.cargaV if J.cargaV else 0.0 # só renascer zera, em cobrirCarga(); a viagem abre com os nove pedaços de perto
+	if not _carga: _carga_em = Time.get_ticks_msec()
 func aberto() -> bool: return _abriu
 
 # conferirCarga() de src/jogo.js
