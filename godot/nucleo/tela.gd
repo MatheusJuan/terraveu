@@ -102,8 +102,11 @@ func _ready() -> void:
 	_fxaa.shader = preload("res://shaders/fxaa.gdshader")
 	_fxaa.set_shader_parameter("cena", _ldr.get_texture())
 	texture = _ldr.get_texture()
+	Desenho.abrir(mundo)
 	get_viewport().size_changed.connect(ajustar)
 	ajustar()
+
+func _exit_tree() -> void: Desenho.soltar()
 
 func ajustar() -> void:
 	var t := Vector2(get_viewport().get_visible_rect().size)
