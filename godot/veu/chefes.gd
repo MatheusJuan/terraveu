@@ -178,7 +178,7 @@ static func CH_circulo(x: float, z: float, r: float, p: float, t: float) -> void
 			var gira := .5 + .5 * sin(atan2(oz, ox) * 3 + d * 1.8 - t * (4 + p * 12))
 			var k := Ve.trava(p * 1.5 + .35 - d / r * .4) * (.55 + .45 * gira)
 			if k < .06: continue
-			Desenho.peca(Mat.monta(X + a + .5, y + .012, Z + b + .5, 0, 0, 0, 1, .05, 1), Vector3.ONE * .95 + (CH_MARCA - Vector3.ONE * .95) * k, Ve.luz(X + a, y + 1, Z + b), {"lado": "areia", "redondo": 0.0})
+			Desenho.peca(Mat.monta(X + a + .5, y + .012, Z + b + .5, 0, 0, 0, 1, .05, 1), Vector3.ONE * .95 + (CH_MARCA - Vector3.ONE * .95) * k, Ve.luz(X + a, y + 1, Z + b), {"lado": Corpo_.T("areia"), "redondo": 0.0})
 static func CH_desenhaEfeitos(t: float) -> void:
 	for q in CH.graos:
 		var s: float = q.tam * (1 - pow(q.t / q.vida, 3))
@@ -192,7 +192,7 @@ static func CH_desenhaEfeitos(t: float) -> void:
 		var k: float = Ve.suave(0, q.sobe, q.t) if q.t < q.sobe else 1 - Ve.suave(q.sobe + q.fica, q.sobe + q.fica + q.desce, q.t)
 		if k >= .03: Desenho.parte("ch_solto", "monte", Mat.monta(q.x, q.y - .04, q.z, 0, q.g, 0, q.r * 2, q.h * 1.3 * k, q.r * 2), Ve.luz(q.x, q.y + .8, q.z))
 	# Tremor leve. A câmera é refeita a cada quadro, então nada se acumula.
-	var v: float = CH.tremor * (.15 if Ve.calmo else 1.0)
+	var v: float = CH.tremor * (.15 if Ve.calmo() else 1.0)
 	var c := (Engine.get_main_loop() as SceneTree).root.get_camera_3d() if v > .01 else null
 	if c:
 		c.rotation += Vector3(sin(t * 47) * .007 * v, 0, sin(t * 39 + 2) * .008 * v)
@@ -200,9 +200,9 @@ static func CH_desenhaEfeitos(t: float) -> void:
 
 # ---------- sons: as vozes sintéticas do jogo, pelos nomes de Som em src/jogo.js ----------
 class CH_som:
-	static func tom(f0: float, f1: float, dur: float, vol: float, tipo := "sine", atraso := 0.0) -> void: Ve.chama("Som", "tom", [f0, f1, dur, vol, tipo, atraso])
-	static func chiado(f: float, dur: float, vol: float, q := 1.0, tipo := "bandpass") -> void: Ve.chama("Som", "chiado", [f, dur, vol, q, tipo])
-	static func sopro(f0: float, f1: float, dur: float, vol: float) -> void: Ve.chama("Som", "sopro", [f0, f1, dur, vol])
+	static func tom(f0: float, f1: float, dur: float, vol: float, tipo := "sine", atraso := 0.0) -> void: Ve.som("tom", [f0, f1, dur, vol, tipo, atraso])
+	static func chiado(f: float, dur: float, vol: float, q := 1.0, tipo := "bandpass") -> void: Ve.som("chiado", [f, dur, vol, q, tipo])
+	static func sopro(f0: float, f1: float, dur: float, vol: float) -> void: Ve.som("sopro", [f0, f1, dur, vol])
 	static func ronco(dt: float, v: float) -> void:
 		Chefes.CH.ronco -= dt
 		if Chefes.CH.ronco > 0 or v < .03: return

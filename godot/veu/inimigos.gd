@@ -3,23 +3,7 @@ class_name Inimigos
 # As poses moram em poses.gd. Nada é salvo: hostil não fica no mundo guardado.
 
 const IN_NO_JOGO := ["vigia", "vulto", "cisma", "arauto"]
-static var VEU := {"prende": Vector3(.098, .01, .42), "fere": Vector3(.36, .11, 1.25), "saida": Vector3(.9, .68, 1.45), "nucleo": Vector3(1.2, 1.02, 1.5), "luz": Vector3(.42, .1, .8)} # MG_VEU
-
-# ---------- pontes para Vida e Magias ----------
-static func _corpo(m, dt, c) -> void: Ve.chama("Vida", "FA_corpo", [m, dt, c.cx, c.cy, c.cz])
-static func _mover(m, dt, vel, c, op) -> void: Ve.chama("Vida", "FA_mover", [m, dt, vel, c, op])
-static func _passeio(m, chance: float) -> float:
-	var v = Ve.chama("Vida", "FA_passeio", [m, chance])
-	return v if v != null else 0.0
-static func _alcanca(m) -> bool: return Ve.chama("Vida", "FA_alcanca", [m]) != false
-static func _olhar(m, dx: float, dz: float) -> void: m.alvoYaw = atan2(-dx, -dz)
-static func MG_chao(x: float, z: float, y: float) -> float:
-	var h = Ve.chama("Magias", "MG_chao", [x, z, y])
-	return h if h != null else floorf(y + .1)
-static func MG_fio(a: Vector3, b: Vector3, o: Dictionary) -> void: Ve.chama("Magias", "MG_fio", [a, b, o])
-static func MG_anel(p: Vector3, r: float, o: Dictionary) -> void: Ve.chama("Magias", "MG_anel", [p, r, o])
-static func MG_grao(p: Vector3, tam: float, o: Dictionary) -> void: Ve.chama("Magias", "MG_grao", [p, tam, o])
-static func MG_luz(id: String, p: Vector3, raio: float, cor: Vector3, forca: float) -> void: Ve.chama("Magias", "MG_luz", [id, p, raio, cor, forca])
+const VEU := MagiasFeiticos.MG_VEU
 
 # ---------- contas comuns ----------
 static func IN_peito() -> Vector3: return Vector3(J.j.p[0], J.j.p[1] + J.j.h * .62, J.j.p[2])
@@ -41,10 +25,10 @@ static func IN_fase(m: Dictionary, fz: String) -> void:
 	m.fzT = 0.0
 # Fim do quadro de quem cuida da própria ia: ritmo, lava e fogo pela fauna, e o sol, que desfaz as criaturas do Véu.
 static func IN_corpo(m: Dictionary, dt: float, c: Dictionary) -> void:
-	_corpo(m, dt, c)
+	Ve.vida().FA_corpo(m, dt, c.cx, c.cy, c.cz)
 	if Ve.vive(m): IN_corpoSol(m, dt, c)
 static func IN_corpoSol(m: Dictionary, dt: float, c: Dictionary) -> void:
-	if J.criativo or Ve.dia() <= .55 or J.m.luz(c.cx, c.cy + 1, c.cz, 0) <= 13: return
+	if J.criativo or J.R.dia <= .55 or J.m.luz(c.cx, c.cy + 1, c.cz, 0) <= 13: return
 	if Ve.rnd() < .5: Ve.part(m.p[0] + Ve.sorte(-.4, .4), m.p[1] + Ve.sorte(m.h), m.p[2] + Ve.sorte(-.4, .4), Ve.ROXO, {"v": Vector3(0, 1.6, 0), "g": 0, "brilho": 1.2, "vida": .8})
 	m.vida -= dt * 3
 	if m.vida <= 0: Ve.tira(m)
@@ -126,15 +110,14 @@ static func IN_iaVigia(m: Dictionary, dt: float, c: Dictionary) -> bool:
 		elif ve and m.fzT > .6: IN_mira(m)
 	elif m.get("mg"):
 		m.olha = IN_giroDe(m.mg.dir)
-		if not J.criativo and J.estado == "morto": Ve.chama("Magias", "MG_encerra", [m.mg])
+		if not J.criativo and J.estado == "morto": Ve.magias().MG_encerra(m.mg)
 	elif m.fz == "esfria" and m.fzT > 1.7: IN_fase(m, "desperta" if presa else "dorme")
 	IN_corpo(m, dt, c)
 	m.anda = 0.0
 	return true
 static func IN_mira(m: Dictionary) -> void:
 	IN_fase(m, "mira")
-	m.mg = Ve.chama("Magias", "MG_lanca", ["feixe", IN_lente(m), {"dono": m, "dir": IN_dirDe(m.olha), "r": .5, "alcance": 22.6, "segue": 1.9, "dano": m.d.dano, "golpe": .5, "fim": .45, "aviso": [["nasce", .3], ["alinha", 1.05], ["trava", .7]], "mira": IN_peito, "onde": func(): return IN_lente(m), "motivo": "foi atravessado por %s" % m.d.um, "aoMudar": func(f, _mg = null): IN_mudaFeixe(m, f)}])
-	if m.mg == null: IN_fase(m, "esfria")
+	m.mg = Ve.magias().MG_lanca("feixe", IN_lente(m), {"dono": m, "dir": IN_dirDe(m.olha), "r": .5, "alcance": 22.6, "segue": 1.9, "dano": m.d.dano, "golpe": .5, "fim": .45, "aviso": [["nasce", .3], ["alinha", 1.05], ["trava", .7]], "mira": IN_peito, "onde": func(): return IN_lente(m), "motivo": "foi atravessado por %s" % m.d.um, "aoMudar": func(f, _mg): IN_mudaFeixe(m, f)})
 static func IN_mudaFeixe(m: Dictionary, f: String) -> void:
 	if f == "trava": IN_fase(m, "trava")
 	elif f == "golpe":
@@ -177,7 +160,7 @@ static func IN_iaVulto(m: Dictionary, dt: float, c: Dictionary) -> bool:
 	match m.fz:
 		"ronda":
 			if not presa:
-				var v := _passeio(m, .7)
+				var v: float = Ve.vida().FA_passeio(m, .7)
 				m.yaw += Ve.voltas(m.alvoYaw - m.yaw) * minf(1, dt * 3)
 				vx = -sin(m.yaw) * v
 				vz = -cos(m.yaw) * v
@@ -221,7 +204,7 @@ static func IN_iaVulto(m: Dictionary, dt: float, c: Dictionary) -> bool:
 				m.bote = 1.0
 				Ve.efeito("espada", IN_perto(m))
 				var frente: float = (-sin(m.yaw) * c.dx - cos(m.yaw) * c.dz) / d
-				if presa and c.dh < 2.7 and absf(c.dy) < 1.7 and frente > .45 and _alcanca(m): Ve.ferir(m.d.dano, "foi ceifado por %s" % m.d.um, c.dx / d * 6, c.dz / d * 6)
+				if presa and c.dh < 2.7 and absf(c.dy) < 1.7 and frente > .45 and Ve.vida().FA_alcanca(m): Ve.ferir(m.d.dano, "foi ceifado por %s" % m.d.um, c.dx / d * 6, c.dz / d * 6)
 		"golpe":
 			vx = -sin(m.yaw) * 3
 			vz = -cos(m.yaw) * 3
@@ -258,20 +241,20 @@ static func IN_rasgoVulto(m: Dictionary, t: float) -> void:
 		"arma": _rasgo(m.p, m.yaw, .7 * (1 - Ve.suave(0, .8, T / IN_VULTO_T.arma)), .5, t)
 static func _rasgo(p: Vector3, yaw: float, k: float, forte: float, t: float) -> void:
 	if k < .02: return
-	var calmo := Ve.calmo
-	var y := MG_chao(p.x, p.z, p.y + .5)
+	var calmo := Ve.calmo()
+	var y := Magias.MG_chao(p.x, p.z, p.y + .5)
 	var a := 1.05 * k
 	var meio := y + 1.05
 	var treme := 0.0 if calmo else sin(t * 23) * .02 * forte
-	for l in [-1, 1]: MG_fio(Vector3(p.x, meio - a, p.z), Vector3(p.x, meio + a, p.z), {"c": Vector3(p.x + cos(yaw) * l * (.16 * k + treme), meio, p.z - sin(yaw) * l * (.16 * k + treme)), "esp": .05, "espB": .05, "cor": VEU.fere, "nucleo": VEU.nucleo, "escuro": .5, "alfa": k, "torto": .1, "fase": 0.0 if calmo else t * 2, "s": l + 3})
-	MG_fio(Vector3(p.x, meio - a * .9, p.z), Vector3(p.x, meio + a * .9, p.z), {"esp": .2 * k, "espB": .2 * k, "cor": VEU.prende, "escuro": .95, "alfa": k * .9, "forma": 2, "s": 9})
-	MG_anel(Vector3(p.x, y + .06, p.z), .35 + .75 * k, {"larg": .3, "esp": .05, "seg": 18, "cor": VEU.prende, "sinal": VEU.fere, "escuro": .5, "n": 6, "acesos": 6 * forte, "apagado": .7, "giro": 0.0 if calmo else t * 1.2, "alfa": k, "chao": MG_chao, "s": 2})
-	MG_luz("in%.1f%.1f" % [p.x, p.z], Vector3(p.x, y + 1.2, p.z), 7, Ve.mescla(VEU.luz, VEU.fere, forte), .35 * k + 1.1 * forte * k)
-	if Ve.particulas:
+	for l in [-1, 1]: Magias.MG_fio(Vector3(p.x, meio - a, p.z), Vector3(p.x, meio + a, p.z), {"c": Vector3(p.x + cos(yaw) * l * (.16 * k + treme), meio, p.z - sin(yaw) * l * (.16 * k + treme)), "esp": .05, "espB": .05, "cor": VEU.fere, "nucleo": VEU.nucleo, "escuro": .5, "alfa": k, "torto": .1, "fase": 0.0 if calmo else t * 2, "s": l + 3})
+	Magias.MG_fio(Vector3(p.x, meio - a * .9, p.z), Vector3(p.x, meio + a * .9, p.z), {"esp": .2 * k, "espB": .2 * k, "cor": VEU.prende, "escuro": .95, "alfa": k * .9, "forma": 2, "s": 9})
+	Magias.MG_anel(Vector3(p.x, y + .06, p.z), .35 + .75 * k, {"larg": .3, "esp": .05, "seg": 18, "cor": VEU.prende, "sinal": VEU.fere, "escuro": .5, "n": 6, "acesos": 6 * forte, "apagado": .7, "giro": 0.0 if calmo else t * 1.2, "alfa": k, "chao": Magias.MG_chao, "s": 2})
+	Magias.MG_luz("in%.1f%.1f" % [p.x, p.z], Vector3(p.x, y + 1.2, p.z), 7, Ve.mescla(VEU.luz, VEU.fere, forte), .35 * k + 1.1 * forte * k)
+	if J.OP.particulas:
 		for i in 8:
 			var q := fmod(t * .7 + i / 8.0, 1)
 			var g := i * 2.4
-			MG_grao(Vector3(p.x + cos(g) * (.9 - q * .7), y + .2 + q * 1.7, p.z + sin(g) * (.9 - q * .7)), .05 * sin(q * PI) * k, {"cor": VEU.fere, "estica": 2})
+			Magias.MG_grao(Vector3(p.x + cos(g) * (.9 - q * .7), y + .2 + q * 1.7, p.z + sin(g) * (.9 - q * .7)), .05 * sin(q * PI) * k, {"cor": VEU.fere, "estica": 2})
 
 # ====================== FRAGMENTO VIVO ======================
 # Anda devagar e esmaga com os dois punhos. Vencido, cada metade segue sozinha, aos pulos. Só uma vez, e a recompensa é a do inteiro.
@@ -294,16 +277,16 @@ static func IN_iaCisma(m: Dictionary, dt: float, c: Dictionary) -> bool:
 		if m.fzT > .7 and m.chao: IN_fase(m, "anda")
 	elif m.fz == "anda":
 		if presa:
-			_olhar(m, c.dx, c.dz)
+			Ve.vida().FA_olhar(m, c.dx, c.dz)
 			vel = m.d.vel if d > (.9 if so else 1.3) else 0.0
-			if m.espera <= 0 and d < g.chega and absf(c.dy) < 1.8 and m.chao and _alcanca(m):
+			if m.espera <= 0 and d < g.chega and absf(c.dy) < 1.8 and m.chao and Ve.vida().FA_alcanca(m):
 				IN_fase(m, "arma")
 				m.cai = Vector3(J.j.p[0], m.p[1], J.j.p[2]) if so else null
 				Ve.efeito("cascudo", IN_perto(m) * (.5 if so else 1.0))
-		else: vel = _passeio(m, .6)
+		else: vel = Ve.vida().FA_passeio(m, .6)
 	elif m.fz == "arma":
 		if m.fzT < g.arma * .45:
-			_olhar(m, c.dx, c.dz)
+			Ve.vida().FA_olhar(m, c.dx, c.dz)
 			m.yaw += Ve.voltas(m.alvoYaw - m.yaw) * minf(1, dt * 6)
 		if so and not m.get("pulou") and m.fzT > g.arma - .3:
 			m.pulou = true
@@ -315,7 +298,7 @@ static func IN_iaCisma(m: Dictionary, dt: float, c: Dictionary) -> bool:
 			m.bote = 1.0
 			Ve.efeito("pPedra" if so else "baque", IN_perto(m))
 			var a := IN_alvoCisma(m)
-			if Ve.hip(J.j.p[0] - a.x, J.j.p[2] - a.z) < g.r + J.j.l and absf(c.dy) < 1.5 and _alcanca(m): Ve.ferir(m.d.dano, "foi esmagado por %s" % m.d.um, c.dx / d * 7, c.dz / d * 7)
+			if Ve.hip(J.j.p[0] - a.x, J.j.p[2] - a.z) < g.r + J.j.l and absf(c.dy) < 1.5 and Ve.vida().FA_alcanca(m): Ve.ferir(m.d.dano, "foi esmagado por %s" % m.d.um, c.dx / d * 7, c.dz / d * 7)
 			for i in 6 if so else 14:
 				var q := Ve.sorte(6.28)
 				var r := Ve.sorte(g.r)
@@ -326,7 +309,7 @@ static func IN_iaCisma(m: Dictionary, dt: float, c: Dictionary) -> bool:
 		IN_fase(m, "anda")
 	var vx: float = m.v[0]
 	var vz: float = m.v[2]
-	_mover(m, dt, vel, c, {"gira": (7.0 if so else 3.5) if m.fz == "anda" else 0.0, "salto": 8.3})
+	Ve.vida().FA_mover(m, dt, vel, c, {"gira": (7.0 if so else 3.5) if m.fz == "anda" else 0.0, "salto": 8.3})
 	if m.fz == "arma" and m.get("pulou") or m.fz == "nasce": # no pulo, segue a mira
 		m.v[0] = vx
 		m.v[2] = vz
@@ -361,13 +344,13 @@ static func IN_marcaCisma(m: Dictionary, t: float) -> void:
 	var g := _golpeC(m)
 	var k := Ve.trava(m.fzT / g.arma)
 	var a := IN_alvoCisma(m)
-	var y := MG_chao(a.x, a.z, a.y + .5)
+	var y := Magias.MG_chao(a.x, a.z, a.y + .5)
 	var p := Vector3(a.x, y + .07, a.z)
 	var nasce := Ve.suave(0, .25, k)
-	MG_anel(p, g.r, {"larg": .22, "esp": .06, "seg": 22, "cor": Ve.mescla(VEU.prende, VEU.fere, k), "escuro": .5, "prog": nasce, "chao": MG_chao, "s": 3})
-	MG_anel(p, maxf(.12, g.r * k), {"larg": .16, "esp": .07, "seg": 18, "cor": Ve.mescla(VEU.fere, VEU.nucleo, Ve.suave(.6, 1, k)), "escuro": .4, "alfa": .5 + .5 * k, "chao": MG_chao, "alto": .1, "s": 5})
-	Ve.chama("Magias", "MG_racha", [p, Vector3(1, 0, 0), Vector3(0, 0, 1), .15, g.r * .95, 4 if m.get("parte") else 7, {"cor": VEU.fere, "esp": .03, "alfa": k, "ate": nasce, "s": 7, "chao": MG_chao, "torto": .24, "fase": 0.0 if Ve.calmo else t}])
-	MG_luz("ic%.1f%.1f" % [a.x, a.z], Vector3(a.x, y + .8, a.z), g.r + 4, VEU.luz, .3 + .7 * k)
+	Magias.MG_anel(p, g.r, {"larg": .22, "esp": .06, "seg": 22, "cor": Ve.mescla(VEU.prende, VEU.fere, k), "escuro": .5, "prog": nasce, "chao": Magias.MG_chao, "s": 3})
+	Magias.MG_anel(p, maxf(.12, g.r * k), {"larg": .16, "esp": .07, "seg": 18, "cor": Ve.mescla(VEU.fere, VEU.nucleo, Ve.suave(.6, 1, k)), "escuro": .4, "alfa": .5 + .5 * k, "chao": Magias.MG_chao, "alto": .1, "s": 5})
+	Magias.MG_racha(p, Vector3.RIGHT, Vector3.BACK, .15, g.r * .95, 4 if m.get("parte") else 7, {"cor": VEU.fere, "esp": .03, "alfa": k, "ate": nasce, "s": 7, "chao": Magias.MG_chao, "torto": .24, "fase": 0.0 if Ve.calmo() else t})
+	Magias.MG_luz("ic%.1f%.1f" % [a.x, a.z], Vector3(a.x, y + .8, a.z), g.r + 4, VEU.luz, .3 + .7 * k)
 
 # ====================== ARAUTO ======================
 # Fica atrás dos outros. Do cristal do estandarte saem até três fios de luz; quem está ligado bate mais forte, anda mais e apanha menos.
@@ -437,7 +420,7 @@ static func IN_iaArauto(m: Dictionary, dt: float, c: Dictionary) -> bool:
 		elif m.fios: IN_corta(m)
 		if m.fz == "guia":
 			if not presa:
-				var v := _passeio(m, .5)
+				var v: float = Ve.vida().FA_passeio(m, .5)
 				m.yaw += Ve.voltas(m.alvoYaw - m.yaw) * minf(1, dt * 3)
 				vx = -sin(m.yaw) * v
 				vz = -cos(m.yaw) * v
@@ -470,7 +453,7 @@ static func IN_iaArauto(m: Dictionary, dt: float, c: Dictionary) -> bool:
 				m.espera = 2.6
 				m.bote = 1.0
 				Ve.efeito("investida", IN_perto(m))
-				if presa and d < 3.4 and absf(c.dy) < 1.8 and _alcanca(m): Ve.ferir(m.d.dano, "foi varrido pela voz de %s" % m.d.um, c.dx / d * 13, c.dz / d * 13)
+				if presa and d < 3.4 and absf(c.dy) < 1.8 and Ve.vida().FA_alcanca(m): Ve.ferir(m.d.dano, "foi varrido pela voz de %s" % m.d.um, c.dx / d * 13, c.dz / d * 13)
 		elif m.fzT > .5: IN_fase(m, "guia")
 	if IN_desliza(m, dt, vx, vz) and presa and m.fz == "guia": m.procura = minf(m.get("procura", 0.0), .1)
 	IN_corpo(m, dt, c)
@@ -483,7 +466,7 @@ static func IN_fereArauto(m: Dictionary, d: float, _kx = 0, _kz = 0) -> float:
 	return d
 # Fio: nasce no cristal, chega ao aliado e pulsa na direção dele. Quem já está forte leva um anel nos pés.
 static func IN_desenhaFios(m: Dictionary, t: float) -> void:
-	var calmo := Ve.calmo
+	var calmo := Ve.calmo()
 	var o := IN_cristal(m)
 	var fios: Array = m.get("fios", [])
 	for i in fios.size():
@@ -492,23 +475,23 @@ static func IN_desenhaFios(m: Dictionary, t: float) -> void:
 		var forte := _do_fio(a, m)
 		var meio := (o + q) / 2 + Vector3(0, .7 + (0.0 if calmo else sin(t * 1.6 + i * 2) * .15), 0)
 		var cor: Vector3 = VEU.fere if forte else VEU.prende
-		MG_fio(o, q, {"c": meio, "esp": .06 if forte else .035, "cor": cor, "nucleo": VEU.nucleo if forte else cor, "escuro": .3, "ate": fios[i].k, "forma": 1 if forte else 0, "s": i + 2})
-		MG_fio(o, q, {"c": meio, "esp": .03, "cor": VEU.prende, "ate": fios[i].k, "torto": .22, "alfa": .8, "fase": 0.0 if calmo else t * 3, "s": i + 11})
+		Magias.MG_fio(o, q, {"c": meio, "esp": .06 if forte else .035, "cor": cor, "nucleo": VEU.nucleo if forte else cor, "escuro": .3, "ate": fios[i].k, "forma": 1 if forte else 0, "s": i + 2})
+		Magias.MG_fio(o, q, {"c": meio, "esp": .03, "cor": VEU.prende, "ate": fios[i].k, "torto": .22, "alfa": .8, "fase": 0.0 if calmo else t * 3, "s": i + 11})
 		if not forte: continue
-		var y := MG_chao(a.p[0], a.p[2], a.p[1] + .4)
-		MG_anel(Vector3(a.p[0], y + .07, a.p[2]), a.l + .4, {"larg": .24, "esp": .05, "seg": 20, "cor": VEU.fere, "sinal": VEU.nucleo, "escuro": .5, "n": 6, "giro": 0.0 if calmo else t * 1.4, "chao": MG_chao, "s": i})
-		MG_luz("ia%d%.0f" % [i, m.fase], q, 4, VEU.luz, .5)
-		if Ve.particulas:
+		var y := Magias.MG_chao(a.p[0], a.p[2], a.p[1] + .4)
+		Magias.MG_anel(Vector3(a.p[0], y + .07, a.p[2]), a.l + .4, {"larg": .24, "esp": .05, "seg": 20, "cor": VEU.fere, "sinal": VEU.nucleo, "escuro": .5, "n": 6, "giro": 0.0 if calmo else t * 1.4, "chao": Magias.MG_chao, "s": i})
+		Magias.MG_luz("ia%d%.0f" % [i, m.fase], q, 4, VEU.luz, .5)
+		if J.OP.particulas:
 			for k in 3:
 				var u := fmod((.3 if calmo else t * .9) + k / 3.0, 1)
 				var w := 1 - u
-				MG_grao(o * w * w + meio * 2 * w * u + q * u * u, .1, {"cor": VEU.nucleo})
-	if fios: MG_luz("ib%.0f" % m.fase, o, 5, VEU.luz, .7)
+				Magias.MG_grao(o * w * w + meio * 2 * w * u + q * u * u, .1, {"cor": VEU.nucleo})
+	if fios: Magias.MG_luz("ib%.0f" % m.fase, o, 5, VEU.luz, .7)
 	if m.get("fz") == "sopra":
 		var k := Ve.trava(m.fzT / .75)
-		var y := MG_chao(m.p[0], m.p[2], m.p[1] + .4)
-		MG_anel(Vector3(m.p[0], y + .08, m.p[2]), 3.4, {"larg": .3, "esp": .055, "seg": 28, "cor": VEU.prende, "escuro": .5, "prog": Ve.suave(0, .3, k), "chao": MG_chao, "s": 4})
-		MG_anel(Vector3(m.p[0], y + .1, m.p[2]), maxf(.2, 3.4 * k), {"larg": .2, "esp": .06, "seg": 24, "cor": VEU.fere, "escuro": .4, "chao": MG_chao, "s": 6})
+		var y := Magias.MG_chao(m.p[0], m.p[2], m.p[1] + .4)
+		Magias.MG_anel(Vector3(m.p[0], y + .08, m.p[2]), 3.4, {"larg": .3, "esp": .055, "seg": 28, "cor": VEU.prende, "escuro": .5, "prog": Ve.suave(0, .3, k), "chao": Magias.MG_chao, "s": 4})
+		Magias.MG_anel(Vector3(m.p[0], y + .1, m.p[2]), maxf(.2, 3.4 * k), {"larg": .2, "esp": .06, "seg": 24, "cor": VEU.fere, "escuro": .4, "chao": Magias.MG_chao, "s": 6})
 
 # ====================== ENCAIXE NO JOGO ======================
 static func tick(_dt: float) -> void: # o Arauto pode sair do mundo sem passar por aoMorrer: longe demais, sol ou lava

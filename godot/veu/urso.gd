@@ -440,7 +440,7 @@ static func CH_ursoPensa(m: Dictionary, dt: float) -> void:
 		var bate := false
 		for a in [0, 2]:
 			var g: float = m.p[a]
-			if Ve.eixo(m, a, m.v[a] * dt) and not (m.chao and Ve.degrau(m, a, g, m.v[a] * dt)): bate = true
+			if Ve.eixo(m, a, m.v[a] * dt) and not (m.chao and Fisica.degrau(J.m, m, a, g, m.v[a] * dt)): bate = true
 		m.chao = false
 		if Ve.eixo(m, 1, m.v[1] * dt):
 			if m.v[1] < 0: m.chao = true
@@ -564,7 +564,7 @@ static func CH_mancha(x: float, z: float, r: float, p: float, y0: float) -> void
 				y -= 1
 				n += 1
 			if Blocos.SOLIDO[J.m.pegar(X + a, y, Z + b)]: continue
-			Desenho.peca(Mat.monta(X + a + .5, y + .012, Z + b + .5, 0, 0, 0, 1, .05, 1), Vector3.ONE * .8 + (CH_NOITE - Vector3.ONE * .8) * k, Ve.luz(X + a, y, Z + b), {"lado": "neve", "redondo": 0.0})
+			Desenho.peca(Mat.monta(X + a + .5, y + .012, Z + b + .5, 0, 0, 0, 1, .05, 1), Vector3.ONE * .8 + (CH_NOITE - Vector3.ONE * .8) * k, Ve.luz(X + a, y, Z + b), {"lado": Corpo_.T("neve"), "redondo": 0.0})
 static func CH_desenhaToca(t: float) -> void:
 	for q in Chefes.CH.gelo:
 		CH_mancha(q.x, q.z, 1.25, Ve.trava(q.t / q.espera), q.y)

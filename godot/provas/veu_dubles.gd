@@ -18,6 +18,7 @@ func MG_lanca(_tipo: String, p: Vector3, o: Dictionary) -> Dictionary:
 	log.append(["feixe", p.x, p.y, p.z])
 	magias.append(m)
 	return m
+func FA_olhar(m: Dictionary, dx: float, dz: float) -> void: m.alvoYaw = atan2(-dx, -dz)
 func FA_passeio(m: Dictionary, chance: float) -> float:
 	if m.pensa <= 0 or m.get("barrado", 0) > 0:
 		m.pensa = Ve.sorte(2, 6)

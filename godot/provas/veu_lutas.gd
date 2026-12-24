@@ -62,11 +62,12 @@ func _cena(nome: String) -> int:
 	var D = load("res://provas/veu_dubles.gd").new()
 	Ve.duble = D
 	J.j = {"l": .3, "h": 1.75, "agacha": false, "barco": null, "chao": true, "veste": [null, null, null], "vida": 20.0, "abates": 0, "pico": 0.0}
+	J.ed = {}
 	J.mobs = []
 	J.estado = "jogo"
 	J.dia = 3
 	J.dif = 1
-	J.t = .75
+	J.R.dia = 0.0
 	J.clima = {"i": 0, "n": 1}
 	Chefes.abrir(null)
 	Ve.semente = 4242
