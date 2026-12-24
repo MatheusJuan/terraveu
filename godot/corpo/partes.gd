@@ -1,5 +1,5 @@
 class_name Partes
-# As esculturas de gente, itens, armaduras e mercadores (godot/corpo/partes.mjs) e o desenho delas: porParte() de src/modelos.js.
+# O desenho do corpo: a gente, com a cor por papel (godot/corpo/partes.mjs), e o resto por Desenho.parte().
 # Quem quer algo na tela chama por() a cada quadro; o que não foi pedido no quadro some sozinho.
 const NO_MUNDO := 0
 const LISA := 1
@@ -16,7 +16,7 @@ static func carregar() -> void:
 	if info: return
 	info = Dados.inteiros(JSON.parse_string(FileAccess.get_file_as_string("res://gerado/corpo.json")))
 	_dados = FileAccess.get_file_as_bytes("res://gerado/corpo.gz").decompress(int(info.total) * 4, FileAccess.COMPRESSION_GZIP)
-	for nome in ["peca", "peca_mao"]:
+	for nome in ["gente", "gente_mao"]:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://corpo/%s.gdshader" % nome)
 		m.set_shader_parameter("paleta", PackedVector3Array([Vector3.ONE, Vector3.ONE, Vector3.ONE, Vector3.ONE, Vector3.ONE, Vector3.ONE, Vector3.ONE, Vector3.ONE]))
@@ -73,45 +73,60 @@ static func por(nome: String, m: Transform3D, luz: Vector3, jeito := NO_MUNDO, c
 	if anota != null:
 		anota.append([nome, m, luz, jeito, mats])
 		return
+	if info.partes[nome][0] < 0: # escultura que não muda de cor: item/<k>, multi/<modo>, armadura/<k>/<junta>, posto/<tipo>/<parte>
+		var q := nome.split("/")
+		if q.size() == 2: Desenho.parte("itens" if q[0] == "item" else q[0], q[1], m, luz, jeito, cor)
+		else: Desenho.parte(q[0] + "_" + q[1], q[2], m, luz, jeito, cor)
+		return
 	var chave := nome + ("*" if jeito == NA_MAO else "")
 	var u = _usos.get(chave)
 	if u == null:
-		u = {"malha": malha(nome), "n": 0, "vis": 0, "r": []}
+		u = {"malha": malha(nome), "n": 0, "vis": 0, "r": [], "lisa": false}
 		_usos[chave] = u
 	if u.n == u.r.size():
 		var c := camera()
 		if c == null: return
-		if _mats[0].get_shader_parameter("uTex") == null:
-			for q in _mats:
-				q.set_shader_parameter("uTex", Texturas.cor)
-				q.set_shader_parameter("uNrm", Texturas.nrm)
-		var r := RenderingServer.instance_create2(u.malha.get_rid(), c.get_world_3d().scenario)
-		if jeito == NA_MAO: RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
-		RenderingServer.instance_set_ignore_culling(r, jeito == NA_MAO)
-		RenderingServer.instance_set_visible(r, false)
-		u.r.append(r)
-	var rid: RID = u.r[u.n]
+		var novo := MeshInstance3D.new()
+		novo.mesh = u.malha
+		novo.visible = false
+		if jeito == NA_MAO:
+			novo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			novo.ignore_occlusion_culling = true
+			novo.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4) # sempre à vista
+		c.get_parent().add_child(novo)
+		u.r.append(novo)
+	var no: MeshInstance3D = u.r[u.n]
 	var mat: ShaderMaterial = (mats if mats else _mats)[1 if jeito == NA_MAO else 0]
 	if mat.get_shader_parameter("uTex") == null:
 		mat.set_shader_parameter("uTex", Texturas.cor)
 		mat.set_shader_parameter("uNrm", Texturas.nrm)
-	RenderingServer.instance_set_transform(rid, m)
-	RenderingServer.instance_geometry_set_material_override(rid, mat.get_rid())
-	RenderingServer.instance_geometry_set_shader_parameter(rid, &"luz_do_lugar", luz / 15.0)
-	RenderingServer.instance_geometry_set_shader_parameter(rid, &"lisa", cor if cor != null else Vector4.ZERO)
-	if u.n >= u.vis: RenderingServer.instance_set_visible(rid, true)
+	no.transform = m
+	if no.material_override != mat: no.material_override = mat
+	no.set_instance_shader_parameter(&"luz_do_lugar", luz / 15.0)
+	if u.lisa or cor != null: no.set_instance_shader_parameter(&"lisa", cor if cor != null else Vector4.ZERO)
+	u.lisa = u.lisa or cor != null
+	no.visible = true
 	u.n += 1
+	novo_quadro = true
 
+# Só num quadro em que alguém desenhou: com o laço parado (pausa, foto), a última imagem fica, como em Desenho.
+static var novo_quadro := false
 static func _fecha() -> void:
+	if not novo_quadro: return
+	novo_quadro = false
 	for u in _usos.values():
-		for i in range(u.n, u.vis): RenderingServer.instance_set_visible(u.r[i], false)
+		for i in range(u.n, u.vis): u.r[i].visible = false
 		u.vis = u.n
 		u.n = 0
 
 static func soltar() -> void:
 	for u in _usos.values():
-		for r in u.r: RenderingServer.free_rid(r)
+		for r in u.r:
+			if is_instance_valid(r): r.queue_free()
 	_usos.clear()
+	_malhas.clear()
+	_mats.clear()
+	info = {}
 
 # Imagem de um item ("pic_ferro"), de uma criatura do diário ("retrato/bolim") ou da sombra dela ("retrato/bolim?").
 static func icone(k: String) -> Texture2D:
