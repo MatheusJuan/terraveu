@@ -73,6 +73,10 @@ func roda() -> void:
 	J.j.pit = -1.35
 	await assenta()
 	await espera(3)
+	for i in 16: # mato não solta nada: procura chão de verdade em volta
+		if J.alvo and Itens.blocos[J.alvo.id].tipo == 1 and Itens.blocos[J.alvo.id].drop != null: break
+		J.j.yaw += TAU / 16
+		await espera(3)
 	var a = J.alvo
 	confere("tem bloco na mira", a != null, a)
 	if a:

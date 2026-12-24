@@ -87,10 +87,10 @@ func cuidador2() -> void:
 	P.confere("Criador: com 7 bolins e lote 6 ainda trata; o comum não. Não tosa", o.comum[7].tosou > 3 and o.comum[7].tratou == 0 and o.criador[7].tratou >= 2 and o.criador[7].tosou == 0, o)
 	P.confere("Tosador: tosa, a felpa volta antes (120 s contra 200), e não cria", o.tosador[7].tosou > 3 and o.tosador[4].tratou == 0 and roundi(o.comum[7].felpa) == 200 and roundi(o.tosador[7].felpa) == 120, o)
 	P.confere("Com 4 no cercado, o comum trata os 4 (no jogo, 4)", o.comum[4].tratou == 4, o)
-	for caso in [["tosando", "tosar"], ["alimentando", "tratar"]]:
+	for caso in [["tosando", "tosar", null], ["alimentando", "tratar", null], ["Tosador", "tosar", "tosador"], ["Criador", "tratar", "criador"]]:
 		P.limpa()
 		P.bau(9, 0)
-		var r := P.robo("cuidador", 8, 0, {"bauEm": [9, 0]})
+		var r := P.robo("cuidador", 8, 0, {"bauEm": [9, 0]}.merged({"esp": caso[2]} if caso[2] else {}))
 		P.fonte(10, 2)
 		P.bicho("bolim", -1, 0, {"manso": true, "pelado": 0.0 if caso[1] == "tosar" else 900.0})
 		if caso[1] == "tosar": r.op.cria = ""
@@ -112,7 +112,7 @@ func cuidador2() -> void:
 			var n: int = P.conta("racao", [r.slots, P.baude(9, 0)]) + J.mobs.filter(func(m): return m.amor > 0).size() + 2 * J.mobs.filter(func(m): return m.filhote > 0).size()
 			if n != total: certo[0] = false
 			return P.conta("felpa", [r.slots, P.baude(9, 0)]) >= 1 if caso[1] == "tosar" else J.mobs.filter(func(m): return m.filhote > 0).size() == 1)
-		P.confere("Salvar e reabrir no meio: cuidador, %s" % caso[0], a > 0 and t > 0 and certo[0], [a, t, total, P.livre(r)])
+		P.confere("Salvar e reabrir no meio: cuidador, %s" % caso[0], a > 0 and t > 0 and certo[0] and r.get("esp") == caso[2], [a, t, total, P.livre(r)])
 
 func longe(r: Dictionary) -> float: return Vector2(r.p.x - J.j.p.x, r.p.z - J.j.p.z).length()
 func sentinela() -> void:

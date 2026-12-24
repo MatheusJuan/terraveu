@@ -7,13 +7,13 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas em [paridad
 | [mundo](paridade/mundo.md) | 11 | 2 | 0 | 0 |
 | [ar](paridade/ar.md) | 20 | 4 | 1 | 0 |
 | [jogador](paridade/jogador.md) | 24 | 2 | 0 | 0 |
-| [oficios](paridade/oficios.md) | 16 | 5 | 0 | 0 |
+| [oficios](paridade/oficios.md) | 20 | 3 | 0 | 0 |
 | [vida](paridade/vida.md) | 18 | 3 | 0 | 0 |
-| [veu](paridade/veu.md) | 11 | 4 | 0 | 1 |
+| [veu](paridade/veu.md) | 12 | 3 | 0 | 1 |
 | [magia](paridade/magia.md) | 22 | 4 | 0 | 0 |
-| [robos](paridade/robos.md) | 25 | 4 | 0 | 0 |
+| [robos](paridade/robos.md) | 27 | 6 | 0 | 0 |
 | [tela](paridade/tela.md) | 6 | 13 | 1 | 0 |
-| **Total** | **153** | **41** | **2** | **1** |
+| **Total** | **160** | **40** | **2** | **1** |
 
 ## Tudo o que não está igual
 
@@ -28,15 +28,12 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas em [paridad
 | ar | Som da chuva e do vento | falta | O ar já chama `Som.chuva(ganho, corte)` e `Som.vento(ganho, freq)`; quem toca é a frente tela |
 | jogador | `renascer` | parcial | Lugar, vida, fome, ar, fogo e veneno iguais. Na cena da alfa o mundo não volta a ficar pronto e o jogo congela: falta uma troca em `terreno.gd` (mundo) e outra em `alfa.gd` (coordenação), testadas numa cópia sobre a `fbc9524` e enviadas às duas |
 | jogador | Muda, plantação e folha de fruta que crescem | parcial | `Receitas.maquinas` conta o tempo e chama a frente oficios, que prova o resto |
-| oficios | Viagem entre fogueiras e ida ao bioma | parcial | As contas são iguais (1 cena). No jogo, trava em "Viajando": viajar põe `J.pronto` em falso, e `base/alfa.gd` só o devolve na primeira carga do mundo. `renascer` tem o mesmo problema |
-| oficios | Construtor: cliques, arrasto, faixas e clima | parcial | Cliques de verdade na página. Os valores esperados foram lidos do código do original, não gerados por ele |
-| oficios | Personagem: cor livre, arrastar e setas para girar, movimento reduzido | parcial | Escrito, sem prova. A cor livre abre o seletor do Godot, não o do sistema. O Godot não informa a preferência por movimento reduzido: a prévia sempre gira |
-| oficios | Letreiros sobre o mundo, medidor da pesca, fala escrita aos poucos, 1 a 9 na conversa | parcial | Vistos em foto (`provas/oficios_telas.gd`), sem comparação com o original. As teclas 1 a 9, sem prova |
-| oficios | Placa, com o texto que o jogador escreve | parcial | O HTML é igual. Escrever e gravar dependem de `_por_campo`, em `tela/pagina.gd`: o campo nasce sem foco |
+| oficios | Construtor: cliques, arrasto, faixas e clima | parcial | Cliques de verdade na página. Os valores esperados foram lidos do código do original, não gerados por ele. Pela cena: tecla E, vagas 1 a 9, busca escrita no teclado e X |
+| oficios | Personagem: cor livre, arrastar e setas para girar, movimento reduzido | parcial | Pela cena, com mouse e teclado: o seletor abre e a cor muda, 50 pixels giram 0,6 radiano, cada seta gira 15 graus. A cor livre abre o seletor do Godot, não o do sistema. O Godot não informa a preferência por movimento reduzido: a prévia sempre gira |
+| oficios | Letreiros sobre o mundo, medidor da pesca, fala escrita aos poucos | parcial | Vistos em foto (`provas/oficios_telas.gd`), sem comparação com o original |
 | vida | Desenho dos cardumes e das aves | parcial | Mesma conta do original, sem comparação de imagem |
 | vida | Pose misturada | parcial | Um clipe por estado, com transição de 0,16 s |
 | vida | Chicote do cipó no alcance da presa | parcial | Três alcances gravados (2,2, 3,2 e 4,2 blocos), e não o exato |
-| veu | Traços no chão: rasgo, círculo, fios | parcial | vistos em foto; falta comparar com o jogo |
 | veu | Espera, fuga, recompensa pendente, salvar e reabrir | parcial | provado no Godot e pela cena, sem comparar com o Node |
 | veu | `CH_arenaEm` | parcial | usa a toca, os sinos e as arenas de `CH_arenas`; sem comparação ponto a ponto |
 | veu | Efeitos na areia, tremor e marcas | parcial | mesmos sorteios e mesmo teto de 320 torrões por quadro: o corte só pega poeira, nunca o torrão que fere; imagem só vista em foto |
@@ -45,10 +42,12 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas em [paridad
 | magia | Sons das magias, do Guardião e da Fênix | parcial | Os mesmos tons e tempos do original são pedidos a `Som`, da frente tela. Ninguém ouviu |
 | magia | Aparência da Fênix, do ovo, do magma e do fogo | parcial | Três vistas com câmera e hora das aprovadas: cor média a no máximo 9 em 255. A diferença ponto a ponto não serve de medida, porque o voo é sorteado e a ave está noutro lugar |
 | magia | Sinal da cratera de longe: brasa, fumaça e garras de pedra | parcial | Vista de 138 blocos, com a câmera do vídeo aprovado, comparada a olho |
+| robos | Telas: aparência | parcial | Cinco telas ao lado das fotos do jogo (Serrador, pesquisa, montagem, mesa, especialização): mesmo traçado, texto e cor. Falta a página tratar `filter`: o retrato do projeto trancado deveria ficar quase cinza (frente tela avisada) |
 | robos | Tela do robô aberta, por quadro | parcial | 0,4 ms parada e 11 ms no quadro em que a bateria muda de número (traçado da página), sem janela |
-| robos | Desenho da mesa com a garra e a peça no ar, marcas no chão, tiros | parcial | Contas do jogo; falta foto |
-| robos | Custo com seis robôs à vista | parcial | Não comparado com o original. Quadro mediano de 30,3 ms sem robô e 30,4 ms com seis, na UHD, em Média. No processador: 0,5 ms para simular e de 0,2 a 0,5 ms por robô para posar e desenhar (`provas/robos_custo.gd`) |
-| robos | Fechar o jogo com robôs trabalhando | parcial | A busca de caminho não guarda mais função viva. Falta o `Som` esperar a tarefa que calcula a onda: remendo entregue à frente tela |
+| robos | Desenho na cena: nove robôs parados, trabalhando e dormindo, rostos, estação | parcial | Fotos na alfa, sem foto do jogo na mesma pose para pôr ao lado; formas e poses são as exportadas e provadas acima: `node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs nove,mesa,marcas,telas,custo robos_foto"` |
+| robos | Área marcada no chão, área recusada em laranja e tiros da Sentinela | parcial | Fotos na alfa; não há foto do jogo para pôr ao lado |
+| robos | Sons | parcial | Chamam os mesmos `Som.tom`, `Som.chiado` e `Som.efeito`, com os mesmos números, mas as provas rodam mudas: ninguém ouviu |
+| robos | Custo com seis robôs à vista | parcial | Não comparado com o original. No processador, 0,3 ms para simular os seis e 1,5 ms para desenhar, com dois trabalhando. O quadro mediano não muda (30,3 e 30,4 ms na UHD, em Média), mas ali quem segura é a placa de vídeo. Pior quadro de um robô trabalhando um minuto: de 1 a 16 ms, na derrubada de uma árvore (`provas/robos_custo.gd`) |
 | tela | Gerador | parcial | Escrito, sem gabarito |
 | tela | Calor do laser, força do estilingue, seta de perigo, dados técnicos | parcial | Escrito, sem gabarito |
 | tela | Minimapa e mapa | parcial | Moldura e opções iguais. O desenho do terreno foi visto no jogo, sem comparar ponto a ponto |

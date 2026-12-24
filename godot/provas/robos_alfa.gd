@@ -132,6 +132,31 @@ func roda() -> void:
 				for y in range(1, 5): n += 1 if not J.m.pegar(x, C[1] - y, z) else 0
 		return n
 	confere("o terreno abriu, um bloco para cada item", buracos.call() >= 4 and J.ed.size() > 0, buracos.call())
+	# A 200 blocos o pedaço dele sai da memória: parado, sem ganhar nem perder; de volta, continua.
+	var casa: Vector3 = J.j.p
+	var fora := false
+	for i in 600:
+		J.j.merge({"p": Vector3(casa.x + 200, 100, casa.z), "v": Vector3.ZERO, "pico": 100}, true)
+		await espera(1)
+		fora = J.m.chunk(r.e[0] >> 4, r.e[2] >> 4) == null
+		if fora: break
+	confere("longe, o pedaço da estação sai da memória", fora)
+	var ida := JSON.stringify([livre(r), snappedf(r.bat, .001), r.p])
+	Engine.time_scale = 5
+	await ate(30, func():
+		J.j.merge({"p": Vector3(casa.x + 200, 100, casa.z), "v": Vector3.ZERO, "pico": 100}, true)
+		return false)
+	Engine.time_scale = 1
+	confere("e o robô para: em 30 s nada muda", JSON.stringify([livre(r), snappedf(r.bat, .001), r.p]) == ida, [ida, livre(r), r.bat])
+	for i in 900:
+		J.j.merge({"p": casa, "v": Vector3.ZERO, "pico": casa.y}, true)
+		await espera(1)
+		if J.m.chunk(r.e[0] >> 4, r.e[2] >> 4) and Robos.RO_ativo(r): break
+	confere("de volta, a estação e o robô continuam lá", Robos.lista.size() == 1 and J.m.pegar(r.e[0], r.e[1], r.e[2]) == Robos.ESTACAO, Robos.lista.size())
+	Engine.time_scale = 5
+	var havia := total(r)
+	confere("e ele volta a cavar", await ate(60, func(): return total(r) > havia), livre(r))
+	Engine.time_scale = 1
 	confere("salva em disco", Salvar.salvar())
 	var antes := livre(r)
 	var id: String = J.id
