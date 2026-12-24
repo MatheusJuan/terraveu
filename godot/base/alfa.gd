@@ -23,7 +23,6 @@ func _ready() -> void:
 	Boneco.raiz = tela.mundo
 	Laco.liga()
 	tela.mundo.add_child(MagiasDesenho.new())
-	Laco.tente(Desenho, "monta", [tela.mundo])
 	Laco.tente(Tela_, "monta", [self])
 	if op.has("direto"): Salvar.criarMundo("Alfa", "100" if op.direto == "1" else op.direto, 1)
 	else: Tela_.menuInicial()
