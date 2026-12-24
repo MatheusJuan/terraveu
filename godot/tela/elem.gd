@@ -102,7 +102,27 @@ func atributo(k: String, v = null):
 		if atr.get(k) == str(v): return
 		atr[k] = str(v)
 	mudou()
+const RAPIDAS := {"left": 1, "top": 1, "transform": 1, "opacity": 1}
+# As que a HUD muda a cada quadro vão direto ao item de desenho: nem o CSS nem o traçado precisam saber.
+func _rapida(p: String, v: String) -> bool:
+	if not pag or not ci.has("r") or v.contains("var(") or not cs.has("position") or pag._sujos.has(self) or cs.has("transition"): return false
+	if (p == "left" or p == "top") and (cs.position == "static" or cs.position == "relative" or cs.get(p) == null or Pagina._depende(self)): return false
+	linha[p] = v
+	if cs.get("_dono") != get_instance_id(): # este estilo é dividido com os iguais: daqui em diante, um só dele
+		cs = cs.duplicate()
+		cs._dono = get_instance_id()
+		cs._puro = false
+		_pcs = cs
+	cs[p] = v
+	if p == "opacity": Pintura.opacidade(self)
+	else:
+		if p != "transform": Tracado.poe_absoluto(self, false)
+		Pintura.lugar(self)
+	return true
 func est(p: String, v) -> void:
+	if RAPIDAS.has(p):
+		if linha.get(p) == str(v): return
+		if _rapida(p, str(v)): return
 	var o := {}
 	Css.abre(p, str(v), o)
 	var muda := false
