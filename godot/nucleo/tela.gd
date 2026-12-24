@@ -84,7 +84,8 @@ func _ready() -> void:
 	amb.glow_intensity = .22
 	amb.glow_strength = 1.0
 	amb.glow_bloom = 0.0
-	for i in 7: amb.set_glow_level(i, 1.0 if i < 5 else 0.0)
+	amb.glow_hdr_scale = .6
+	for i in 7: amb.set_glow_level(i, [1.3, 1.15, 1.0, .7, .4, 0.0, 0.0][i]) # medido contra as fotos do jogo: o borrão do motor é mais largo que o de lá
 	camera.environment = amb
 	mundo.add_child(camera)
 	camera.current = true
