@@ -1,6 +1,6 @@
 extends SceneTree
 # Robôs, mesa, terminal e telas dentro da alfa, no mundo de verdade, e o custo por quadro. Fotos em godot/saida/robos/:
-#   node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs nove,mesa robos_foto"      partes: nove mesa telas custo
+#   node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs nove,mesa robos_foto"      partes: nove mesa marcas telas custo
 const TIPOS := ["semeador", "cuidador", "pescador", "lenhador", "carregador", "construtor", "explorador", "escavador", "sentinela"]
 const FAZ := {"semeador": "regar", "cuidador": "tosar", "pescador": "pescar", "lenhador": "cortar", "carregador": "pegar", "construtor": "assentar", "escavador": "minerar"}
 var X := 0
@@ -123,6 +123,30 @@ func roda() -> void:
 		await foto("mesa-pronto", 5)
 		olha(Vector3(3.2, 1.8, -3), Vector3(4.5, .8, -4.6), 50)
 		await foto("terminal", 10)
+	if quer("marcas"):
+		limpa()
+		Tela_.estado("jogo")
+		var r := robo("semeador", 3, -6, {"area": {"x0": X - 3, "x1": X + 1, "z0": Z - 7, "z1": Z - 4, "y": Y}})
+		por(4, 0, -6, "bau")
+		r.bau = chave(4, -6)
+		J.cont[r.bau] = {"t": "bau", "slots": range(24).map(func(_i): return null)}
+		var g := robo("sentinela", -4, -3, {"est": "lutando"})
+		g.p = Vector3(X - 2.5, Y, Z - 2.5)
+		g.yaw = -PI / 2
+		Robos.mostra = {"r": r, "ate": Robos.t + 99}
+		olha(Vector3(-1, 3.4, 1.5), Vector3(0, 0, -4.5), 60)
+		await espera(4)
+		Tela_.estado("foto")
+		var alvo := {"p": Vector3(X + 2.5, Y, Z - 2.5), "h": 1.2, "l": .4}
+		Robos.tiros = [.2, .5, .8].map(func(t): return {"r": g, "m": alvo, "de": g.p + Vector3(0, .62, 0), "t": t})
+		await foto("marcas-e-tiros", 8)
+		Robos.tiros = []
+		Tela_.estado("jogo")
+		Robos.RO_marcar(r, "area")
+		Robos.mira.a = [X - 2, Y - 1, Z - 3]
+		olha(Vector3(-1, 3.4, 1.5), Vector3(0, 0, -4.5), 60)
+		await foto("marcando-area", 4)
+		Robos.mira = null
 	if quer("telas"):
 		limpa()
 		J.OP.fov = 74

@@ -47,5 +47,5 @@ Tudo foi repetido com o `Blocar.por` da frente mundo (`19c2658`). `provas/ensaio
 | Desenho na cena: nove robôs parados, trabalhando e dormindo, rostos, estação, terminal | igual | Fotos na alfa, olhadas uma a uma ao lado das do jogo: `node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs nove,mesa,telas,custo robos_foto"` |
 | Desenho da mesa com a garra e a peça no ar, marcas no chão, tiros | parcial | Contas do jogo; falta foto |
 | Sons | igual | Os mesmos `Som.tom`, `Som.chiado` e `Som.efeito` do jogo, nos mesmos momentos |
-| Custo com seis robôs à vista | igual | Quadro mediano de 30,3 ms sem robô e 30,4 ms com seis, na UHD, em Média. No processador: 0,5 ms para simular e de 0,2 a 0,5 ms por robô para posar e desenhar (`provas/robos_custo.gd`) |
+| Custo com seis robôs à vista | parcial | Não comparado com o original. Quadro mediano de 30,3 ms sem robô e 30,4 ms com seis, na UHD, em Média. No processador: 0,5 ms para simular e de 0,2 a 0,5 ms por robô para posar e desenhar (`provas/robos_custo.gd`) |
 | Fechar o jogo com robôs trabalhando | parcial | A busca de caminho não guarda mais função viva. Falta o `Som` esperar a tarefa que calcula a onda: remendo entregue à frente tela |

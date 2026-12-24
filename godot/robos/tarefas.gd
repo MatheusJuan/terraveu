@@ -748,18 +748,10 @@ static func RO_cavavel(r: Dictionary, x: int, y: int, z: int) -> bool:
 	for d in Robos.DIR: # parede de água ou lava fica de pé
 		var q := get_(x + d[0], y + d[1], z + d[2])
 		if Robos.NIVEL[q] or Robos.LAVA[q]: return false
-	return not _arena(x, y, z)
+	return not Chefes.CH_arenaEm(x, y, z)
 static func _dureza(b: Dictionary) -> float:
 	var d = b.get("dureza", 0)
 	return INF if d is String or d == null else float(d)
-static func _arena(x: int, y: int, z: int) -> bool:
-	if not _classe.has("Chefes"):
-		_classe.Chefes = null
-		for c in ProjectSettings.get_global_class_list():
-			if c["class"] == "Chefes": _classe.Chefes = load(c.path)
-	var C = _classe.Chefes
-	return true if C and C.has_method("CH_arenaEm") and C.call("CH_arenaEm", x, y, z) else false
-static var _classe := {}
 # Beirada da área em ordem, começando pelo canto mais perto da estação.
 static func RO_beira(r: Dictionary) -> Array:
 	var a: Dictionary = r.area
