@@ -15,8 +15,8 @@ uniform vec4 geo[10]; // retângulo da camada
 uniform vec4 dir[10]; // linear: direção e comprimento; radial: centro e raios; cônico: centro e giro
 uniform vec4 cor[48];
 uniform float pos[48];
-uniform vec4 mas = vec4(0.0); // máscara: mesma forma de uma camada, no espaço da caixa
-uniform int masn = 0;
+uniform int masn = 0; // 1 = a camada 0 é a máscara
+uniform float masx = 1.0; // quem herda a máscara do pai e está esticado por scaleX
 varying vec2 p;
 
 void vertex() { p = VERTEX; }
@@ -44,8 +44,8 @@ vec4 parada(int i, float t) {
 	}
 	return c;
 }
-vec4 camada(int i) {
-	vec4 g = geo[i]; vec2 q = p - g.xy; int k = int(cam[i].x);
+vec4 camada(int i, vec2 o) {
+	vec4 g = geo[i]; vec2 q = o - g.xy; int k = int(cam[i].x);
 	if (k == 0) { vec4 c = cor[int(cam[i].y)]; c.rgb *= c.a; return c; }
 	float t;
 	if (k == 1) t = dot(q - g.zw * .5, dir[i].xy) / dir[i].z + .5;
@@ -64,7 +64,7 @@ void fragment() {
 		o = sobre(o, somc[i], mancha(d, s.z) * (1. - cobre));
 	}
 	vec4 f = vec4(0.);
-	for (int i = nc - 1; i >= 0; i--) { if (i == 0 && masn > 0) break; vec4 c = camada(i); f = c + f * (1. - c.a); }
+	for (int i = nc - 1; i >= 0; i--) { if (i == 0 && masn > 0) break; vec4 c = camada(i, p); f = c + f * (1. - c.a); }
 	vec2 a = bor.wx, b = tam - bor.yz;
 	vec4 ri = max(raio - vec4(max(bor.x, bor.w), max(bor.x, bor.y), max(bor.z, bor.y), max(bor.z, bor.w)), vec4(0.));
 	float dentro = ret(p, a, b, ri), miolo = clamp(.5 - dentro, 0., 1.);
@@ -79,6 +79,6 @@ void fragment() {
 		f = sobre(f, c, 1. - miolo);
 	}
 	o = f * cobre + o * (1. - f.a * cobre);
-	if (masn > 0) o *= camada(0).a;
+	if (masn > 0) o *= camada(0, vec2(p.x * masx, p.y)).a;
 	COLOR = vec4(o.rgb / max(o.a, 1e-4), o.a * COLOR.a);
 }

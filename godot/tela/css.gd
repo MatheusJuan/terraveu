@@ -9,7 +9,7 @@ script,style{display:none}
 h1,h2,h3,h4,b,strong{font-weight:bolder}h1{font-size:2em}h2{font-size:1.5em}h3{font-size:1.17em}
 small{font-size:smaller}sup{font-size:smaller;vertical-align:super}em,i{font-style:italic}s{text-decoration:line-through}u{text-decoration:underline}a{color:#9ecbff;text-decoration:underline;cursor:pointer}
 button,input,img,svg,canvas,select{display:inline-block}button{text-align:center;padding:1px 6px;cursor:default}
-button,input,select{letter-spacing:normal;text-transform:none;text-shadow:none;text-align:left}button{text-align:center}li{display:list-item}
+button,input,select{letter-spacing:normal;text-transform:none;text-shadow:none;text-align:left}button{text-align:center}li,summary{display:list-item}
 ul{padding-left:40px}dd{margin-left:40px}label{cursor:default}
 """
 static var vw := 1280.0

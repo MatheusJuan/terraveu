@@ -37,7 +37,12 @@ func _vai() -> void:
 		while i < g.caixas.size() and k < meu.size():
 			var a: Array = g.caixas[i]
 			var b: Array = meu[k]
-			if _nome(a[0]) != _nome(b[0]):
+			if a[0] != b[0]:
+				var j := i # o navegador mede também o que está dentro de um <details> fechado
+				while j < g.caixas.size() and j < i + 120 and g.caixas[j][0] != b[0]: j += 1
+				if j < g.caixas.size() and g.caixas[j][0] == b[0]:
+					i = j
+					continue
 				ruins.append("ÁRVORE %s ≠ %s" % [a[0], b[0]])
 				break
 			var d := 0.0
@@ -58,7 +63,6 @@ func _vai() -> void:
 		p.free()
 	print("%d de %d caixas a até %.1f px do navegador" % [bons, tot, FOLGA])
 	quit(0 if bons == tot else 1)
-func _nome(s: String) -> String: return s
 func _mede(e: Elem, o: Vector2, l: Array) -> void:
 	if Tracado.some(e) or e.pseudo or e.tag in ["script", "style"] or e.id in ["jogo", "veu"]: return
 	o += Vector2(e.x, e.y)
@@ -79,6 +83,7 @@ func _mede(e: Elem, o: Vector2, l: Array) -> void:
 				b = minf(b, g[2] - al.x)
 				c = maxf(c, g[1] + g[3])
 				d = maxf(d, g[2] + al.y)
+			if f.cru.ends_with(" ") and e.filhos[-1] != f and not f.solto: c += Tracado.espaco(e) # o espaço do fim conta na medida do navegador
 			l.append(["\"" + f.cru.strip_edges().left(40), o.x + f.x + a, o.y + f.y + b, c - a, d - b] if f.frags else ["\"" + f.cru.strip_edges().left(40), 0, 0, 0, 0])
 func _letras() -> void:
 	var pior := {}

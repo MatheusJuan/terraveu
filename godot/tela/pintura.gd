@@ -112,7 +112,8 @@ static func _camada(x: String) -> Dictionary:
 	for p in Css.separa(x, " "):
 		if p.contains("gradient("): c = _degrade(p)
 		elif Css.eh_cor(p) and c.is_empty(): c = {"t": 0, "s": [[p, null]]}
-		elif not p in ["no-repeat", "border-box", "padding-box"]: resto.append(p)
+		elif p == "border-box": c.inteira = true
+		elif not p in ["no-repeat", "padding-box"]: resto.append(p)
 	if resto and not c.is_empty():
 		var r := " ".join(resto).split("/")
 		c.pos = r[0].strip_edges()
@@ -260,7 +261,7 @@ static func raios(e: Elem) -> Vector4:
 
 # ---------- itens ----------
 static func solta(e: Elem) -> void:
-	for k in ["r", "k", "c", "s"]:
+	for k in ["b", "r", "k", "c", "s"]:
 		if e.ci.has(k): RS.free_rid(e.ci[k])
 	if e.ci.has("m"): RS.free_rid(e.ci.m)
 	e.ci = {}
@@ -317,10 +318,10 @@ static func caixa(e: Elem, sombra = null) -> void:
 		RS.canvas_item_set_material(it, e.ci.m)
 	var m: RID = e.ci.m
 	var o := {"cam": PackedVector4Array(), "geo": PackedVector4Array(), "dir": PackedVector4Array(), "cor": PackedVector4Array(), "pos": PackedFloat32Array()}
-	var mas = cs.get("mask")
+	var mas = cs.get("mask", e.pai.cs.get("mask") if e.pai and e.pai.ci.get("m") and e.pai.cs.has("mask") else null)
 	if mas != null: _poe(_camada(str(mas)), Rect2(0, 0, e.w, e.h), f, tom, o)
 	var area := Rect2(b[3], b[0], e.w - b[1] - b[3], e.h - b[0] - b[2])
-	for c in camadas(cs): _poe(c, area if c.t else Rect2(0, 0, e.w, e.h), f, tom, o)
+	for c in camadas(cs): _poe(c, area if c.t and not c.has("inteira") else Rect2(0, 0, e.w, e.h), f, tom, o)
 	var ss := sombras(str(cs.get("box-shadow", "")) if sombra == null else sombra, f, tom)
 	var folga := 1.0
 	var sv := PackedVector4Array()
@@ -351,6 +352,7 @@ static func caixa(e: Elem, sombra = null) -> void:
 	RS.material_set_param(m, "nc", n_cam)
 	for k in ["cam", "geo", "dir", "cor", "pos"]: RS.material_set_param(m, k, o[k])
 	RS.material_set_param(m, "masn", 1 if mas != null else 0)
+	RS.material_set_param(m, "masx", transforma(e, str(cs.get("transform", ""))).x.x if mas != null and not cs.has("mask") else 1.0)
 	RS.canvas_item_add_rect(it, Rect2(-folga, -folga, e.w + folga * 2, e.h + folga * 2), Color.WHITE)
 static func _enche(a: PackedVector4Array, n: int) -> void: a.resize(n)
 
@@ -373,6 +375,12 @@ static func conteudo(e: Elem) -> void:
 		var g := _primeira(e)
 		var r := Tracado.fs(e) * .18
 		RS.canvas_item_add_circle(it, Vector2(-r - Tracado.fs(e) * .5, g - Tracado.fs(e) * .33), r, cs.get("color", Color.WHITE))
+	if e.tag == "summary" and Tracado.disp(e) == "list-item":
+		var f := Tracado.fs(e)
+		var c := Vector2(q[3] + f * .3, _primeira(e) - f * .34)
+		var a := f * .33
+		var tom: Color = cs.get("color", Color.WHITE)
+		RS.canvas_item_add_polygon(it, [c + Vector2(-a, -a * .6), c + Vector2(a, -a * .6), c + Vector2(0, a * .8)] if e.pai.atr.has("open") else [c + Vector2(-a * .7, -a), c + Vector2(a, 0), c + Vector2(-a * .7, a)], [tom, tom, tom])
 	for f in e.filhos: if f.tag == "#t": texto(e, f, it)
 static func _primeira(e: Elem) -> float: return e.base if e.base >= 0 else Tracado.entrelinha(e).x
 static func texto(e: Elem, t: Elem, it: RID) -> void:
@@ -393,6 +401,7 @@ static func texto(e: Elem, t: Elem, it: RID) -> void:
 			else: # o desfoque vira três contornos cada vez mais fracos
 				for k in [[.9, .16], [.55, .3], [.2, .5]]: Letra.desenha(it, m, p + Vector2(x[0], x[1]), Color(c, c.a * k[1]), maxf(1, x[2] * k[0]))
 		Letra.desenha(it, m, p, tom)
+		Letra.desenha(it, m, p, Color(tom, tom.a * .7)) # o Windows reforça a borda da letra; a segunda passada faz a mesma conta
 		var risco := str(cs.get("text-decoration", "none"))
 		if risco != "none":
 			var y := p.y + (roundf(f * .1) if risco == "underline" else -roundf(f * .28))
@@ -405,10 +414,16 @@ static func _campo(e: Elem, it: RID, d: Rect2) -> void:
 			var v := clampf((e.valor.to_float() - a) / maxf(b - a, 1e-6), 0, 1)
 			var y := d.position.y + d.size.y / 2
 			var x := d.position.x + 8 + v * (d.size.x - 16)
-			RS.canvas_item_add_rect(it, Rect2(d.position.x, y - 3, d.size.x, 6), Color("3b3b3b"))
-			RS.canvas_item_add_rect(it, Rect2(d.position.x, y - 3, x - d.position.x, 6), Color("ffb648"))
+			_pilula(it, Rect2(d.position.x + 2, y - 4, d.size.x - 4, 8), 4, Color("858585"))
+			_pilula(it, Rect2(d.position.x + 3, y - 3, d.size.x - 6, 6), 3, Color("3b3b3b"))
+			_pilula(it, Rect2(d.position.x + 2, y - 4, x - d.position.x, 8), 4, Color("ffb648"))
 			RS.canvas_item_add_circle(it, Vector2(x, y), 8, Color("ffb648"), true)
-		"color": RS.canvas_item_add_rect(it, d, Color.html(e.valor) if Color.html_is_valid(e.valor) else Color.BLACK)
+		"color": _pilula(it, d, 4, Color.html(e.valor) if Color.html_is_valid(e.valor) else Color.BLACK)
+static func _pilula(it: RID, a: Rect2, r: float, c: Color) -> void:
+	var s := StyleBoxFlat.new()
+	s.bg_color = c
+	s.set_corner_radius_all(int(r))
+	s.draw(it, a)
 
 # ---------- transform ----------
 static func transforma(e: Elem, t: String) -> Transform2D:
@@ -447,8 +462,21 @@ static func lugar(e: Elem) -> void:
 		var o := origem(e)
 		m = m * Transform2D(0, o) * transforma(e, t) * Transform2D(0, -o)
 	RS.canvas_item_set_transform(e.ci.r, m)
+	if e.pai and e.pai.cs.has("mask"): # máscara do pai: a barra recorta no desenho, o texto esmaece inteiro
+		if e.ci.has("m"): RS.material_set_param(e.ci.m, "masx", m.x.x)
+		else: opacidade(e)
+static func _mascara(e: Elem) -> float:
+	var c := _camada(str(e.pai.cs.mask))
+	if c.t != 1 or c.rep: return 1.0
+	var o := {"cam": [], "geo": [], "dir": [], "cor": [], "pos": []}
+	_poe(c, Rect2(0, 0, e.pai.w, e.pai.h), 15, Color.WHITE, o)
+	var x := (transforma(e, str(e.cs.get("transform", ""))).origin.x + e.x + e.w / 2) / maxf(e.pai.w, 1)
+	for i in range(1, o.pos.size()): if x < o.pos[i]: return lerpf(o.cor[i - 1].w, o.cor[i].w, clampf((x - o.pos[i - 1]) / maxf(o.pos[i] - o.pos[i - 1], 1e-4), 0, 1))
+	return o.cor[-1].w
 static func opacidade(e: Elem) -> void:
-	RS.canvas_item_set_modulate(e.ci.r, Color(1, 1, 1, e.anim.get("opacity", float(e.cs.get("opacity", "1")))))
+	var a: float = e.anim.get("opacity", float(e.cs.get("opacity", "1")))
+	if e.pai and e.pai.cs.has("mask") and not e.ci.has("m"): a *= _mascara(e)
+	RS.canvas_item_set_modulate(e.ci.r, Color(1, 1, 1, a))
 	RS.canvas_item_set_visible(e.ci.r, e.cs.get("visibility", "visible") != "hidden")
 
 # Cria os itens que o elemento precisa e pinta tudo.
@@ -479,16 +507,36 @@ static func pinta(e: Elem, no: RID, ordem: int) -> void:
 			RS.canvas_item_set_parent(e.ci.s, e.ci.c)
 		var b := [Tracado.borda(e, "top"), Tracado.borda(e, "right"), Tracado.borda(e, "bottom"), Tracado.borda(e, "left")]
 		RS.canvas_item_set_custom_rect(e.ci.c, true, Rect2(b[3], b[0], e.w - b[1] - b[3], e.h - b[0] - b[2]))
-		RS.canvas_item_set_clip(e.ci.c, true)
 		rolagem(e)
+	if cs.has("backdrop-filter"): _borrao(e)
 	lugar(e)
 	opacidade(e)
 	caixa(e)
 	if e.ci.has("c"): conteudo(e)
+# backdrop-filter: blur() só no que cobre a tela inteira; nos painéis, que são quase opacos, não se vê.
+static var _embaca: ShaderMaterial
+static func _borrao(e: Elem) -> void:
+	var liga: bool = e.cs["backdrop-filter"] != "none" and e.w >= Css.vw - 1 and e.h >= Css.vh - 1
+	if not liga:
+		if e.ci.has("b"): RS.canvas_item_set_visible(e.ci.b, false)
+		return
+	if not e.ci.has("b"):
+		if not _embaca:
+			_embaca = ShaderMaterial.new()
+			_embaca.shader = load("res://tela/borrao.gdshader")
+		e.ci.b = RS.canvas_item_create()
+		RS.canvas_item_set_parent(e.ci.b, e.ci.r)
+		RS.canvas_item_set_draw_behind_parent(e.ci.b, true)
+		RS.canvas_item_set_material(e.ci.b, _embaca.get_rid())
+	RS.canvas_item_set_visible(e.ci.b, true)
+	RS.canvas_item_clear(e.ci.b)
+	RS.canvas_item_set_copy_to_backbuffer(e.ci.b, true, Rect2())
+	RS.canvas_item_add_rect(e.ci.b, Rect2(0, 0, e.w, e.h), Color.WHITE)
 static func rolagem(e: Elem) -> void:
 	if not e.ci.has("s"): return
 	RS.canvas_item_set_transform(e.ci.s, Transform2D(0, Vector2(0, -e.rola)))
 	RS.canvas_item_clear(e.ci.c)
+	RS.canvas_item_set_clip(e.ci.c, true) # limpar o item desliga o recorte
 	var alt := e.h - Tracado.borda(e, "top") - Tracado.borda(e, "bottom")
 	if e.cs.get("overflow") == "auto" and e.cheio > alt + .5:
 		var t := maxf(24, alt * alt / e.cheio)

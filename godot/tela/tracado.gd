@@ -2,7 +2,7 @@ class_name Tracado
 # Posição e tamanho de cada elemento, pelas regras do navegador que o jogo usa: bloco, linha de texto, flex, grid e absoluto.
 # e.x, e.y, e.w, e.h são a caixa de borda, em relação à caixa de borda do pai. Largura entra pronta em traca(); altura entra pronta ou NAN.
 
-const BARRA_ROLA := 10.0 # scrollbar-width: thin no Windows
+static func barra_rola(e: Elem) -> float: return 10.0 if e.cs.get("scrollbar-width", "") == "thin" else 15.0 # medidas do navegador no Windows
 const LINHA := ["inline", "inline-block", "inline-flex", "inline-grid"]
 
 static func disp(e: Elem) -> String: return e.cs.get("display", "inline")
@@ -50,9 +50,9 @@ static func prende(e: Elem, eixo: String, v: float, base: float, pct_ok := true)
 static func natural(e: Elem) -> Vector2:
 	match e.tag:
 		"img":
+			if e.atr.has("width") and e.atr.has("height"): return Vector2(float(e.atr.width), float(e.atr.height))
 			var t := Pintura.imagem(str(e.atr.get("src", "")))
-			if t: return t.get_size()
-			return Vector2(float(e.atr.get("width", 0)), float(e.atr.get("height", 0)))
+			return t.get_size() if t else Vector2.ZERO
 		"canvas": return Vector2(float(e.atr.get("width", 300)), float(e.atr.get("height", 150)))
 		"svg": return Vector2(float(e.atr.get("width", 300)), float(e.atr.get("height", 150)))
 		"input":
@@ -194,7 +194,12 @@ static func palavras(t: Elem) -> Array:
 				l.append(["", 0.0, false, true])
 				esp = false
 			else: esp = true
-		else: a += s[i]
+		else:
+			a += s[i]
+			if c == 45 and a.length() > 1 and i + 1 < s.length() and s.unicode_at(i + 1) > 57: # depois do hífen pode quebrar
+				l.append([a, 0.0, esp, false, true])
+				a = ""
+				esp = false
 	if a != "": l.append([a, 0.0, esp, false])
 	elif esp: l.append(["", 0.0, true, false])
 	for q in l: if q[0] != "": q[1] = _med(p, q[0]).w
@@ -272,7 +277,7 @@ static func traca(e: Elem, w: float, h := NAN) -> void:
 	var fim: float = h if not is_nan(h) else prende(e, "height", pede, _altura_cb(e), not is_nan(_altura_cb(e)))
 	e._barra = rola_ and pede > fim + .5
 	if e._barra: # a barra ocupa lugar: mede de novo mais estreito
-		c = _conteudo(e, w - q[1] - q[3] - BARRA_ROLA, h - q[0] - q[2])
+		c = _conteudo(e, w - q[1] - q[3] - barra_rola(e), h - q[0] - q[2])
 		pede = c + q[0] + q[2]
 	elif e.tag == "button" and not disp(e) in ["flex", "grid"] and fim > pede + .01: # botão centra o que tem dentro
 		var d: float = (fim - pede) / 2
@@ -367,10 +372,10 @@ static func _bloco(e: Elem, w: float, h: float) -> float:
 		i += 1
 		var fw := largura_em(f, w, not f.tag in ["button", "legend"])
 		traca(f, fw, altura_em(f, h))
-		var mt := maxf(margem(f, "top", w), f._mt)
-		var mb := maxf(margem(f, "bottom", w), f._mb)
+		var mt := _junta(margem(f, "top", w), f._mt)
+		var mb := _junta(margem(f, "bottom", w), f._mb)
 		if primeiro and cola_cima: e._mt = mt
-		else: y += maxf(m_ant, mt)
+		else: y += _junta(m_ant, mt)
 		primeiro = false
 		f.x = q[3] + margem(f, "left", w)
 		if auto(f, "left"): f.x = q[3] + maxf(0, w - fw - margem(f, "right", w)) / (2.0 if auto(f, "right") else 1.0)
@@ -381,6 +386,9 @@ static func _bloco(e: Elem, w: float, h: float) -> float:
 	if cola_baixo: e._mb = m_ant
 	else: y += m_ant
 	return y
+
+# Margens vizinhas viram uma só: a maior; negativa desconta.
+static func _junta(a: float, b: float) -> float: return maxf(maxf(a, b), 0) + minf(minf(a, b), 0)
 
 static func _linhas_soltas(t: Elem, w: float) -> void:
 	var r := Corrida.new(t.pai, w)
@@ -476,7 +484,7 @@ class Corrida:
 			e.y = 0
 			for q in Tracado.palavras(e):
 				if q[3]: pecas.append(["n", e, 0.0, false, null])
-				else: pecas.append(["p", e, q[1], q[2], q[0]])
+				else: pecas.append(["p", e, q[1], q[2], q[0], q.size() > 4])
 			return
 		if e.tag == "br": pecas.append(["n", e, 0.0, false, null])
 		elif Tracado.fora(e): pecas.append(["a", e, 0.0, false, null])
@@ -491,6 +499,7 @@ class Corrida:
 			pecas.append(["c", e, e.w + Tracado.margem(e, "left") + Tracado.margem(e, "right"), false, null])
 	# Quebra em linhas e põe tudo no lugar, a partir de (x0, y0) na caixa do dono. Devolve a altura.
 	func fecha(x0: float, y0: float) -> float:
+		if dono.tag == "summary" and Tracado.disp(dono) == "list-item": pecas.push_front(["m", dono, Tracado.fs(dono) * 1.0593, false, null]) # o triângulo
 		var reto: bool = dono.cs.get("white-space", "normal") == "nowrap"
 		var linhas := [[]]
 		var x := 0.0
@@ -514,13 +523,14 @@ class Corrida:
 					# quem está colado sem espaço vai junto
 					var junto: float = p[2]
 					var j := i + 1
-					while j < pecas.size() and pecas[j][0] != "n" and pecas[j][0] != "c" and p[0] != "c":
+					while j < pecas.size() and pecas[j][0] != "n" and pecas[j][0] != "c" and p[0] != "c" and not (p.size() > 5 and p[5]):
 						if pecas[j][0] == "p" and pecas[j][3]: break
 						if pecas[j][0] == "p" or pecas[j][0] == ")": junto += pecas[j][2]
 						if pecas[j][0] == "(": break
 						j += 1
-					var cola: bool = p[0] == "p" and not esp and x > 0 and _ultimo(linha) == "p"
-					if not reto and x > 0 and x + s + junto > w + .02 and not cola and (esp or p[0] == "c" or _ultimo(linha) == "c"):
+					var hifen: bool = linha.size() > 0 and linha[-1][0].size() > 5 and linha[-1][0][5]
+					var cola: bool = p[0] == "p" and not esp and x > 0 and _ultimo(linha) == "p" and not hifen
+					if not reto and x > 0 and x + s + junto > w + .02 and not cola and (esp or hifen or p[0] == "c" or _ultimo(linha) == "c"):
 						var abre := []
 						while linha and linha[-1][0][0] == "(": abre.push_front(linha.pop_back())
 						linhas.append([])
@@ -551,7 +561,7 @@ class Corrida:
 		var alinha: String = dono.cs.get("text-align", "left")
 		var y := y0
 		var forro := Tracado.entrelinha(dono)
-		var ab := []
+		var abertos := {} # elemento em linha aberto → a caixa que já ocupou: [esquerda, topo, direita, base]
 		for l: Array in linhas:
 			var a := forro.x
 			var d := forro.y
@@ -577,7 +587,6 @@ class Corrida:
 			elif alinha == "right": dx += maxf(0, w - larg)
 			var by := y + a
 			if base < 0: base = by
-			var abertos := []
 			for t in l:
 				var p: Array = t[0]
 				var e: Elem = p[1]
@@ -598,7 +607,6 @@ class Corrida:
 						e.xe = x0
 						e.ye = y
 					"(":
-						abertos.append(e)
 						var h := Letra.altura(Tracado.fs(e))
 						var q := Tracado.moldura(e)
 						e.x = px + Tracado.margem(e, "left")
@@ -606,7 +614,19 @@ class Corrida:
 						e.h = h.x + h.y + q[0] + q[2]
 						e.w = 0
 						e.base = h.x + q[0]
-					")": e.w = px + p[2] - Tracado.margem(e, "right") - e.x
+						abertos[e] = [e.x, e.y, e.x, e.y + e.h]
+					")":
+						var c: Array = abertos[e]
+						var h := Letra.altura(Tracado.fs(e))
+						c[2] = maxf(c[2], px + p[2] - Tracado.margem(e, "right"))
+						c[3] = maxf(c[3], by - _sobe(e) + h.y + Tracado.moldura(e)[2])
+						e.x = c[0]
+						e.w = c[2] - c[0]
+						e.h = c[3] - e.y
+						abertos.erase(e)
+			for e in abertos: # continua na linha de baixo
+				abertos[e][0] = minf(abertos[e][0], x0)
+				abertos[e][2] = maxf(abertos[e][2], dx + larg)
 			y += a + d
 		# De coordenada da caixa do dono para a do pai de cada um.
 		var canto := {}
@@ -1107,7 +1127,7 @@ class Grade:
 			var ha := Tracado.altura_em(f, h if rows.size() == 1 else NAN)
 			Tracado.traca(f, fw, ha)
 			if f.tag != "#t" and f._barra and not js in ["normal", "stretch"] and fw < cel and not f.cs.has("width"): # a barra de rolagem alarga quem tem a largura do conteúdo
-				it.fw = minf(fw + Tracado.BARRA_ROLA, cel)
+				it.fw = minf(fw + Tracado.barra_rola(f), cel)
 				Tracado.traca(f, it.fw, ha)
 			it.alto = f.h + Tracado.margem(f, "top", w) + Tracado.margem(f, "bottom", w)
 			it.as = f.cs.get("align-self", ai) if f.tag != "#t" else ai
