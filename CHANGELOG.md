@@ -4,6 +4,13 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.57.1 | 24/12/2026 | Covis de chefe consertados
+
+### Corrigido
+- O sino do Sandworm que fica na faixa entre dois biomas acordava o verme, e ele desistia sem atacar.
+- Alguns observatórios do Guardião nasciam com a entrada que não dava para subir a pé.
+- Na cratera da Fênix, quem caía no magma entre o ninho e a beira podia ficar um pouco longe demais da saída.
+
 ## 1.57.0 | 24/12/2026 | Construtor mais completo e florestas ao longe
 
 ### Adicionado

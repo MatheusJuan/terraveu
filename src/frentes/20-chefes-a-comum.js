@@ -19,12 +19,15 @@ const CH_dist = p => Math.hypot(p[0] - J.j.p[0], (p[1] - J.j.p[1]) * .5, p[2] - 
 const CH_treme = (v, p) => { CH.tremor = Math.max(CH.tremor, p ? v * CH_alto(p, 40) : v); };
 
 /* ---------- o chão ---------- */
+// Areia, ou chão de fronteira que é pelo menos metade areia (mixABD: biomas A e B, 2 é areia; D é a parte de B em quartos).
+// Sem isto, o sino que cai no gradiente entre biomas acorda o verme e ele desiste por não achar por onde sair.
+const CH_areia = id => { if (id === B.areia) return true; const m = /^mix(\d)(\d)(\d)$/.exec(blocos[id].k); return !!m && (m[2] === '2' ? m[3] / 4 : m[1] === '2' ? 1 - m[3] / 4 : 0) >= .5; };
 // Topo natural da coluna. limpo: sem obra do jogador, ruína, costela nem teto por cima; ok: além disso, é areia, e ele pode sair por ali.
 // Cacto não conta: o chefe passa por ele sem quebrar. Bulbeira natural também não: ele a derruba (CH_derruba). A plantada é obra, e lugar esvaziado acima do chão não é.
 function CH_solo(x, z) {
   x = Math.floor(x); z = Math.floor(z); const k = x + ',' + z; let c = CH.solo.get(k); if (c) return c; const { h } = J.g.coluna(x, z), pronto = J.m.chunk(x >> 4, z >> 4); let limpo = !!pronto && h > Nucleo.MAR;
   for (let y = h - 7; limpo && y <= h + 10; y++) { const v = J.m.get(x, y, z); if (posto(x, y, z) && (v || y <= h) || y > h && (SOLIDO[v] && v !== B.espinheiro && !blocos[v].tronco || NIVEL[v])) limpo = false; }
-  c = { y: h + 1, limpo, ok: limpo && J.m.get(x, h, z) === B.areia }; if (pronto) CH.solo.set(k, c); return c;
+  c = { y: h + 1, limpo, ok: limpo && CH_areia(J.m.get(x, h, z)) }; if (pronto) CH.solo.set(k, c); return c;
 }
 const CH_chao = (x, z) => CH_solo(x, z).y;
 const CH_livre = (x, z, r) => { for (let a = -Math.ceil(r); a <= r; a++) for (let b = -Math.ceil(r); b <= r; b++) if (a * a + b * b <= r * r && !CH_solo(x + a, z + b).ok) return false; return true; };

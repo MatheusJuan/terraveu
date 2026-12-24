@@ -4,6 +4,16 @@
 {
   const REG = 448, PISO = 15.6, MURO = 17.4, PATIO = 23, vistos = new WeakMap(), memo = (g, rx, rz, faz) => { let m = vistos.get(g.coluna); if (!m) vistos.set(g.coluna, m = new Map()); const k = rx + ',' + rz; if (!m.has(k)) m.set(k, faz()); return m.get(k); };
   const doTunel = ({ ent: [ex, , ez], pe: [bx, , bz] }, x, z) => { const n = Math.ceil(Math.hypot(bx - ex, bz - ez) / 4); let m = 1e9; for (let i = 0; i <= n; i++) m = Math.min(m, Math.hypot(ex + (bx - ex) * i / n - x, ez + (bz - ez) * i / n - z)); return m; };
+  // A entrada precisa se vencer a pé. Refaz, só com as alturas, o chão que erguer() vai deixar (pátio, degraus de meio bloco
+  // e o terreno depois deles) e recusa o lado em que algum passo passa de um bloco ou cai numa boca de gruta.
+  const sobeAPe = (g, x, z, y, dx, dz) => [-2, 0, 2].every(v => {
+    let antes = null; for (let u = 36; u >= 16; u--) {
+      const X = x + u * dx - v * dz, Z = z + u * dz + v * dx, { h } = g.coluna(X, Z), t = Math.max(0, u - PATIO), falta = 2 * Math.abs(h - y);
+      const natural = u >= 35 || t > 0 && t >= falta, chao = natural ? h + 1 : y + 1 + (h > y ? .5 : -.5) * Math.min(t, falta);
+      if (natural && g.cavado(X, h, Z) || antes !== null && Math.abs(chao - antes) > 1) return false; antes = chao;
+    }
+    return antes === y + 1;
+  });
   // Tudo se decide pelo centro. y: bloco do piso; (dx, dz): para onde a entrada olha.
   const lugar = (g, rx, rz) => memo(g, rx, rz, () => {
     if (g.sorteio(g.mistura(g.seed ^ 0x51ac, rx, rz))() > .5) return null; // raro: metade dos lugares
@@ -13,7 +23,7 @@
       let lo = c.h, hi = c.h, soma = 0, ok = true; for (let k = 0; k < 24 && ok; k++) { const a = k * .5236 + (k > 11 ? .26 : 0), d = k > 11 ? 17 : 9, q = g.coluna(Math.round(x + Math.cos(a) * d), Math.round(z + Math.sin(a) * d)); lo = Math.min(lo, q.h); hi = Math.max(hi, q.h); soma += q.h; if (!bom(q) || q.h <= g.MAR || hi - lo > 5) ok = false; } if (!ok) continue;
       for (let k = 0; k < 40 && ok; k++) { const a = k * .7854 + (k >> 3) * .4, q = g.coluna(Math.round(x + Math.cos(a) * (26 + (k >> 3) * 12)), Math.round(z + Math.sin(a) * (26 + (k >> 3) * 12))); if (!bom(q) && !(q.bio === B_.PRAIA && k > 15) || q.mancha_t) ok = false; } if (!ok) continue;
       if (!g.livre(x, z, 64) /* a obra mais perto fica a quase trinta blocos da beira da ruína */ || g.minasPerto(x, z).some(m => Math.hypot(m.x - x, m.z - z) < 40) || g.estruturasPerto(x, z).some(e => Math.hypot(e.x - x, e.z - z) < 34) || g.cavernasPerto(x, z).some(s => Math.hypot(s.ent[0] - x, s.ent[2] - z) < 44 || doTunel(s, x, z) < 24)) continue;
-      const y = Math.round(soma / 24); let m = null; for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { let e = 0; for (let d = 20; d <= 32; d += 3) e = Math.max(e, Math.abs(g.coluna(x + dx * d, z + dz * d).h - y)); if (!m || e < m.e) m = { e, dx, dz }; } if (m.e > 5) continue;
+      const y = Math.round(soma / 24); let m = null; for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { let e = 0; for (let d = 20; d <= 32; d += 3) e = Math.max(e, Math.abs(g.coluna(x + dx * d, z + dz * d).h - y)); if (e <= 5 && (!m || e < m.e) && sobeAPe(g, x, z, y, dx, dz)) m = { e, dx, dz }; } if (!m) continue;
       return { x, z, y, dx: m.dx, dz: m.dz };
     }
     return null;
