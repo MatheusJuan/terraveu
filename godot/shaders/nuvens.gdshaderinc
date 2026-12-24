@@ -1,5 +1,5 @@
 // Nuvens e aurora do jogo (FS_CEU). Pede comum.gdshaderinc antes.
-float dens(vec3 p) { vec2 q = p.xz * .0011 + uTempo * vec2(.0009, .0004); float b = textureLod(uRuido, q, 0.).r * .68 + textureLod(uRuido, q * 3.3 + .3, 0.).g * .32, h = (p.y - 150.) / 46.; return clamp((b - .53 - .035 * uNoite - pow(abs(h - .32), 1.6) * .32) * 6., 0., 1.); }
+float dens(vec3 p) { vec2 q = p.xz * .0011 + uTempo * vec2(.0009, .0004); float b = textureLod(uRuido, q, 0.).r * .68 + textureLod(uRuido, q * 3.3 + .3, 0.).g * .32, h = (p.y - 150.) / 46.; return clamp((b - .53 + uCob * .3 - .035 * uNoite - pow(abs(h - .32), 1.6) * .32) * 6., 0., 1.); }
 vec4 nuvens(vec3 cam, vec3 d, int n, float j) {
 	if (d.y < .025) return vec4(0.);
 	float a = (150. - cam.y) / d.y, b = (196. - cam.y) / d.y, pa = (min(b, a + 420.) - a) / float(n), T = 1.; vec3 c = vec3(0.);

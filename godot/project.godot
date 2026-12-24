@@ -1,14 +1,14 @@
-; Prova de conceito do Terravéu no Godot. Não é o jogo nem uma alfa: ver docs/MIGRACAO-GODOT.md
+; Porte experimental do Terravéu para o Godot. Ver docs/godot/CONTRATO.md
 config_version=5
 
 [application]
 
-config/name="Terravéu POC Godot"
-config/description="Prova de conceito: o mundo e os modelos do Terravéu rodando no Godot"
-config/version="0.1.0"
+config/name="Terravéu Godot (experimental)"
+config/description="Porte experimental da alfa do Terravéu para o Godot"
+config/version="0.2.0"
 config/use_custom_user_dir=true
-config/custom_user_dir_name="Terraveu-POC-Godot"
-run/main_scene="res://cenas/jogo.tscn"
+config/custom_user_dir_name="Terraveu-Godot-Alfa"
+run/main_scene="res://cenas/alfa.tscn"
 config/features=PackedStringArray("4.6")
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.1, 0.14, 0.19, 1)
@@ -83,6 +83,78 @@ uNoite={
 uCeuCam={
 "type": "float",
 "value": 1.0
+}
+uFecha={
+"type": "float",
+"value": 0.0
+}
+uCorT={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uCob={
+"type": "float",
+"value": 0.0
+}
+uMolha={
+"type": "float",
+"value": 0.0
+}
+uPingo={
+"type": "float",
+"value": 0.0
+}
+uMao={
+"type": "float",
+"value": 0.0
+}
+uMaoP={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uMgN={
+"type": "int",
+"value": 0
+}
+uMgP0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgP1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgP2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgP3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgP4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgC0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgC1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgC2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgC3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgC4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
 uRuido={
 "type": "sampler2D",
