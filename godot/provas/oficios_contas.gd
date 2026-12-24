@@ -61,6 +61,8 @@ func _initialize() -> void:
 	print("%d cenas, %d com diferença; %d comparações, %d diferenças, maior desvio aceito %.6f" % [G.cenas.size(), cenasRuins, contas, ruins, maior])
 	print("oficios: ", "TUDO IGUAL" if not ruins else "HÁ DIFERENÇAS")
 	Partes.soltar()
+	load("res://base/base.gd").set("_r", Callable())
+	Fecho.soltar()
 	quit(1 if ruins else 0)
 
 func erro(onde: String, a, b) -> void:
