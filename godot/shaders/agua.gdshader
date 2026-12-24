@@ -14,6 +14,7 @@ varying vec4 vL;
 varying flat int vN;
 varying flat int vB;
 varying vec3 vSol;
+varying float vLonge;
 const vec3 K[6] = vec3[6](vec3(1, 0, 0), vec3(-1, 0, 0), vec3(0, 1, 0), vec3(0, -1, 0), vec3(0, 0, 1), vec3(0, 0, -1));
 
 void vertex() {
@@ -67,6 +68,7 @@ void fragment() {
 		} else { float fr = smoothstep(.35, .75, 1. - abs(dot(V, N))); cor0 = cor1 = mix(c, vec3(.02, .16, .19) * (uAmb * 1.5 + uLuzCor * .1) * ceu, fr * .85); }
 	}
 	ALBEDO = vec3(1.); EMISSION = cor0 * passa + junta; vSol = vL.x > .4 ? (cor1 - cor0) * passa : vec3(0.);
+	vLonge = longe_da_sombra(vW, CAMERA_POSITION_WORLD); LIGHT_VERTEX = (VIEW_MATRIX * vec4(onde_ha_sombra(vW, vec3(0., 1., 0.), vLonge), 1.)).xyz;
 }
 
-void light() { DIFFUSE_LIGHT += vSol * ATTENUATION; }
+void light() { DIFFUSE_LIGHT += vSol * mix(ATTENUATION, 1., smoothstep(.85, .97, vLonge)); }

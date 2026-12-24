@@ -22,9 +22,9 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 | Céu tingido do vulcão | igual | Todas as fotos de mundo estão ao lado do vulcão |
 | Gases do pântano, fumaça e fagulhas do vulcão | igual | Fotos `vulcao` e `pantano`: metade dos pontos a 1; a pluma sai da mesma cratera. O recorte do mundo não tem pântano: a foto usa a campina com os dois lados achando que é um |
 | Lanterna e luzes de magia (cinco vagas) | igual | Foto `pecas_magia`: média 3,7, igual à da cena sem elas |
-| Luz volumétrica | parcial | Mesma conta; a sombra vem do mapa do céu, e não do mapa de sombra, que o Godot não empresta. Foto `tarde`: metade dos pontos a 2 |
-| Raios de sol | parcial | Porte da POC, sem mudança; falta uma foto com o sol à vista |
-| Sombra do sol | parcial | É a do motor, com o viés e o borrão do jogo. Duas varreduras de viés, normal e borrão contra as fotos das peças (30 combinações com sombra); os valores usados, 0,2 m, 1,2 e 1,6, ficam entre os medidos. Falta conferir ao pé das criaturas |
+| Luz volumétrica | parcial | Mesma conta; a sombra vem do mapa do céu, e não do mapa de sombra, que o Godot não empresta. Foto `tarde`. Grão igual ao do jogo, 1,0 (era 3,25) |
+| Raios de sol | igual | Foto `sol`, de frente para ele: média 3,4. Grão por ponto: 0,75 contra 0,50 do jogo (era 2,75) |
+| Sombra do sol | igual | O mapa é o do motor; o viés é a conta de `sombra()`, posta no sombreador com `LIGHT_VERTEX`. Fotos: peças a 1,7; Alta e Ultra a 5,2 e 5,1 (eram 14,8), com planta e árvore fazendo sombra. **Depende da frente mundo:** ligar `cast_shadow` de `planta`, `arv` e `arvL` quando `Tela.QUAL[...].tapas > 6` |
 | Brilho em volta das luzes | parcial | É o do motor; o halo sai um pouco mais largo |
 | Contorno do bloco e rachadura | igual | Sombreador da POC; posição e progresso em `provas/ar_conta.gd` |
 | Qualidades, distância e resolução dinâmica | igual | Tabela `QUAL` comparada com a do jogo; queda e volta da resolução em `provas/ar_conta.gd` |

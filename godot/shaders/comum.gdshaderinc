@@ -34,6 +34,13 @@ global uniform vec4 uMgC3;
 global uniform vec4 uMgC4;
 global uniform sampler2D uRuido : filter_linear_mipmap, repeat_enable;
 
+global uniform float uAlcance; // até onde vai a sombra: min(chunks × 16, 120), o R do jogo
+
+// De onde o motor consulta a sombra, com o viés de sombra() em src/render.js: um pouco na direção da face, um quarto de bloco na do sol, e mais com a distância. O viés do motor cresce dez vezes de uma faixa para a outra; por isso fica em zero.
+// l: distância à câmera no plano da luz, de 0 a 1. De .85 em diante a sombra some.
+float longe_da_sombra(vec3 w, vec3 cam) { vec3 v = w - cam; return length(v - uLuz * dot(v, uLuz)) / uAlcance; }
+vec3 onde_ha_sombra(vec3 w, vec3 n, float l) { return w + n * (.035 + .3 * l) + uLuz * (.2514 + .5028 * l); }
+
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 
 vec3 ceuBase(vec3 d) {
