@@ -11,7 +11,7 @@ const pagina = (css, mais = {}) => gravar('tela/pagina.json', JSON.stringify({ c
 async function tabelas() {
   const T = await jogoNoNode(), a = x => T.avalia(x), TAL = a('TAL'), t = {};
   for (const n of ['EQUIP_ICO', 'ICO_FICHA', 'CLIMA_ICO', 'RUMOS', 'ZOOMS', 'TAMANHOS', 'VEIOS', 'GANHO', 'CORES', 'ICONES', 'BAT', 'PERIGO', 'NOME_BIOMA', 'BICHOS', 'RODA', 'GITHUB']) t[n] = a(n);
-  t.QUAL = Object.fromEntries(Object.entries(a('QUAL')).map(([k, q]) => [k, { nome: q.nome, dist: q.dist }])); t.FAIXAS = a('FAIXAS').map(f => f.slice(0, 5)); t.ROTULO = a('ROTULO');
+  t.QUAL = Object.fromEntries(Object.entries(a('QUAL')).map(([k, q]) => [k, { nome: q.nome, dist: q.dist }])); t.FAIXAS = a('FAIXAS').map(f => f.slice(0, 5)); t.ROTULO = a('ROTULO'); t.TRAJES = a('TRAJES');
   t.TAL = Object.fromEntries(Object.entries(TAL).map(([k, [nome, ic, d, pct, extra]]) => [k, { nome, ic, d, pct: [0, 1, 2, 3, 4, 5, 6].map(n => pct(n)), extra: [0, 1, 2, 3, 4, 5].map(n => extra(n)) }]));
   for (const n of ['CAP_GERADOR', 'T_FUSAO', 'VEL_MK2']) t[n] = a('Nucleo.' + n); const vivo = a('J').j; a("J").j ??= a('novoJogador')([0, 60, 0]); t.PASSOS = a('PASSOS').map(p => [p[0], p[2]()]); t.manual = a('telaManual()'); a('J').j = vivo;
   t.MERCADORES = Object.fromEntries(Object.entries(a('MERCADORES')).map(([k, m]) => [k, { n: m.n, cor: m.cor, icone: m.icone }])); t.AMIGO = a('AMIGO'); t.MAR = a('Nucleo.MAR'); t.H = a('Nucleo.H'); t.CAMA = a('CAMA'); t.BAU_LADOS = [0, 1, 2, 3].map(v => a('Objetos').nome('bau', v)); t.OPACO = Array.from(a('Nucleo.OP'), Number); t.TIPOS = Array.from(a('TIPOS')); { // o painel do modo fotografia, montado pelo próprio trecho de src/foto.js

@@ -80,6 +80,7 @@ static func monta(cena: Node) -> void:
 	Menus.liga(fonte.mudancas)
 	_ouve()
 	Foto.monta()
+	Pessoa.monta()
 	aplicarOpcoes()
 
 # ---------- carga ----------
@@ -746,8 +747,7 @@ static func bussola():
 	var rumo: float = -rad_to_deg(j.yaw)
 	for i in marcas.size():
 		var r := volta(i * 15 - rumo)
-		marcas[i].oculto = absf(r) > 95
-		if absf(r) <= 95: marcas[i].est("left", "%.2f%%" % (50 + r / 90 * 50))
+		marcas[i].est("left", "%.2f%%" % (50 + r / 90 * 50) if absf(r) <= 95 else "-50%") # fora da faixa, o recorte esconde
 	var fg := S("#rumoFogos")
 	var marcadas: Array = j.fogueiras.duplicate()
 	var fav = Mercado.favorito()

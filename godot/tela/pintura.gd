@@ -517,7 +517,9 @@ static func pinta(e: Elem, no: RID, ordem: int) -> void:
 	var cs := e.cs
 	if not e.ci.has("r"):
 		e.ci.r = RS.canvas_item_create()
-	RS.canvas_item_set_parent(e.ci.r, no)
+	if e.ci.get("pai") != no: # pendurar de novo joga o item para o fim da fila
+		e.ci.pai = no
+		RS.canvas_item_set_parent(e.ci.r, no)
 	RS.canvas_item_set_draw_index(e.ci.r, ordem)
 	var corta: bool = cs.get("overflow", "visible") != "visible"
 	var redondo: bool = e.tag == "canvas" and cs.has("border-radius")

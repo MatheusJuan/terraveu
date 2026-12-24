@@ -62,7 +62,7 @@ static func mostrar(id: String) -> void:
 	if id == "opcoes": opcoes()
 	Tela_.pagina.teclado = false
 	Tela_.pagina.focar(S("#" + id).achar("button, input"))
-	Personagem.telaPessoa(id)
+	Pessoa.telaPessoa(id)
 
 static func listarMundos() -> void:
 	var l: Array = Salvar.ler("mundos", [])

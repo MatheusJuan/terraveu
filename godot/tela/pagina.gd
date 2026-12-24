@@ -174,7 +174,7 @@ func atualizar() -> void:
 		_absolutos(raiz)
 		_tracar.clear()
 		_repinta.clear()
-		_pintar(raiz, get_canvas_item(), 0, true)
+		_pintar(raiz, get_canvas_item(), -1, true) # atrás dos campos de texto, que são nós de verdade
 		medido.tudo = Time.get_ticks_usec() - t0
 		return
 	if _sujos:
@@ -262,7 +262,7 @@ func _retraca() -> void:
 	for p: Elem in feitos:
 		if _dentro_de(p, feitos): continue
 		_absolutos(p)
-		if not p.pai: _pintar(p, get_canvas_item(), 0)
+		if not p.pai: _pintar(p, get_canvas_item(), -1)
 		else:
 			while p.pai and not p.pai.ci.has("r"): p = p.pai # o pai também aparece agora
 			_pintar(p, _no_de(p), _ordem_de(p))
@@ -724,7 +724,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	if Tela_.pagina == self and ev is InputEventKey and Foto.tecla(ev): return get_viewport().set_input_as_handled()
 	if J.estado == "jogo" or not ev is InputEventKey or not ev.pressed: return
 	if Tela_.pagina == self and CenaMenu.pula(): return get_viewport().set_input_as_handled()
-	if tecla(ev): get_viewport().set_input_as_handled()
+	if Pessoa.tecla(ev.keycode) or tecla(ev): get_viewport().set_input_as_handled()
 # Tab, setas, Enter e Espaço, onde a página está à frente. Devolve se usou a tecla.
 func tecla(ev: InputEventKey) -> bool:
 	if not ev.pressed: return false
