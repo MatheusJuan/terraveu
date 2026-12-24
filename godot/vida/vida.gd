@@ -12,6 +12,12 @@ class_name Vida
 const F = preload("res://vida/fora.gd")
 static var MOB := {}
 static var B := {}
+static var CAIXAS := [] # as caixas de colisão de cada bloco
+# O que Oficios e o laço chamam de Vida e mora em outro arquivo desta pasta.
+static func desenharPeixes() -> void: VidaPeixes.desenharPeixes()
+static func desenharAve(b: int, x: float, y: float, z: float, yaw: float, t: float, i: int) -> void: VidaPeixes.desenharAve(b, x, y, z, yaw, t, i)
+static func BI_ondeLume(l: Dictionary) -> bool: return VidaPeixes.BI_ondeLume(l)
+static func BI_pescouLume() -> void: VidaPeixes.BI_pescouLume()
 # O que toda criatura tem desde que nasce. No original, campo que falta vale undefined, e `|| 0` resolve.
 const CAMPOS := {"bravo": false, "bote": 0.0, "fogo": 0.0, "veneno": 0.0, "tickVeneno": 0.0, "manso": false, "filhote": 0.0, "amor": 0.0, "cria": 0.0, "pelado": 0.0, "busca": 0.0, "margem": null, "desvioT": 0.0, "desvio": 0.0, "passeia": false, "investe": 0.0,
 	"golpe": null, "golpeT": 0.0, "acertou": false, "pegou": false, "raiva": 0.0, "barrado": 0.0, "oculto": false}
@@ -20,8 +26,11 @@ static func carregar() -> void:
 	if MOB: return
 	Blocos.carregar()
 	B = Blocos.num
+	for b in Blocos.lista: CAIXAS.append(b.colisao.map(func(c): return PackedFloat64Array(c))) # quem não é sólido tem lista vazia
 	MOB = Dados.ler("MOB")
-	for k in MOB: MOB[k].campos = {}
+	for k in MOB:
+		MOB[k].campos = {}
+		if MOB[k].has("come"): Dados.ler("COMIDA")[k] = MOB[k].come # quem come o quê mora em MOB, para a criação e os robôs lerem do mesmo lugar
 	_nasce_dos_antigos()
 	VidaFauna.liga()
 	VidaBiomas.liga()
@@ -41,6 +50,18 @@ static func liga() -> void:
 	Frentes.nova({"nome": "fauna", "tick": VidaFauna.FA_tickCogumelos})
 	Frentes.nova({"nome": "biomas", "tick": VidaBiomas.tick})
 	VidaDesenho.liga()
+
+# Ao sair do programa: função guardada em tabela viva mais que a linguagem, e o Godot cai depois de fechar. Chame antes de quit(); depois disto não há mais criatura.
+static func solta() -> void:
+	J.mobs = []
+	for k in MOB:
+		for d in [MOB[k]] + MOB[k].get("golpes", {}).values():
+			for q in d.keys():
+				if d[q] is Callable: d.erase(q)
+	MOB = {}
+	VidaBiomas.NASCEM = []
+	VidaFora.troca = {}
+	VidaFora.azar = Callable()
 
 static func criarMob(t: String, p: Vector3) -> Dictionary:
 	carregar()
@@ -120,13 +141,22 @@ static func eixo(e: Dictionary, a: int, d: float) -> bool:
 	var z1 := p.z + l
 	var lim := INF
 	var w = J.m
-	var lista := Blocos.lista
-	for y in range(floori(y0) - 1, floori(y1) + 1):
-		for x in range(floori(x0), floori(x1) + 1):
-			for z in range(floori(z0), floori(z1) + 1):
-				var id: int = w.pegar(x, y, z)
-				if id == 0: continue
-				for c in lista[id].colisao:
+	var S := Blocos.SOLIDO
+	var cx0 := floori(x0)
+	var cx1 := floori(x1) + 1
+	var cz0 := floori(z0)
+	var cz1 := floori(z1) + 1
+	var cy0 := floori(y0) - 1
+	var cy1 := floori(y1) + 1
+	# Quase sempre o corpo cabe num chunk só: aí os bytes dele saem direto, sem uma chamada por bloco.
+	var q = w.chunk(cx0 >> 4, cz0 >> 4) if cx0 >> 4 == cx1 - 1 >> 4 and cz0 >> 4 == cz1 - 1 >> 4 and cy0 >= 0 and cy1 <= Mundo.H else null
+	var bytes: PackedByteArray = q.b if q else PackedByteArray()
+	for y in range(cy0, cy1):
+		for x in range(cx0, cx1):
+			for z in range(cz0, cz1):
+				var id: int = bytes[x & 15 | (z & 15) << 4 | y << 8] if q else w.pegar(x, y, z)
+				if not S[id]: continue
+				for c: PackedFloat64Array in CAIXAS[id]:
 					if x0 >= x + c[3] or x1 <= x + c[0] or y0 >= y + c[4] or y1 <= y + c[1] or z0 >= z + c[5] or z1 <= z + c[2]: continue
 					var v: float = (x if a == 0 else y if a == 1 else z) + (c[a] if d > 0 else c[a + 3])
 					lim = v if lim == INF else minf(lim, v) if d > 0 else maxf(lim, v)
@@ -145,6 +175,7 @@ static func mobs(dt: float) -> void:
 	var NIVEL := Blocos.NIVEL
 	var LAVA := Blocos.LAVA
 	for m: Dictionary in J.mobs.duplicate():
+		if not m.has("manso"): m.merge(CAMPOS) # pedaço de chefe que outra frente pôs na lista à mão
 		var D: Dictionary = m.d
 		var dx: float = j.p.x - m.p.x
 		var dy: float = j.p.y - m.p.y
@@ -152,7 +183,7 @@ static func mobs(dt: float) -> void:
 		var dh := hip(dx, dz)
 		var dist := hip(dh, dy)
 		if dist > 78 or not J.m.chunk(floori(m.p.x) >> 4, floori(m.p.z) >> 4):
-			if m.manso: J.rebanho.append(VidaCriacao.guardaMob(m))
+			if m.manso: J.rebanho.append(Oficios.guardaMob(m))
 			tirar(m)
 			continue
 		if m.veneno > 0: # veneno: dano a cada segundo, sem empurrar o bicho
@@ -183,7 +214,7 @@ static func mobs(dt: float) -> void:
 		var voa: bool = D.get("voa", false)
 		var cacando: bool = mau and not J.criativo and not morto() and dist < (30 if m.bravo else 9 if j.get("agacha") else 19)
 		var isca = null
-		if not cacando and not m.medo > 0: isca = VidaCriacao.atraido(m)
+		if not cacando and not m.medo > 0: isca = F.atraido(m)
 		if cacando:
 			m.alvoYaw = atan2(-dx, -dz)
 			vel = D.vel

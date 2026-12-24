@@ -1,0 +1,7 @@
+// A pose da serpente com rastro de verdade: ela faz uma curva, para, ergue o pescoço, dá o bote e mergulha. Saída: gerado/provas-vida/serpente.json
+import { jogo } from '../../laboratorio/fenix/nodo.mjs'; import { gravar } from '../ferramentas/comum.mjs';
+const T = await jogo(), F = T.prepararModelo(T.ESCULPIDOS.serpente), D = T.MOB.serpente, m = { t: 'serpente', d: D, p: [0, 0, 0], v: [0, 0, 0], yaw: 0, golpe: null, golpeT: 0, trilha: [], anda: 0, chao: true, fase: 1.3, dor: 0, bote: 0 }, dt = 1 / 30, l = []; let t = 50;
+for (let n = 0; n < 360; n++) { t += dt; const c = n * dt, vel = c < 5 ? 5 : c < 6.4 ? 0 : c < 7.2 ? 12 : 4; m.yaw += (c < 5 ? .5 : 0) * dt; m.p = [m.p[0] - Math.sin(m.yaw) * vel * dt, Math.sin(c) * .3, m.p[2] - Math.cos(m.yaw) * vel * dt]; m.anda = vel; m.golpe = c >= 5 && c < 9.4 ? 'bote' : null; m.golpeT = m.golpe ? c - 5 : 0;
+  const u = m.trilha[0]; if (!u || Math.hypot(...m.p.map((v, i) => v - u[i])) > .22) { m.trilha.unshift([...m.p]); if (m.trilha.length > 60) m.trilha.length = 60; } F.pose(T.estadoVisual(m, dt, F.ritmo), m, t, F.por, F.M);
+  l.push({ n, t, dt, p: m.p, yaw: m.yaw, golpe: m.golpe, golpeT: m.golpeT, anda: vel, trilha: m.trilha.map(p => p.map(v => +v.toFixed(5))), ...(n % 12 === 11 && { M: Object.fromEntries([...Array(10).keys()].map(i => 's' + i).concat('cauda').map(k => [k, F.M[k].elements.map(v => +v.toFixed(5))])) }) }); }
+gravar('provas-vida/serpente.json', JSON.stringify(l)); console.log(l.length, 'quadros'); process.exit(0);

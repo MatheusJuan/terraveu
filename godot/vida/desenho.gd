@@ -1,7 +1,7 @@
 class_name VidaDesenho
 # desenharPecas() do original, na parte das criaturas: cada uma em J.mobs ganha um Boneco, e o estado dela escolhe o clipe.
 # Criatura de outra frente entra com "clipe" em Vida.registrar_mob: func(m, e, b) -> chama b.toca() ou b.conduz(). Sem isso, vale parado, anda e corre pela velocidade.
-# e = { v, fase, ar, passada }: a mesma suavização de estadoVisual(), em src/modelos.js.
+# e = { v, fase, ar, dor }: a mesma suavização de estadoVisual(), em src/modelos.js.
 
 const F = preload("res://vida/fora.gd")
 static var _quadro := 0
@@ -12,6 +12,8 @@ static var _livres := false
 static func liga() -> void:
 	var c := clipes()
 	for k in c: Vida.MOB[k].clipe = c[k]
+	Vida.MOB.coruja.depois = func(m, _e, b, _t): if not m.voando and absf(m.olhar) > .01: b.gira("cabeca", Vector3.UP, _segue(m, "cabeca", m.olhar, 5))
+	Vida.MOB.serpente.depois = _corpo_da_serpente
 	Frentes.nova({"nome": "vida_desenho", "desenhar": desenhar})
 static func fase_de(m: Dictionary) -> float: return m.e.fase if m.has("e") else 0.0
 
@@ -39,7 +41,7 @@ static func desenhar(t: float) -> void:
 			m.boneco = b
 			_donos.append([m, b])
 		b.visto = _quadro
-		var escala := VidaCriacao.escalaDe(m)
+		var escala := Oficios.escalaDe(m)
 		# Longe, a pose anda de dois em dois ou de três em três quadros, com o tempo acumulado.
 		b._guarda += dt
 		var longe: float = (m.p as Vector3).distance_to(J.j.p)
@@ -48,6 +50,9 @@ static func desenhar(t: float) -> void:
 			if m.d.get("clipe"): m.d.clipe.call(m, e, b)
 			else: anda(m, e, b)
 			b.passo(b._guarda)
+			_dt = b._guarda
+			e.dor += ((1.0 if m.dor > 0 else 0.0) - e.dor) * (1 - exp(-_dt * 18))
+			if e.dor > .02: _encolhe(m.t, b, e.dor)
 			b._guarda = 0.0
 			if m.d.get("depois"): m.d.depois.call(m, e, b, t)
 		b.poe(m.p, m.yaw, escala, luz, m.dor > 0)
@@ -57,8 +62,6 @@ static func desenhar(t: float) -> void:
 			if is_instance_valid(b): b.queue_free()
 			_donos[i][0].erase("boneco")
 			_donos.remove_at(i)
-	VidaPeixes.desenharPeixes(t)
-	VidaPeixes.desenharAves(t)
 
 static func luz_em(p: Vector3) -> Vector3:
 	var c := Vector3i(p.floor())
@@ -66,7 +69,7 @@ static func luz_em(p: Vector3) -> Vector3:
 
 # Avança passo e transições. O passo anda pela distância real: parou, a perna para junto.
 static func estado(m: Dictionary, dt: float, escala := 1.0) -> Dictionary:
-	if not m.has("e"): m.e = {"p": m.p, "v": m.anda, "fase": 0.0, "ar": 0.0, "passada": 0.0, "s": m.fase, "chao": 0.0}
+	if not m.has("e"): m.e = {"p": m.p, "v": m.anda, "fase": 0.0, "ar": 0.0, "s": m.fase, "dor": 0.0}
 	var e: Dictionary = m.e
 	var d := Vida.hip(m.p.x - e.p.x, m.p.z - e.p.z) / escala
 	e.p = m.p
@@ -153,6 +156,10 @@ static func _cipo(m: Dictionary, e: Dictionary, b: Boneco) -> void:
 	if not m.desperto:
 		e.uma = ""
 		b.toca("perto" if m.perto else "disfarce", 1, .5)
+	elif m.golpe == "chicote": # o braço alcança a presa: perto, no meio ou longe, escolhido na hora em que ele desce
+		if m.golpeT < m.d.golpes.chicote.arma - .1: e.braco = "chicote"
+		elif b.clipe == "chicote": e.braco = "chicote_perto" if m.longe < 2.7 else "chicote_longe" if m.longe > 3.7 else "chicote"
+		b.conduz(e.get("braco", "chicote"), m.golpeT)
 	elif not golpe(m, b):
 		if e.get("uma") != "desperta": uma(m, e, b, "desperta")
 		elif b.clipe != "desperta" or not b.anim.is_playing() or b.anim.current_animation_position > .72: b.toca("parado", 1, .2)
@@ -189,6 +196,87 @@ static func _golem(m: Dictionary, e: Dictionary, b: Boneco) -> void:
 static func _serpente(m: Dictionary, _e: Dictionary, b: Boneco) -> void:
 	if not golpe(m, b): b.toca("parado", 1, .3)
 static func clipes() -> Dictionary: return {"bolim": _bolim, "pipoco": _pipoco, "espreita": _espreita, "lascado": _lascado, "cascudo": _cascudo, "fujao": _fujao, "raposa": _raposa, "escorpiao": _escorpiao, "aranha": _aranha, "tatu": _tatu, "cabra": _cabra, "caranguejo": _caranguejo, "mariposa": _mariposa, "coruja": _coruja, "lobo": _lobo, "cipo": _cipo, "ra": _ra, "salamandra": _salamandra, "eremita": _eremita, "peixelume": _peixelume, "morcego": _morcego, "sanguessuga": _sanguessuga, "golem": _golem, "serpente": _serpente}
+
+# Quem apanha encolhe: o que a dor muda em cada junta, tirado da pose do jogo por godot/vida/dor.mjs, por cima do clipe.
+static var _dores = null
+static func _encolhe(tipo: String, b: Boneco, k: float) -> void:
+	if _dores == null:
+		_dores = {}
+		var d = Dados.ler("DOR") if FileAccess.file_exists("res://gerado/dados/DOR.json") else {}
+		for c in d:
+			_dores[c] = []
+			for j in d[c]: _dores[c].append([j, Vector3(d[c][j].p[0], d[c][j].p[1], d[c][j].p[2]), Quaternion(d[c][j].q[0], d[c][j].q[1], d[c][j].q[2], d[c][j].q[3]).normalized()])
+	for q in _dores.get(tipo, []):
+		var i := b.esq.find_bone(q[0])
+		if i < 0: continue
+		b.esq.set_bone_pose_position(i, b.esq.get_bone_pose_position(i) + q[1] * k)
+		b.esq.set_bone_pose_rotation(i, b.esq.get_bone_pose_rotation(i) * Quaternion.IDENTITY.slerp(q[2], k))
+# seguir() de src/hostis.js, com o valor guardado em m.e.
+static var _dt := 0.0
+static func _segue(m: Dictionary, nome: String, alvo: float, vel: float) -> float:
+	var v: float = m.e.get(nome, 0.0)
+	v += (alvo - v) * (1 - exp(-_dt * vel))
+	m.e[nome] = v
+	return v
+
+# ---------- Serpente: o corpo segue o rastro, e isso nenhum clipe grava. BI_rastro e BI_poseSerpente, em 50-biomas-i ----------
+const ANEIS := 11
+const GROSSO := [.86, .94, 1.0, 1.0, .98, .92, .84, .75, .66, .56, .47]
+static var _assada := [] # escala que foi para a malha de cada gomo na exportação: a do osso é a do jogo dividida por ela
+# Ponto do rastro a tantos blocos atrás da cabeça, no espaço dela.
+static func BI_rastro(m: Dictionary, d: float) -> Vector3:
+	if not m.trilha or m.trilha.size() < 2: return Vector3(0, 0, d)
+	var a: Vector3 = m.p
+	var falta := d
+	for b: Vector3 in m.trilha:
+		var n := a.distance_to(b)
+		if n >= falta and n > 1e-4:
+			a = a.lerp(b, falta / n)
+			falta = 0
+			break
+		falta -= n
+		a = b
+	if falta > 0: a += ((m.trilha[-1] as Vector3) - m.trilha[-2]).normalized() * falta
+	return (a - m.p).rotated(Vector3.UP, -m.yaw)
+static func _corpo_da_serpente(m: Dictionary, e: Dictionary, b: Boneco, t: float) -> void:
+	var g = m.d.golpes[m.golpe] if m.golpe else null
+	var ergue := _segue(m, "ergue", 1.0 if g and m.golpeT < g.arma else 0.0, 5 if g else 3)
+	var bote := _segue(m, "bote_", 1.0 if g and m.golpeT >= g.arma and m.golpeT < g.arma + g.corre else 0.0, 13)
+	e.onda = e.get("onda", 0.0) + _dt * (1.6 + e.v * .55)
+	var f: float = e.onda
+	var s: float = e.s
+	var alto := clampf(ergue + bote * .25, 0, 1)
+	var pts := [Vector3(0, .34 + alto * 2.15, -.35 - bote * .5 + ergue * .1)]
+	for i in ANEIS:
+		var p := BI_rastro(m, .52 + i * .8 - (alto * 1.5 if i > 3 else 0.0)) # o que sobe no pescoço sai do comprimento do corpo
+		var w := minf(1, (i + 1) / 4.0)
+		var q := Vector3(p.x + sin(f - i * .62) * .2 * w * (1 - alto * .5), p.y + .34 + sin(f * .7 - i * .5) * .07 * w, p.z)
+		if i < 4 and alto > .001:
+			var r := BI_rastro(m, [.12, .36, .78, 1.42][i])
+			q = q.lerp(Vector3(r.x + sin(t * 1.6 + s - i * .7) * .12 * (1 - i / 3.0), [1.72, 1.02, .38, -.08][i] + .34, r.z), alto)
+		pts.append(q)
+	if not _assada: _mede_assada(b)
+	b.esq.set_bone_pose_position(b.esq.find_bone("cabeca"), pts[0])
+	for i in ANEIS:
+		var de: Vector3 = pts[i]
+		var ate: Vector3 = pts[i + 1]
+		var d := de - ate
+		var n := d.length()
+		if n == 0: n = 1
+		var k: float = GROSSO[i]
+		var o := b.esq.find_bone("cauda" if i == ANEIS - 1 else "s%d" % i)
+		b.esq.set_bone_pose_position(o, ate)
+		b.esq.set_bone_pose_rotation(o, Basis.from_euler(Vector3(asin(clampf(d.y / n, -1, 1)), atan2(-d.x, -d.z), 0), EULER_ORDER_YXZ).get_rotation_quaternion())
+		b.esq.set_bone_pose_scale(o, Vector3(k, k, maxf(maxf(k, .82), n / (.9 if i else .72))) / _assada[i])
+static func _mede_assada(b: Boneco) -> void:
+	var antes: Vector3 = b.esq.get_bone_rest(b.esq.find_bone("cabeca")).origin
+	for i in ANEIS:
+		var o := b.esq.find_bone("cauda" if i == ANEIS - 1 else "s%d" % i)
+		var r := b.esq.get_bone_rest(o)
+		var n := antes.distance_to(r.origin)
+		var k: float = GROSSO[i]
+		_assada.append(Vector3(k, k, maxf(maxf(k, .82), n / (.9 if i else .72))) / r.basis.get_scale())
+		antes = r.origin
 
 # Lúmia: o jogo a desenha em caixas, sem escultura.
 static func _pecas(m: Dictionary, t: float, luz: Vector3) -> void:
