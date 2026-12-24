@@ -42,13 +42,13 @@ func _ready() -> void:
 					J.j.yaw += c.gira / 6.0
 					J.j.p = onde
 					await get_tree().process_frame
-			if not r.real: await _para(r.tempo, 6, onde)
+			if not r.real: await _para(c.get("tempo", r.tempo), 6, onde)
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%s%s.png" % [r.saida, c.nome, "-%d" % i if i else ""])
 		var t: Tela = cena.tela
 		for s in ["raios", "volume", "bloom"] if r.isola else []:
 			t.sem = s
-			await _para(r.tempo, 4, onde)
+			await _para(c.get("tempo", r.tempo), 4, onde)
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%s.sem-%s.png" % [r.saida, c.nome, s])
 		t.sem = ""
