@@ -8,7 +8,7 @@ O jogo inteiro roda nativo no Godot 4.6.3, do menu ao mundo salvo e reaberto. A 
 
 ## Paridade
 
-177 itens iguais ao original, 28 parciais, nenhum faltando. "Igual" só com prova contra o jogo original. A lista completa está em [PARIDADE.md](PARIDADE.md).
+177 itens iguais ao original, 29 parciais, nenhum faltando. "Igual" só com prova contra o jogo original. A lista completa está em [PARIDADE.md](PARIDADE.md).
 
 O que ainda é parcial e pode ser notado:
 
