@@ -112,7 +112,7 @@ static func guardarEd(ed: Dictionary) -> Dictionary:
 			var id: int = ed[k][p]
 			if id < 256: baixo.append_array([p & 255, p >> 8, id])
 			else: alto.append_array([p & 255, p >> 8, id & 255, id >> 8])
-		s.ed[str(k)] = Marshalls.raw_to_base64(baixo)
+		s.ed[str(k)] = Marshalls.raw_to_base64(baixo) if baixo else "" # vazio faz o Godot escrever erro no log
 		if alto:
 			if not s.has("edAlto"): s.edAlto = {}
 			s.edAlto[str(k)] = Marshalls.raw_to_base64(alto)

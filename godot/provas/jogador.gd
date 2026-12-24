@@ -547,7 +547,8 @@ func mundos() -> void:
 			for f in DirAccess.get_files_at(d): DirAccess.remove_absolute(d.path_join(f))
 	var texto := FileAccess.get_file_as_string(PASTA + "exportado.json")
 	var de: Dictionary = Dados.inteiros(JSON.parse_string(texto))
-	for q in [["{ quebrado", "O arquivo não é um JSON válido."], ["[1]", "O arquivo não tem mundos do Terravéu."], [texto.replace('"jogo":"1.57.0"', '"jogo":"1.58.0"'), "Estes mundos são da versão 1.58.0, mais nova que esta (1.57.0). Atualize o jogo antes de importar."], [texto.replace('"cont":[', '"cont_":['), "Há um mundo incompleto no arquivo. Nada foi importado."]]:
+	var aqui: String = Dados.ler("VERSAO")
+	for q in [["{ quebrado", "O arquivo não é um JSON válido."], ["[1]", "O arquivo não tem mundos do Terravéu."], [texto.replace('"jogo":"%s"' % aqui, '"jogo":"9.0.0"'), "Estes mundos são da versão 9.0.0, mais nova que esta (%s). Atualize o jogo antes de importar." % aqui], [texto.replace('"cont":[', '"cont_":['), "Há um mundo incompleto no arquivo. Nada foi importado."]]:
 		igual("recusa", Salvar.importar(q[0]), {"n": 0, "erro": q[1]})
 	igual("recusado não grava", Salvar.ler("mundos", []), [])
 	igual("importar", Salvar.importar(texto), {"n": de.mundos.size(), "erro": ""})
@@ -569,6 +570,18 @@ func mundos() -> void:
 	J.ed.clear()
 	igual("salvar em segundo plano", Salvar.ler("m:" + J.id), antes)
 	igual("exportar", Salvar.exportarPara(PASTA + "volta.json"), true)
+	# O mundo da 1.57, feito pelo jogo da 1.57: aberto e regravado aqui, dá o mesmo arquivo que a 1.61 original grava.
+	Salvar.pasta = "user://prova-jogador-157"
+	if DirAccess.dir_exists_absolute(Salvar.pasta.path_join("saves")):
+		for f in DirAccess.get_files_at(Salvar.pasta.path_join("saves")): DirAccess.remove_absolute(Salvar.pasta.path_join("saves").path_join(f))
+	igual("importar 1.57", Salvar.importar(FileAccess.get_file_as_string(PASTA + "mundo157.json")), {"n": 1, "erro": ""})
+	var velho: String = Salvar.ler("mundos", [])[0].id
+	igual("abrir 1.57", Salvar.carregar(velho), true)
+	J.estado = "jogo"
+	Salvar.salvar()
+	igual("mundo da 1.57 regravado", Salvar.ler("m:" + velho), Dados.inteiros(JSON.parse_string(FileAccess.get_file_as_string(PASTA + "regravado157.json"))), 1e-4)
+	igual("exportar 1.57", Salvar.exportarPara(PASTA + "volta157.json"), true)
+	Salvar.pasta = "user://prova-jogador"
 	# Arquivo estragado: a cópia anterior assume, e o estragado fica guardado ao lado.
 	var a := Salvar.arquivo("m:" + lista[0].id)
 	FileAccess.open(a, FileAccess.WRITE).store_string("{ caiu a luz")
