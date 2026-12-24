@@ -1,0 +1,89 @@
+; Prova de conceito do Terravéu no Godot. Não é o jogo nem uma alfa: ver docs/MIGRACAO-GODOT.md
+config_version=5
+
+[application]
+
+config/name="Terravéu POC Godot"
+config/description="Prova de conceito: o mundo e os modelos do Terravéu rodando no Godot"
+config/version="0.1.0"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Terraveu-POC-Godot"
+run/main_scene="res://cenas/galeria.tscn"
+config/features=PackedStringArray("4.6")
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.1, 0.14, 0.19, 1)
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/default_filters/anisotropic_filtering_level=3
+lights_and_shadows/directional_shadow/size=2048
+anti_aliasing/quality/msaa_3d=0
+
+[shader_globals]
+
+uTempo={
+"type": "float",
+"value": 0.0
+}
+uSol={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+uLuz={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+uLuzCor={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uSolCor={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uAmb={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uZen={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uHor={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uPor={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uNev={
+"type": "float",
+"value": 0.008
+}
+uBruma={
+"type": "float",
+"value": 0.0
+}
+uAgua={
+"type": "float",
+"value": 0.0
+}
+uNoite={
+"type": "float",
+"value": 0.0
+}
+uCeuCam={
+"type": "float",
+"value": 1.0
+}
+uRuido={
+"type": "sampler2D",
+"value": ""
+}

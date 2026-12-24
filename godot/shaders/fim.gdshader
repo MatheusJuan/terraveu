@@ -1,0 +1,18 @@
+// O último passe do jogo (FRAG.fim): nitidez, exposição, saturação, curva de tela, vinheta e contraste. O brilho em volta das luzes (bloom) vem do motor, já somado na cena.
+shader_type canvas_item;
+render_mode unshaded, blend_disabled;
+#include "comum.gdshaderinc"
+uniform sampler2D cena : filter_linear, repeat_disable;
+uniform float uExp = 1.;
+uniform float uBrilho = 1.;
+uniform float uDano = 0.;
+uniform vec2 uPx;
+void fragment() {
+	vec2 uv = UV; if (uAgua > .5) uv += vec2(sin((1. - uv.y) * 22. + uTempo * 2.2), cos(uv.x * 19. + uTempo * 1.9)) * .0022;
+	vec3 c = texture(cena, uv).rgb, viz = (texture(cena, uv + vec2(uPx.x, 0.)).rgb + texture(cena, uv - vec2(uPx.x, 0.)).rgb + texture(cena, uv + vec2(0., uPx.y)).rgb + texture(cena, uv - vec2(0., uPx.y)).rgb) * .25;
+	c = max(c + clamp(c - viz, -.12, .12) * .55, 0.) * uExp;
+	float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.12);
+	c = c * (1. + c * .055) / (1. + c * .62) * 1.02; l = dot(c, vec3(.2126, .7152, .0722)); c += mix(vec3(-.006, .002, .014), vec3(.016, .006, -.012), smoothstep(0., .7, l));
+	vec2 q = UV - .5; c *= 1. - dot(q, q) * .62; c = mix(c, vec3(.55, .03, .05) * (l + .15), uDano * smoothstep(.1, .55, length(q)));
+	c = pow(clamp(c * uBrilho, 0., 1.), vec3(1. / 2.2)); c = mix(c, c * c * (3. - 2. * c), .32); COLOR = vec4(c + (ign(FRAGCOORD.xy) - .5) / 255., 1.);
+}

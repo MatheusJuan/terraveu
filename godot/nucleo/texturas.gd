@@ -1,0 +1,36 @@
+class_name Texturas
+# As texturas do jogo, tais como ele as pinta, em três listas de camadas: cor, relevo com brilho e luz, e altura.
+
+static var info: Dictionary
+static var cor: Texture2DArray
+static var nrm: Texture2DArray
+static var alt: Texture2DArray
+static var ruido: ImageTexture
+
+static func abre(arquivo: String, tamanho: int) -> PackedByteArray:
+	return FileAccess.get_file_as_bytes("res://gerado/" + arquivo).decompress(tamanho, FileAccess.COMPRESSION_GZIP)
+
+static func carregar() -> void:
+	if cor: return
+	info = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/texturas/info.json"))
+	cor = _camadas("cor", 4, Image.FORMAT_RGBA8)
+	nrm = _camadas("nrm", 4, Image.FORMAT_RGBA8)
+	alt = _camadas("alt", 1, Image.FORMAT_R8)
+	var im := Image.create_from_data(256, 256, false, Image.FORMAT_RGBA8, abre("texturas/ruido.gz", 256 * 256 * 4))
+	im.generate_mipmaps()
+	ruido = ImageTexture.create_from_image(im)
+	RenderingServer.global_shader_parameter_set("uRuido", ruido)
+
+static func _camadas(nome: String, canais: int, formato: Image.Format) -> Texture2DArray:
+	var lado := int(info.lado)
+	var n: int = info.nomes.size()
+	var px := lado * lado * canais
+	var tudo := abre("texturas/%s.gz" % nome, px * n)
+	var imagens: Array[Image] = []
+	for k in n:
+		var im := Image.create_from_data(lado, lado, false, formato, tudo.slice(k * px, (k + 1) * px))
+		im.generate_mipmaps()
+		imagens.append(im)
+	var t := Texture2DArray.new()
+	t.create_from_images(imagens)
+	return t

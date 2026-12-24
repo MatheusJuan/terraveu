@@ -1,0 +1,98 @@
+class_name Tela
+extends TextureRect
+# Monta o caminho da imagem do jogo: a cena em 3D num quadro HDR na escala pedida, as nuvens num quadro menor e o passe final na janela.
+
+var mundo := SubViewport.new() # aqui dentro mora tudo o que é 3D
+var camera := Camera3D.new()
+var sol := DirectionalLight3D.new()
+var ceu := Ceu.new()
+var escala := .8
+var exposicao := 1.0
+var ceu_da_camera := 1.0 # quanto do céu chega à câmera: cai dentro de caverna
+var submersa := false
+var _nuvens := SubViewport.new()
+var _nuvem := ShaderMaterial.new()
+var _ceu := ShaderMaterial.new()
+var _fim := ShaderMaterial.new()
+
+func _init() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+
+func _ready() -> void:
+	Texturas.carregar()
+	_nuvens.use_hdr_2d = true
+	_nuvens.disable_3d = true
+	_nuvens.transparent_bg = true # o alfa diz quanto a nuvem tapa o céu
+	_nuvens.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var pano := ColorRect.new()
+	pano.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_nuvem.shader = preload("res://shaders/nuvem.gdshader")
+	pano.material = _nuvem
+	_nuvens.add_child(pano)
+	add_child(_nuvens)
+	mundo.use_hdr_2d = true
+	mundo.own_world_3d = true
+	mundo.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	mundo.positional_shadow_atlas_size = 0
+	add_child(mundo)
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT # o campo de visão do jogo é o vertical
+	camera.fov = 74
+	camera.near = .07
+	camera.far = 700
+	var amb := Environment.new()
+	amb.background_mode = Environment.BG_COLOR
+	amb.background_color = Color.BLACK
+	amb.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	amb.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	amb.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	# Bloom do jogo: cinco tamanhos somados, só do que passa de 0,85, com peso 0,22.
+	amb.glow_enabled = true
+	amb.glow_normalized = false
+	amb.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	amb.glow_hdr_threshold = .85
+	amb.glow_intensity = .22
+	amb.glow_strength = 1.0
+	amb.glow_bloom = 0.0
+	for i in 7: amb.set_glow_level(i, 1.0 if i < 5 else 0.0)
+	camera.environment = amb
+	mundo.add_child(camera)
+	camera.current = true
+	sol.shadow_enabled = true
+	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sol.directional_shadow_max_distance = 112
+	sol.shadow_blur = 1.0
+	mundo.add_child(sol)
+	var q := MeshInstance3D.new()
+	q.mesh = QuadMesh.new()
+	_ceu.shader = preload("res://shaders/ceu.gdshader")
+	_ceu.set_shader_parameter("uNuv", _nuvens.get_texture())
+	q.mesh.material = _ceu
+	q.extra_cull_margin = 16384
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	camera.add_child(q)
+	texture = mundo.get_texture()
+	_fim.shader = preload("res://shaders/fim.gdshader")
+	_fim.set_shader_parameter("cena", mundo.get_texture())
+	material = _fim
+	get_viewport().size_changed.connect(ajustar)
+	ajustar()
+
+func ajustar() -> void:
+	var t := Vector2(get_viewport().get_visible_rect().size)
+	mundo.size = Vector2i((t * escala).round()).max(Vector2i(2, 2))
+	_nuvens.size = Vector2i((Vector2(mundo.size) / 3.0).ceil())
+	_ceu.set_shader_parameter("uNPx", Vector2(.75, .75) / Vector2(_nuvens.size))
+	_fim.set_shader_parameter("uPx", Vector2.ONE / Vector2(mundo.size))
+
+# Uma vez por quadro, depois de mover a câmera e escolher a hora com ceu.aplicar().
+func atualizar(dt: float, exposicao_alvo: float) -> void:
+	RenderingServer.global_shader_parameter_set("uCeuCam", ceu_da_camera)
+	RenderingServer.global_shader_parameter_set("uAgua", float(submersa))
+	exposicao += (exposicao_alvo - exposicao) * minf(1.0, dt * 1.6)
+	_fim.set_shader_parameter("uExp", exposicao)
+	sol.basis = Basis.looking_at(-ceu.luz, Vector3.UP if absf(ceu.luz.y) < .99 else Vector3.RIGHT)
+	var inv := camera.get_camera_projection().inverse()
+	_nuvem.set_shader_parameter("para_mundo", Projection(Transform3D(camera.global_basis, Vector3.ZERO)) * Projection(inv.x, inv.y, inv.z, inv.w))
+	_nuvem.set_shader_parameter("cam", camera.global_position)
