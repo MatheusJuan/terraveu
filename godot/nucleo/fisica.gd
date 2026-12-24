@@ -8,32 +8,40 @@ class Corpo:
 	var h := 1.75
 	var chao := false
 
-# Anda d no eixo a. Devolve true se bateu.
-static func eixo(m: Mundo, e: Corpo, a: int, d: float) -> bool:
+# Anda d no eixo a. Devolve true se bateu. `e` é qualquer coisa com p, l e h: o Dictionary do jogador, de uma criatura ou de um item no chão, ou um Corpo.
+static func eixo(m: Mundo, e, a: int, d: float) -> bool:
 	if d == 0: return false
-	e.p[a] += d
-	var lo := Vector3(e.p.x - e.l, e.p.y, e.p.z - e.l)
-	var hi := Vector3(e.p.x + e.l, e.p.y + e.h, e.p.z + e.l)
+	var p: Vector3 = e.p
+	p[a] += d
+	e.p = p
+	# Contas em float solto: em Vector3, de 32 bits, a folga de 0,0001 some longe da origem.
+	var l: float = e.l
+	var h: float = e.h
+	var x0 := p.x - l
+	var x1 := p.x + l
+	var y0: float = p.y
+	var y1 := p.y + h
+	var z0 := p.z - l
+	var z1 := p.z + l
 	var lim := INF
-	for y in range(floori(lo.y) - 1, floori(hi.y) + 1):
-		for x in range(floori(lo.x), floori(hi.x) + 1):
-			for z in range(floori(lo.z), floori(hi.z) + 1):
-				for c in Blocos.lista[m.pegar(x, y, z)].colisao:
-					var b0 := Vector3(x + c[0], y + c[1], z + c[2])
-					var b1 := Vector3(x + c[3], y + c[4], z + c[5])
-					if lo.x >= b1.x or hi.x <= b0.x or lo.y >= b1.y or hi.y <= b0.y or lo.z >= b1.z or hi.z <= b0.z: continue
-					var v := b0[a] if d > 0 else b1[a]
+	for y in range(floori(y0) - 1, floori(y1) + 1):
+		for x in range(floori(x0), floori(x1) + 1):
+			for z in range(floori(z0), floori(z1) + 1):
+				var id := m.pegar(x, y, z)
+				if not Blocos.SOLIDO[id]: continue
+				for c in Blocos.lista[id].colisao:
+					if x0 >= x + c[3] or x1 <= x + c[0] or y0 >= y + c[4] or y1 <= y + c[1] or z0 >= z + c[5] or z1 <= z + c[2]: continue
+					var v: float = (x if a == 0 else y if a == 1 else z) + c[a if d > 0 else a + 3]
 					lim = v if lim == INF else minf(lim, v) if d > 0 else maxf(lim, v)
 	if lim == INF: return false
-	e.p[a] = lim - (e.h if a == 1 else e.l) - 1e-4 if d > 0 else lim + (0.0 if a == 1 else e.l) + 1e-4
+	var folga := maxf(1e-4, absf(lim) * 1.2e-7) # a segunda parte só vale além de 833 blocos, onde 1e-4 já não cabe em 32 bits
+	p[a] = lim - (h if a == 1 else l) - folga if d > 0 else lim + (0.0 if a == 1 else l) + folga
+	e.p = p
 	return true
 
 # Sobe sozinho em meio bloco e escada.
-static func degrau(m: Mundo, e: Corpo, a: int, antes: float, d: float) -> bool:
-	var t := Corpo.new()
-	t.p = e.p
-	t.l = e.l
-	t.h = e.h
+static func degrau(m: Mundo, e, a: int, antes: float, d: float) -> bool:
+	var t := {"p": e.p, "l": e.l, "h": e.h}
 	t.p[a] = antes
 	if eixo(m, t, 1, .55) or eixo(m, t, a, d): return false
 	eixo(m, t, 1, -.55)

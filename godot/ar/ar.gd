@@ -22,8 +22,12 @@ static func estilhaco(x = null, y = null, z = null, id = null, n = null, face = 
 static func particulas(dt = null):
 	return Falta.em("Ar.particulas") # src/jogo.js:1360
 
-static func luzEm(p = null):
-	return Falta.em("Ar.luzEm") # src/jogo.js:1369
+# src/jogo.js:1369. A luz do lugar, de 0 a 15: céu, quente e fria.
+static func luzEm(p) -> Vector3:
+	var x := floori(p[0])
+	var y := floori(p[1])
+	var z := floori(p[2])
+	return Vector3(J.m.luz(x, y, z, 0), J.m.luz(x, y, z, 1), J.m.luz(x, y, z, 2))
 
 static func fumaca():
 	return Falta.em("Ar.fumaca") # src/jogo.js:2127

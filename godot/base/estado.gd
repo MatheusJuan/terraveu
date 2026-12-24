@@ -87,3 +87,9 @@ static var ultEspaco
 static var usou = 0.0
 static var vista
 static var voa = false
+
+# O que no original mora fora do J: R (o ar escreve noite, dia e expAlvo; o jogador, dano), OP (opções), o item preso ao mouse e FOTO.ativo.
+static var R := {"noite": 0.0, "dia": 1.0, "dano": 0.0, "expAlvo": 1.0, "ms": 16.0, "quadros": 0}
+static var OP := {"mini": 1, "miniZoom": 2, "miniGira": 1, "miniForma": 0, "miniTam": 1, "relevo": 1, "guia": 1, "bussola": 1, "velCorre": 1, "velVoo": 1, "volume": 1, "particulas": 1, "dist": 0, "qual": null, "sens": 1, "som": .7, "musica": .5, "ambiente": .7, "fov": 74, "brilho": 1}
+static var cursor = null
+static var foto := false
