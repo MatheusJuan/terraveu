@@ -207,6 +207,16 @@ func construtor() -> void:
 	t = P.anda(90, func(): return r.est == "sem_material")
 	P.confere("Construtor: sem bloco ele avisa, com os 7 no lugar", t > 0 and P.quantos(["pedra"]) == 7, [t, P.quantos(["pedra"]), P.livre(r)])
 
+	P.limpa()
+	P.bau(7, 2, [["tijolo", 60]])
+	r = P.robo("construtor", 7, 0, {"bauEm": [7, 2], "area": P.area(1)})
+	P.fonte(9, 2)
+	r.op = {"planta": "muro", "bloco": "tijolo"}
+	P.por(-1, 0, -1, "musgo_lume")
+	P.natural(-1, 0, 1, "capim")
+	t = P.anda(200, _pronto.bind(r))
+	P.confere("Construtor: musgo-lume posto pelo jogador fica; mato do terreno dá lugar", t > 0 and P.pega(-1, 0, -1) == "musgo_lume" and P.pega(-1, 0, 1) == "tijolo", [t, P.pega(-1, 0, -1), P.pega(-1, 0, 1)])
+
 func arvore(x: int, z: int, h := 5) -> void:
 	for y in h: P.natural(x, y, z, "tronco_mar")
 	for a in range(-2, 3):

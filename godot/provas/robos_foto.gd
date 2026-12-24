@@ -123,6 +123,23 @@ func roda() -> void:
 		await foto("mesa-pronto", 5)
 		olha(Vector3(3.2, 1.8, -3), Vector3(4.5, .8, -4.6), 50)
 		await foto("terminal", 10)
+		Oficina.o.modulos[chave(4, -5)].yaw = PI # de frente, para ver as luzes do painel
+		olha(Vector3(4.1, 1.75, -3), Vector3(4.05, .8, -4.9), 50)
+		await foto("terminal-frente", 10)
+		J.OP.fov = 74
+		Tela_.estado("jogo")
+		olha(Vector3(0, 1.95, -2.35), Vector3(0, .6, -5), 74)
+		Tela_.abrirTela("montagem", k)
+		await foto("tela-montagem", 10)
+		Tela_.fecharTela()
+		Oficina.OF_pegaRobo(k)
+		for q in [["placa_vidro", 2], ["cobre", 3], ["ferro", 1]]: Itens.guardar(J.j.inv, Itens.novo(q[0], q[1]))
+		Tela_.abrirTela("montagem", k)
+		await foto("tela-mesa", 10)
+		Oficina.OF_poeRobo(k, J.j.inv.find_custom(func(q): return q and q.k == "robo_semeador"))
+		OfTela.OF_atualizaMontagem(true)
+		await foto("tela-especializacao", 10)
+		Tela_.fecharTela()
 	if quer("marcas"):
 		limpa()
 		Tela_.estado("jogo")
@@ -142,10 +159,14 @@ func roda() -> void:
 		await foto("marcas-e-tiros", 8)
 		Robos.tiros = []
 		Tela_.estado("jogo")
-		Robos.RO_marcar(r, "area")
-		Robos.mira.a = [X - 2, Y - 1, Z - 3]
-		olha(Vector3(-1, 3.4, 1.5), Vector3(0, 0, -4.5), 60)
-		await foto("marcando-area", 4)
+		for caso in [["marcando-area", X - 2, 0], ["area-recusada", X - 15, 0]]: # a segunda passa do tamanho: fica vermelha
+			Robos.RO_marcar(r, "area")
+			Robos.mira.a = [caso[1], Y - 1, Z - 4]
+			for i in 12:
+				olha(Vector3(-.5, 1.6, .2), Vector3(0, 0, -2.4), 74)
+				await espera(1)
+			print("mira: ", J.alvo.x - X if J.alvo else "nada", " erro: ", Robos.RO_problema(r, Robos.RO_quadro(Robos.mira.a, [J.alvo.x, J.alvo.y, J.alvo.z])) if J.alvo else "")
+			await foto(caso[0], 1)
 		Robos.mira = null
 	if quer("telas"):
 		limpa()
