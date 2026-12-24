@@ -12,7 +12,7 @@ static var GU := {"obs": null, "busca": 0.0, "toques": 0, "tToque": 0.0, "avisou
 # ---------- o lugar ----------
 static func GU_perto(raio := 1, p = null) -> Array:
 	if p == null: p = J.j.p
-	var l: Array = F.lugar("guardiao", "perto", [p[0], p[2], raio])
+	var l: Array = F.observatorios(p[0], p[2], raio).duplicate()
 	l.sort_custom(func(a, b): return M.hip(a.x - p[0], a.z - p[2]) < M.hip(b.x - p[0], b.z - p[2]))
 	return l
 static func GU_noObs(o: Dictionary, x: float, z: float) -> Dictionary: # u: para a entrada; v: para o lado; d: distância do centro
@@ -23,7 +23,7 @@ static func GU_meio(o: Dictionary) -> Vector3: return Vector3(o.x + .5, o.y + 1,
 static func GU_selo(o: Dictionary) -> Vector3: return Vector3(o.x + o.dx * 21 + .5, o.y + 3, o.z + o.dz * 21 + .5)
 # Para os robôs: nada da ruína é minerado.
 static func GU_arenaEm(x: float, y: float, z: float) -> bool:
-	for o in F.lugar("guardiao", "perto", [x, z, 1]):
+	for o in F.observatorios(x, z):
 		var q := GU_noObs(o, x, z)
 		if y > o.y - 6 and y < o.y + 24 and (q.d < 19 or q.u > 0 and q.u < 34 and absf(q.v) < 5): return true
 	return false
@@ -424,5 +424,5 @@ static func usar(_alvo = null, _item = null) -> bool:
 	return true
 static func abrir(_d = null) -> void: GU = {"obs": null, "busca": 0.0, "toques": 0, "tToque": 0.0, "avisou": null}
 static func liga() -> void:
-	F.junta_chefe("guardiao", {"fases": GU_FASES, "pensa": GU_pensa, "monta": GU_monta, "acorda": GU_acorda, "toca": GU_toca, "desenha": func(_m, _t): pass}, func(m, d, _x = 0, _z = 0): return GU_fere(m, d), GU_arenaEm) # o corpo é desenhado pela frente vida; as magias, por Magias
+	F.junta_chefe("guardiao", {"fases": GU_FASES, "pensa": GU_pensa, "monta": GU_monta, "acorda": GU_acorda, "toca": GU_toca, "desenha": GuardiaoModelo.desenha}, func(m, d, _x = 0, _z = 0): return GU_fere(m, d), GU_arenaEm)
 	Frentes.nova({"nome": "guardiao", "tick": tick, "desenhar": desenhar, "usar": usar, "abrir": abrir})

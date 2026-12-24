@@ -853,15 +853,14 @@ static func largar(tudo = false) -> void:
 # A tintura colore o traje do jogador (vale em todos os mundos, como o resto da aparência).
 static func tingir(it: Dictionary) -> void:
 	var agachado: bool = J.j.get("agacha", false)
-	var atual = Laco.tente(Personagem, "aparenciaValida", [J.OP.get("pessoa")])
-	var p: Dictionary = atual.duplicate() if atual else {}
+	var p: Dictionary = Gente.aparenciaValida(J.OP.get("pessoa")).duplicate()
 	if agachado: p.claro = it.tinge
 	else:
 		p.acento = it.tinge
 		p.luz = it.tinge
 	J.OP.pessoa = p
 	Salvar.gravar("opcoes", J.OP)
-	Laco.tente(Personagem, "usarAparencia", [p])
+	Gente.usarAparencia(p)
 	gastarMao()
 	Som.efeito("pegar")
 	Tela_.recado("Você tingiu o tecido do traje" if agachado else "Você tingiu os detalhes do traje")

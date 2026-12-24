@@ -13,12 +13,14 @@ class Grupo:
 	var mm := MultiMesh.new()
 	var no := MultiMeshInstance3D.new()
 	var n := 0
+	var teto := 0
 	func _init(malha: Mesh, maximo: int, material: Material, mao: bool, pai: Node) -> void:
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
 		mm.use_custom_data = true
 		mm.mesh = malha
 		mm.instance_count = maximo
+		teto = maximo
 		mm.visible_instance_count = 0
 		mm.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5) # sempre à vista: quem chama já escolheu o que aparece
 		no.multimesh = mm
@@ -33,6 +35,7 @@ static var _indice := {}
 static var _modelos := {} # modelo → { partes: { nome: { malha, grupos: [mundo, mão], max } }, juntas }
 static var _pecas: Grupo
 static var _maos: Grupo
+static var anota = null # lista: guarda também o que foi pedido, para as provas compararem com o jogo
 static var _vivos: Array[Grupo] = [] # os que alguém usou neste quadro
 static var _antes: Array[Grupo] = []
 
@@ -55,23 +58,28 @@ static func soltar() -> void:
 	_maos = null
 	_mat = {}
 	_modelos = {}
+	_fila = null
 	_vivos = []
 	_antes = []
 
 # Três níveis de luz (0 a 15, com fração) num número só: 255 / 15 = 17, então os inteiros passam exatos.
 static func empacota(l: Vector3) -> float:
-	return clampi(roundi(l.x * 17), 0, 255) + clampi(roundi(l.y * 17), 0, 255) * 256.0 + clampi(roundi(l.z * 17), 0, 255) * 65536.0
+	l = (l.clampf(0, 15) * 17).round()
+	return l.x + l.y * 256.0 + l.z * 65536.0
 
 static func _por(g: Grupo, m: Transform3D, cor: Color, custom: Color) -> void:
-	if g.n >= g.mm.instance_count: return
-	if not g.n: _vivos.append(g)
-	g.mm.set_instance_transform(g.n, m)
-	g.mm.set_instance_color(g.n, cor)
-	g.mm.set_instance_custom_data(g.n, custom)
-	g.n += 1
+	var i := g.n
+	if i >= g.teto: return
+	if not i: _vivos.append(g)
+	g.n = i + 1
+	var mm := g.mm
+	mm.set_instance_transform(i, m)
+	mm.set_instance_color(i, cor)
+	mm.set_instance_custom_data(i, custom)
 
 # cor: pode passar de 1. op: { brilho, redondo, lado, topo, mao }, como em src/render.js.
 static func peca(m: Transform3D, cor: Vector3, luz: Vector3, op := {}) -> void:
+	if anota != null: anota.append([m, cor, luz, op])
 	if not _pai: return
 	var lado: float = op.get("lado", -1)
 	_por(_maos if op.get("mao") else _pecas, m, Color(cor.x, cor.y, cor.z, op.get("brilho", 0.0)), Color(empacota(luz), op.get("redondo", .3), lado, op.get("topo", lado)))
@@ -97,6 +105,16 @@ static func fim_do_quadro() -> void:
 		g.n = 0
 	_antes = _vivos
 	_vivos = []
+
+# aquecer() de src/itens3d.js: no menu, um modelo por quadro, desenhado com tamanho zero, para a placa já conhecer a malha quando ela aparecer no mundo.
+static var _fila = null
+static func aquecer() -> void:
+	if not _pai: return
+	if _fila == null: _fila = _indice.keys()
+	if _fila.is_empty(): return
+	var m: String = _fila.pop_front()
+	for p in _indice[m].partes: for jeito in [NO_MUNDO, NA_MAO] if m in ["itens", "multi", "viajante"] else [NO_MUNDO]: parte(m, p, PONTO, Vector3.ZERO, jeito)
+const PONTO := Transform3D(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 
 static func tem(modelo: String, nome := "") -> bool:
 	return _modelos.has(modelo) and (not nome or _modelos[modelo].partes.has(nome)) or _indice.has(modelo) and (not nome or _indice[modelo].partes.has(nome) or _indice[modelo].juntas.has(nome))

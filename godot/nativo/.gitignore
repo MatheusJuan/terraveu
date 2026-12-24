@@ -1,0 +1,6 @@
+# Tudo isto é refeito por godot/ferramentas/nativo.mjs
+bin/
+obra/
+tabelas.inc
+gdextension_interface.h
+extension_api.json
