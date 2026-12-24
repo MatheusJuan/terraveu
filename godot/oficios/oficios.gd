@@ -680,7 +680,6 @@ static func usarVida() -> bool:
 	return false
 
 # ---------- a cada quadro ----------
-static func lembrarPostos() -> void: Mercado.lembrarPostos()
 static func viver(dt: float) -> void: Laco.viver(dt)
 # O desenhar das frentes é chamado pelo laço, não aqui.
 static func desenharVida(t: float) -> void:
