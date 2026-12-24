@@ -151,9 +151,8 @@ func roda() -> void:
 		g.p = Vector3(X - 2.5, Y, Z - 2.5)
 		g.yaw = -PI / 2
 		Robos.mostra = {"r": r, "ate": Robos.t + 99}
-		olha(Vector3(-1, 3.4, 1.5), Vector3(0, 0, -4.5), 60)
-		await espera(4)
 		Tela_.estado("foto")
+		olha(Vector3(-1, 3.4, 1.5), Vector3(0, 0, -4.5), 60)
 		var alvo := {"p": Vector3(X + 2.5, Y, Z - 2.5), "h": 1.2, "l": .4}
 		Robos.tiros = [.2, .5, .8].map(func(t): return {"r": g, "m": alvo, "de": g.p + Vector3(0, .62, 0), "t": t})
 		await foto("marcas-e-tiros", 8)
@@ -199,20 +198,22 @@ func roda() -> void:
 					var t := Time.get_ticks_usec()
 					era.call(v)
 					gasto[g] += Time.get_ticks_usec() - t
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED) # senão se mede a trava de vídeo da mesa à parte
+		Engine.max_fps = 0
 		for vez in 2:
 			if vez:
 				for i in 6: robo(["semeador", "lenhador", "escavador", "carregador", "construtor", "sentinela"][i], i * 3 - 8, -4, {"area": {"x0": X + i * 3 - 9, "x1": X + i * 3 - 7, "z0": Z - 1, "z1": Z + 1, "y": Y}} if i in [0, 1, 2, 4] else {})
 				Robos.lista[4].slots[0] = Itens.novo("tijolo", 60)
 				Robos.lista[4].op.planta = "muro"
-				await espera(60)
+				await espera(200)
 			gasto.merge({"tick": 0, "desenhar": 0}, true)
 			var l := []
-			for i in 180:
+			for i in 600:
 				var t := Time.get_ticks_usec()
 				await espera(1)
 				l.append((Time.get_ticks_usec() - t) / 1000.0)
 			l.sort()
-			print("custo com %d robôs: quadro mediano %.1f ms, P95 %.1f ms; robôs: simular %.2f ms, desenhar %.2f ms por quadro; estados %s" % [Robos.lista.size(), l[90], l[171], gasto.tick / 180000.0, gasto.desenhar / 180000.0, Robos.lista.map(func(r): return r.est)])
+			print("custo com %d robôs: quadro mediano %.1f ms, P95 %.1f ms; robôs: simular %.2f ms, desenhar %.2f ms por quadro; estados %s" % [Robos.lista.size(), l[300], l[570], gasto.tick / 600000.0, gasto.desenhar / 600000.0, Robos.lista.map(func(r): return r.est)])
 		await foto("seis-trabalhando", 2)
 	J.id = null
 	cena.sair()

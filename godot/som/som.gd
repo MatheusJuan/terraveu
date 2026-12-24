@@ -421,5 +421,5 @@ static func chuva(forte = 0.0, corte = 9000.0) -> void:
 	_laco("laco:chuva", clampf(forte, 0, 1.4), "Chuva", .05)
 	if no and corte: _filtros.Chuva.cutoff_hz += (corte - _filtros.Chuva.cutoff_hz) * .06
 static func vento(forte = 0.0, freq = 380.0) -> void:
-	_laco("vento", clampf(forte, 0, 1.0) / 1.549, "Vento", .04, "branco") # o passa-faixa do Godot sai mais forte que o do navegador
+	_laco("vento", clampf(forte, 0, 1.0) / 1.897, "Vento", .04, "branco") # o passa-faixa do Godot sai 1,549 vez mais forte que o do navegador, e o ruído gravado a 32 kHz, 1,225 vez mais que o de 48 kHz do jogo
 	if no and freq: _filtros.Vento.cutoff_hz += (freq - _filtros.Vento.cutoff_hz) * .06

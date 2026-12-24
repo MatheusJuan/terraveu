@@ -5,15 +5,15 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas em [paridad
 | Frente | Igual | Parcial | Falta | Em outra frente |
 |---|---|---|---|---|
 | [mundo](paridade/mundo.md) | 11 | 2 | 0 | 0 |
-| [ar](paridade/ar.md) | 20 | 4 | 1 | 0 |
-| [jogador](paridade/jogador.md) | 24 | 2 | 0 | 0 |
+| [ar](paridade/ar.md) | 22 | 3 | 0 | 0 |
+| [jogador](paridade/jogador.md) | 25 | 1 | 0 | 0 |
 | [oficios](paridade/oficios.md) | 20 | 3 | 0 | 0 |
 | [vida](paridade/vida.md) | 18 | 3 | 0 | 0 |
 | [veu](paridade/veu.md) | 12 | 3 | 0 | 1 |
 | [magia](paridade/magia.md) | 22 | 4 | 0 | 0 |
-| [robos](paridade/robos.md) | 27 | 6 | 0 | 0 |
-| [tela](paridade/tela.md) | 6 | 13 | 1 | 0 |
-| **Total** | **160** | **40** | **2** | **1** |
+| [robos](paridade/robos.md) | 29 | 4 | 0 | 0 |
+| [tela](paridade/tela.md) | 18 | 4 | 1 | 0 |
+| **Total** | **177** | **27** | **1** | **1** |
 
 ## Tudo o que não está igual
 
@@ -21,14 +21,11 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas em [paridad
 |---|---|---|---|
 | mundo | `Blocar.por`: árvore do Véu que perde o chão, metade de baú grande, letreiro e fogueira | parcial | Traduzido; sem comparação aqui |
 | mundo | Malha depois de trocar um bloco | parcial | O jogo refaz no mesmo quadro; aqui aparece um quadro depois |
-| ar | Raios e trovão | parcial | Clarão portado, sem foto. O som depende de `Som.efeito("trovao")` |
-| ar | Lufadas de areia e neve | parcial | Portadas e visíveis; sem comparação própria |
 | ar | Luz volumétrica | parcial | Mesma conta; a sombra vem do mapa do céu, e não do mapa de sombra, que o Godot não empresta. Foto `tarde`. Grão igual ao do jogo, 1,0 (era 3,25) |
 | ar | Brilho em volta das luzes | parcial | É o do motor, com força e pesos medidos contra as fotos. Peças acesas de noite: 2,1 (eram 3,6); de dia: 1,3 (era 1,8). O formato do halo ainda não é idêntico |
-| ar | Som da chuva e do vento | falta | O ar já chama `Som.chuva(ganho, corte)` e `Som.vento(ganho, freq)`; quem toca é a frente tela |
-| jogador | `renascer` | parcial | Lugar, vida, fome, ar, fogo e veneno iguais. Na cena da alfa o mundo não volta a ficar pronto e o jogo congela: falta uma troca em `terreno.gd` (mundo) e outra em `alfa.gd` (coordenação), testadas numa cópia sobre a `fbc9524` e enviadas às duas |
+| ar | Som da chuva e do vento | parcial | Cada um no seu barramento, com o filtro do jogo. A resposta, gravada antes e depois do filtro, bate com a do navegador até 0,1 dB: chuva em 620, 2361 e 8990 Hz, vento em 380 e 700 Hz (`provas/ar_som.gd`). Ganho e corte em seis situações de teto, erro zero contra o Node. Na cena, 623 Hz no barramento debaixo do teto. A gravação da chuva já traz o corte de 9000 Hz: a céu aberto sobra até 1 dB acima de 5 kHz. Ninguém ouviu |
 | jogador | Muda, plantação e folha de fruta que crescem | parcial | `Receitas.maquinas` conta o tempo e chama a frente oficios, que prova o resto |
-| oficios | Construtor: cliques, arrasto, faixas e clima | parcial | Cliques de verdade na página. Os valores esperados foram lidos do código do original, não gerados por ele. Pela cena: tecla E, vagas 1 a 9, busca escrita no teclado e X |
+| oficios | Construtor: cliques, arrasto, faixas e clima | parcial | Cliques de verdade na página. Os valores esperados foram lidos do código do original, não gerados por ele. Pela cena: tecla E, vagas 1 a 9, busca escrita no teclado, troca de aba, itens visíveis na lista e X |
 | oficios | Personagem: cor livre, arrastar e setas para girar, movimento reduzido | parcial | Pela cena, com mouse e teclado: o seletor abre e a cor muda, 50 pixels giram 0,6 radiano, cada seta gira 15 graus. A cor livre abre o seletor do Godot, não o do sistema. O Godot não informa a preferência por movimento reduzido: a prévia sempre gira |
 | oficios | Letreiros sobre o mundo, medidor da pesca, fala escrita aos poucos | parcial | Vistos em foto (`provas/oficios_telas.gd`), sem comparação com o original |
 | vida | Desenho dos cardumes e das aves | parcial | Mesma conta do original, sem comparação de imagem |
@@ -44,21 +41,10 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas em [paridad
 | magia | Sinal da cratera de longe: brasa, fumaça e garras de pedra | parcial | Vista de 138 blocos, com a câmera do vídeo aprovado, comparada a olho |
 | robos | Telas: aparência | parcial | Cinco telas ao lado das fotos do jogo (Serrador, pesquisa, montagem, mesa, especialização): mesmo traçado, texto e cor. Falta a página tratar `filter`: o retrato do projeto trancado deveria ficar quase cinza (frente tela avisada) |
 | robos | Tela do robô aberta, por quadro | parcial | 0,4 ms parada e 11 ms no quadro em que a bateria muda de número (traçado da página), sem janela |
-| robos | Desenho na cena: nove robôs parados, trabalhando e dormindo, rostos, estação | parcial | Fotos na alfa, sem foto do jogo na mesma pose para pôr ao lado; formas e poses são as exportadas e provadas acima: `node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs nove,mesa,marcas,telas,custo robos_foto"` |
-| robos | Área marcada no chão, área recusada em laranja e tiros da Sentinela | parcial | Fotos na alfa; não há foto do jogo para pôr ao lado |
 | robos | Sons | parcial | Chamam os mesmos `Som.tom`, `Som.chiado` e `Som.efeito`, com os mesmos números, mas as provas rodam mudas: ninguém ouviu |
-| robos | Custo com seis robôs à vista | parcial | Não comparado com o original. No processador, 0,3 ms para simular os seis e 1,5 ms para desenhar, com dois trabalhando. O quadro mediano não muda (30,3 e 30,4 ms na UHD, em Média), mas ali quem segura é a placa de vídeo. Pior quadro de um robô trabalhando um minuto: de 1 a 16 ms, na derrubada de uma árvore (`provas/robos_custo.gd`) |
-| tela | Gerador | parcial | Escrito, sem gabarito |
-| tela | Calor do laser, força do estilingue, seta de perigo, dados técnicos | parcial | Escrito, sem gabarito |
-| tela | Minimapa e mapa | parcial | Moldura e opções iguais. O desenho do terreno foi visto no jogo, sem comparar ponto a ponto |
-| tela | Diário e manual | parcial | A parte das missões depende da frente dos ofícios |
-| tela | Personagem | parcial | Painel igual no traçado. Prévia e botões escritos, ainda não vistos no jogo |
-| tela | Morte, carga, abertura, cápsula | parcial | Caixas iguais; abertura e cápsula vistas no jogo. A tela de morte, só no traçado |
-| tela | Cenários do menu | parcial | As sete regiões do jogo convertidas; uma vista. Troca com dissolvência sem prova |
-| tela | Logo da desenvolvedora e barra de carregamento | parcial | Escrito, sem prova: o modo de teste pula os dois |
-| tela | Modo fotografia: câmera, ajustes, filtros, enquadramento, trajeto, foto | parcial | Aberto no jogo, filtro Véu e corte 2,39 vistos. O desfoque é o do Godot, não o do original. Hora do dia, bloom e foto em arquivo sem prova |
+| robos | Custo com seis robôs à vista | parcial | Sem a trava de vídeo, na UHD, em Média: quadro mediano de 14,1 ms sem robô e 15,1 ms com seis, P95 de 15,1 e 16,4 ms. No processador, 0,4 ms para simular e 2,1 ms para desenhar os seis. Pior quadro de um robô trabalhando um minuto: de 1 a 16 ms, na derrubada de uma árvore (`provas/robos_custo.gd`). No jogo original, a mesma cena gasta 0,1 e 0,3 ms no processador: aqui são 2,1 ms a mais, preço da conta em GDScript |
+| tela | Dados técnicos | parcial | Mesmas linhas; os números são os do Godot |
+| tela | Modo fotografia: câmera, ajustes, filtros, enquadramento, trajeto, foto | parcial | Aberto no jogo; filtro Véu, corte 2,39, hora do dia e foto em arquivo provados. Exposição e bloom entram no passe final, como no original, e mudam a luz da imagem. O desfoque é o do Godot, não o do original |
 | tela | Modo fotografia: gravar vídeo | falta | O Godot não tem codificador para usar com o jogo aberto. O botão avisa |
-| tela | `Som.tom`, `chiado`, `sopro` | parcial | Mesmas contas, sem comparar amostra por amostra |
-| tela | Trilhas e som ambiente | parcial | Gravados do jogo em laço. A mistura no jogo não foi ouvida |
-| tela | Eco de caverna | parcial | Usa a reverberação do Godot, não a sala sintética do original |
-| tela | Teclado nos menus e campos de texto | parcial | Tab, Enter, Espaço e setas escritos, sem prova |
+| tela | Trilhas, ambiente, brisa, vento e chuva | parcial | Gravados do jogo em laço, com os mesmos níveis e a mesma escolha de faixa. Brisa, vento e chuva passam por filtro que se mexe, com as frequências do original. Medidos por barramento; ninguém ouviu a mistura |
+| tela | Eco de caverna | parcial | Reverberação do Godot, não a sala sintética do original. Acertada por medida: mesma energia, e a queda acompanha a do jogo com até 1,5 dB em 1,4 s (`provas/som_eco.gd`). O timbre é um pouco mais grave |

@@ -242,7 +242,7 @@ func _entra(r: Dictionary) -> void:
 func _peca(m: ArrayMesh, sombra: bool) -> MeshInstance3D:
 	var i := MeshInstance3D.new()
 	i.mesh = m
-	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # planta e árvore só fazem sombra na Alta, como no jogo
+	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # planta e árvore só fazem sombra na Alta e na Ultra, como no jogo
 	return i
 
 func _instala(r: Dictionary) -> void:
@@ -262,7 +262,7 @@ func _instala(r: Dictionary) -> void:
 		q.no = Node3D.new()
 		q.no.position = Vector3(q.cx * 16, 0, q.cz * 16)
 		for n in NOMES:
-			var i := _peca(null, n == "sol")
+			var i := _peca(null, n == "sol" or n in PLANTAS and sombra_das_plantas())
 			i.name = n
 			q.no.add_child(i)
 		add_child(q.no)
@@ -270,8 +270,14 @@ func _instala(r: Dictionary) -> void:
 	for i in 6: q.no.get_child(i).mesh = malhas[i]
 	_mostra(q)
 
+# No jogo, planta e árvore só entram no mapa de sombra com mais de seis tapas: Alta e Ultra.
+const PLANTAS := ["planta", "arv", "arvL"]
+static func sombra_das_plantas() -> bool: return Tela.QUAL.get(J.OP.qual, Tela.QUAL.media).tapas > 6
+
 func mudar_qualidade(nova_dist: int, com_mato: bool, longe: float) -> void:
 	alcance = longe
+	var modo := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra_das_plantas() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for q: Mundo.Chunk in mundo.c.values(): if q.no: for n in PLANTAS: q.no.get_node(n).cast_shadow = modo
 	if com_mato != mato:
 		for q: Mundo.Chunk in mundo.c.values(): q.suja = true
 	mato = com_mato

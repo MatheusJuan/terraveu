@@ -78,6 +78,10 @@ static func por(nome: String, m: Transform3D, luz: Vector3, jeito := NO_MUNDO, c
 		if q.size() == 2: Desenho.parte("itens" if q[0] == "item" else q[0], q[1], m, luz, jeito, cor)
 		else: Desenho.parte(q[0] + "_" + q[1], q[2], m, luz, jeito, cor)
 		return
+	# Minimizado ou sem janela o Godot não desenha e frame_pre_draw não vem: sem isto o estoque de nós cresceria a cada quadro.
+	if Engine.get_process_frames() != _quadro:
+		_quadro = Engine.get_process_frames()
+		_fecha()
 	var chave := nome + ("*" if jeito == NA_MAO else "")
 	var u = _usos.get(chave)
 	if u == null:
@@ -111,6 +115,7 @@ static func por(nome: String, m: Transform3D, luz: Vector3, jeito := NO_MUNDO, c
 
 # Só num quadro em que alguém desenhou: com o laço parado (pausa, foto), a última imagem fica, como em Desenho.
 static var novo_quadro := false
+static var _quadro := -1
 static func _fecha() -> void:
 	if not novo_quadro: return
 	novo_quadro = false
