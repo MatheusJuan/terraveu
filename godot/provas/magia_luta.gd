@@ -35,7 +35,8 @@ func _init() -> void:
 		x = x * 16807 % 2147483647
 		return x / 2147483647.0
 	MagiaFora.troca = trocas()
-	var ok := luta(quem)
+	var ok := poses() if quem == "fenix" else true
+	ok = luta(quem) and ok
 	limpa()
 	print("Tudo certo." if ok else "FALHOU")
 	quit(0 if ok else 1)
@@ -70,7 +71,8 @@ func trocas() -> Dictionary:
 			CH.m = null,
 		"lugar": func(_f, qual, a):
 			if qual == "perto": return [g.casa]
-			return g.lugares.get(qual) if g.has("lugares") else null,
+			if qual == "crateraEm": return g.casa if M.hip(a[0] - g.casa.x, a[1] - g.casa.z) < 40 else null
+			return null,
 	}
 func cria(t: String, p: Vector3) -> Dictionary:
 	var d: Dictionary = Dados.ler("MOB")[t]
@@ -137,14 +139,14 @@ func luta(quem: String) -> bool:
 	while i <= int(g.fim):
 		J.j.p = anda.call(i * dt)
 		var t0 := Time.get_ticks_usec()
-		if m.ch.aberto and i % 36 == 0: classe.call(pre + "fere", m, 9 if fenix else 13)
+		if m.ch.aberto and i % 36 == 0: classe.call(pre + "fere", m, 5 if fenix else 13)
 		elif i % 90 == 0: classe.call(pre + "fere", m, 3)
 		classe.call(pre + "pensa", m, dt)
 		if CH.m: classe.call(pre + "toca", m, dt)
 		Magias.tick(dt)
 		if fenix:
 			classe.call("FX_golpes", dt)
-			classe.call("FX_cenaTick", dt)
+			FenixCena.FX_cenaTick(dt)
 		var u := Time.get_ticks_usec() - t0
 		us += u
 		custo = maxi(custo, u)
@@ -183,3 +185,38 @@ func luta(quem: String) -> bool:
 			if ruim < 4: print("  acontecimento ", k, ": ", a, " em vez de ", b)
 	print(("ok     " if not ruim else "FALHOU ") + "%d avisos e golpes no jogador, na mesma hora, com o mesmo dano e empurrão" % ev.size())
 	return ruim == 0
+
+# A pose da ave, junta por junta, em cada intenção que a luta escreve.
+const POSES := [{}, {"voa": 1, "bate": 1}, {"voa": 1, "mergulha": 1, "crista": .3}, {"abre": .8, "rabo": 1}, {"cansa": 1, "rabo": 0}, {"voa": 1, "abre": .55, "bate": .35, "crista": 1, "arfa": -.1, "sopra": 1, "boca": 1, "mira": -.5}, {"voa": 1, "rola": .6, "arfa": .4}, {"cai": 1, "boca": .5, "rabo": 1}]
+func poses() -> bool:
+	var pior := 0.0
+	var onde := ""
+	var n := 0
+	var us := 0
+	var t := 5.0
+	var b := {"t": "fenix", "p": Vector3.ZERO, "fase": 1.3, "dor": 0.0, "ch": {"pose": {}}}
+	for k in POSES.size():
+		b.ch.pose = POSES[k]
+		b.dor = .1 if k % 3 == 1 else 0.0
+		for q in 40:
+			t += 1 / 60.0
+			var t0 := Time.get_ticks_usec()
+			var W := FenixModelo.FX_poseAve(FenixModelo.FX_visual(b, 1 / 60.0), b, t)
+			us += Time.get_ticks_usec() - t0
+			if q % 13 != 12: continue
+			var s: Dictionary = g.poses.poses[n]
+			n += 1
+			for j in s.M:
+				var e: Array = s.M[j]
+				var w: Transform3D = W[j]
+				var d := maxf(w.origin.distance_to(Vector3(e[12], e[13], e[14])), maxf(w.basis.x.distance_to(Vector3(e[0], e[1], e[2])), maxf(w.basis.y.distance_to(Vector3(e[4], e[5], e[6])), w.basis.z.distance_to(Vector3(e[8], e[9], e[10])))))
+				if d > pior:
+					pior = d
+					onde = "%s, intenção %d" % [j, k]
+	var cor := 0.0
+	for q in g.poses.cor:
+		var c := FenixModelo.FX_corDe(q[0], q[1])
+		for i in 4: cor = maxf(cor, absf(c[i] - q[i + 2]))
+	var ok: bool = pior < 1e-3 and cor < 1e-6 and n == g.poses.poses.size()
+	print("ok     " if ok else "FALHOU ", "pose da ave: %d juntas em %d instantes, maior diferença %.5f bloco (%s); brasa pelo calor, %.7f; %d µs por pose" % [g.poses.poses[0].M.size(), n, pior, onde, cor, us / 320])
+	return ok

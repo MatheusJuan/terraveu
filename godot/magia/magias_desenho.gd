@@ -44,6 +44,7 @@ func _ready() -> void:
 		add_child(no)
 		_malhas.append(no)
 
+func _exit_tree() -> void: sinais = null # textura guardada em classe viveria mais que a placa de vídeo, e o programa cairia ao fechar
 func _process(dt: float) -> void: atualizar(dt)
 func atualizar(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d()

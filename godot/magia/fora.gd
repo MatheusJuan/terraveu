@@ -56,6 +56,22 @@ static func noite() -> float:
 	var R = (J as Script).get("R")
 	return R.get("noite", 0.0) if R is Dictionary else 0.0
 
+# ---------- desenho: classe Desenho, da frente ar ----------
+static func parte(modelo: String, nome: String, m: Transform3D, luz: Vector3, cor = null) -> void: _vai("parte", [modelo, nome, m, luz, 0 if cor == null else 1, cor], Desenho.parte)
+static func peca(m: Transform3D, cor: Vector3, luz: Vector3, op := {}) -> void: _vai("peca", [m, cor, luz, op], Desenho.peca)
+static func luzEm(p: Vector3) -> Vector3:
+	var l = _vai("luzEm", [p], Ar.luzEm)
+	return Vector3(l[0], l[1], l[2]) if l != null else Vector3(15, 0, 0)
+static func textura(k: String) -> int: return troca.textura.call(k) if troca.has("textura") else Texturas.info.nomes.find(k)
+static func camera() -> Vector3:
+	if troca.has("camera"): return troca.camera.call()
+	var v := (Engine.get_main_loop() as SceneTree).root.find_children("*", "Camera3D", true, false)
+	return v[0].global_position if v else Vector3.ZERO
+static func nev() -> float: return troca.nev if troca.has("nev") else RenderingServer.global_shader_parameter_get("uNev")
+static func longe() -> float: # R.q.longe: até onde vai o relevo distante
+	var R = (J as Script).get("R")
+	return R.get("longe", 304.0) if R is Dictionary else 304.0
+
 # ---------- o que os chefes dividem: src/frentes/20-chefes-a-comum.js, na classe Chefes da frente veu ----------
 static var _ch: Script = null
 static func _chefes() -> Script:
