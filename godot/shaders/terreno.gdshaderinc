@@ -51,7 +51,10 @@ void fragment() {
 			vec2 p = vW.xz * .09 + vW.y * .07; float a = texture(uRuido, p + uTempo * .006).r, b = texture(uRuido, p * 2.1 - uTempo * .011 + a * .35).g, k = smoothstep(.36, .68, a * .55 + b * .45);
 			fixa = mix(vec3(.09, .012, .006), mix(vec3(1.5, .17, .015), vec3(3.2, 1.0, .1), k * k), k); nevoa(vW, cam, 1., passa, junta);
 		} else {
-			vec4 m = textureGrad(uNrm, uv, gx, gy); vec2 x = (m.xy * 2. - 1.) * 1.6 * smoothstep(70., 8., dist); alb *= (1. - .3 * cava) * (1. - .4 * tapa);
+			vec4 m = textureGrad(uNrm, uv, gx, gy); vec2 x = (m.xy * 2. - 1.) * 1.6 * smoothstep(70., 8., dist);
+			// Chão úmido só onde a coluna vê o céu: a luz cheia (15) cai já no primeiro bloco coberto.
+			if (uMolha > 0. && !planta) { float s = uMolha * smoothstep(.94, 1., vL.x), cima = max(NO[vN].y, 0.), poca = s * cima * smoothstep(.46, .66, texture(uRuido, vW.xz * .037 + .21).r); alb *= 1. - s * (.2 + .18 * cima) - .14 * poca; m.z = mix(m.z, .9, s * (.25 + .25 * cima) + poca * .45); x *= 1. - .6 * poca; }
+			alb *= (1. - .3 * cava) * (1. - .4 * tapa);
 			vec3 N = planta ? normalize(vec3(0., 1., 0.) + normalize(cam - vW) * .35) : normalize(NO[vN] + TU[vN] * x.x + TV[vN] * x.y);
 			alb *= .72 + .56 * texture(uRuido, vW.xz * .013).r; if (planta || vB == 1) alb *= .8 + .4 * texture(uRuido, vW.xz * .05 + .5).g;
 			iluminar(alb, N, vW, cam, vL, m.z, m.w, planta || vB == 1, fixa, sol); nevoa(vW, cam, vL.x, passa, junta);
