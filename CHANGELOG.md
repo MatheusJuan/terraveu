@@ -4,6 +4,21 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.57.0 | 24/12/2026 | Construtor mais completo e florestas ao longe
+
+### Adicionado
+- Construtor: escolha quantos itens pegar (1, 10, 32, pilha ou outro número); Shift + clique pega a pilha inteira.
+- Construtor: arraste itens para a barra rápida, troque-os de lugar e arraste para fora para remover; Shift + clique na barra também remove.
+- Construtor: aba Movimentação, com velocidade de corrida e de voo e ida ao bioma mais próximo.
+- Construtor: aba Clima, com período do dia, relógio, velocidade do dia, força do tempo, o que cai do céu e a opção de manter o tempo parado.
+
+### Ajustado
+- Construtor: tela centralizada, números 1 a 9 na barra rápida e categorias novas (Natureza, Máquinas e Robôs), com os parentes juntos.
+- A música de combate só começa quando um inimigo acerta você.
+- Ao longe, as copas quadradas deram lugar a árvores de poucas faces, com o formato de cada espécie e nos mesmos lugares das árvores de perto.
+- Bem menos árvores nas Dunas.
+- Chefes mais raros: há menos sinos do Sandworm, tocas do Urso-coruja, crateras da Fênix e observatórios do Guardião.
+
 ## 1.56.0 | 23/12/2026 | Oficina de robôs, vida nos biomas e inimigos do Véu
 
 ### Novo
@@ -23,6 +38,7 @@ Formato: `## versão | data | título`, depois as seções `### Adicionado`, `##
 ## 1.55.0 | 23/12/2026 | Criaturas, chefes, robôs e magias
 
 ### Novo
+- Modo fotografia (F2 ou botão na pausa): câmera livre com o mundo congelado ou ao vivo, trajeto para vídeos, foco e desfoque, ajustes de imagem, enquadramentos, foto em até 4K e gravação de vídeo. No programa, fotos e vídeos vão para Imagens\Terraveu. Com o modo ligado, o personagem não leva dano.
 - Onze criaturas: raposa das dunas, tatu de pedra, cabra dos picos, caranguejo da costa, mariposa luminosa, coruja das neves, escorpião gigante, lobo da geada, cipó vivo, aranha de cristal e um cogumelo que não é bem um cogumelo.
 - Raposa, tatu e cabra podem ser alimentados e criados.
 - Sandworm, o chefe das Dunas: procure as costelas de pedra que guardam um sino e toque três vezes.
@@ -34,6 +50,11 @@ Formato: `## versão | data | título`, depois as seções `### Adicionado`, `##
 - Presa do Sandworm, Manto do Urso-coruja e Pluma da Fênix, recompensas dos chefes novos.
 
 ### Ajustado
+- Os fundos do menu voltam a aparecer cada um no próprio enquadramento e horário.
+- Durante o sono não dá mais para abrir a mochila ou o mapa, nem mexer no mundo.
+- Na terceira pessoa, o tom de água aparece quando a câmera está debaixo d'água.
+- Em mundos antigos com a mochila cheia, o item que dava lugar à multiferramenta não some mais pelo chão.
+- Um item preso no cursor não se perde se o jogo fechar com a mochila aberta.
 - O Guardião do Véu não surge mais ao lado do jogador à noite: toque duas vezes no selo da entrada do Observatório. A luta tem três fases, e a hora de bater é quando os anéis em volta dele se partem.
 - Chuva em traços finos, flocos leves e areia correndo rente ao chão, com respingos e chão molhado.
 - Cada bioma tem os próprios animais e perigos, e o Lascado só aparece no fundo da terra.
@@ -59,6 +80,8 @@ Formato: `## versão | data | título`, depois as seções `### Adicionado`, `##
 - Todos os efeitos sonoros foram refeitos: blocos por material, vozes das criaturas, jetpack, laser, baús, máquinas, pesca e avisos.
 - Entrar em um mundo mostra o progresso real e só abre com o terreno em volta pronto, com transição suave.
 - Capim redesenhado, com folhas mais finas e pontas claras.
+- Cristais, cristais gigantes e veios de prisma e diamante têm som próprio ao minerar e quebrar.
+- A chuva e o jetpack voando passam a usar os sons novos de efeitos, que ainda não estavam ligados.
 - Sumidouro: água inteira embaixo da bica e dentro da cascata, sem peixes na queda e sem trechos de mina pendurados nas paredes.
 
 ## 1.53.0 | 23/12/2026 | Tempestades e geada

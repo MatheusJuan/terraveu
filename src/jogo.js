@@ -6,7 +6,7 @@ const TESTE = new URLSearchParams(location.search).has('teste');
 const PREF = TESTE ? 'terraveu-teste:' : 'terraveu:';
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem(PREF + k)) ?? p; } catch { return p; } };
 const gravar = (k, v) => { try { localStorage.setItem(PREF + k, JSON.stringify(v)); return true; } catch { return false; } };
-const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo: 1, guia: 1, bussola: 1, volume: 1, particulas: 1, dist: 0, qual: null, sens: 1, som: .7, musica: .5, ambiente: .7, fov: 74, brilho: 1, ...ler('opcoes', {}) };
+const OP = { mini: 1, miniZoom: 2, miniGira: 1, miniForma: 0, miniTam: 1, relevo: 1, guia: 1, bussola: 1, velCorre: 1, velVoo: 1, volume: 1, particulas: 1, dist: 0, qual: null, sens: 1, som: .7, musica: .5, ambiente: .7, fov: 74, brilho: 1, ...ler('opcoes', {}) };
 const sorte = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const pega = a => a[Math.random() * a.length | 0];
 const ESPACOS = 33, BARRA = 9, DIA = 840;
@@ -42,10 +42,10 @@ const Som = {
     for (let k = 0; k < 2; k++) { const a = ir.getChannelData(k); for (let i = 0; i < a.length; i++) { const t = i / c.sampleRate; a[i] = (Math.random() * 2 - 1) * Math.exp(-t * 2.6) * (t > .03 ? .22 : 0); } for (const [t, f] of [[.11, 1], [.23, .7], [.41, .45], [.67, .28]]) { const i = (t + k * .013) * c.sampleRate | 0; for (let q = 0; q < 90; q++) a[i + q] += f * (1 - q / 90) * (q % 2 ? -.5 : .5); } }
     const sala = c.createConvolver(), abafa = c.createBiquadFilter(); sala.buffer = ir; abafa.type = 'lowpass'; abafa.frequency.value = 2600; this.eco = c.createGain(); this.eco.gain.value = 0; this.fx.connect(this.eco); this.eco.connect(sala); sala.connect(abafa); abafa.connect(c.destination);
     const v = c.createBufferSource(); v.buffer = n; v.loop = true; this.vf = c.createBiquadFilter(); this.vf.type = 'lowpass'; this.vf.frequency.value = 380; this.vg = c.createGain(); this.vg.gain.value = 0; v.connect(this.vf); this.vf.connect(this.vg); this.vg.connect(this.fx); v.start();
-    // Ronco do jetpack: chiado grave e um zumbido, calados até ligar.
-    const r = c.createBufferSource(), rf = c.createBiquadFilter(), o = c.createOscillator(), of = c.createGain(); r.buffer = n; r.loop = true; rf.type = 'lowpass'; rf.frequency.value = 1100; this.jg = c.createGain(); this.jg.gain.value = 0; o.type = 'sawtooth'; o.frequency.value = 72; of.gain.value = .16; r.connect(rf); rf.connect(this.jg); o.connect(of); of.connect(this.jg); this.jg.connect(this.fx); r.start(); o.start();
+    // Jetpack voando: o timbre aprovado na prévia (o mesmo de jatoVoa), sustentado. Calado até ligar.
+    const r = c.createBufferSource(), rf = c.createBiquadFilter(), o = c.createOscillator(), of = c.createGain(); r.buffer = n; r.loop = true; rf.type = 'lowpass'; rf.frequency.value = 900; this.jg = c.createGain(); this.jg.gain.value = 0; o.type = 'sawtooth'; o.frequency.value = 72; of.gain.value = .16; const rg = c.createGain(), ol = c.createBiquadFilter(); rg.gain.value = .28; ol.type = 'lowpass'; ol.frequency.value = 340; r.connect(rf); rf.connect(rg); rg.connect(this.jg); o.connect(ol); ol.connect(of); of.connect(this.jg); this.jg.connect(this.fx); r.start(); o.start();
     // Chiado dos bicos e tremor do motor, por cima do ronco.
-    const hf = c.createBiquadFilter(), hg = c.createGain(), vib = c.createOscillator(), va = c.createGain(); hf.type = 'bandpass'; hf.frequency.value = 2500; hf.Q.value = .5; hg.gain.value = .22; r.connect(hf); hf.connect(hg); hg.connect(this.jg);
+    const hf = c.createBiquadFilter(), hg = c.createGain(), vib = c.createOscillator(), va = c.createGain(); hf.type = 'bandpass'; hf.frequency.value = 2600; hf.Q.value = .5; hg.gain.value = .07; r.connect(hf); hf.connect(hg); hg.connect(this.jg);
     vib.frequency.value = 33; va.gain.value = 9; vib.connect(va); va.connect(o.frequency); vib.start();
     this.volumes();
   },
@@ -138,7 +138,7 @@ function criarEfeitos(c, fx, ruido) {
     uEsp: () => { ar(700, 4200 * v(), .2, .3, 0, 2); ar(1500, 6000, .14, .08, .05, 3); },
     uEnx: () => { [0, .1].forEach(em => { batida(130 * v(), .34, .08, em); N(700, 220, .09, .35, { tipo: 'lowpass', em }); clique(2200, em, .18, 2); }); },
     // interface
-    _pedra0() { N_.pedra(); }, _pedra1() { N_.pedra(true); }, _madeira0() { N_.madeira(); }, _madeira1() { N_.madeira(true); }, _areia0() { N(1800 * v(), 1100, .08, .17, { q: .8, ataque: .008 }); }, _areia1() { (() => { N(1800 * v(), 1100, .13, .28, { q: .8, ataque: .008 }); batida(90, .2, .07); })(); }, _terra0() { N_.terra(); }, _terra1() { N_.terra(true); }, _folha0() { N_.folha(); }, _folha1() { N_.folha(true); }, _vidro0() { N_.vidro(); }, _vidro1() { N_.vidro(true); },
+    _pedra0() { N_.pedra(); }, _pedra1() { N_.pedra(true); }, _madeira0() { N_.madeira(); }, _madeira1() { N_.madeira(true); }, _areia0() { N(1800 * v(), 1100, .08, .17, { q: .8, ataque: .008 }); }, _areia1() { (() => { N(1800 * v(), 1100, .13, .28, { q: .8, ataque: .008 }); batida(90, .2, .07); })(); }, _terra0() { N_.terra(); }, _terra1() { N_.terra(true); }, _folha0() { N_.folha(); }, _folha1() { N_.folha(true); }, _vidro0() { N_.vidro(); }, _vidro1() { N_.vidro(true); }, _cristal0() { N_.cristal(); }, _cristal1() { N_.cristal(true); },
     botao() { T(1400 * v(), 900, .05, .09, { tipo: 'triangle' }); N(4000, 3000, .02, .05); },
     opcao() { sino(nota(19), 0, .08, .18); },
     barra() { T(700 * v(), 900, .05, .1, { tipo: 'triangle' }); batida(220, .12, .05); },
@@ -160,6 +160,14 @@ function criarEfeitos(c, fx, ruido) {
     madeira(forte) { batida(230 * v(), forte ? .45 : .25, .1); T(520 * v(), 470, .07, forte ? .14 : .08, { tipo: 'triangle' }); N(900, 500, .05, .2, { q: 2 }); if (forte) graos(6, 700, .18, .3, 2); },
     terra(forte) { N(700 * v(), 220, forte ? .22 : .1, forte ? .55 : .3, { tipo: 'lowpass' }); batida(110 * v(), forte ? .3 : .15, .1); if (forte) graos(6, 900, .2, .14); },
     folha(forte) { graos(forte ? 14 : 6, 3800, forte ? .22 : .09, forte ? .2 : .14, 1); },
+    // Cristal (geodo): o peso da rocha rachando e as lascas tilintando por cima.
+    cristal(forte) {
+      batida(forte ? 170 : 210, forte ? .42 : .2, forte ? .16 : .08); N(2200, 600, forte ? .12 : .05, forte ? .4 : .22, { q: .9, ataque: .001 });
+      const lasca = (f, em, vol, dur) => { for (const [m, k, d] of [[1, 1, 1], [2.76, .45, .55], [5.4, .2, .25]]) T(f * m, f * m * .995, dur * d, vol * k, { em, ataque: .001 }); };
+      if (!forte) return lasca(sorte(1300, 1700), .005, .07, .14);
+      for (let i = 0; i < 6; i++) N(sorte(900, 2600), 500, sorte(.02, .05), sorte(.14, .3), { q: 3, em: sorte(.02, .18), ataque: .001 });
+      for (let i = 0; i < 8; i++) lasca(sorte(1100, 2400), .04 + i * .042 + sorte(0, .03), .085 * (1 - i / 11), sorte(.18, .4));
+    },
     vidro(forte) { N(6000, 4500, .06, .2, { tipo: 'highpass' }); for (let i = 0; i < (forte ? 7 : 2); i++) sino(sorte(1800, 4200), sorte(0, forte ? .14 : .02), .06, .18); },
     colocar() { batida(160 * v(), .35, .09); N(1200, 500, .06, .18); },
     colher() { N(1800, 3400, .1, .16, { q: 1 }); graos(5, 2600, .12, .14); T(500, 800, .08, .08, { em: .06 }); },
@@ -254,7 +262,7 @@ var nomesDeBloco;
 function nomeDoBloco(id) { if (!nomesDeBloco) { nomesDeBloco = []; for (const k in B) nomesDeBloco[B[k]] = k; } return nomesDeBloco[id] || ''; }
 function efeitoBloco(id, forte) {
   const b = blocos[id]; if (!b || !Som.c) return; const k = nomeDoBloco(id);
-  const tipo = /vidro|gelo|cristal/.test(k) && !/^(tronco|av_|arv_|caule|tufo)/.test(k) ? 'vidro' : /areia|cinza/.test(k) ? 'areia' : b.tipo === 2 || b.folha ? 'folha' : b.ferr === 'pic' ? 'pedra' : b.ferr === 'mac' ? 'madeira' : 'terra';
+  const tipo = /^(cristal|pendente_|v_prisma|v_diamante)/.test(k) ? 'cristal' : /vidro|gelo/.test(k) && !/^(tronco|av_|arv_|caule|tufo)/.test(k) ? 'vidro' : /areia|cinza/.test(k) ? 'areia' : b.tipo === 2 || b.folha ? 'folha' : b.ferr === 'pic' ? 'pedra' : b.ferr === 'mac' ? 'madeira' : 'terra';
   (efeitosProntos ||= criarEfeitos(Som.c, Som.fx, Som.ruido)); efeitosProntos.toca('_' + tipo + (forte ? '1' : '0'));
 }
 function efeitoPasso(x, y, z) {
@@ -383,7 +391,6 @@ var Trilha = {
     this.furia = !!chefe && chefe.vida < chefe.d.vida * .35;
     if (chefe) return 'chefe';
     const agora = performance.now();
-    if (!J.criativo && J.mobs.some(m => m.d.mau && !m.oculto && dist(m) < (m.bravo ? 22 : 11))) this.brigaAte = agora + 6000;
     if (agora < this.brigaAte) return 'batalha';
     return J.caverna || !J.livre ? 'caverna' : 'calma';
   },
@@ -604,7 +611,7 @@ function lava() {
 function salvar() {
   if (!J.id || !J.j) return;
   for (const f of FRENTES) if (f.guardar) J.frentes[f.nome] = f.guardar();
-  const ok = gravar('m:' + J.id, { seed: J.seed, gen: J.gen, protege: J.protege, frentes: J.frentes, dif: J.dif, t: J.t, dia: J.dia, j: J.j, ...Nucleo.guardarEd(J.ed), cont: [...J.cont], mapa: [...J.mapa], barcos: J.barcos, clima: J.clima, criativo: J.criativo, voa: J.voa, chefeDia: J.mobs.some(m => m.d.chefe) ? 0 : J.chefeDia, rebanho: [...J.rebanho, ...J.mobs.filter(m => m.manso).map(guardaMob)], cresce: [...J.cresce], plantas: [...J.plantas], solo: [...J.solo], solto: [...J.solto, ...J.quedas.flatMap(madeiraNoChao)] });
+  const ok = gravar('m:' + J.id, { seed: J.seed, gen: J.gen, protege: J.protege, frentes: J.frentes, dif: J.dif, t: J.t, dia: J.dia, j: J.j, ...Nucleo.guardarEd(J.ed), cont: [...J.cont], mapa: [...J.mapa], barcos: J.barcos, clima: J.clima, criativo: J.criativo, voa: J.voa, chefeDia: J.mobs.some(m => m.d.chefe) ? 0 : J.chefeDia, rebanho: [...J.rebanho, ...J.mobs.filter(m => m.manso).map(guardaMob)], cresce: [...J.cresce], plantas: [...J.plantas], solo: [...J.solo], solto: [...J.solto, ...J.quedas.flatMap(madeiraNoChao), ...(cursor ? [{ s: { ...cursor }, p: olho(), v: [0, 0, 0], l: .13, h: .26, id: 0 }] : [])] });
   const l = ler('mundos', []), w = l.find(w => w.id === J.id); if (w) { w.dia = J.dia; w.nivel = J.j.nivel; w.em = Date.now(); gravar('mundos', l); }
   $('#aviso').hidden = ok; J.mudou = false; return ok;
 }
@@ -622,12 +629,12 @@ function carregar(id) {
 // A multiferramenta faz parte do traje: quem não a tem recebe de novo.
 function darMulti() {
   const inv = J.j.inv; if (J.criativo || inv.some(s => s?.k === 'multi')) return;
-  let i = inv.findIndex(s => !s); if (i < 0) { i = BARRA - 1; J.solto.push({ s: inv[i], p: [...J.j.p], v: [0, 0, 0], t: 0, id: 0 }); } inv[i] = novo('multi');
+  let i = inv.findIndex(s => !s); if (i < 0) { i = BARRA - 1; soltar(inv[i], J.j.p, [0, 0, 0]); } inv[i] = novo('multi');
 }
 function atualizarTraje() {
   const j = J.j; j.mod = Nucleo.modulosNovos(); j.fab = 3;
   Nucleo.converter(j.mod, [j.inv, ...[...J.cont.values()].map(c => c.slots).filter(Boolean)]);
-  if (!J.criativo) { const r = guardar(j.inv, novo('fabricador')); if (r) J.solto.push({ s: novo('fabricador'), p: [...j.p], v: [0, 0, 0], t: 0, id: 0 }); }
+  if (!J.criativo) { const r = guardar(j.inv, novo('fabricador')); if (r) soltar(novo('fabricador'), j.p, [0, 0, 0]); }
 }
 function criarMundo(nome, semente, dif, criativo = 0, historia = false) {
   const seed = semente.trim() ? Nucleo.sementeDe(semente.trim()) : Math.random() * 2 ** 31 | 0, id = Date.now().toString(36), l = ler('mundos', []); abrirMundo(seed); l.unshift({ id, nome, seed, dif, criativo, dia: 1, nivel: 0, em: Date.now() }); gravar('mundos', l);
@@ -679,17 +686,18 @@ function jogador(dt) {
   const pe = em(.35), cab = J.m.get(...olho().map(Math.floor)), nada = !!NIVEL[pe], corda = blocos[em(.4)].sobe || blocos[em(1.2)].sobe, quente = !!(LAVA[em(.2)] || LAVA[em(1)]);
   J.subm = !!NIVEL[cab]; const voa = J.criativo && J.voa; j.agacha = !!k.KeyC && !corda && !voa; if (J.criativo) { j.fogo = 0; if (j.p[1] < -12) { j.p[1] = 90; J.voa = true; } }
   let fx = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), fz = (k.KeyS ? 1 : 0) - (k.KeyW ? 1 : 0); const n = Math.hypot(fx, fz) || 1; fx /= n; fz /= n;
-  j.corre = !!k.ShiftLeft && fz < 0 && !j.agacha && j.fome > 5; const vel = (quente ? 1.9 : nada ? 2.7 : j.agacha ? 1.6 : j.corre ? 6.1 : 4.3) * (1 + tal('passo') * .04) * (J.comendo || J.tiro ? .45 : 1), s = Math.sin(j.yaw), c = Math.cos(j.yaw), turbo = voa ? (k.KeyR ? 4 : 2.2) : 1, ax = (fx * c + fz * s) * vel * turbo, az = (-fx * s + fz * c) * vel * turbo, r = Math.min(1, dt * (voa ? 9 : j.chao ? 13 : nada ? 5 : 3.2));
+  j.corre = !!k.ShiftLeft && fz < 0 && !j.agacha && j.fome > 5; const vel = (quente ? 1.9 : nada ? 2.7 : j.agacha ? 1.6 : j.corre ? 6.1 : 4.3) * (1 + tal('passo') * .04) * (J.comendo || J.tiro ? .45 : 1), s = Math.sin(j.yaw), c = Math.cos(j.yaw), turbo = voa ? (k.KeyR ? 4 : 2.2) * OP.velVoo : J.criativo && j.corre ? OP.velCorre : 1, ax = (fx * c + fz * s) * vel * turbo, az = (-fx * s + fz * c) * vel * turbo, r = Math.min(1, dt * (voa ? 9 : j.chao ? 13 : nada ? 5 : 3.2));
   j.v[0] += (ax - j.v[0]) * r; j.v[2] += (az - j.v[2]) * r;
   if (j.jato && (J.criativo || nada || quente || corda)) j.jato = false;
   if (j.jato) voarJato(dt, k);
-  else if (voa) { j.v[1] = k.Space ? 10 : k.ShiftLeft || k.ShiftRight || k.KeyC ? -10 : 0; j.pico = y; }
+  else if (voa) { j.v[1] = (k.Space ? 10 : k.ShiftLeft || k.ShiftRight || k.KeyC ? -10 : 0) * OP.velVoo; j.pico = y; }
   else if (corda) { j.v[1] = k.Space ? 3.6 : k.KeyC ? -3.8 : Math.max(-.9, Math.min(0, j.v[1])); j.pico = y; }
   else if (nada || quente) { j.v[1] += (k.Space ? 15 : k.KeyC ? -14 : -5) * dt; j.v[1] *= 1 - 2.6 * dt; j.pico = y; if (k.Space && j.bateu) j.v[1] = 6.2; }
   else { j.v[1] = Math.max(-46, j.v[1] - 26 * dt); if (k.Space && j.chao) { j.v[1] = 8.3; j.chao = false; gastar(.05); } }
   const antes = [...j.p], cai = j.v[1]; j.bateu = false;
-  for (const a of [0, 2]) { const guarda = j.p[a]; if (eixo(j, a, j.v[a] * dt) && !(j.chao && degrau(j, a, guarda, j.v[a] * dt))) { j.v[a] = 0; j.bateu = true; } if (j.agacha && j.chao) { const t = { ...j, p: [...j.p] }; if (!eixo(t, 1, -.6)) { j.p[a] = guarda; j.v[a] = 0; } } }
-  const era = j.chao; j.chao = false; if (eixo(j, 1, j.v[1] * dt)) { if (cai < 0) { j.chao = true; J.voa = false; if (j.jato && !k.Space) j.jato = false; } j.v[1] = 0; }
+  const passos = Math.max(1, Math.ceil(Math.max(Math.abs(j.v[0]), Math.abs(j.v[1]), Math.abs(j.v[2])) * dt / .45));
+  for (let p = 0; p < passos; p++) for (const a of [0, 2]) { const guarda = j.p[a], d = j.v[a] * dt / passos; if (eixo(j, a, d) && !(j.chao && degrau(j, a, guarda, d))) { j.v[a] = 0; j.bateu = true; } if (j.agacha && j.chao) { const t = { ...j, p: [...j.p] }; if (!eixo(t, 1, -.6)) { j.p[a] = guarda; j.v[a] = 0; } } }
+  const era = j.chao; j.chao = false; let bateuY = false; for (let p = 0; p < passos && !bateuY; p++) bateuY = eixo(j, 1, j.v[1] * dt / passos); if (bateuY) { if (cai < 0) { j.chao = true; J.voa = false; if (j.jato && !k.Space) j.jato = false; } j.v[1] = 0; }
   // A energia volta com os pés no chão ou na água: cerca de 6 s para encher.
   j.pico = Math.max(j.pico, j.p[1]);
   if (j.chao) { const q = j.pico - j.p[1]; if (!era && q > .6) efeito('pouso'); if (q > 3.6 && !nada) ferir(Math.floor(q - 2.8), 'caiu de muito alto'); j.pico = j.p[1]; }
@@ -711,10 +719,12 @@ function jogador(dt) {
   if (j.p[1] < -20) ferir(99, 'caiu para fora do mundo', 0, 0, true);
 }
 const gastar = q => { if (!J.criativo) J.j.exa += q * (1 - tal('folego') * .08); };
+const DANO_DO_LUGAR = ['caiu de muito alto', 'ficou sem ar', 'virou brasa na lava', 'queimou', 'se espetou num espinheiro', 'se envenenou', 'passou fome', 'caiu para fora do mundo'];
 function ferir(d, motivo, kx = 0, kz = 0, direto = false) {
-  const j = J.j; if (J.criativo || J.estado === 'morto' || j.inv0 > 0 || (J.dorme && !direto)) return; j.inv0 = .55;
+  const j = J.j; if (J.criativo || J.estado === 'morto' || j.inv0 > 0 || (J.dorme && !direto) || FOTO.ativo) return; j.inv0 = .55;
   if (!direto) { const def = j.veste.reduce((s, v) => s + Nucleo.defesaDe(v), 0); d *= 1 - Math.min(.75, def * .055); j.veste.forEach((v, i) => { if (v && --v.d <= 0) { j.veste[i] = null; efeito('armadura'); } }); }
   if (J.dif === 2) d *= 1.4; j.vida -= Math.max(.5, d); j.v[0] += kx; j.v[2] += kz; if (kx || kz) j.v[1] = Math.max(j.v[1], 4.4);
+  if (!DANO_DO_LUGAR.includes(motivo)) Trilha.brigaAte = performance.now() + 9000; // a música de combate só entra quando um inimigo acerta
   R.dano = 1; efeito('dano'); if (j.vida <= 0) morrer(motivo);
 }
 function morrer(motivo) {
@@ -1500,6 +1510,7 @@ function desenharPecas(dt) {
   const ferrMao = s && (s.k === 'multi' ? J.modo : itens[s.k].ferr);
   if (J.golpe > (J.golpeAnt || 0) + .01) Som.golpe(ferrMao); J.golpeAnt = J.golpe;
   J.troca = Math.min(1, (J.troca ?? 1) + dt * 5); if (J.kMao !== (s?.k || '')) { J.kMao = s?.k || ''; J.troca = 0; }
+  if (FOTO.ativo && FOTO.esconde()) return;
   if (vistaAtual()) return desenharViajante(t, s === naEsquerda() ? null : s, J.golpe > 0 ? Math.sin((1 - J.golpe) * Math.PI) : 0, dt);
   if (!J.dorme) desenharMaos(t, s);
 }
@@ -2070,7 +2081,7 @@ function aplicarOpcoes() { R.distancia(OP.dist); R.volume = OP.volume; R.cam.fov
 $('#menu').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; Som.iniciar(); efeito('botao'); const d = b.dataset;
   if (d.faz === 'dado') $('#semente').value = 1 + Math.floor(Math.random() * 999999); else if (d.ir) mostrar(d.ir); else if (d.abrir) carregar(d.abrir); else if (d.apagar) { if (b.classList.contains('certeza')) { gravar('mundos', ler('mundos', []).filter(w => w.id !== d.apagar)); localStorage.removeItem(PREF + 'm:' + d.apagar); listarMundos(); } else { b.classList.add('certeza'); b.textContent = 'Apagar de vez?'; } }
-  else if (d.faz === 'voltar') mostrar(J.id ? 'pausa' : 'inicio'); else if (d.faz === 'seguir') { estado('jogo'); travar(); } else if (d.faz === 'diario' || d.faz === 'mapa') { abrirTela(d.faz); } else if (d.faz === 'sair') { salvar(); J.id = null; J.j = null; menuInicial(); } else if (d.faz === 'cheia') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
+  else if (d.faz === 'voltar') mostrar(J.id ? 'pausa' : 'inicio'); else if (d.faz === 'seguir') { estado('jogo'); travar(); } else if (d.faz === 'foto') { estado('jogo'); FOTO.entrar(); } else if (d.faz === 'diario' || d.faz === 'mapa') { abrirTela(d.faz); } else if (d.faz === 'sair') { salvar(); J.id = null; J.j = null; menuInicial(); } else if (d.faz === 'cheia') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
 });
 $('#novo form').addEventListener('submit', e => { e.preventDefault(); Som.iniciar(); const f = new FormData(e.target); criarMundo(f.get('nome').trim() || 'Mundo novo', f.get('semente'), +f.get('dif'), +f.get('modo'), !TESTE); });
 $('#acordar').addEventListener('click', () => { $('#abertura').hidden = true; estado('jogo'); travar(); });
@@ -2144,6 +2155,7 @@ addEventListener('keydown', e => {
   if (e.target.matches?.('input,select') && !(e.code === 'Escape' && J.estado === 'tela')) return; const k = e.code;
   if (J.estado === 'tela') { const atalho = k === 'KeyJ' ? 'diario' : k === 'KeyM' ? 'mapa' : null; if (k === 'KeyE' || k === 'Escape' || (atalho && J.tela.t === atalho)) { e.preventDefault(); fecharTela(); travar(); } else if (atalho) { fecharTela(); abrirTela(atalho); } return; }
   if (J.estado === 'pausa' && k === 'Escape') { estado('jogo'); travar(); return; } if (J.estado !== 'jogo') return;
+  if (J.dorme && k !== 'Escape') return; // dormindo, só dá para pausar
   if ((k === 'KeyV' || k === 'F5') && !e.repeat) { e.preventDefault(); return trocarVista(); }
   if (k === 'Tab') { e.preventDefault(); if (!e.repeat) abrirRoda(); return; }
   if (k === 'KeyR' && J.lz.travado && !J.criativo && !e.repeat) return ventilar();
@@ -2153,7 +2165,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { J.tecla[e.code] = false; if (e.code === 'Tab') fecharRoda(true); });
 $('#jogo').addEventListener('mousedown', e => {
-  if (J.estado !== 'jogo' || J.roda) return; if (!document.pointerLockElement) { travar(); if (!J.semTrava) return; } if (e.button === 1) { e.preventDefault(); if (J.criativo) copiarBloco(); return; }
+  if (J.estado !== 'jogo' || J.roda || J.dorme) return; if (!document.pointerLockElement) { travar(); if (!J.semTrava) return; } if (e.button === 1) { e.preventDefault(); if (J.criativo) copiarBloco(); return; }
   J.rato[e.button] = true; if (e.button === 0 && noLaser()) atirarLaser(); else if (e.button === 0) { if (J.alvoMob) atacar(); else if (!recolherBarco()) J.golpe = 1; } if (e.button === 2) { J.usou = 0; usar(); }
 });
 addEventListener('mouseup', e => { J.rato[e.button] = false; });
@@ -2173,11 +2185,12 @@ const FRENTES = [], novaFrente = f => FRENTES.push(f), emFrentes = (gancho, ...a
 //@@CENARIOS@@
 //@@CARGA@@
 //@@OBJETOS@@
+//@@FOTO@@
 
 /* ====================== LAÇO PRINCIPAL ====================== */
 let relAgua = 0, relLava = 0, relForno = 0, relPovo = 0, relSalva = 0, relHud = 0, relVer = 0;
 function simular(dt) {
-  const j = J.j; if (!J.pronto) return; if (J.chegada) chegar(); J.t += dt / DIA; if (J.t >= 1) { J.t -= 1; J.dia++; }
+  const j = J.j; if (!J.pronto) return; if (J.chegada) chegar(); J.t += dt / DIA * (J.criativo ? J.clima.ritmo ?? 1 : 1); if (J.t >= 1) { J.t -= 1; J.dia++; }
   const n = Math.max(1, Math.ceil(dt * 60)); for (let i = 0; i < n && J.estado !== 'morto'; i++) jogador(dt / n); mobs(dt); quedas(dt); soltos(dt); particulas(dt);
   J.usou = Math.max(0, (J.usou || 0) - dt); J.recarga = Math.max(0, (J.recarga || 0) - dt); J.golpe = Math.max(0, (J.golpe || 0) - dt * 3.3); J.solta = Math.max(0, (J.solta || 0) - dt * 3.5); R.dano = Math.max(j.vida <= 5 && J.estado !== 'morto' ? .35 + .15 * Math.sin(U.uTempo.value * 5) : 0, R.dano - dt * 2.2);
   if (J.estado === 'jogo') {
@@ -2196,17 +2209,18 @@ const suav = { ceu: 1 };
 function camera(dt) {
   const c = R.cam, j = J.j; c.rotation.order = 'YXZ';
   if (!j) cameraCena(c, dt);
-  else if (!J.dorme || !cameraSono(c)) { const o = olho(), b = j.ritmo || 0; suav.y = suav.y === undefined || Math.abs(suav.y - o[1]) > 1.5 ? o[1] : suav.y + (o[1] - suav.y) * Math.min(1, dt * 24); c.position.set(o[0], suav.y + Math.abs(Math.sin(j.anda * 1.5)) * .045 * b, o[2]); c.rotation.set(j.pit, j.yaw, Math.sin(j.anda * 1.5) * .0035 * b + R.dano * .02); const vista = vistaAtual(); if (vista) cameraTerceira(c, vista); U.uMaoP.value.copy(c.position); if (vista) { U.uMaoP.value.set(o[0], o[1] - .4, o[2]); U.uAgua.value = NIVEL[J.m.get(Math.floor(c.position.x), Math.floor(c.position.y), Math.floor(c.position.z))] ? 1 : 0; } document.body.classList.toggle('vistaFrente', vista === 2); U.uAgua.value = J.subm ? 1 : 0; const l = J.m.luz(...o.map(Math.floor), 0) / 15; suav.ceu += (l * l - suav.ceu) * Math.min(1, dt * 2.2); J.livre = l > .25; J.caverna = !J.livre && J.g.coluna(Math.floor(o[0]), Math.floor(o[2])).h - o[1] > 2; R.lon.visible = !J.caverna && !J.subm; const f = OP.fov * (j.corre && b > .6 ? 1.07 : 1) * (J.subm ? .94 : 1) * (1 - forcaTiro() * .08); if (Math.abs(f - c.fov) > .05) { c.fov += (f - c.fov) * Math.min(1, dt * 8); c.updateProjectionMatrix(); } }
+  else if (!J.dorme || !cameraSono(c)) { const o = olho(), b = j.ritmo || 0; suav.y = suav.y === undefined || Math.abs(suav.y - o[1]) > 1.5 ? o[1] : suav.y + (o[1] - suav.y) * Math.min(1, dt * 24); c.position.set(o[0], suav.y + Math.abs(Math.sin(j.anda * 1.5)) * .045 * b, o[2]); c.rotation.set(j.pit, j.yaw, Math.sin(j.anda * 1.5) * .0035 * b + R.dano * .02); const vista = vistaAtual(); if (vista) cameraTerceira(c, vista); U.uMaoP.value.copy(c.position); if (vista) { U.uMaoP.value.set(o[0], o[1] - .4, o[2]); U.uAgua.value = NIVEL[J.m.get(Math.floor(c.position.x), Math.floor(c.position.y), Math.floor(c.position.z))] ? 1 : 0; } document.body.classList.toggle('vistaFrente', vista === 2); if (!vista) U.uAgua.value = J.subm ? 1 : 0; const l = J.m.luz(...o.map(Math.floor), 0) / 15; suav.ceu += (l * l - suav.ceu) * Math.min(1, dt * 2.2); J.livre = l > .25; J.caverna = !J.livre && J.g.coluna(Math.floor(o[0]), Math.floor(o[2])).h - o[1] > 2; R.lon.visible = !J.caverna && !J.subm; const f = OP.fov * (j.corre && b > .6 ? 1.07 : 1) * (J.subm ? .94 : 1) * (1 - forcaTiro() * .08); if (Math.abs(f - c.fov) > .05) { c.fov += (f - c.fov) * Math.min(1, dt * 8); c.updateProjectionMatrix(); } }
   const lanterna = j && J.estado !== 'morto' && naEsquerda() ? 1 : 0; const ligado = !!J.j?.jato && (J.estado === 'jogo' || J.estado === 'tela'), fogo = ligado ? .9 + Math.sin(U.uTempo.value * 37) * .1 : 0;
-  U.uMao.value += (Math.max(lanterna, fogo) - U.uMao.value) * Math.min(1, dt * (ligado ? 20 : 8)); Som.jato(ligado ? .5 : 0); $('#jatofx').classList.toggle('on', ligado);
+  U.uMao.value += (Math.max(lanterna, fogo) - U.uMao.value) * Math.min(1, dt * (ligado ? 20 : 8)); Som.jato(ligado && !(FOTO.ativo && FOTO.parado) ? 1 : 0); $('#jatofx').classList.toggle('on', ligado);
   U.uCeuCam.value = suav.ceu; R.expAlvo = (1.05 + R.noite * .85) * suav.ceu + 1.9 * (1 - suav.ceu); R.expAlvo *= 1 - .3 * (j && J.clima ? J.clima.i : 0) * suav.ceu; c.updateMatrixWorld();
 }
 let ult = performance.now();
 function passoQuadro(dt) {
-  if (J.j && J.dorme) particulas(dt); else if (J.j && (J.estado === 'jogo' || J.estado === 'tela' || J.estado === 'morto')) simular(dt); else if (!J.j) particulas(dt);
-  animarBau(dt); camera(dt); somChuva(); letreiros(); fumaca(); R.ceu(J.t, R.q.dist); arBiomas(); arTempo(); arAmbiente(); if (J.j) chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
+  const congelado = FOTO.segura(); if (congelado) dt = 0; // modo fotografia
+  if (J.j && J.dorme) particulas(dt); else if (J.j && !congelado && (J.estado === 'jogo' || J.estado === 'tela' || J.estado === 'morto')) simular(dt); else if (!J.j) particulas(dt);
+  animarBau(dt); camera(dt); FOTO.camera(); somChuva(); letreiros(); fumaca(); R.ceu(FOTO.ativo && FOTO.hora !== null ? FOTO.hora : J.t, R.q.dist); arBiomas(); arTempo(); arAmbiente(); if (J.j) chunks(R.cam.position.x, R.cam.position.z); desenharPecas(dt); tocarTema(dt); Som.musica(dt);
   if (J.estado === 'jogo' && J.pronto) mostrarFalta();
-  const a = J.estado === 'jogo' && J.pronto && !J.alvoMob && J.alvo; R.mMarca.visible = !!a; if (a) { const c = a.cx, s = [c[3] - c[0], c[4] - c[1], c[5] - c[2]]; R.mMarca.position.set((c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2); R.mMarca.scale.set(...s.map(v => v + .006)); R.mMarca.material.uniforms.uTam.value.set(...s); R.mMarca.material.uniforms.uProg.value = J.minera?.p || 0; }
+  const a = !FOTO.ativo && J.estado === 'jogo' && J.pronto && !J.alvoMob && J.alvo; R.mMarca.visible = !!a; if (a) { const c = a.cx, s = [c[3] - c[0], c[4] - c[1], c[5] - c[2]]; R.mMarca.position.set((c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2); R.mMarca.scale.set(...s.map(v => v + .006)); R.mMarca.material.uniforms.uTam.value.set(...s); R.mMarca.material.uniforms.uProg.value = J.minera?.p || 0; }
   const fo = $('#forca'); fo.hidden = !J.tiro; if (J.tiro) { fo.style.setProperty('--v', forcaTiro()); fo.classList.toggle('cheio', forcaTiro() >= 1); }
   if (!J.j) aquecer(); fecharModelos(); // modelos da arte: preparo no menu e fim do quadro
   bussola(); perigo(); minimapa(); R.desenhar(dt); if ((relHud += dt) > .08) { relHud = 0; hud(); }

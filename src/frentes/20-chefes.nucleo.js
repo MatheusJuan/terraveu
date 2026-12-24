@@ -9,6 +9,7 @@
   let blocos_; const semArvore = (por, x, h, z) => { for (let y = 1; y <= 12; y++) por(x, h + y, z, 0, id => !!blocos_[id].tronco); };
   // Um candidato por região de 160 blocos. Pede areia plana, e bastante deserto em volta para a luta caber.
   const sino = (g, rx, rz) => memo(g, 's', rx, rz, () => {
+    if (g.sorteio(g.mistura(g.seed ^ 0x6b1e, rx, rz))() > .35) return null; // raro: um terço dos lugares
     const r = g.sorteio(g.mistura(g.seed ^ 0x6b1d, rx, rz)), D = g.BIOMA.DUNAS;
     for (let i = 0; i < 16; i++) {
       const x = rx * REG + 12 + (r() * (REG - 24) | 0), z = rz * REG + 12 + (r() * (REG - 24) | 0), { h, bio, mesa, oasis } = g.coluna(x, z);
@@ -44,6 +45,7 @@
   // Quanto falta, na planta, de um ponto até a obra inteira: o salão, o túnel e a rampa da boca.
   const longeDa = (t, x, z) => { const { u, v } = naToca(t, x, z); return Math.hypot(Math.max(0, -u - SALAO.a, u - t.d - 14), Math.max(0, Math.abs(v) - SALAO.b)); };
   const toca = (g, rx, rz) => memo(g, 't', rx, rz, () => {
+    if (g.sorteio(g.mistura(g.seed ^ 0x2f7d, rx, rz))() > .45) return null; // raro: menos da metade dos lugares
     const r = g.sorteio(g.mistura(g.seed ^ 0x2f7c, rx, rz)), alt = (x, z) => g.coluna(Math.round(x), Math.round(z));
     for (let i = 0; i < 60; i++) { // quase todos caem fora na primeira conta: Picos são 7% do mundo
       const x = rx * REG_T + (r() * REG_T | 0), z = rz * REG_T + (r() * REG_T | 0), topo = g.coluna(x, z), { h } = topo; if (topo.bio !== g.BIOMA.PICO || h < 69 || !nevado(topo, g)) continue;

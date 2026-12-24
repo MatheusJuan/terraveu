@@ -52,7 +52,7 @@ if (quer('seco')) {
 }
 if (quer('regras')) {
   const antes = c => git('show', 'f5a0bc6:' + c).toString().replace(/\r\n/g, '\n'), agora = c => fs.readFileSync(path.join(AQUI, c), 'utf8').replace(/\r\n/g, '\n'), corte = (t, de, ate) => t.slice(t.indexOf(de), t.indexOf(ate, t.indexOf(de)));
-  confere('regras do clima em vida.js iguais às da 1.54.0', corte(antes('src/vida.js'), 'const biomaEm =', 'const tetos =') === corte(agora('src/vida.js'), 'const biomaEm =', '// O que cai do céu'));
+  confere('regras do clima em vida.js iguais às da 1.54.0', corte(antes('src/vida.js'), 'const biomaEm =', 'const tetos =') === corte(agora('src/vida.js').replace('if (J.criativo && J.clima.tipo) return J.clima.tipo; ', '').replace('!(J.criativo && c.fixo) && ', ''), 'const biomaEm =', '// O que cai do céu'));
   confere('arTempo (céu, névoa, raios, geada, lufadas e vento) igual ao da 1.54.0', corte(antes('src/jogo.js'), 'var tempoPronto;', 'const SEM') === corte(agora('src/jogo.js'), 'var tempoPronto;', 'const SEM') && corte(antes('src/jogo.js'), 'function criarTempo()', '\n}\n').length > 5000);
   const falas = c => c.split('\n'), m = falas(antes('src/mercado.js')), k = falas(agora('src/mercado.js')); confere('fazenda.js igual, e em mercado.js só mudou a fala sobre o Guardião', antes('src/fazenda.js') === agora('src/fazenda.js') && m.length === k.length && m.filter((l, i) => l !== k[i]).length === 1);
 }
@@ -79,7 +79,7 @@ if (quer('opcoes')) {
     await n.cmd('Runtime.evaluate', { expression: `document.querySelector('#menu').hidden=false; document.querySelector('#menu button').click(); document.querySelector('#menu').hidden=true; T.J.estado='jogo'`, userGesture: true });
     const som = async js => { await n.js(`(async()=>{ ${js} })()`); for (let i = 0; i < 12; i++) { await n.js('CENA_.anda(2,.1); 0'); await dorme(150); } return n.js(`(()=>{ const s=T.CL.som; return s&&[s.teto.frequency.value,s.sai.gain.value].map(v=>+v.toFixed(3)); })()`); };
     const fora = await som(''), dentro = await som('CENA_.casa(false,3,5); await CENA_.cheio();'), seco = await som('CENA_.desmancha(); CENA_.tempo(0); CENA_.passa(300);'); confere('som: aberto fora, abafado sob teto, mudo no seco', !!fora && fora[0] > 7000 && fora[1] > .4 && dentro[0] < 1500 && dentro[1] < fora[1] * .7 && dentro[1] > .1 && seco[1] < .02, `[filtro Hz, volume] fora ${fora}; dentro ${dentro}; seco ${seco}`);
-    const custo = await n.js(`(()=>{ const t=RELOGIO(); T.CL_ligarSom(T.CL.som.sai.context); return RELOGIO()-t; })()`); confere('sortear os pingos é uma vez só, na entrada do mundo', custo < 300, custo.toFixed(0) + ' ms');
+    const custo = await n.js(`(()=>{ const t=RELOGIO(); T.CL_ligarSom(T.CL.som.sai.context); return RELOGIO()-t; })()`); confere('ligar o som da chuva não trava a entrada do mundo', custo < 300, custo.toFixed(0) + ' ms');
   } finally { await fim(n); }
 }
 console.log(falhas.length ? '\n' + falhas.length + ' falha(s): ' + falhas.join('; ') : '\nTudo certo.'); process.exit(falhas.length ? 1 : 0);

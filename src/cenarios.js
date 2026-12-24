@@ -16,7 +16,8 @@ async function abrirCena() {
       for (const [t, n] of [['sol', a], ['pla', b], ['arv', e_], ['agu', d]]) if (n) { const g = feito ? guardado.pecas[guardado.i++] : (guardado.pecas.push(c.tirar(t, n)), guardado.pecas.at(-1)), o = R.malha(g, cx, cz, topo, t); o.visible = false; o.userData = { t, d: Math.hypot(cx - c.corte[0], cz - c.corte[1]), base }; CENA.malhas.push(o); }
     }
     if (!feito) guardado.longe = c.tirar('lon', c.longe, c.corte[0] * 16, c.corte[1] * 16); R.horizonte({ sol: guardado.longe }); GUARDA.set(sorteada, guardado);
-    J.g = Nucleo.gerador(c.seed, c.gen || 3); // o ar do vulcão e do pântano acompanha o cenário U.uCorte.value.set(...c.corte); J.t = c.t; J.m.get = () => 0; // sem mundo: o pólen vê ar em volta
+    J.g = Nucleo.gerador(c.seed, c.gen || 3); // o ar do vulcão e do pântano acompanha o cenário
+    U.uCorte.value.set(...c.corte); J.t = c.t; J.m.get = () => 0; // sem mundo: o pólen vê ar em volta
     J.centro = [c.cam[0] - Math.sin(c.cam[3]) * 34, c.cam[1] - 12, c.cam[2] - Math.cos(c.cam[3]) * 34]; J.aveC = null; CENA.c = c; CENA.t = 0;
     CENA.malhas.sort((a, b) => a.userData.t < b.userData.t ? 1 : a.userData.t > b.userData.t ? -1 : 0); // um tipo de cada vez: cada um estreia um shader na placa
   } catch (x) { console.error(x); } // sem cenário o menu ainda abre, só com o céu

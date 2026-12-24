@@ -235,7 +235,12 @@ export default async function () {
     tecla('Space'); tecla('Space', 'keyup'); tecla('Space'); passa(60); const alto = k.p[1]; tecla('Space', 'keyup'); passa(60); confere('voa e fica no ar', J.voa && alto > Y + 3 && Math.abs(k.p[1] - alto) < 1, [J.voa, alto, k.p[1]]); J.tecla.KeyC = true; passa(150); J.tecla = {}; confere('pousa ao descer', !J.voa && k.chao, [J.voa, k.p]);
     { J.voa = false; tecla('Space'); tecla('Space', 'keyup'); tecla('Space'); passa(40); tecla('Space', 'keyup'); passa(30); const h = k.p[1]; tecla('ShiftLeft'); passa(12); tecla('ShiftLeft', 'keyup'); confere('Shift desce no voo', J.voa && k.p[1] < h - 1, [h, k.p[1]]); tecla('ShiftLeft'); passa(120); tecla('ShiftLeft', 'keyup'); passa(10); confere('pousa descendo', !J.voa, [J.voa, k.p[1]]); }
     tecla('KeyE'); confere('E abre o catálogo', J.tela?.t === 'criativo' && document.querySelectorAll('#catalogo [data-dar]').length > 10, J.tela);
-    const abas = [...document.querySelectorAll('[data-cat]')]; let soma = 0; for (const a of abas) { a.click(); soma += document.querySelectorAll('#catalogo [data-dar]').length; } confere('catálogo tem tudo', abas.length === 7 && soma === Object.values(N.itens).filter(i => !i.q).length, [soma, Object.keys(N.itens).length]);
+    const abas = [...document.querySelectorAll('[data-cat]')]; let soma = 0; for (const a of abas) { a.click(); soma += document.querySelectorAll('#catalogo [data-dar]').length; } confere('catálogo tem tudo', abas.length === 10 && soma === Object.values(N.itens).filter(i => !i.q).length, [soma, Object.keys(N.itens).length]);
+    { document.querySelector('[data-cat="Blocos"]').click(); const antes = k.inv.map(s => s && { ...s }), sel = k.sel; k.sel = 8; k.inv[8] = null;
+      document.querySelector('[data-dar="rocha"]').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); confere('Shift pega a pilha', k.inv[8]?.k === 'rocha' && k.inv[8].n === N.itens.rocha.max, k.inv[8]);
+      document.querySelector('[data-vaga="8"]').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); confere('Shift na barra remove', !k.inv[8], k.inv[8]);
+      document.querySelector('[data-vista="clima"]').click(); document.querySelector('[data-ritmo="0"]').click(); confere('para o dia', J.clima.ritmo === 0, J.clima); document.querySelector('[data-ritmo="1"]').click();
+      document.querySelector('[data-vista="mov"]').click(); confere('destinos de teleporte', document.querySelectorAll('[data-bioma]').length === 9); document.querySelector('[data-vista="itens"]').click(); k.inv = antes; k.sel = sel; }
     const bc = document.querySelector('#buscaCat'); bc.value = 'gelo'; bc.dispatchEvent(new Event('input')); document.querySelector('[data-dar=gelo]')?.click(); confere('pega qualquer bloco', k.inv[k.sel]?.k === 'gelo', k.inv.slice(0, 8));
     bc.value = 'bolim'; bc.dispatchEvent(new Event('input')); document.querySelector('[data-dar=ovo_bolim]')?.click(); T.fecharTela(); J.mobs.length = 0; k.pit = -.7; passa(3); J.usou = 0; T.usar(); confere('chama criatura', J.mobs.some(m => m.t === 'bolim' && m.manso), J.mobs.length);
     J.mobs.length = 0; J.t = .7; T.criarMob('espreita', [X + .5, Y + .2, Z - 3]); passa(300); confere('hostil não ataca', k.vida === 20); T.abrirTela('diario'); confere('sem missões no construtor', !document.querySelector('.missao')); T.fecharTela();
@@ -427,10 +432,11 @@ export default async function () {
   { T.criarMundo('som', '5', 1, 1); J.semTrava = true; await espera(); T.Som.iniciar(); T.efeito('botao');
     const nomes = T.efeitos?.nomes || [], falharam = nomes.filter(n => { try { T.efeito(n); return false; } catch (e) { return true; } });
     confere('efeitos todos tocam', nomes.length > 90 && !falharam.length, [nomes.length, falharam]);
+    confere('cristal tem som próprio', nomes.includes('_cristal0') && nomes.includes('_cristal1'), nomes.filter(n => n.startsWith('_')));
     J.estado = 'jogo'; J.mobs.length = 0; J.caverna = false; J.livre = true; T.Trilha.brigaAte = 0; const calma = T.Trilha.escolher(); J.caverna = true; const fundo = T.Trilha.escolher(); J.caverna = false;
-    const p = J.j.p; J.criativo = false; J.mobs.push({ t: 'espreita', d: { mau: true }, p: [p[0] + 3, p[1], p[2]] }); const briga = T.Trilha.escolher(); J.mobs.length = 0; T.Trilha.brigaAte = 0;
+    const p = J.j.p; J.criativo = false; J.mobs.push({ t: 'espreita', d: { mau: true }, p: [p[0] + 3, p[1], p[2]] }); const perto = T.Trilha.escolher(); J.j.inv0 = 0; T.ferir(1, 'foi vencido por uma Espreita'); const briga = T.Trilha.escolher(); J.mobs.length = 0; T.Trilha.brigaAte = 0; J.j.vida = 20;
     J.mobs.push({ t: 'guardiao', d: { mau: true, vida: 180 }, vida: 30, p: [p[0] + 9, p[1], p[2]] }); const chefe = T.Trilha.escolher(), furia = T.Trilha.furia; J.mobs.length = 0; J.criativo = true; T.Trilha.brigaAte = 0;
-    confere('trilha segue o momento', calma === 'calma' && fundo === 'caverna' && briga === 'batalha' && chefe === 'chefe' && furia, [calma, fundo, briga, chefe, furia]);
+    confere('trilha segue o momento', calma === 'calma' && fundo === 'caverna' && perto === 'calma' && briga === 'batalha' && chefe === 'chefe' && furia, [calma, fundo, briga, chefe, furia]);
     const original = T.Trilha.escolher; for (const n of ['calma', 'caverna', 'batalha', 'chefe']) { T.Trilha.escolher = () => n; T.Trilha.proxima = 0; T.Trilha.passo(.1); } const tocou = T.Trilha.nome; T.Trilha.escolher = original;
     confere('trilhas trocam sem erro', tocou === 'chefe', tocou); }
 
@@ -452,7 +458,25 @@ export default async function () {
     for (let i = 0; i < 20; i++) motor.passo(lugar, .1, i * .045); const tox = motor.contados; for (let i = 0; i < 20; i++) motor.passo({ ...lugar, bio: 0 }, .1, i * .045); motor.passo({ ...lugar, caverna: true }, 1, 0);
     confere('geiger estala só no pântano tóxico', tox > 0 && motor.contados === tox, [tox, motor.contados]); }
 
-  // Atualizações: versão na tela inicial e histórico completo.
+  // Modo fotografia.
+  { if (J.tela) T.fecharTela(); T.criarMundo('foto', '9', 1, 0); J.semTrava = true; await espera(); T.quadro(2); const F = T.FOTO, t0 = J.t, p0 = J.j.p.join();
+    tecla('F2'); T.quadro(20); confere('F2 entra no modo fotografia e congela o mundo', F.ativo && J.t === t0 && J.j.p.join() === p0, [F.ativo, J.t, t0]);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true })); confere('no modo fotografia as teclas não chegam ao jogo', J.estado === 'jogo' && !J.tecla.KeyE, J.estado);
+    const vida = J.j.vida; J.j.inv0 = 0; T.ferir(5, 'x', 0, 0, true); confere('no modo fotografia o personagem não leva dano', J.j.vida === vida, J.j.vida);
+    confere('o modo abre fora do personagem', !F.esconde(), [T.R.cam.position.toArray(), J.j.p]);
+    F.parado = false; T.quadro(20); confere('ao vivo o mundo anda', J.t > t0, [J.t, t0]);
+    F.alvo.x += 900; F.cam.x += 900; T.quadro(30); const t1 = J.t; T.quadro(20); confere('com a câmera longe o mundo fica parado', F.longe && J.t === t1, [F.longe, J.t - t1]);
+    const y = J.j.p[1]; tecla('F2'); for (let i = 0; i < 60; i++) { T.quadro(1); await new Promise(f => setTimeout(f, 8)); } confere('ao voltar o jogador continua no lugar', !F.ativo && Math.abs(J.j.p[1] - y) < .6, [y, J.j.p[1]]);
+    F.parado = true; }
+
+  // Falhas achadas na revisão da 1.55.
+  { if (J.tela) T.fecharTela(); T.criarMundo('revisao', '9', 1, 0); J.semTrava = true; await espera(); T.quadro(2);
+    J.dorme = { ini: performance.now(), dur: 9e9, de: .93, x: J.j.p[0], y: J.j.p[1] + 9, z: J.j.p[2], yaw: 0 }; tecla('KeyE'); tecla('KeyM'); confere('dormindo não abre tela', J.estado === 'jogo' && !J.tela, J.estado); J.dorme = 0; document.body.classList.remove('sonho');
+    J.j.inv = J.j.inv.map(() => T.Nucleo.novo('pedra', 64)); J.j.inv[8] = T.Nucleo.novo('carvao', 33); T.salvar(); T.carregar(J.id); J.semTrava = true; await espera(); T.simular(240);
+    const o = J.solto.find(o => o.s.k === 'carvao'); confere('item que deu lugar à multiferramenta fica no chão', o && Math.abs(o.p[1] - J.j.p[1]) < 3, o && o.p);
+    T.abrirTela('mao'); document.querySelector('#tela .esp[data-l=inv][data-i="2"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); T.salvar();
+    const s = JSON.parse(localStorage.getItem('terraveu-teste:m:' + J.id)); confere('item no cursor entra no salvamento', s.solto.some(o => o.s.k === 'pedra' && o.s.n === 64), s.solto.map(o => o.s.k)); T.fecharTela(); }
+
   { const botao = document.querySelector('#versao'), primeira = document.querySelector('#historico details b').textContent; confere('versão atual na home', /^Alpha \d+\.\d+\.\d+$/.test(primeira) && botao.textContent.includes('Versão ' + primeira), botao.textContent);
     botao.click(); confere('créditos com os dois links', [...document.querySelectorAll('.creditos a')].map(a => a.href).join() === 'https://github.com/Hualter,https://github.com/MatheusJuan'); confere('histórico abre com todas as versões', !document.querySelector('#atualizacoes').hidden && document.querySelectorAll('#historico details').length >= 8 && document.querySelector('#historico details[open] li')); document.querySelector('#atualizacoes [data-ir=inicio]').click(); confere('voltar para a home', !document.querySelector('#inicio').hidden); }
   document.dispatchEvent(new Event('x')); tecla('Escape'); confere('pausar', J.estado === 'pausa'); document.querySelector('[data-faz=sair]').click(); confere('sair para o menu', J.estado === 'menu' && !J.id);
