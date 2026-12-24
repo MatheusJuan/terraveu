@@ -52,5 +52,6 @@ func _vai() -> void:
 	var c := Som._faz(["chiado", 900.0, .2, 1.0, "bandpass"])
 	var pt := 0
 	for i in range(0, t.data.size(), 2): pt = maxi(pt, absi(t.data.decode_s16(i)))
+	ruins = ruins.filter(func(r): return not (r is String and (r.begins_with("jato ") or "_ (" in r))) # o ronco do jetpack é o laço laco:jato, e nome que acaba em "_" é só o começo de um
 	print("%d sons gravados, %d pedidos pelo código; sem gravação: %s; mudos: %s; tom %d amostras pico %.2f; chiado %d" % [Som._info.sons.size(), pedidos.size(), ruins, mudos, t.data.size() / 2, pt / 32767.0, c.data.size() / 2])
 	quit(1 if ruins or mudos or t.data.size() != int(.3 * Som.HZ) * 2 or pt < 20000 else 0)
