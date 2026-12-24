@@ -16,22 +16,22 @@ Original: `src/vida.js`, `src/fazenda.js`, `src/mercado.js`, `src/gente.js`, `sr
 
 As contas seguem o mesmo roteiro nos dois lados, com o mesmo sorteio: 44 cenas, 1.232 passos, 134.855 comparações, nenhuma diferença. O corpo: 647 casos, nenhuma diferença.
 
-**Dublês:** `Blocar.por`, `Vida.criarMob`, `Tela_.recado`, `abrirTela` e `fecharTela` têm uma versão de ensaio dentro da prova enquanto a frente dona não entrega. Quando ela entrega, a prova usa a verdadeira. Os itens com * dependem disso e precisam ser repetidos.
+**Dublês:** `Vida.criarMob`, `Tela_.recado`, `abrirTela` e `fecharTela` têm uma versão de ensaio dentro da prova enquanto a frente dona não entrega. Quando ela entrega, a prova usa a verdadeira. O item com * depende disso e precisa ser repetido. `Blocar.por` já foi conferido com o verdadeiro, da `hualter/godot-mundo` em `e260a04`: as 44 cenas seguem iguais.
 
 ## Itens
 
 | Item | Estado | Como foi provado |
 |---|---|---|
-| Clima: chuva, força, tempo por bioma, fogueira que apaga e reacende | igual * | 3 cenas |
-| Cercas e tochas que seguem os vizinhos | igual * | 1 cena |
+| Clima: chuva, força, tempo por bioma, fogueira que apaga e reacende | igual | 3 cenas |
+| Cercas e tochas que seguem os vizinhos | igual | 1 cena |
 | Viagem entre fogueiras, chegada em chão livre | igual | 1 cena. A troca de lugar com o mundo de verdade carregando, não |
 | Pesca: lançar, fisgar, briga, qualidade do peixe | igual | 12 cenas, quadro a quadro |
 | Peixes: onde nascem, cardume, nado, susto | igual | 3 sorteios e a escolha da espécie. O peixe-lume depende de `Vida.BI_ondeLume` |
 | Barco: lançar, remar, bater na margem, desembarcar, recolher | igual | 2 cenas |
 | Criação: tosa, comida, par, filhote, crescimento, rebanho guardado | igual * | 2 cenas |
 | Missões e missões de plantação | igual | 2 cenas |
-| Fazenda: água, regador, adubo, qualidade, cinco culturas, dormir, colher e replantar | igual * | 12 cenas |
-| Macieira e árvore do Véu que brotam | igual * | 1 cena |
+| Fazenda: água, regador, adubo, qualidade, cinco culturas, dormir, colher e replantar | igual | 12 cenas |
+| Macieira e árvore do Véu que brotam | igual | 1 cena |
 | Mercadores: conversa, dicas, confiança, preço, estoque do dia, favorito, noite | igual | 3 cenas |
 | Construtor: catálogo, busca, barra, relógio, ir ao bioma | igual | 1 cena, as 10 abas e 4 buscas |
 | Construtor: cliques e faixas (`clicarCri`, `mudarCri`, `soltarCri`) | parcial | Escrito, sem prova: no original são ouvintes de clique |
