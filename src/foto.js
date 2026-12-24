@@ -8,11 +8,15 @@ const FOTO = { ativo: false, parado: true, semPessoa: false, hora: null, res: 2,
   const FILTRO = { normal: {}, veu: { saturacao: 1.45, contraste: 1.05, matiz: .5, temperatura: -.15 }, frio: { saturacao: .8, contraste: 1.08, temperatura: -.6 }, antigo: { sepia: .6, contraste: .95, brilho: .03, vinheta: .45, grao: .3 }, cinema: { contraste: 1.12, saturacao: .92, temperatura: .15, vinheta: .35 } };
   const PROGRAMA = /Electron/.test(navigator.userAgent), ONDE = PROGRAMA ? ' em Imagens\\Terraveu' : '';
   // Todo som que iria para as caixas vai também para a gravação.
-  const ligar = AudioNode.prototype.connect, saidas = new Map();
-  AudioNode.prototype.connect = function (d, ...r) {
-    if (d instanceof AudioDestinationNode && d.context.createMediaStreamDestination) { let s = saidas.get(d.context); if (!s) saidas.set(d.context, s = d.context.createMediaStreamDestination()); ligar.call(this, s); }
-    return ligar.call(this, d, ...r);
-  };
+  // As provas rodam o jogo no Node, sem áudio nenhum.
+  const saidas = new Map();
+  if (typeof AudioNode !== 'undefined') {
+    const ligar = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (d, ...r) {
+      if (d instanceof AudioDestinationNode && d.context.createMediaStreamDestination) { let s = saidas.get(d.context); if (!s) saidas.set(d.context, s = d.context.createMediaStreamDestination()); ligar.call(this, s); }
+      return ligar.call(this, d, ...r);
+    };
+  }
   const css = document.createElement('style');
   css.textContent = `body.foto > *:not(#jogo):not(.fui):not(script){display:none!important} body.foto.limpo > .fui{display:none!important} body.foto.limpo, body.foto.limpo #jogo{cursor:none!important}
   #fsalva{display:none;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 22px;gap:14px;align-items:center;font-size:15px;font-weight:700;pointer-events:none;z-index:120;white-space:nowrap}
