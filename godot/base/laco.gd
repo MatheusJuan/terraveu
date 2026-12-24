@@ -83,7 +83,7 @@ static func simular(dt: float) -> void:
 		Vida.povoar()
 	if _vez("salva", dt, 25):
 		_r.salva = 0.0
-		Salvar.salvar()
+		Salvar.salvar(true) # fora do quadro
 
 # viver() de src/vida.js
 static func viver(dt: float) -> void:

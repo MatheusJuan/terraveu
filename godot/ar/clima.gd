@@ -23,6 +23,9 @@ static var cam := Vector3.ZERO
 static var pos := 0
 static var baixo := 0.0
 static var minimo := 1e9
+static var vazias := 0 # colunas de chunk ainda não carregado, na volta atual e na anterior
+static var faltavam := 1
+static var canto := Vector2i(1 << 30, 0)
 static var nivel := 1.0
 static var peso := [0.0, 0.0, 0.0] # chuva, neve e areia que há em volta, vezes a intensidade
 static var solo := 0.0
@@ -84,31 +87,52 @@ static func topoEm(x: int, z: int) -> float:
 		if barra[v]: return -(y + alto[v]) if Blocos.NIVEL[v] else y + alto[v]
 	return 0
 
+static var _mudou := false
+static func _le(x: int, z: int) -> float:
+	var k := (x & LADO - 1) + (z & LADO - 1) * LADO
+	var y := topoEm(x, z)
+	var i := k * 4
+	if dono[k * 2] != x or dono[k * 2 + 1] != z:
+		dono[k * 2] = x
+		dono[k * 2 + 1] = z
+		var t = Ar.tempoEm(x, z)
+		for q in 3: topo[i + 1 + q] = 1.0 if TIPOS[q] == t else 0.0
+		_mudou = true
+	if topo[i] != y:
+		topo[i] = y
+		_mudou = true
+	return y
+
+# Bloco trocado: a coluna dele é relida na hora (gancho aoMudar das frentes).
+static func aoMudar(x: int, _y: int, z: int, _era = null, _id = null) -> void:
+	if mundo != null and x >= canto.x and x < canto.x + LADO and z >= canto.y and z < canto.y + LADO: _le(x, z)
+
+# O jogo relê as 64 × 64 colunas três vezes por segundo. Aqui as que entram pela borda e as mexidas são lidas na hora, e a volta inteira só tem pressa enquanto faltar chunk.
 static func varrer(n: int) -> void:
-	var cx := floori(cam.x) - LADO / 2
-	var cz := floori(cam.z) - LADO / 2
-	var mudou := false
+	var c := Vector2i(floori(cam.x) - LADO / 2, floori(cam.z) - LADO / 2)
+	if c != canto and n < TUDO:
+		var dx := c.x - canto.x
+		for i in absi(dx):
+			var x := c.x + LADO - 1 - i if dx > 0 else c.x + i
+			for z in range(c.y, c.y + LADO): _le(x, z)
+		var dz := c.y - canto.y
+		for i in absi(dz):
+			var z := c.y + LADO - 1 - i if dz > 0 else c.y + i
+			for x in range(c.x, c.x + LADO): _le(x, z)
+	canto = c
 	for _i in n:
-		var x := cx + pos % LADO
-		var z := cz + pos / LADO
-		var k := (x & LADO - 1) + (z & LADO - 1) * LADO
-		var y := topoEm(x, z)
-		var i := k * 4
-		if dono[k * 2] != x or dono[k * 2 + 1] != z:
-			dono[k * 2] = x
-			dono[k * 2 + 1] = z
-			var t = Ar.tempoEm(x, z)
-			for q in 3: topo[i + 1 + q] = 1.0 if TIPOS[q] == t else 0.0
-			mudou = true
-		if topo[i] != y:
-			topo[i] = y
-			mudou = true
-		minimo = minf(minimo, absf(y))
+		var y := absf(_le(c.x + pos % LADO, c.y + pos / LADO))
+		minimo = minf(minimo, y)
+		if y >= Mundo.H: vazias += 1
 		pos = (pos + 1) % TUDO
 		if not pos:
 			baixo = minimo
 			minimo = 1e9
-	if mudou: mapa.update(Image.create_from_data(LADO, LADO, false, Image.FORMAT_RGBAF, topo.to_byte_array()))
+			faltavam = vazias
+			vazias = 0
+	if _mudou:
+		_mudou = false
+		mapa.update(Image.create_from_data(LADO, LADO, false, Image.FORMAT_RGBAF, topo.to_byte_array()))
 
 static func no_mapa(x: float, z: float, c := 0) -> float: return topo[((floori(x) & LADO - 1) + (floori(z) & LADO - 1) * LADO) * 4 + c]
 
@@ -135,8 +159,11 @@ static func desenharChuva(dt: float) -> void:
 	if novo:
 		mundo = J.m
 		refazer()
-	if salto: pos = 0
-	varrer(TUDO if salto else mini(TUDO, ceili(TUDO * dt / .35)))
+	if salto:
+		pos = 0
+		minimo = 1e9
+		vazias = 0
+	varrer(TUDO if salto else mini(TUDO, ceili(TUDO * dt / (.35 if faltavam else 3.0))))
 
 	var w := [0.0, 0.0, 0.0]
 	for r in RODA: for k in 3: w[k] += no_mapa(cam.x + r.x, cam.z + r.y, k + 1) / RODA.size()
