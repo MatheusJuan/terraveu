@@ -31,6 +31,7 @@ func _vai() -> void:
 	for i in 200:
 		await get_tree().process_frame
 		if not p.q("#carregando"): break
+	await quadros(3) # o estilo do logo é refeito no quadro seguinte
 	diz(p.q("#carregando") == null and p.q("#logo").cs.get("visibility", "visible") == "visible", "logo pousou e o menu ficou")
 	await foto("4-menu")
 	print("  tema do menu: ", await pico("Musica", 1.5), " dB")
@@ -86,7 +87,31 @@ func _vai() -> void:
 		await get_tree().process_frame
 		if J.pronto: break
 	await quadros(80)
-	diz(J.estado == "jogo", "renasceu")
+	diz(J.estado == "jogo" and J.pronto and p.q("#carga").oculto, "renasceu e a carga saiu da frente")
+	J.criativo = true # viagem livre
+	Oficios.viajar([int(J.j.p.x) + 400, 60, int(J.j.p.z)], 0)
+	J.criativo = false
+	await quadros(3)
+	diz(not J.pronto and not p.q("#carga").oculto, "viagem mostra a carga")
+	for i in 900:
+		await get_tree().process_frame
+		if J.pronto: break
+	await quadros(80)
+	diz(J.pronto and p.q("#carga").oculto and not J.chegada, "chegou, e a carga saiu da frente")
+	var velho := func(x: int, z: int) -> Array: # como src/jogo.js lê: um bloco por vez, do alto
+		for y in range(Mundo.H - 2, 0, -1):
+			var id: int = J.m.pegar(x, y, z)
+			if id and Blocos.TIPO[id] != 2: return [id, y]
+		return [J.m.pegar(x, 1, z), 0]
+	var iguais := 0
+	var pontos := 0
+	for k: Vector2i in J.m.c.keys().slice(0, 40):
+		Cartografia.amostrar(k.x, k.y)
+		var u := Marshalls.base64_to_raw(J.mapa["%d,%d" % [k.x, k.y]])
+		for i in 64:
+			pontos += 1
+			iguais += int(velho.call(k.x * 16 + i % 8 * 2 + 1, k.y * 16 + i / 8 * 2 + 1) == [u[i], u[64 + i]])
+	diz(iguais == pontos, "mapa lido direto do pedaço: %d de %d pontos iguais" % [iguais, pontos])
 	Tela_.pausar()
 	await quadros(3)
 	await clica("#pausa [data-faz=sair]")

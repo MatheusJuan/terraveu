@@ -15,8 +15,16 @@ func _initialize() -> void:
 		for f in DirAccess.get_files_at(dir): DirAccess.remove_absolute(dir.path_join(f))
 	roda()
 
+# Em quadros de 1/60 s: sem janela o Godot roda bem mais rápido que isso.
 func espera(quadros: int) -> void:
+	var ate := Time.get_ticks_msec() + quadros * 1000 / 60.0
 	for i in quadros: await process_frame
+	while Time.get_ticks_msec() < ate: await process_frame
+
+func assenta() -> void:
+	for i in 60:
+		await espera(3)
+		if J.j.chao and absf(J.j.v.x) + absf(J.j.v.z) < .01: return
 
 func pronto() -> bool:
 	for i in 1500:
@@ -63,13 +71,14 @@ func roda() -> void:
 	await espera(60)
 	# Olha para o chão à frente e quebra segurando o botão.
 	J.j.pit = -1.35
+	await assenta()
 	await espera(3)
 	var a = J.alvo
 	confere("tem bloco na mira", a != null, a)
 	if a:
 		botao(MOUSE_BUTTON_LEFT, true)
-		for i in 400:
-			await process_frame
+		for i in 200:
+			await espera(3)
 			if J.m.pegar(a.x, a.y, a.z) != a.id: break
 		botao(MOUSE_BUTTON_LEFT, false)
 		confere("quebra segurando o botão", J.m.pegar(a.x, a.y, a.z) != a.id)

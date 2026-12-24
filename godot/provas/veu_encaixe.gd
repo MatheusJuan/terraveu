@@ -99,6 +99,24 @@ func _init() -> void:
 	Ve.tira(ar)
 	Inimigos.tick(DT)
 	confere("solto, volta ao normal", ci.d.dano == dano and Dados.ler("MOB").cisma.dano == dano)
+	# Areia no limite do jogo (240 grãos, 130 de poeira) com uma rajada inteira no ar: o teto de 320 corta só poeira, porque os torrões que ferem são desenhados antes dela.
+	_novo_jogo()
+	var pai := Node.new()
+	Texturas.carregar()
+	Desenho.abrir(pai)
+	Chefes.CH_jorra(0, 62, 0, 400)
+	for i in 14: Chefes.CH.tiros.append({"p": Vector3(0, 70, 0), "v": Vector3.ZERO, "t": 0.0, "T": 1.0, "x": 0.0, "z": 0.0})
+	Chefes.CH_desenhaEfeitos(0.0)
+	var torrao: Desenho.Grupo = Desenho._modelos.ch_solto.partes.torrao.grupos[0]
+	confere("todo torrão que fere aparece, com a areia no limite", torrao.n == 254 and torrao.mm.instance_count == 320, "%d de %d" % [torrao.n, torrao.mm.instance_count])
+	Chefes.CH_nuvem(0, 62, 0, 100)
+	Chefes.CH.poeira = Chefes.CH.poeira.map(func(q): return q.merged({"t": q.vida * .3}, true))
+	Desenho.fim_do_quadro()
+	Chefes.CH_desenhaEfeitos(0.0)
+	confere("e o corte começa em 320, como no jogo", torrao.n == 320)
+	Desenho.soltar()
+	Texturas.soltar()
+	pai.free()
 	print("encaixe: ", "tudo certo" if not falhas else "%d falhas" % falhas)
 	quit(1 if falhas else 0)
 
@@ -115,6 +133,6 @@ func _novo_jogo(salvo = null) -> void:
 	Chefes.abrir(salvo)
 static func _arena_de_prova(x: float, _y: float, _z: float) -> bool: return x == 500
 func disse(t: String) -> bool: return D.log.any(func(l): return l[0] == t or l[0] == "recado" and l[1] == t)
-func confere(o_que: String, certo: bool) -> void:
+func confere(o_que: String, certo: bool, extra := "") -> void:
 	if not certo: falhas += 1
-	print("ok " if certo else "FALHOU ", o_que)
+	print("ok " if certo else "FALHOU ", o_que, " ", extra)

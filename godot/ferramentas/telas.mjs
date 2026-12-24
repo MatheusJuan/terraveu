@@ -49,7 +49,7 @@ window.PV=(()=>{
   return {J,OP,novo,itens,pausa,colher,mede,corpo,congela,solta,troca,$};
 })()`;
 // O estado de prova: o mesmo vai para o Godot (estado.json), que tem de montar o mesmo HTML.
-const ESTADO = String.raw`(()=>{ const {J,OP,novo,itens}=PV, j=J.j; J.pronto=false; document.querySelector('#recado').classList.remove('on'); // parado: vida, XP e missões não andam enquanto se mede
+const ESTADO = String.raw`(()=>{ const {J,OP,novo,itens}=PV, j=J.j; Object.defineProperty(J,'pronto',{get:()=>false,set(){},configurable:true}); document.querySelector('#recado').classList.remove('on'); // parado de verdade: conferirCarga devolveria true, e vida, XP e missões andariam enquanto se mede
   Object.assign(OP,{mini:1,miniZoom:2,miniGira:1,miniForma:0,miniTam:1,guia:1,bussola:1,dist:0,sens:1,som:.7,musica:.5,ambiente:.7,fov:74,brilho:1}); J.dif=0; J.mobs.length=0; J.alvoMob=null; J.clima.i=0; Object.assign(J.lz,{calor:0,travado:0,tentou:false}); j.fixo=null; J.dia=3; J.t=.2;
   const p=(k,n=1,o={})=>Object.assign(novo(k,n),o), inv=Array(33).fill(null);
   [[0,p('multi')],[1,p('tabua',32)],[2,p('lanterna',7)],[3,p('carne_assada',4)],[4,p('estilingue')],[5,p('celula',1,{c:40})],[8,p('terra',60)],[9,p('pedra',60)],[10,p('carvao',18)],[11,p('ferro_bruto',9)],[12,p('cobre_bruto',5)],[13,p('ferro',6)],[14,p('cobre',12)],[17,p('felpa',3)],[20,p('pic_ferro',1,{d:12})],[25,p('sopa_abobora',2)],[32,p('essencia',5)]].forEach(([i,s])=>inv[i]=s);
