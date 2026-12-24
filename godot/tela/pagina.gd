@@ -724,7 +724,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	if Tela_.pagina == self and ev is InputEventKey and Foto.tecla(ev): return get_viewport().set_input_as_handled()
 	if J.estado == "jogo" or not ev is InputEventKey or not ev.pressed: return
 	if Tela_.pagina == self and CenaMenu.pula(): return get_viewport().set_input_as_handled()
-	if Pessoa.tecla(ev.keycode) or tecla(ev): get_viewport().set_input_as_handled()
+	if tecla(ev): get_viewport().set_input_as_handled()
 # Tab, setas, Enter e Espaço, onde a página está à frente. Devolve se usou a tecla.
 func tecla(ev: InputEventKey) -> bool:
 	if not ev.pressed: return false

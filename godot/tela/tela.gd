@@ -80,7 +80,6 @@ static func monta(cena: Node) -> void:
 	Menus.liga(fonte.mudancas)
 	_ouve()
 	Foto.monta()
-	Pessoa.monta()
 	aplicarOpcoes()
 
 # ---------- carga ----------
