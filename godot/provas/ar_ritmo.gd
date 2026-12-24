@@ -1,6 +1,6 @@
 extends "res://provas/ar_lado.gd"
 # Quanto cada parte do ar custa na imagem: as variantes se alternam na mesma abertura, em 1280 × 720 na Média.
-#   node godot/ferramentas/vez.mjs tela "node godot/ar/ritmo.mjs"
+#   node godot/ferramentas/vez.mjs tela "node godot/ar/abre.mjs provas/ar_ritmo.gd"
 const VEZES := 4
 const QUADROS := 45
 func _roda() -> void:

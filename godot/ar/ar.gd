@@ -142,6 +142,7 @@ static func abrir(pai: Node) -> void:
 	_biomas = criarAr(pai)
 	_lufadas = criarTempo(pai)
 	Clima.abrir(pai)
+	_frios = 4
 	_pronto = true
 static func soltar() -> void:
 	_pronto = false
@@ -181,14 +182,14 @@ static func arBiomas() -> void: # src/jogo.js:2243
 	_biomas.mat.set_shader_parameter("forca", forca)
 	_biomas.no.visible = forca > .01
 	if forca <= .05: return
-	var novas := 2 # por quadro. Longe do bioma quase toda tentativa falha, e cada uma pergunta ao gerador até oito vezes
+	var falhas := 2 # por quadro. Longe do bioma quase toda tentativa falha, e cada uma pergunta ao gerador até oito vezes
 	for i in _biomas.fim.size():
 		if Laco.tempo > _biomas.fim[i] and randf() < _dt * 1.5:
-			_nasce_bioma(i, p)
-			novas -= 1
-			if not novas: return
+			if _nasce_bioma(i, p): continue
+			falhas -= 1
+			if not falhas: return
 
-static func _nasce_bioma(i: int, p: Vector3) -> void:
+static func _nasce_bioma(i: int, p: Vector3) -> bool:
 	var bio := 7 if _k[1] > _k[0] else 6
 	for t in 8:
 		var a := randf() * 6.283
@@ -203,14 +204,15 @@ static func _nasce_bioma(i: int, p: Vector3) -> void:
 			var bolha: bool = c.get("poca") and s < .8
 			if s > .86: _biomas.nasce(i, Vector3(x, c.h + 1.5 + randf() * 6, z), Vector3(.25, .05, .12), 6 + randf() * 5, .22, .12, Color(1.6, 2.6, .35, .9), so)
 			else: _biomas.nasce(i, Vector3(x, c.h + 1, z), Vector3((randf() - .5) * .5, 1.1 if bolha else .35 + randf() * .5, (randf() - .5) * .5), 5 + randf() * 5, 1.2, 6 + randf() * 6, Color(.5, .95, .12, .3) if bolha else Color(.16, .5, .16, .2), so)
-			return
+			return true
 		if s < .32 and c.get("centro"):
 			_biomas.nasce(i, Vector3(c.centro[0] + (randf() - .5) * 8, 76 + randf() * 3, c.centro[1] + (randf() - .5) * 8), Vector3(1.5 + randf(), 2.2 + randf() * 1.6, .5), 9 + randf() * 6, 6, 26, Color(.55, .1, .03, .5) if s < .08 else Color(.075, .045, .045, .5), so)
-			return
+			return true
 		if not c.get("brasa") and s < .7: continue
 		if s > .55: _biomas.nasce(i, Vector3(x + .5, c.h + 1, z + .5), Vector3((randf() - .5) * 1.4, 1.2 + randf() * 2.2, (randf() - .5) * 1.4), 2 + randf() * 3, .24, .05, Color(4, 1.3, .12, 1), so)
 		else: _biomas.nasce(i, Vector3(x, c.h + 1, z), Vector3(.3, .8 + randf(), .1), 4 + randf() * 4, 1, 5 + randf() * 4, Color(.5, .14, .05, .22) if c.get("brasa") else Color(.14, .09, .09, .22), so)
-		return
+		return true
+	return false
 
 # ---------- vida no ar: pólen, vaga-lumes, pétalas, areia, flocos e poeira de caverna ----------
 static func arAmbiente() -> void: # src/jogo.js:2306
@@ -339,6 +341,18 @@ static func arTempo() -> void: # src/jogo.js:2355
 	var ms := Laco.tempo * 1000
 	Laco.tente(Som, "vento", [ci * total * entre([.06, .18, .4], _nivel) * (.5 if tipo == "chuva" else 1.0) * (.25 + .75 * aberto) if joga else 0.0, 380 + 240 * sin(ms / 1700) + 140 * sin(ms / 530)])
 
+# Nos primeiros quadros tudo o que é do ar passa uma vez pela placa, sem aparecer: a primeira chuva, a primeira magia de luz e a primeira peça na mão não esperam por sombreador.
+static var _frios := 4
+static func _aquece() -> void:
+	_frios -= 1
+	Clima.no.visible = true
+	Clima.no.multimesh.visible_instance_count = 1
+	for g in [_vida, _biomas, _lufadas]: g.no.visible = true
+	Tela.atual.mostra_tudo()
+	for mao in [false, true]:
+		Desenho.peca(Desenho.PONTO, Vector3.ZERO, Vector3.ZERO, {"mao": mao})
+		Desenho.parte("multi", "corpo", Desenho.PONTO, Vector3.ZERO, Desenho.NA_MAO if mao else Desenho.NO_MUNDO)
+
 # ---------- fim do quadro ----------
 # Depois de todos desenharem: leva a luz da mão, as magias, o céu e a exposição para a imagem.
 static func fecha(dt: float) -> void:
@@ -365,3 +379,5 @@ static func fecha(dt: float) -> void:
 	J.R.expAlvo = ((1.05 + tela.ceu.noite * .85) * ceu + 1.9 * (1 - ceu)) * (1 - .3 * (J.clima.get("i", 0.0) if J.j != null and J.clima else 0.0) * ceu)
 	tela.atualizar(dt, J.R.expAlvo)
 	tela.ritmo(tela.get_process_delta_time() * 1000)
+	if _frios > 0: _aquece()
+	elif J.j == null: Desenho.aquecer()
