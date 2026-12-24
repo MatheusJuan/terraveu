@@ -27,6 +27,10 @@ func _initialize() -> void:
 		if c != cena.tela and "visible" in c: c.visible = false
 	J.estado = "jogo"
 	J.t = .16
+	print("antes de igualar: ", J.OP, " ", J.clima)
+	J.OP.merge({"qual": "media", "brilho": 1.0, "relevo": 1, "dist": 0}, true) # o mesmo que vida/lado.mjs fixa no jogo
+	cena.tela.qualidade("media")
+	J.clima = {"chove": false, "i": 0.0, "n": 1, "t": 1e9}
 	DirAccess.make_dir_recursive_absolute("res://saida/vida/godot")
 	var so := OS.get_cmdline_user_args()
 	var t := 0.0
@@ -63,6 +67,7 @@ func _initialize() -> void:
 		Desenho.fim_do_quadro()
 		await process_frame
 		await process_frame
+		if q[0] == "bolim": print("na foto: exposição %.3f, alvo %.3f, céu da câmera %.3f, brilho %s, clima %s" % [cena.tela.exposicao, J.R.expAlvo, cena.tela.ceu_da_camera, cena.tela.brilho, J.clima.i])
 		root.get_texture().get_image().save_png("res://saida/vida/godot/%s.png" % q[0])
 		print("foto ", q[0], " ", m.boneco.clipe if m.has("boneco") else "em peças")
 	Frentes.lista.clear()

@@ -17,7 +17,9 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 
 ## Pela cena da alfa
 
-`provas/jogador_alfa.gd` abre a cena principal sem janela e joga por tecla e botão: criar, andar, pular, quebrar, recolher, colocar, ir a 200 blocos e voltar, salvar, reabrir, morrer e renascer. Só o renascer falha, pelo motivo da tabela. `provas/jogador_solto.gd` joga ao acaso por 900 quadros: em duas sementes, numa cópia com o conserto do carregamento, sem erro de script nem estado impossível, com 7 mortes, 35 trocas de bloco e até 23 criaturas. Sem o conserto a prova acusa logo na primeira morte. Ao fechar, o Godot cai (código 139) quando as frentes magia e vida estão ligadas: vale a última linha, não o código de saída. **Nada disso foi visto com imagem nem jogado por uma pessoa.**
+`provas/jogador_alfa.gd` abre a cena principal sem janela e joga por tecla e botão: criar, andar, pular, quebrar, recolher, colocar, ir a 200 blocos e voltar, salvar, reabrir, morrer e renascer. Só o renascer falha, pelo motivo da tabela. `provas/jogador_solto.gd` joga ao acaso por 900 quadros: em duas sementes, numa cópia com o conserto do carregamento, sem erro de script nem estado impossível, com 7 mortes, 35 trocas de bloco e até 23 criaturas. Sem o conserto a prova acusa logo na primeira morte. Ao fechar, o Godot cai (código 139) quando as frentes magia e vida estão ligadas: vale a última linha, não o código de saída. 
+
+**Com imagem:** `provas/jogador_fotos.gd` tira doze fotos da jogada, com placa de vídeo. Vistos: HUD, contorno e lascas ao minerar, árvore do Véu tombando inteira, madeira no chão, baú abrindo, telas do baú e da mochila, laser, jetpack em terceira pessoa, fogo e tela de morte com o motivo. A última mostra o carregamento parado em 0% ao renascer. As fotos não foram postas lado a lado com o jogo original, e ninguém jogou ainda.
 
 ## Itens
 

@@ -47,7 +47,30 @@ func _initialize() -> void:
 			await process_frame
 	diz(J.m.pegar(x, 80, z) == Blocos.num.tijolo and not is_same(J.m.chunk(x >> 4, z >> 4), q), "ir longe e voltar traz a edição de volta")
 	diz(Terreno.arvore(Blocos.num.arv_lumeira, 3, 4, [15, 0, 0]).get_surface_count() == 1, "árvore solta tem malha")
+	root.remove_child(t) # espera as outras linhas de execução
 	t.free()
+	# A carga que para: com o chão em volta pronto e nada mais andando, abre assim mesmo; sem o chão em volta, não.
+	for falta in [0, 1]:
+		J.m = Mundo.new()
+		t = Terreno.new()
+		t.mundo = J.m
+		t.dist = 3
+		t.paciencia = 400
+		root.add_child(t)
+		await process_frame
+		abriu[0] = false
+		t.pronto.connect(func(): abriu[0] = true)
+		ini = Time.get_ticks_msec()
+		while not abriu[0] and Time.get_ticks_msec() - ini < 2500:
+			var nove := 0
+			for k in J.m.c: nove += int(J.m.c[k].no != null and Vector2(k - t._centro).length() < 1.5)
+			if falta or nove == 9: t._malhando = 99 # ninguém mais malha
+			t.atualizar(p)
+			await process_frame
+		if falta: diz(not abriu[0], "sem o chão em volta, a carga parada continua esperando")
+		else: diz(abriu[0] and not t.cheio and J.cargaV < 1 and Time.get_ticks_msec() - ini >= 400, "a carga que para abre com o que há em volta", J.cargaV)
+		root.remove_child(t)
+		t.free()
 	Malhas.materiais.clear()
 	Texturas.soltar()
 	print("terreno: ", "tudo certo" if not falhas else "%d falhas" % falhas)
