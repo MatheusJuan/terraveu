@@ -130,22 +130,28 @@ function desenharChuva(t) {
 }
 
 /* ---------- som da chuva ---------- */
-// Um chiado grave e milhares de pingos curtos, sorteados uma vez. Um filtro fecha debaixo de teto, e tudo some no fundo da terra. O vento e o trovão são de arTempo.
+// O som aprovado na prévia (chuva, em criarEfeitos), sustentado: um chiado em 1700 Hz e uns 22 pingos por segundo. Um filtro fecha debaixo de teto, e tudo some no fundo da terra. O vento e o trovão são de arTempo.
 function CL_ligarSom(c) {
-  const n = c.sampleRate * 4, b = c.createBuffer(2, n, c.sampleRate), r0 = Som.ruido.getChannelData(0);
-  for (let l = 0; l < 2; l++) {
-    const d = b.getChannelData(l); let a = 0, e = 0; for (let i = -9000; i < n; i++) { a += (r0[(i + 9000 + l * 7919) % r0.length] - a) * .16; e += (a - e) * .012; if (i >= 0) d[i] = (a - e) * .5; }
-    for (let i = 0; i < 4000; i++) d[i] = d[i] * (i / 4000) + d[n - 4000 + i] * (1 - i / 4000) * .7; // emenda da volta
-    for (let g = 0; g < 2000; g++) { const o = Math.random() * n | 0, f = sorte(1400, 6500) / c.sampleRate * 6.283, v = Math.random() ** 3 * .32, dura = sorte(60, 200) | 0; for (let i = 0; i < dura * 3; i++) d[(o + i) % n] += Math.sin(i * f) * v * Math.exp(-i / dura); }
+  const s = c.createBufferSource(), faixa = c.createBiquadFilter(), leito = c.createGain(), teto = c.createBiquadFilter(), sai = c.createGain();
+  s.buffer = Som.ruido; s.loop = true; faixa.type = 'bandpass'; faixa.frequency.value = 1700; faixa.Q.value = .4; leito.gain.value = .12; teto.type = 'lowpass'; teto.frequency.value = 9000; teto.Q.value = .3; sai.gain.value = 0;
+  s.connect(faixa); faixa.connect(leito); leito.connect(teto); teto.connect(sai); sai.connect(Som.fx); s.start();
+  return { teto, sai };
+}
+// Pingos dos próximos 0,1 s, passando pelo mesmo abafamento do leito.
+function CL_pingos(c, destino) {
+  for (let i = 0; i < 2; i++) {
+    const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + sorte(0, .1), dura = sorte(.015, .04), f = 3600 * sorte(.6, 1.5);
+    s.buffer = Som.ruido; s.loop = true; b.type = 'bandpass'; b.Q.value = 4; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(3600, t + dura);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.07 * sorte(.5, 1), t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + dura);
+    s.connect(b); b.connect(g); g.connect(destino); s.start(t, Math.random()); s.stop(t + dura + .02);
   }
-  const s = c.createBufferSource(), teto = c.createBiquadFilter(), sai = c.createGain(); s.buffer = b; s.loop = true; teto.type = 'lowpass'; teto.frequency.value = 9000; teto.Q.value = .3; sai.gain.value = 0;
-  s.connect(teto); teto.connect(sai); sai.connect(Som.fx); s.start(); return { teto, sai };
 }
 function somChuva() {
   const c = Som.c; if (!c || !Som.ruido) return; const vivo = J.j && J.clima && CL.g && (J.estado === 'jogo' || J.estado === 'tela'), t = c.currentTime;
   if (!CL.som) { if (!vivo) return; CL.som = CL_ligarSom(c); } // na entrada do mundo, atrás da tela de carregamento
   if (vivo && t - CL.somT < .1) return; CL.somT = t; if (!vivo) return void CL.som.sai.gain.setTargetAtTime(0, t, .25);
   const [x, y, z] = J.j.p, topo = (a, b) => Math.abs(CL_no(x + a, z + b)), cruz = (d, f) => [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]].map(p => f(...p)), livre = cruz(2, (a, b) => +(topo(a, b) <= y + 1.7)), aberto = livre[0] * .5 + (livre[1] + livre[2] + livre[3] + livre[4]) * .125, fundo = Math.max(0, Math.min(...cruz(6, topo)) - y - 4);
-  CL.som.teto.frequency.setTargetAtTime(620 * 14.5 ** aberto, t, .25); CL.som.sai.gain.setTargetAtTime(CL.chuva * trava(.16 + .17 * CL.nivel, 0, .7) * Math.exp(-fundo / 5) * (.5 + .5 * aberto), t, .3);
+  CL.som.teto.frequency.setTargetAtTime(620 * 14.5 ** aberto, t, .25); CL.som.sai.gain.setTargetAtTime(CL.chuva * (.8 + .2 * CL.nivel) * Math.exp(-fundo / 5) * (.5 + .5 * aberto), t, .3);
+  if (CL.chuva > .02 && fundo < 20) CL_pingos(c, CL.som.teto);
 }
 if (TESTE) queueMicrotask(() => Object.assign(window.T, { CL, CL_U, CL_topoEm, CL_ligarSom, tempoEm, exposto })); // para os testes

@@ -44,6 +44,7 @@ Formato: `## versão | data | título`, depois as seções `### Adicionado`, `##
 - Entrar em um mundo mostra o progresso real e só abre com o terreno em volta pronto, com transição suave.
 - Capim redesenhado, com folhas mais finas e pontas claras.
 - Cristais, cristais gigantes e veios de prisma e diamante têm som próprio ao minerar e quebrar.
+- A chuva e o jetpack voando passam a usar os sons novos de efeitos, que ainda não estavam ligados.
 - Sumidouro: água inteira embaixo da bica e dentro da cascata, sem peixes na queda e sem trechos de mina pendurados nas paredes.
 
 ## 1.53.0 | 23/12/2026 | Tempestades e geada

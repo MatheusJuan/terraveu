@@ -501,6 +501,7 @@ Formato: `## versão | data | título`, depois as seções `### Adicionado`, `##
 - Entrar em um mundo mostra o progresso real e só abre com o terreno em volta pronto, com transição suave.
 - Capim redesenhado, com folhas mais finas e pontas claras.
 - Cristais, cristais gigantes e veios de prisma e diamante têm som próprio ao minerar e quebrar.
+- A chuva e o jetpack voando passam a usar os sons novos de efeitos, que ainda não estavam ligados.
 - Sumidouro: água inteira embaixo da bica e dentro da cascata, sem peixes na queda e sem trechos de mina pendurados nas paredes.
 
 ## 1.53.0 | 23/12/2026 | Tempestades e geada
@@ -3907,10 +3908,10 @@ const Som = {
     for (let k = 0; k < 2; k++) { const a = ir.getChannelData(k); for (let i = 0; i < a.length; i++) { const t = i / c.sampleRate; a[i] = (Math.random() * 2 - 1) * Math.exp(-t * 2.6) * (t > .03 ? .22 : 0); } for (const [t, f] of [[.11, 1], [.23, .7], [.41, .45], [.67, .28]]) { const i = (t + k * .013) * c.sampleRate | 0; for (let q = 0; q < 90; q++) a[i + q] += f * (1 - q / 90) * (q % 2 ? -.5 : .5); } }
     const sala = c.createConvolver(), abafa = c.createBiquadFilter(); sala.buffer = ir; abafa.type = 'lowpass'; abafa.frequency.value = 2600; this.eco = c.createGain(); this.eco.gain.value = 0; this.fx.connect(this.eco); this.eco.connect(sala); sala.connect(abafa); abafa.connect(c.destination);
     const v = c.createBufferSource(); v.buffer = n; v.loop = true; this.vf = c.createBiquadFilter(); this.vf.type = 'lowpass'; this.vf.frequency.value = 380; this.vg = c.createGain(); this.vg.gain.value = 0; v.connect(this.vf); this.vf.connect(this.vg); this.vg.connect(this.fx); v.start();
-    // Ronco do jetpack: chiado grave e um zumbido, calados até ligar.
-    const r = c.createBufferSource(), rf = c.createBiquadFilter(), o = c.createOscillator(), of = c.createGain(); r.buffer = n; r.loop = true; rf.type = 'lowpass'; rf.frequency.value = 1100; this.jg = c.createGain(); this.jg.gain.value = 0; o.type = 'sawtooth'; o.frequency.value = 72; of.gain.value = .16; r.connect(rf); rf.connect(this.jg); o.connect(of); of.connect(this.jg); this.jg.connect(this.fx); r.start(); o.start();
+    // Jetpack voando: o timbre aprovado na prévia (o mesmo de jatoVoa), sustentado. Calado até ligar.
+    const r = c.createBufferSource(), rf = c.createBiquadFilter(), o = c.createOscillator(), of = c.createGain(); r.buffer = n; r.loop = true; rf.type = 'lowpass'; rf.frequency.value = 900; this.jg = c.createGain(); this.jg.gain.value = 0; o.type = 'sawtooth'; o.frequency.value = 72; of.gain.value = .16; const rg = c.createGain(), ol = c.createBiquadFilter(); rg.gain.value = .28; ol.type = 'lowpass'; ol.frequency.value = 340; r.connect(rf); rf.connect(rg); rg.connect(this.jg); o.connect(ol); ol.connect(of); of.connect(this.jg); this.jg.connect(this.fx); r.start(); o.start();
     // Chiado dos bicos e tremor do motor, por cima do ronco.
-    const hf = c.createBiquadFilter(), hg = c.createGain(), vib = c.createOscillator(), va = c.createGain(); hf.type = 'bandpass'; hf.frequency.value = 2500; hf.Q.value = .5; hg.gain.value = .22; r.connect(hf); hf.connect(hg); hg.connect(this.jg);
+    const hf = c.createBiquadFilter(), hg = c.createGain(), vib = c.createOscillator(), va = c.createGain(); hf.type = 'bandpass'; hf.frequency.value = 2600; hf.Q.value = .5; hg.gain.value = .07; r.connect(hf); hf.connect(hg); hg.connect(this.jg);
     vib.frequency.value = 33; va.gain.value = 9; vib.connect(va); va.connect(o.frequency); vib.start();
     this.volumes();
   },
@@ -9778,23 +9779,29 @@ function desenharChuva(t) {
 }
 
 /* ---------- som da chuva ---------- */
-// Um chiado grave e milhares de pingos curtos, sorteados uma vez. Um filtro fecha debaixo de teto, e tudo some no fundo da terra. O vento e o trovão são de arTempo.
+// O som aprovado na prévia (chuva, em criarEfeitos), sustentado: um chiado em 1700 Hz e uns 22 pingos por segundo. Um filtro fecha debaixo de teto, e tudo some no fundo da terra. O vento e o trovão são de arTempo.
 function CL_ligarSom(c) {
-  const n = c.sampleRate * 4, b = c.createBuffer(2, n, c.sampleRate), r0 = Som.ruido.getChannelData(0);
-  for (let l = 0; l < 2; l++) {
-    const d = b.getChannelData(l); let a = 0, e = 0; for (let i = -9000; i < n; i++) { a += (r0[(i + 9000 + l * 7919) % r0.length] - a) * .16; e += (a - e) * .012; if (i >= 0) d[i] = (a - e) * .5; }
-    for (let i = 0; i < 4000; i++) d[i] = d[i] * (i / 4000) + d[n - 4000 + i] * (1 - i / 4000) * .7; // emenda da volta
-    for (let g = 0; g < 2000; g++) { const o = Math.random() * n | 0, f = sorte(1400, 6500) / c.sampleRate * 6.283, v = Math.random() ** 3 * .32, dura = sorte(60, 200) | 0; for (let i = 0; i < dura * 3; i++) d[(o + i) % n] += Math.sin(i * f) * v * Math.exp(-i / dura); }
+  const s = c.createBufferSource(), faixa = c.createBiquadFilter(), leito = c.createGain(), teto = c.createBiquadFilter(), sai = c.createGain();
+  s.buffer = Som.ruido; s.loop = true; faixa.type = 'bandpass'; faixa.frequency.value = 1700; faixa.Q.value = .4; leito.gain.value = .12; teto.type = 'lowpass'; teto.frequency.value = 9000; teto.Q.value = .3; sai.gain.value = 0;
+  s.connect(faixa); faixa.connect(leito); leito.connect(teto); teto.connect(sai); sai.connect(Som.fx); s.start();
+  return { teto, sai };
+}
+// Pingos dos próximos 0,1 s, passando pelo mesmo abafamento do leito.
+function CL_pingos(c, destino) {
+  for (let i = 0; i < 2; i++) {
+    const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + sorte(0, .1), dura = sorte(.015, .04), f = 3600 * sorte(.6, 1.5);
+    s.buffer = Som.ruido; s.loop = true; b.type = 'bandpass'; b.Q.value = 4; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(3600, t + dura);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.07 * sorte(.5, 1), t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + dura);
+    s.connect(b); b.connect(g); g.connect(destino); s.start(t, Math.random()); s.stop(t + dura + .02);
   }
-  const s = c.createBufferSource(), teto = c.createBiquadFilter(), sai = c.createGain(); s.buffer = b; s.loop = true; teto.type = 'lowpass'; teto.frequency.value = 9000; teto.Q.value = .3; sai.gain.value = 0;
-  s.connect(teto); teto.connect(sai); sai.connect(Som.fx); s.start(); return { teto, sai };
 }
 function somChuva() {
   const c = Som.c; if (!c || !Som.ruido) return; const vivo = J.j && J.clima && CL.g && (J.estado === 'jogo' || J.estado === 'tela'), t = c.currentTime;
   if (!CL.som) { if (!vivo) return; CL.som = CL_ligarSom(c); } // na entrada do mundo, atrás da tela de carregamento
   if (vivo && t - CL.somT < .1) return; CL.somT = t; if (!vivo) return void CL.som.sai.gain.setTargetAtTime(0, t, .25);
   const [x, y, z] = J.j.p, topo = (a, b) => Math.abs(CL_no(x + a, z + b)), cruz = (d, f) => [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]].map(p => f(...p)), livre = cruz(2, (a, b) => +(topo(a, b) <= y + 1.7)), aberto = livre[0] * .5 + (livre[1] + livre[2] + livre[3] + livre[4]) * .125, fundo = Math.max(0, Math.min(...cruz(6, topo)) - y - 4);
-  CL.som.teto.frequency.setTargetAtTime(620 * 14.5 ** aberto, t, .25); CL.som.sai.gain.setTargetAtTime(CL.chuva * trava(.16 + .17 * CL.nivel, 0, .7) * Math.exp(-fundo / 5) * (.5 + .5 * aberto), t, .3);
+  CL.som.teto.frequency.setTargetAtTime(620 * 14.5 ** aberto, t, .25); CL.som.sai.gain.setTargetAtTime(CL.chuva * (.8 + .2 * CL.nivel) * Math.exp(-fundo / 5) * (.5 + .5 * aberto), t, .3);
+  if (CL.chuva > .02 && fundo < 20) CL_pingos(c, CL.som.teto);
 }
 if (TESTE) queueMicrotask(() => Object.assign(window.T, { CL, CL_U, CL_topoEm, CL_ligarSom, tempoEm, exposto })); // para os testes
 
@@ -11813,7 +11820,7 @@ function camera(dt) {
   if (!j) cameraCena(c, dt);
   else if (!J.dorme || !cameraSono(c)) { const o = olho(), b = j.ritmo || 0; suav.y = suav.y === undefined || Math.abs(suav.y - o[1]) > 1.5 ? o[1] : suav.y + (o[1] - suav.y) * Math.min(1, dt * 24); c.position.set(o[0], suav.y + Math.abs(Math.sin(j.anda * 1.5)) * .045 * b, o[2]); c.rotation.set(j.pit, j.yaw, Math.sin(j.anda * 1.5) * .0035 * b + R.dano * .02); const vista = vistaAtual(); if (vista) cameraTerceira(c, vista); U.uMaoP.value.copy(c.position); if (vista) { U.uMaoP.value.set(o[0], o[1] - .4, o[2]); U.uAgua.value = NIVEL[J.m.get(Math.floor(c.position.x), Math.floor(c.position.y), Math.floor(c.position.z))] ? 1 : 0; } document.body.classList.toggle('vistaFrente', vista === 2); U.uAgua.value = J.subm ? 1 : 0; const l = J.m.luz(...o.map(Math.floor), 0) / 15; suav.ceu += (l * l - suav.ceu) * Math.min(1, dt * 2.2); J.livre = l > .25; J.caverna = !J.livre && J.g.coluna(Math.floor(o[0]), Math.floor(o[2])).h - o[1] > 2; R.lon.visible = !J.caverna && !J.subm; const f = OP.fov * (j.corre && b > .6 ? 1.07 : 1) * (J.subm ? .94 : 1) * (1 - forcaTiro() * .08); if (Math.abs(f - c.fov) > .05) { c.fov += (f - c.fov) * Math.min(1, dt * 8); c.updateProjectionMatrix(); } }
   const lanterna = j && J.estado !== 'morto' && naEsquerda() ? 1 : 0; const ligado = !!J.j?.jato && (J.estado === 'jogo' || J.estado === 'tela'), fogo = ligado ? .9 + Math.sin(U.uTempo.value * 37) * .1 : 0;
-  U.uMao.value += (Math.max(lanterna, fogo) - U.uMao.value) * Math.min(1, dt * (ligado ? 20 : 8)); Som.jato(ligado ? .5 : 0); $('#jatofx').classList.toggle('on', ligado);
+  U.uMao.value += (Math.max(lanterna, fogo) - U.uMao.value) * Math.min(1, dt * (ligado ? 20 : 8)); Som.jato(ligado ? 1 : 0); $('#jatofx').classList.toggle('on', ligado);
   U.uCeuCam.value = suav.ceu; R.expAlvo = (1.05 + R.noite * .85) * suav.ceu + 1.9 * (1 - suav.ceu); R.expAlvo *= 1 - .3 * (j && J.clima ? J.clima.i : 0) * suav.ceu; c.updateMatrixWorld();
 }
 let ult = performance.now();
