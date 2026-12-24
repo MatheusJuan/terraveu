@@ -30,7 +30,7 @@ static func _cena(nome: String) -> PackedScene:
 	if not _cenas.has(nome):
 		var a := "res://gerado/modelos/%s.glb" % nome
 		_cenas[nome] = load(a) if ResourceLoader.exists(a) else null
-		if _cenas[nome] == null: Falta.em("modelo " + nome)
+		if _cenas[nome] == null and nome != "lumia": Falta.em("modelo " + nome) # a Lúmia é desenhada em peças, como no jogo
 	return _cenas[nome]
 static func novo(nome: String, pai: Node = null) -> Boneco:
 	var b := Boneco.new()
