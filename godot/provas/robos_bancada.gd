@@ -31,6 +31,8 @@ static func _roda(prova: SceneTree, partes: Array) -> void:
 	var faz_falta := Falta.vistas.keys().filter(func(n): return not CALADAS.any(func(q): return n.begins_with(q)))
 	if faz_falta: print("PARCIAL, com função de outra frente ainda vazia: ", ", ".join(faz_falta))
 	print("robôs: %d provas, %d falhas" % [feitas, falhas])
+	J.g = null
+	Fecho.soltar() # Callable vivo em static derruba o Godot ao fechar
 	prova.quit(1 if falhas else 0)
 class Gerador: # o robô só pergunta ao gerador a altura do terreno
 	var h := Y
