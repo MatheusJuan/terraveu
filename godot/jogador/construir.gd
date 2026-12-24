@@ -51,7 +51,7 @@ static func tempoDe(id: int) -> float:
 	var b: Dictionary = blocos[id]
 	var it = emUso(id)
 	var certo: bool = b.get("ferr") and it and it.get("ferr") == b.ferr
-	return b.dureza * (1.0 / it.vel if certo else 2.4 if b.get("nivel") else 1.0) / (1 + bonus("minerar", .15)) * (2.5 if J.subm else 1.0) * .8
+	return b.dureza * (1.0 / it.vel if certo else 2.4 if b.get("nivel") else 1.5 if b.get("ferr") else 1.0) / (1 + bonus("minerar", .15)) * (2.5 if J.subm else 1.0) * .8
 
 static func colhe(id: int) -> bool:
 	var b: Dictionary = blocos[id]

@@ -11,7 +11,7 @@ Original: `git diff 150dabf..8fc1906 -- src/maos.js src/jogo.js`. Porte: `godot/
 | `forcaDoGolpe` | de fora | O original calcula e passa a `desenharViajante`, que não usa o valor: o corpo segue só `J.golpe`. Portar criaria um efeito que o jogo não tem |
 | Trilho e vagonete na mão e no chão | igual | 4 casos, peça por peça, e foto |
 | Ícones do trilho e do vagonete | igual | Tirados do próprio jogo por `icones.mjs`, que não mudou. Todo item abre o seu no Godot |
-| Golpe jogado: cadência, combo, dano, som e trava no impacto | falta | É da frente jogador (`J.atq`, `J.recarga`, `J.recargaTot`). Aqui `J.atq` foi montado à mão |
+| As mãos num golpe jogado, com o `J.atq` do jogador | visto na cena | Três cliques com cada uma das sete armas: sequência certa, a mão sai e volta ao mesmo lugar, rastro só nas ferramentas. Cadência, dano, som e trava no impacto têm a prova da frente jogador |
 | Colocar trilho e vagonete no mundo | falta | Colocar é da frente jogador; o bloco, da frente mundo |
 
 Corpo inteiro: 981 casos, 8.802 desenhos, nenhuma diferença. Ofícios sobre os dados da 1.61: 46 cenas, 167.974 comparações, nenhuma diferença.
@@ -26,6 +26,7 @@ Fotos: 13 cenas lado a lado com o jogo, no impacto, em primeira e terceira pesso
 | Ícones, com o navegador | `node godot/corpo/icones.mjs` |
 | Gabarito | `node godot/corpo/gabarito.mjs` |
 | Prova | `node godot/ferramentas/vez.mjs leve provas/oficios_corpo.gd`, com `-- golpe` para só os golpes |
+| Golpe jogado | `node godot/ferramentas/vez.mjs leve provas/oficios_golpe_cena.gd`, com a branch do jogador junta |
 | Fotos | `node godot/ferramentas/vez.mjs tela "node godot/corpo/golpe-lado.mjs"`, em `godot/saida/golpe-lado/lado.jpg` |
 
 **Na junção:** `corpo.json`, `icones.gz` e `icones.json` ficam fora do Git. Sem o `corpo.json` novo, o primeiro golpe dá erro: falta a tabela `MOVIMENTOS`.
