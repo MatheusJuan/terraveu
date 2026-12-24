@@ -135,6 +135,14 @@ static func mostrarFalta():
 	if txt(e.dado("falta")) != t:
 		e.dado("falta", t)
 		e.classe("falta", t != "")
+# Arco em volta da mira: quanto falta para o próximo golpe. Tela, pausa, morte e vista de frente quem esconde é o CSS.
+static func mostrarRecarga() -> void:
+	if not pagina: return
+	var e := S("#recarga")
+	var tot = (J as Script).get("recargaTot")
+	var v: float = 1 - J.recarga / tot if J.recarga > 0 and tot and not J.criativo else 0.0
+	e.oculto = not v
+	if v: e.est("--p", "%.1f%%" % (v * 100))
 static func faltaLibera(n: int) -> String: # escadaBroca: o que cada nível da broca colhe
 	return '<span class="libera">' + "".join(T.VEIOS.map(func(v): return '<span class="%s">%s %s%s</span>' % ["tem" if n >= v[1] else "sem", "✓" if n >= v[1] else "✕", v[0], "" if n >= v[1] else " · Mk " + Itens.MK[v[1]]])) + "</span>"
 
@@ -479,7 +487,7 @@ static func atualizarTela():
 		var m = Jogador_.mao()
 		var it = null
 		if m: it = Itens.ferramenta(j.mod, "esp") if m.k == "multi" else itens[m.k]
-		var dano: float = (float(it.dano) if it and it.get("ferr") else 1.0) * (1 + Construir.bonus("forca", .12))
+		var dano: float = (float(it.dano) if it and it.get("ferr") else 1.0) * (1 + Construir.bonus("forca", .06))
 		var linha := func(n: String, v) -> String:
 			var q: Array = T.ICO_FICHA.get(n, ["", ""])
 			return '<span><i style="color:%s">%s</i>%s<b>%s</b></span>' % [q[1], q[0], n, v]

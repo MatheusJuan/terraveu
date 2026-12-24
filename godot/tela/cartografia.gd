@@ -25,7 +25,7 @@ static func amostrar(cx: int, cz: int) -> void:
 				id = blocos[i | y << 8]
 				if id and Blocos.TIPO[id] != 2: break
 				y -= 1
-			u[b * 8 + a] = id
+			u[b * 8 + a] = id & 255 # um byte por amostra, como no jogo
 			u[64 + b * 8 + a] = y
 	var k := "%d,%d" % [cx, cz]
 	var v := Marshalls.raw_to_base64(u)

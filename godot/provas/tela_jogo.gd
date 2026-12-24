@@ -83,6 +83,11 @@ func _vai() -> void:
 	await clica("#acordar")
 	await quadros(90)
 	await foto("06-jogo")
+	J.recarga = 0.0
+	Jogador_.atacar()
+	await quadros(9)
+	await foto("06b-recarga")
+	print("  %s  arco da recarga no jogo: %s" % ["certo" if not Pagina._some(Tela_.S("#recarga")) else "ERRO ", Tela_.S("#recarga").linha.get("--p")])
 	for k in [["tabua", 32], ["pedra", 40], ["carvao", 12], ["ferro_bruto", 5], ["lanterna", 3], ["carne_assada", 4]]: Itens.guardar(J.j.inv, Itens.novo(k[0], k[1]))
 	var ritmo := [] # quanto dura cada quadro, antes e depois da tecla
 	for i in 40:
