@@ -3,7 +3,7 @@ class_name Itens
 
 static var itens: Dictionary = Dados.ler("itens")
 static var blocos: Array = _blocos() # a tabela completa do jogo: porta, vira, bauG, cultura... `nivel` aqui é o da ferramenta que colhe
-static var MATERIAIS: Dictionary = Dados.ler("MATERIAIS")
+static var MULTI: Dictionary = Dados.ler("MULTI")
 static var ARMA: Dictionary = Dados.ler("ARMA")
 static var MODULOS: Dictionary = Dados.ler("MODULOS")
 static var MK: Array = Dados.ler("MK")
@@ -76,13 +76,8 @@ static func modulosNovos() -> Dictionary:
 	for k in MODULOS: m[k] = 1
 	return m
 
-# Os números da multiferramenta no modo pedido, iguais aos das antigas ferramentas do mesmo nível.
-static func ferramenta(mod, modo: String) -> Dictionary:
-	var n: int = mod[modo] if mod and mod.get(modo) else 1
-	if modo == "las": return {"ferr": "las", "nivel": 0, "vel": 1, "dano": ARMA.dano[n - 1]}
-	var mat: String = MATERIAIS.keys()[n - 1]
-	var it: Dictionary = itens[modo + "_" + mat] # a ferramenta comum do mesmo material tem os mesmos números
-	return {"ferr": modo, "mat": mat, "nivel": it.nivel, "vel": it.vel, "dano": it.dano}
+# Os números da multiferramenta no modo pedido. A ferramenta fabricada do mesmo material rende 15% mais, então não serve de fonte.
+static func ferramenta(mod, modo: String) -> Dictionary: return MULTI[modo][(mod[modo] if mod and mod.get(modo) else 1) - 1]
 
 # Mundos antigos: cada ferramenta guardada libera o mesmo nível no módulo, e continua com o jogador.
 static func converter(mod: Dictionary, listas: Array) -> int:
