@@ -1,0 +1,38 @@
+# Oficina de autômatos
+
+Frente 35, prefixo `OF_`. Mora em `src/frentes/35-oficina*`. Fora daí, só 9 linhas em `30-robos-b-sistema.js` e `30-robos-d-tela.js`. Zero bloco e zero textura.
+
+| Arquivo | O que tem | Roda no Node |
+|---|---|---|
+| `35-oficina.nucleo.js` | os dois módulos, o registro e as duas receitas | sim |
+| `35-oficina-a-regras.js` | pesquisa, planta 5 × 5, os quatro encaixes de cada robô, percurso da garra, de que lugar é um baú | sim |
+| `35-oficina-b-modelos.js` | terminal, holograma, caderneta | |
+| `35-oficina-b2-mesa.js` | mesa, ponte, garra e bateria | |
+| `35-oficina-c-mundo.js` | módulos na estação, energia, estudo, registros | |
+| `35-oficina-c2-mesa.js` | montagem no mundo, conferência do material e desenho | |
+| `35-oficina-c3-despertar.js` | o primeiro dia do robô, na estação de energia | |
+| `35-oficina-d-tela.js` | telas de pesquisa e de montagem | |
+| `35-oficina-z.js` | ligação com o jogo | |
+
+## Como funciona
+
+- **Módulo na estação:** `OF.o.modulos["x,y,z"]` diz o que há em cada estação livre. O botão direito passa por `OF_usar`, chamado pelos robôs.
+- **O estudo cobra tudo no começo**, energia também, e guarda os segundos que faltam. Por isso segue com você longe.
+- **O material sai em `OF_fixa`**, no instante do encaixe, conferido de novo. O que está no ar é só desenho: vive em `OF_vis` e some ao sair do mundo.
+- **A oficina só se reavalia com os quatro cantos carregados.** Longe, tudo parece rocha, e a mesa cuspiria as peças.
+- **Peças no ar são as juntas do modelo aprovado**, escondidas e mostradas pelo `fora` de `desenharJuntas`.
+- **Robô novo:** o item leva `dorme: 1`, e o robô nasce com `r.com`. Quem não tem `r.com` nem passa por aqui.
+
+## Acrescentar um robô à mesa
+
+Uma entrada em `OF_MONTA`, com custo e juntas por encaixe, e os gestos em `OF_GESTOS`. O teste reprova se a soma não for a receita ou se faltar junta.
+
+## Ferramentas
+
+```
+node teste-oficina.mjs regras                   só as contas, no Node
+node teste-oficina.mjs [parte...]               no Edge sem janela, pela trava; pede uns 2,7 GB livres
+QUAL=alta FOTOS=<pasta> node teste-oficina.mjs fotos
+node laboratorio/magias/montar.cjs galeria <pasta> oficina.html laboratorio/oficina/painel.js previa-oficina-p4
+node laboratorio/oficina/previa-teste.mjs <oficina.html> <pasta das fotos> comeco|fim
+```
