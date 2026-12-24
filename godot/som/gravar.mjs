@@ -2,7 +2,7 @@
 //   node godot/ferramentas/vez.mjs tela "node godot/som/gravar.mjs"   → gerado/som/{som.json,som.gz}
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { pathToFileURL } from 'node:url';
 import { abrir } from '../../laboratorio/fauna/edge.mjs'; import { RAIZ, compacta, gravar, emMB } from '../ferramentas/comum.mjs';
-const HZ = 32000, pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'terraveu-som-')), jogo = path.join(pasta, 'jogo.html'); process.on('exit', () => fs.rmSync(pasta, { recursive: true, force: true }));
+const HZ = 48000, pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'terraveu-som-')), jogo = path.join(pasta, 'jogo.html'); process.on('exit', () => fs.rmSync(pasta, { recursive: true, force: true }));
 execFileSync(process.execPath, [path.join(RAIZ, 'montar.cjs'), jogo], { windowsHide: true });
 { const h = fs.readFileSync(jogo, 'utf8'), i = h.lastIndexOf('</script>'); fs.writeFileSync(jogo, h.slice(0, i) + '\n;window.AV=x=>eval(x);\n' + h.slice(i)); }
 const LEITOS = Object.fromEntries([...fs.readFileSync(path.join(RAIZ, 'src/jogo.js'), 'utf8').matchAll(/(\w+): leito\('(\w+)', ([\d.]+), ([\d.]+)\)/g)].map(m => [m[1], [m[2], +m[3], +m[4]]]));

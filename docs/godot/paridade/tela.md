@@ -20,18 +20,18 @@ Original: `src/pagina.html`, as telas de `src/jogo.js`, `src/foto.js`, `src/pers
 | Percurso por todas as telas dentro do jogo, com foto | `JANELA=1280x720 PROVA=tela_jogo_cena.gd node godot/ferramentas/vez.mjs tela "node godot/ferramentas/telas-foto.mjs --teste"` |
 | Abertura sem atalho, teclado, busca, placa, morte, viagem, volta ao menu, reabrir, cenários e som medido, com o volume geral mudo | `JANELA=1280x720 PROVA=tela_abertura_cena.gd node godot/ferramentas/vez.mjs tela "node godot/ferramentas/telas-foto.mjs"` |
 
-- **Traçado:** 26 telas em 1280 × 720 e 1920 × 1080. 15.490 de 15.496 caixas e textos a até 1,6 px do que o Edge mede. Os 6 que sobram são textos de duas linhas em que a prova soma o espaço do fim; na tela não há diferença. Largura de texto: erro médio de 0,04 px em 384 medidas.
-- **Funções:** o mesmo estado nos dois lados, e a tela montada pelo porte comparada caixa a caixa com a do jogo. Cada tela é aberta duas vezes, a segunda depois de embaralhar a mochila, trocar de aba, filtrar e buscar. 8.272 de 8.276 iguais; as 4 são o mesmo caso do espaço do fim.
+- **Traçado:** 26 telas em 1280 × 720 e 1920 × 1080. 15.732 de 15.738 caixas e textos a até 1,6 px do que o Edge mede. Os 6 que sobram são textos de duas linhas em que a prova soma o espaço do fim; na tela não há diferença. Largura de texto: erro médio de 0,04 px em 384 medidas.
+- **Funções:** o mesmo estado nos dois lados, e a tela montada pelo porte comparada caixa a caixa com a do jogo. Cada tela é aberta duas vezes, a segunda depois de embaralhar a mochila, trocar de aba, filtrar e buscar. 9.543 de 9.547 iguais; as 4 são o mesmo caso do espaço do fim.
 - **Gabarito:** medido com o jogo parado de verdade. Até 4h35 a simulação voltava a andar durante a medida, e a tela de carga nem entrava no gabarito.
 
 ## Itens
 
 | Item | Estado | Como foi provado |
 |---|---|---|
-| Mochila, bancada, baú pequeno e grande, processador, refinador, fabricador, traje, talentos | igual | Caixa a caixa com o jogo. Clique, Shift e arrasto dos espaços usam `Receitas`, da frente jogador |
+| Mochila, bancada, baú pequeno e grande, processador, fogueira, refinador, fabricador (criar e refinar), traje, talentos, dica de item | igual | Caixa a caixa com o jogo. Clique, Shift e arrasto dos espaços usam `Receitas`, da frente jogador |
 | Gerador | igual | Caixa a caixa com o jogo |
 | HUD: vida, fome, XP, bateria, barra, mão esquerda, relógio, lugar, clima, coordenadas, guia | igual | Caixa a caixa com o jogo |
-| Calor do laser, setas de perigo, vida baixa, fôlego, nome da criatura | igual | Caixa a caixa com o jogo, numa cena de luta |
+| Calor do laser, setas de perigo, vida baixa, fôlego, nome da criatura, barra do chefe, HUD do construtor | igual | Caixa a caixa com o jogo |
 | Força do estilingue | igual | Caixa a caixa com o jogo |
 | Dados técnicos | parcial | Mesmas linhas; os números são os do Godot |
 | Bússola | igual | Caixa a caixa, com cama e duas fogueiras |
@@ -47,7 +47,7 @@ Original: `src/pagina.html`, as telas de `src/jogo.js`, `src/foto.js`, `src/pers
 | Modo fotografia: câmera, ajustes, filtros, enquadramento, trajeto, foto | parcial | Aberto no jogo; filtro Véu, corte 2,39, hora do dia e foto em arquivo provados. Exposição e bloom entram no passe final, como no original, e mudam a luz da imagem. O desfoque é o do Godot, não o do original |
 | Modo fotografia: gravar vídeo | parcial | Grava imagem e som do jogo, sem a tela por cima, a 30 quadros; o jogo não ficou mais lento. Sai em AVI (quadros JPEG), não em webm, e para sozinho perto de 2 GB, uns cinco minutos em 1280 × 720. Arquivo conferido com `ffprobe` |
 | Efeitos sonoros | igual | 144 sons gravados do próprio jogo; todo efeito que o porte pede existe e não é mudo. Falta ouvir no jogo |
-| `Som.tom`, `chiado`, `sopro` | igual | Dez casos amostra por amostra contra o Edge: o erro fica de 23 a 80 dB abaixo do som |
+| `Som.tom`, `chiado`, `sopro` | igual | Dez casos amostra por amostra contra o Edge: o erro fica de 25 a 80 dB abaixo do som. Tudo a 48 kHz, como o jogo: a 32 kHz o ruído filtrado soava 1,8 dB mais alto |
 | Trilhas, ambiente, brisa, vento e chuva | parcial | Gravados do jogo em laço, com os mesmos níveis e a mesma escolha de faixa. Brisa, vento e chuva passam por filtro que se mexe, com as frequências do original. Medidos por barramento; ninguém ouviu a mistura |
 | Eco de caverna | parcial | Reverberação do Godot, não a sala sintética do original. Acertada por medida: mesma energia, e a queda acompanha a do jogo com até 1,5 dB em 1,4 s (`provas/som_eco.gd`). O timbre é um pouco mais grave |
 | Teclado nos menus e campos de texto | igual | Tab até Opções, Enter, seta na barra, busca digitada e placa, no jogo |
