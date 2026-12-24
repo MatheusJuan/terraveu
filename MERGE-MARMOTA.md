@@ -1,40 +1,49 @@
 # Para o Marmota: como juntar este pacote
 
-Branch: `hualter/pacote-terraveu-2026-12-23`. Base exata: **`alpha-1.54.0` em `f5a0bc6`** (23/12/2026, 19h09). A `main` estava em `ed7b3ff`, na 1.53.0.
+Branch: `hualter/pacote-terraveu-2026-12-23`. Base exata: **`alpha-1.54.0` em `f5a0bc6`** (23/12/2026, 19h09), inteira dentro dela. A `main` estava em `ed7b3ff`, na 1.53.0.
 
-Nada foi publicado na `main` nem na `alpha-1.54.0`. Não há PR aberto: você junta quando e como quiser. A versão no `CHANGELOG.md` ficou 1.55.0; renumere se já estiver usando esse número.
+Esta é a segunda leva, a **1.56.0**. A primeira, a 1.55.0, estava em `af15bad` e continua no histórico. Nada foi publicado na `main` nem na `alpha-1.54.0`, e não há PR aberto. Renumere a versão se já estiver usando esse número.
 
-## Leia antes: não vai para a `main` ainda
+## Leia antes
 
-**O Hualter ainda não avaliou o visual do Sandworm e do Urso-coruja.** Junte e teste numa branch sua, mas espere o sinal dele para levar à `main`. Os dois estão aqui porque a Fênix e o Guardião usam o sistema deles.
+1. **Combine com o Hualter antes de levar para a `main`.** Junte e teste numa branch sua. Ninguém jogou este pacote do começo ao fim: quem lutou e trabalhou foram os testes.
+2. **Bloco novo tem lugar certo agora.** O número do bloco fica gravado no mundo salvo. Se você criou bloco depois de `f5a0bc6`, siga a seção seguinte, ou `costela`, `sino_areia` e `robo_estacao` mudariam de número nos mundos de quem já jogou.
 
-## Leia antes: os blocos acabaram
+## Blocos: o limite de 256 acabou
 
-**Com este pacote, o jogo usa 256 dos 256 números de bloco.** O mundo salvo guarda um byte por bloco.
+Cabem 65536. Os números de 0 a 255 estão travados, e o `teste.cjs` reprova se a ordem deles mudar:
 
 | Número | Bloco |
 |---|---|
 | 0 a 252 | Os seus, até a 1.54.0 em `f5a0bc6`, na mesma ordem |
-| 253 | `costela` |
-| 254 | `sino_areia` |
-| 255 | `robo_estacao` |
+| 253, 254 e 255 | `costela`, `sino_areia` e `robo_estacao` |
 
-- **Se você criou bloco depois de `f5a0bc6`, avise o Hualter antes de juntar.** O núcleo para com erro ao passar de 256.
-- Depois que alguém jogar com este pacote, a ordem não pode mais mudar.
-- Para caber, o arenito e o gelo aceso dos chefes deixaram de ser blocos. O sino assenta em `barro`, e a toca se acende com `lume`.
-- Para blocos novos daqui em diante, alguém precisa decidir entre reaproveitar números ou mudar o formato do mundo. Não mexemos nisso.
+**Bloco novo, de quem for, entra por uma frente com `lote`**, num arquivo `src/frentes/<nome>.nucleo.js`, e nunca na lista do `src/nucleo.js`:
+
+```js
+frente({ nome: 'meus-blocos', lote: 1, blocos({ bloco, T, CRUZ }) { bloco('nome', 'Nome', 'textura'); } });
+```
+
+O próximo grupo usa `lote: 2`, e assim por diante. Publicou, não muda mais de lote nem de ordem.
+
+- O mundo salvo não mudou de formato: `ed` sai igual, byte a byte. Só bloco acima de 255 vai para um campo novo, `edAlto`. Hoje não há nenhum.
+- Mundo com bloco acima de 255 abre na 1.55 sem esses blocos e sem travar.
+- **Textura continua limitada a 256**, e já são 230.
 
 ## O que entrou
 
-| Parte | Commits de origem | Junção |
+| Parte | Commit de origem | Junção |
 |---|---|---|
 | Pacote 2: onze criaturas, Sandworm, Urso-coruja, nove robôs e clima visual | `a1e56c8` | `9ef7d29` |
-| Fênix de Obsidiana e o encaixe `relevo` (`5e91660`) | `a100633` | `9135f09` |
-| Magias 3D, Observatório do Véu e a luta nova do Guardião | `155da52` e `1128270` | `afaebcc` |
-| Versão 1.55.0, com `CHANGELOG.md` e `terraveu.html` montado | | `dd18316` |
+| Fênix de Obsidiana | `a100633` | `9135f09` |
+| Magias 3D, Observatório do Véu e a luta nova do Guardião | `5432d38` | `afaebcc` |
 | A sua atualização das 19h09 (`f5a0bc6`) | | `bf278a2` |
-| Lenhador deixa o Lume-gigante de pé: a árvore não tem muda, e o robô travava | | `c765e8f` |
-| Provas passadas para a base da 1.54 e jogo remontado | | `9ac44c4` |
+| **Novo:** mais de 256 blocos | `80502a1` | |
+| **Novo:** oito criaturas dos biomas | `4c8c184` | `2cf6622` |
+| **Novo:** quatro inimigos do Véu, nascendo | `9799b62` | `f2fcd1d` e `46919f0` |
+| **Novo:** Estação de Montagem e especializações dos robôs | `434ef08` | `1b1d3a4` |
+
+O menu, o personagem, os objetos, a skill 3D (`.claude/skills/threejs-asset-forge`) e o EXE automático já estavam na sua base e continuam como você deixou.
 
 Quase tudo mora em `src/frentes/`, que entra sozinho na montagem. O guia é `src/frentes/LEIA.md`.
 
@@ -42,82 +51,77 @@ Quase tudo mora em `src/frentes/`, que entra sozinho na montagem. O guia é `src
 
 | Arquivo | Mudança |
 |---|---|
-| `src/nucleo.js` | Encaixes das frentes, proteção do que já foi construído e `relevo`, o que se vê de longe |
-| `src/jogo.js` | Encaixes das frentes, regras de nascimento por criatura, `protege` e `frentes` no mundo salvo |
-| `src/vida.js` | `chefe()` só mostra a barra. O Guardião não surge mais à noite: ele espera no Observatório. A chuva mora em `src/frentes/40-clima.js` |
-| `src/render.js` | Ponto de desenho das frentes e luzes de magia. Sem magia, a imagem é a mesma |
+| `src/nucleo.js` | Encaixes das frentes, proteção do que já foi construído, `relevo`, lotes de blocos, `guardarEd` e `abrirEd` |
+| `src/jogo.js` | Encaixes das frentes, nascimento por criatura, e gravar e abrir o mundo pelas funções acima |
+| `src/vida.js` | `chefe()` só mostra a barra. O Guardião espera no Observatório. `PEIXES` aceita peixe de lugar e de desenho próprios |
+| `src/bichos.js` | Duas linhas, para o peixe com desenho próprio |
+| `src/render.js` | Ponto de desenho das frentes e luzes de magia |
 | `src/mercado.js` | Uma fala, que mandava procurar o Guardião à noite |
 | `montar.cjs` e `montar.py` | Leem `src/frentes/`. O `montar.py` estava com a lista antiga de cenários e não montava mais |
 
-**Som: o seu continua como você fez.** O tema do Guardião e a voz dele são os da 1.54. Só dois acertos:
-- `efeito(nome)` sem som próprio usa a `voz` da criatura em `MOB`. Sem isso, as onze novas ficariam mudas.
-- A trilha de batalha ignora criatura com `m.oculto`. Ela entregava o cipó disfarçado de árvore.
+**Som: o seu continua como você fez**, com o tema e a voz do Guardião da 1.54. Nenhum som novo. Só dois acertos: `efeito(nome)` sem som próprio usa a `voz` da criatura, e a trilha de batalha ignora criatura com `m.oculto`.
 
-## O que ficou de fora, de propósito
+## Decisões do Hualter que valem
 
-- **Efeitos e trilhas novos** para os chefes: em avaliação pelo Hualter.
-- Vídeos, prévias, EXE e gravações de teste.
-- Inimigos do Véu, fauna dos biomas novos e Estação de Montagem: não começaram.
+- **Visual aprovado, não redesenhar:** as onze criaturas, os nove robôs, o clima, a Fênix, o Guardião com as magias em dois roxos, as oito criaturas dos biomas e os quatro inimigos do Véu.
+- **O Lenhador sempre replanta a mesma espécie**, em qualquer especialização. A chave antiga que desligava o replantio saiu. Tábuas são opção do jogador, no Serrador, e a contrapartida é bateria.
+- **Pesquisa de robôs sem sorte.** Explorar só adianta. O crafting comum não muda.
+- **Clique no encaixe** dá até 32% de bateria no primeiro dia, 8% por acerto. Errar não custa nada.
+- **Duas especializações por robô**, sempre com ganho e perda.
 
-## O que ainda espera avaliação
+## O que ainda está em aberto
 
-- **Sandworm e Urso-coruja:** o visual dos dois, como dito no começo.
-- **Fênix:** visual aprovado. Em aberto: cume 16 blocos mais baixo, uma por cratera para sempre, cerca de 30% das crateras, e a Pluma.
-- **Guardião:** visual aprovado, com os dois roxos e o piso violeta. Em aberto: volta em cinco dias, vida 1900 e raridade do Observatório.
-- **Escorpião na luta do Sandworm:** os escorpiões das Dunas continuam aparecendo durante a luta e ferroam quem para. O Guardião afasta os intrusos; o Sandworm, não.
-- **Dificuldade para uma pessoa:** quem lutou foi um jogador automático.
-- **Sons dos chefes, dos robôs e da chuva:** ninguém ouviu.
-- Outra placa de vídeo, controle, Firefox e coop: não testados.
+Ficou como estava, sem decisão. Não mude sem falar com ele:
 
-## Mundos salvos
+- A receita simples de cada robô continua no fabricador, ao lado da oficina.
+- Trocar de especialização é livre, com o material de volta.
+- Três lugares com registro de autômato. O quarto pediria um baú novo nas cavernas grandes.
+- Serpente marinha a cada 6 minutos, em média, até o playtest.
+- Vida e dano dos quatro inimigos e o equilíbrio dos quatro chefes. O Sandworm cai em cerca de metade do tempo dos outros.
+- Sandworm e Urso-coruja entram a pedido dele, mas não há uma avaliação visual dele registrada.
+- Fênix: cume mais baixo, uma por cratera, cerca de 30% das crateras, e a Pluma. Guardião: volta em cinco dias, vida 1900 e raridade do Observatório.
 
-- Mundos antigos abrem com o terreno deles. O que já foi construído não muda: cada frente guarda, na primeira vez que o mundo abre com ela, onde já havia obra.
-- **Um mundo salvo neste pacote não deve voltar para a 1.54:** ela não conhece os blocos 253 a 255. Faça cópia antes de testar com mundo de verdade.
+**Ficou de fora, de propósito:** efeitos e trilhas novos para os chefes, vídeos, prévias e gravações de teste. **Coop não existe no jogo.**
 
 ## Provas
 
-Rodadas neste computador em 23/12/2026, sobre a branch já junta com `f5a0bc6`. O navegador é o Edge sem janela.
+Neste computador, em 23/12/2026, sobre a versão junta. O navegador é o Edge sem janela.
 
 | Prova | Resultado |
 |---|---|
-| `node montar.cjs` e `python montar.py` | Saída idêntica, igual ao `terraveu.html` da branch, também num checkout limpo |
-| `node teste.cjs` | 22 de 22 |
-| `teste-personagem.mjs roteiro` | 318 de 318 |
-| `teste-mundos.mjs`: mundos da 1.43, 1.49, 1.53 e 1.54 | 71 de 71 |
-| `teste-chefes.mjs` | 144 de 144, somando a repetição de `golpes` |
-| `teste-robos.mjs` | 130 de 130. O Lume-gigante saiu da lista de corte e é conferido em `teste-juncao.mjs` |
-| `teste-clima.mjs` | Passa. Com tempo aberto e sem magia, a imagem em cinco lugares é idêntica à da 1.54 pura, ponto a ponto |
-| `teste-magias.mjs`: Node, dano e três vistas | Passa |
-| `teste-fauna.mjs`: população, golpes, modos, jogo e nascimento, mais núcleo e mundo antigo | Passa. A fauna não muda nenhum dos 144 chunks comparados |
-| `teste-fenix.mjs`: Node e página | 82 de 82. Oito lutas seguidas não acumulam malha |
-| `teste-guardiao.mjs`: terreno, lugar, selo, luta, salvar e mundo antigo | 47 de 47 |
+| `node montar.cjs` e `python montar.py` | Saída idêntica |
+| `node teste.cjs` | 23 de 23 |
+| `teste-personagem.mjs roteiro`, na Baixa | 318 de 318 |
+| `teste-ids.mjs` e `teste-mundos.mjs` com mundos da 1.54 e da 1.55 | 14 de 14 e 36 de 36 |
 | `teste-juncao.mjs`: frentes juntas | 7 de 7 |
-| `objetos/teste-objetos.mjs`: direção, baú, fornalha e colisão | Passam |
-| `teste-personagem.mjs perfil`, `fluxo`, `memoria` e `hud` | Passam. A HUD é igual à da 1.54 |
-| `teste-menu.mjs` | Passa, menos a contagem de shaders, explicada abaixo. Cinco idas e voltas não acumulam malha |
-| EXE de ensaio com `npm run release -- --daqui`, a receita do seu workflow | Passa: abre, joga, salva, fecha e reabre com o mundo salvo. Feito em `9ac44c4`; depois dele só mudaram provas e este guia |
+| `teste-robos.mjs` | 130 de 130, já com o replantio obrigatório |
+| `teste-inimigos.mjs` | 65 de 65, com salvar no meio da luta |
+| `teste-biomas.mjs regras` e `teste-fenix.mjs`, no Node | 10 de 10 e 79 de 79 |
+| EXE com `npm run release -- --daqui`, a receita do seu workflow | Passa em `8402f67`: abre, joga, salva, fecha e reabre com o mundo salvo. Depois dele só mudou este guia |
 
-**Falhas conhecidas, que a sua 1.54 pura também tem:**
-- `teste-menu.mjs`, "sem recompilar shader", nos sete cenários. A 1.54 prepara 18 shaders no menu; com este pacote são 22.
-- `teste-personagem.mjs mundo`, "o formato do mundo não mudou", e `objetos/teste-objetos.mjs save`. As duas comparam com a 1.43.
+Nas branches de origem, antes da junção: oficina 120 de 120, comportamento da fauna 88 de 88, chefes 144 de 144.
 
-**Prova que não vale nesta base:** `teste-magias.mjs igual`. Nesta branch, a foto dela varia até contra a própria versão, e a causa não foi isolada. Falhar ali não diz nada. A comparação de imagem que vale é a de `teste-clima.mjs seco`.
+**Falhas conhecidas, que a sua 1.54 pura também tem**
+- `teste-menu.mjs`, "sem recompilar shader".
+- `teste-personagem.mjs mundo`, "o formato do mundo não mudou", e `objetos/teste-objetos.mjs save`: comparam com a 1.43.
 
-**Não medido depois da junção:** custo por quadro e memória durante a luta do Guardião. Na branch dele, a luta nova ficou até 1,3 ms por quadro acima da antiga, na Média e na Alta. A Ultra não coube na memória deste computador.
+**Imagem do bosque:** de vez em quando, ao abrir o jogo, a linha do horizonte sai com 200 a 360 pontos diferentes da 1.54, e `teste-clima.mjs seco` acusa. É quase invisível, já acontecia na `af15bad`, e a causa não foi encontrada. `teste-magias.mjs igual` também não serve nesta base.
 
-Algumas provas foram ajustadas nesta junção, e o motivo está no commit `9ac44c4` e no seguinte.
+**Sem testar:** gente jogando, sons dos chefes e dos robôs, controle, Firefox, outra placa de vídeo, a qualidade Ultra e o custo por quadro com tudo junto. O roteiro geral rodou na Baixa, por falta de memória aqui.
 
 ## Como juntar sem perder nada seu
 
-1. Guarde o seu trabalho. `git status` precisa sair limpo: faça commit do que estiver aberto.
-2. Traga a branch e crie uma sua, só para o teste:
+1. Guarde o seu trabalho: `git status` precisa sair limpo.
+2. Crie uma branch só para o teste, a partir da sua versão mais nova:
 
    ```
    git fetch origin
-   git switch alpha-1.54.0
+   git switch <a sua branch mais nova>
    git switch -c teste-pacote-hualter
    git merge --no-ff origin/hualter/pacote-terraveu-2026-12-23
    ```
+
+   Se você já juntou a primeira leva, o Git traz só o que é novo.
 
 3. Se der conflito, é em algo que você mudou depois de `f5a0bc6`:
 
@@ -125,21 +129,22 @@ Algumas provas foram ajustadas nesta junção, e o motivo está no commit `9ac44
    |---|---|
    | `terraveu.html` | Não resolva à mão. Aceite qualquer lado e monte de novo no passo 4 |
    | `CHANGELOG.md` | Fique com as duas partes |
-   | `src/nucleo.js`, lista de texturas e blocos | Os seus vêm antes; `FR` vem sempre por último |
+   | `src/nucleo.js`, lista de blocos | Tire os seus blocos novos dali e ponha numa frente com `lote` |
+   | `src/nucleo.js`, lista de texturas | Some as duas |
    | `src/vida.js`, `chefe()` | Fique com a versão deste pacote |
    | `teste.cjs`, listas `tem` e `natural` | Some as duas |
 
-4. Monte e confira:
+4. Monte e confira. Precisa dar 23 de 23, ou mais, se você criou testes:
 
    ```
    node montar.cjs
    node teste.cjs
    ```
 
-5. Abra o `terraveu.html` e jogue num mundo novo.
-6. Deu certo: junte `teste-pacote-hualter` na sua branch. Deu errado: no meio de um conflito, `git merge --abort`; depois da junção, `git switch alpha-1.54.0`. Ela não foi tocada.
+5. Abra o `terraveu.html` e jogue num mundo novo. Para mundo de verdade, faça cópia antes: um mundo salvo aqui não deve voltar para a 1.54, que não conhece os blocos 253 a 255.
+6. Deu certo: junte `teste-pacote-hualter` na sua branch. Deu errado: no meio de um conflito, `git merge --abort`; depois da junção, volte para a sua branch, que não foi tocada.
 
-**EXE.** O workflow do Windows roda sozinho em `main` e `alpha-*`, então esta branch não o dispara. Ele roda quando o pacote entrar numa branch sua, ou à mão, em Actions, Windows, Run workflow.
+**EXE.** O workflow do Windows roda sozinho em `main` e `alpha-*`. Nesta branch ele roda à mão, em Actions, Windows, Run workflow.
 
 ## Achados no seu código, sem mudança nossa
 
@@ -151,4 +156,4 @@ U.uCorte.value.set(...c.corte); J.t = c.t; J.m.get = () => 0;
 
 Sem isso, o cenário do menu não recebe o próprio corte nem a própria hora do dia. Basta quebrar a linha depois de "cenário". Não mexemos porque muda a aparência do seu menu.
 
-**2. Tema do Guardião.** O ruído longo que abre o tema do Guardião pede 2,4 s, mas a amostra em `criarMotor` tem 1 s e não se repete, então ele termina antes. Como o Hualter gostou do tema como está, não mexemos.
+**2. Tema do Guardião.** O ruído longo que abre o tema pede 2,4 s, mas a amostra em `criarMotor` tem 1 s e não se repete, então ele termina antes. Como o Hualter gostou do tema como está, não mexemos.
