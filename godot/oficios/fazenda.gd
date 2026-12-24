@@ -241,12 +241,14 @@ static func missoesPlantio():
 		J.mudou = true
 		Tela_.recado("%s: +%d pontos de talento" % [m[1], Dados.ler("PONTOS_META")])
 		Som.efeito("missao")
-# O que o diário mostra, já pronto para a frente tela desenhar: { feitas, total, metas: [{ id, feita, texto, detalhe }], culturas: [{ c, feita, n, detalhe, icone }] }
-static func telaPlantio() -> Dictionary:
-	if J.criativo: return {}
+static func telaPlantio() -> String:
+	if J.criativo: return ""
 	var feitas: Dictionary = J.j.metas if J.j.get("metas") else {}
 	var s := Oficios.stats()
-	var pontos: int = Dados.ler("PONTOS_META")
-	return {"feitas": feitas.size(), "total": Dados.ler("METAS").size(),
-		"metas": Dados.ler("METAS").map(func(m): return {"id": m[0], "feita": true if feitas.get(m[0]) else false, "texto": "%s: %s" % [m[1], m[2]], "detalhe": "%d/%d · %d pontos de talento" % [mini(m[4], quanto(m[0])), m[4], pontos]}),
-		"culturas": culturas().keys().map(func(c): return {"c": c, "feita": s.get("h_" + c, 0) > 0, "n": culturas()[c].n, "icone": culturas()[c].fruto, "detalhe": "%d colheitas · melhor: %s" % [s["h_" + c], Dados.ler("NOME_Q")[s.get("q_" + c, 0)]] if s.get("h_" + c) else "Ainda não colhida"})}
+	var METAS: Array = Dados.ler("METAS")
+	return ('<h3>Missões de plantação <small>%d de %d</small></h3><div class="missoes">' % [feitas.size(), METAS.size()]
+		+ "".join(METAS.map(func(m): return '<div class="missao meta%s" data-meta="%s"><b>%s</b><span>%s: %s<small>%d/%d · %d pontos de talento</small></span></div>' % [" feita" if feitas.get(m[0]) else "", m[0], "✓" if feitas.get(m[0]) else "", m[1], m[2], mini(m[4], quanto(m[0])), m[4], Dados.ler("PONTOS_META")]))
+		+ '</div><h3>Culturas</h3><div class="missoes">' + "".join(culturas().keys().map(func(c):
+			var d: Dictionary = culturas()[c]
+			var n: int = s.get("h_" + c, 0)
+			return '<div class="missao cultura%s" data-cultura="%s"><img src="%s" alt="" width="28" height="28"><span>%s<small>%s</small></span></div>' % [" feita" if n else "", c, Tela_.ico(d.fruto), d.n, "%d colheitas · melhor: %s" % [n, Dados.ler("NOME_Q")[s.get("q_" + c, 0)]] if n else "Ainda não colhida"])) + "</div>")
