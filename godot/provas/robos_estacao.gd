@@ -80,22 +80,10 @@ func preso() -> void:
 	P.confere("Bloco que surge nos pés dele, em qualquer altura, não o trava", l.all(func(q): return q[1] > 0), l)
 
 # ---------- a mão do jogador ----------
-func eu(x: float, z: float) -> void:
-	J.j.p = Vector3(X0 + x + .5, Y + .01, Z0 + z + .5)
-	J.j.v = Vector3.ZERO
-func mira(x: float, y: float, z: float) -> void:
-	var d: Vector3 = Vector3(X0 + x + .5, Y + y, Z0 + z + .5) - J.j.p - Vector3(0, 1.6, 0)
-	J.j.yaw = atan2(-d.x, -d.z)
-	J.j.pit = atan2(d.y, Vector2(d.x, d.z).length())
-	J.alvo = Jogador_.mirar(Jogador_.olho(), Jogador_.frente(), 5)
-	J.usou = 0.0
-func usa(x: float, y: float, z: float) -> void:
-	mira(x, y, z)
-	Jogador_.usar()
-	P.passo(.001)
-func naMao(k = null, n := 1) -> void:
-	J.j.inv[1] = Itens.novo(k, n) if k else null
-	J.j.sel = 1 if k else 0
+func eu(x: float, z: float) -> void: P.eu(x, z)
+func mira(x: float, y: float, z: float) -> void: P.mira(x, y, z)
+func usa(x: float, y: float, z: float) -> void: P.usa(x, y, z)
+func naMao(k = null, n := 1) -> void: P.naMao(k, n)
 func mao() -> void:
 	P.limpa()
 	eu(5, 5)

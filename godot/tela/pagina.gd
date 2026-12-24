@@ -4,7 +4,7 @@ extends Control
 #   sujar(e) → estilo de novo; se algo de tamanho mudou, retraça do ponto em que muda até onde o tamanho volta a ser o mesmo; senão, só repinta.
 #   atualizar() faz tudo o que ficou pendente. _process já chama uma vez por quadro.
 
-const SO_PINTA := {"color": 1, "background": 1, "background-image": 1, "background-size": 1, "background-position": 1, "background-repeat": 1, "opacity": 1, "transform": 1, "transform-origin": 1, "translate": 1, "box-shadow": 1, "text-shadow": 1, "border-top-color": 1, "border-right-color": 1, "border-bottom-color": 1, "border-left-color": 1, "border-radius": 1, "fill": 1, "stroke": 1, "filter": 1, "mask": 1, "visibility": 1, "cursor": 1, "pointer-events": 1, "outline": 1, "outline-offset": 1, "animation": 1, "animation-delay": 1, "transition": 1, "clip-path": 1, "backdrop-filter": 1, "text-decoration": 1, "z-index": 1, "accent-color": 1, "_id": 1, "_puro": 1, "_v": 1}
+const SO_PINTA := {"color": 1, "background": 1, "background-image": 1, "background-size": 1, "background-position": 1, "background-repeat": 1, "opacity": 1, "transform": 1, "transform-origin": 1, "translate": 1, "box-shadow": 1, "text-shadow": 1, "border-top-color": 1, "border-right-color": 1, "border-bottom-color": 1, "border-left-color": 1, "border-radius": 1, "fill": 1, "stroke": 1, "filter": 1, "mask": 1, "visibility": 1, "cursor": 1, "pointer-events": 1, "outline": 1, "outline-offset": 1, "animation": 1, "animation-delay": 1, "transition": 1, "clip-path": 1, "backdrop-filter": 1, "text-decoration": 1, "z-index": 1, "accent-color": 1, "_id": 1, "_puro": 1, "_v": 1, "_mold": 1}
 const LUGAR := {"left": 1, "right": 1, "top": 1, "bottom": 1}
 var css := Css.new()
 var raiz: Elem
@@ -95,7 +95,6 @@ func _estilo(e: Elem, pai: Dictionary, casar: bool) -> void:
 	if not herda and n: for k in Css.HERDA: if antes.get(k) != cs.get(k): herda = true
 	e.cs = cs
 	if n:
-		e._mold = null
 		if n == 1: _repinta[e] = true
 		elif n == 2: _tracar[e] = _tracar.get(e, false)
 		else: _marca(e)
@@ -117,7 +116,7 @@ func _estilo(e: Elem, pai: Dictionary, casar: bool) -> void:
 func _pseudos(e: Elem, cs: Dictionary) -> void:
 	for nome in ["before", "after"]:
 		var l := css.casar(e, nome)
-		var cp := css.resolve(l, {}, cs) if l else {}
+		var cp := css.resolve(l, {}, cs) if l[0] else {}
 		var tem: bool = cp.has("content") and cp.get("display", "inline") != "none"
 		var velho: Elem = null
 		for f in e.filhos: if f.pseudo and f.id == nome: velho = f

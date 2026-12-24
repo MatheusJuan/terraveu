@@ -5,6 +5,7 @@ const PASTA := "res://gerado/provas/jogador/"
 const L := 36864
 var G: Dictionary
 var bytes: PackedByteArray
+var molde: Mundo
 var ruins := 0
 var daParte := 0
 var contas := 0
@@ -52,23 +53,22 @@ func igual(onde: String, a, b, tol := 1e-4) -> void:
 func v(p: Vector3) -> Array: return [p.x, p.y, p.z]
 
 func lugar(p := [0, 11.0001, 0], o := {}) -> Dictionary:
+	# Acender a luz de 45 chunks custa: faz uma vez, e cada cena leva uma cópia.
+	if not molde:
+		molde = Mundo.new()
+		for n in G.ordem.size():
+			var q: PackedStringArray = G.ordem[n].split(",")
+			molde.entrar(int(q[0]), int(q[1]), bytes.slice(n * L, n * L + L), 40)
 	J.m = Mundo.new()
-	for n in G.ordem.size():
-		var q: PackedStringArray = G.ordem[n].split(",")
-		var b := bytes.slice(n * L, n * L + L)
-		if J.m.has_method("entrar"):
-			J.m.entrar(int(q[0]), int(q[1]), b, 40)
-			continue
+	for k in molde.c:
+		var de: Mundo.Chunk = molde.c[k]
 		var c := Mundo.Chunk.new()
-		c.cx = int(q[0])
-		c.cz = int(q[1])
-		c.topo = 40
-		c.b = b
-		for k in 3:
-			var l := PackedByteArray()
-			l.resize(L)
-			c.l.append(l)
-		J.m.c[Vector2i(c.cx, c.cz)] = c
+		c.cx = de.cx
+		c.cz = de.cz
+		c.topo = de.topo
+		c.b = de.b.duplicate() # PackedByteArray vai por referência
+		for l in de.l: c.l.append(l.duplicate())
+		J.m.c[k] = c
 	J.seed = 100
 	J.dif = o.get("dif", 1)
 	J.criativo = o.get("criativo", false)
@@ -491,16 +491,17 @@ func mundos() -> void:
 	for q in [["{ quebrado", "O arquivo não é um JSON válido."], ["[1]", "O arquivo não tem mundos do Terravéu."], [texto.replace('"jogo":"1.57.0"', '"jogo":"1.58.0"'), "Estes mundos são da versão 1.58.0, mais nova que esta (1.57.0). Atualize o jogo antes de importar."], [texto.replace('"cont":[', '"cont_":['), "Há um mundo incompleto no arquivo. Nada foi importado."]]:
 		igual("recusa", Salvar.importar(q[0]), {"n": 0, "erro": q[1]})
 	igual("recusado não grava", Salvar.ler("mundos", []), [])
-	igual("importar", Salvar.importar(texto), {"n": 3, "erro": ""})
+	igual("importar", Salvar.importar(texto), {"n": de.mundos.size(), "erro": ""})
 	var lista: Array = Salvar.ler("mundos", [])
-	for n in lista.size():
-		igual("abrir", Salvar.carregar(lista[n].id), true)
-		J.estado = "jogo"
-		var d: Dictionary = de.mundos[n].dados
-		if n < 2: # os dois primeiros são da versão atual: abrir e salvar não muda nada
+	# Primeiro sem frente nenhuma ligada; depois com todas, que leem o que é delas em abrir() e o regravam em guardar().
+	for com in ["sem frentes", "com frentes"]:
+		if com == "com frentes": Laco.liga()
+		for n in lista.size():
+			igual("abrir", Salvar.carregar(lista[n].id), true)
+			J.estado = "jogo"
 			Salvar.salvar()
-			igual(lista[n].nome, Salvar.ler("m:" + lista[n].id), d, 1e-4)
-		else: Salvar.salvar()
+			if lista[n].nome != "Mundo antigo": # os outros são da versão atual: abrir e salvar não muda nada
+				igual("%s, %s" % [lista[n].nome, com], Salvar.ler("m:" + lista[n].id), de.mundos[n].dados, 1e-4)
 	# Salvar em segundo plano grava o mesmo arquivo, com o retrato do instante em que foi pedido.
 	Salvar.salvar()
 	var antes = Salvar.ler("m:" + J.id)

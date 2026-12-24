@@ -43,6 +43,7 @@ static func simular(dt: float) -> void:
 	J.recarga = maxf(0, J.recarga - dt)
 	J.golpe = maxf(0, J.golpe - dt * 3.3)
 	J.solta = maxf(0, J.solta - dt * 3.5)
+	Corpo_.dano = maxf(.35 + .15 * sin(tempo * 5) if j.vida <= 5 and J.estado != "morto" else 0.0, Corpo_.dano - dt * 2.2)
 	if J.estado == "jogo":
 		var o = Jogador_.olho()
 		var f = Jogador_.frente()
