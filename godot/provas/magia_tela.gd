@@ -43,6 +43,9 @@ func _vai() -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/%s.png" % [a[0], nome])
 		print("foto ", nome, " anéis ", Magias.nAnel, " fios ", Magias.nFio, " grãos ", Magias.nGrao, " luzes ", Magias.MG_luzN)
+	tela.free() # solta Ar e Desenho; o resto é o que a cena principal solta ao sair
+	Malhas.materiais.clear()
+	Texturas.soltar()
 	quit()
 func _lanca(t: String) -> void:
 	match t:
