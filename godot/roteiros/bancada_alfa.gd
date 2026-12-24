@@ -36,6 +36,21 @@ func _quadro() -> Array:
 		placa += soma
 	return [_script, cpu, placa, por]
 
+# Tira uma parte da cena, para a diferença dizer quanto ela custa.
+func _tira(o: String) -> void:
+	var t: Tela = cena.tela
+	t.sol.shadow_enabled = o != "sombra"
+	t.escala = Tela.QUAL[J.OP.qual].escala * (.5 if o == "metade" else 1.0)
+	t.ajustar()
+	for m in ["terreno", "terreno_opaco", "planta"]: Malhas.materiais[m].set_shader_parameter("uRelevo", 0.0 if o == "relevo" else 1.0)
+	cena.terreno._longe.visible = o != "longe"
+	for q in cena.terreno.mundo.c.values():
+		if not q.no: continue
+		if o in ["plantas", "agua"]: for n in (["agu"] if o == "agua" else Terreno.PLANTAS): q.no.get_node(n).visible = false
+		else:
+			q.no.get_node("agu").visible = true
+			cena.terreno._mostra(q)
+
 static func _resumo(l: Array) -> Dictionary:
 	l.sort()
 	return {"media": l.reduce(func(a, b): return a + b, 0.0) / l.size(), "p50": l[l.size() / 2], "p95": l[int(l.size() * .95)], "p99": l[int(l.size() * .99)]}
@@ -67,8 +82,7 @@ func _ready() -> void:
 		J.j.yaw = c.giro
 		J.j.pit = c.olhar
 		J.voa = c.voo > 0 or c.get("p") != null
-		cena.tela.sol.shadow_enabled = c.get("sem") != "sombra"
-		cena.tela.sem = c.get("sem", "")
+		_tira(c.get("sem", ""))
 		if c.get("p"): # lugar longe: espera o terreno de lá
 			J.pronto = false
 			await get_tree().process_frame

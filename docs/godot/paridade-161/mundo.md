@@ -12,7 +12,7 @@ Continuação de [paridade/mundo.md](../paridade/mundo.md). Tudo abaixo foi comp
 | Chunks protegidos, agora com a frente `blocos` | igual | Três mundos com metade dos chunks já construída, e um lugar de cada frente em `mundo_por.gd` |
 | Números antigos de bloco, 0 a 255 | igual | Os 256 nomes da tabela da 1.57 estão nos mesmos números |
 | Bloco acima de 255: pôr, salvar em `edAlto`, reabrir | igual | `mundo_antigo.gd`, com os cinco |
-| Bloco que esta versão não conhece, num salvamento | a mais | O original quebra ao malhar (`malhar()`, conferido); aqui fica o terreno, e a troca continua guardada |
+| Bloco que esta versão não conhece, num salvamento | parcial (a mais) | O original quebra ao malhar (`malhar()`, conferido); aqui fica o terreno, e a troca continua guardada |
 | Guardião: entrada que se vence a pé (`sobeAPe`) | igual | Lugares em `mundo_regras.gd` e blocos em `mundo-nativo.mjs` |
 | Fênix: `RAIO.ninho` 2,9 | igual | Blocos da cratera em `mundo-nativo.mjs` |
 | Capim em três alturas, e o alto vira médio sob teto | igual | `mundo-malha.mjs` |
@@ -20,7 +20,7 @@ Continuação de [paridade/mundo.md](../paridade/mundo.md). Tudo abaixo foi comp
 | Cristais com textura alternada e veios novos | igual | `mundo-malha.mjs` |
 | Balanço das árvores no byte da face, peça sólida em 3 | igual | `mundo-malha.mjs`, byte a byte. Quem balança é o shader, da frente ar |
 | Mundo salvo na 1.57 e reaberto | igual | `mundo_antigo.gd`: 11 lugares, 99 chunks e 3.163 blocos construídos, com luz |
-| Entrada em parcelas da 1.60.1 | adaptado | Só o limite de 2,5 ms por quadro; ver abaixo |
+| Entrada em parcelas da 1.60.1 | parcial (adaptado) | Só o limite de 2,5 ms por quadro; ver abaixo |
 | Aparência com as texturas novas | falta | Só depois de juntar com a frente ar: as texturas entram no meio da lista e deslocam os índices |
 
 ## O que muda num mundo antigo

@@ -14,6 +14,7 @@ class Chunk:
 	var suja := false # a malha não mostra mais o que há nele
 	var refazendo := false
 	var no: Node3D
+	var lim := PackedFloat32Array([INF, -INF, INF, -INF, INF, -INF]) # até onde vai o chão de cada direção: ver Terreno._vira()
 
 var c := {} # Vector2i → Chunk
 var sujos := {} # chunks que mudar() tocou e que o Terreno ainda não olhou

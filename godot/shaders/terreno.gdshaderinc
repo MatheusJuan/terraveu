@@ -25,15 +25,22 @@ const vec3 TV[7] = vec3[7](vec3(0, 1, 0), vec3(0, 1, 0), vec3(0, 0, -1), vec3(0,
 
 void vertex() {
 	ivec4 d = ivec4(CUSTOM0 * 255. + .5); vN = d.y & 7; vB = d.y >> 3; vUv = vec3(vec2(d.zw) / 16., float(d.x)); vL = CUSTOM1;
-	vW = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; vec3 v = balanco(vB, vW);
+	vW = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; 
+#ifdef OPACO
+	vec3 v = vec3(0.);
+#else
+	vec3 v = balanco(vB, vW);
+#endif
 	vW += v; VERTEX += v * mat3(MODEL_MATRIX); NORMAL = vN == 6 && vB != 3 || vB == 1 ? uLuz * mat3(MODEL_MATRIX) : NO[vN]; /* planta: a normal só serve ao viés do motor, que não pode empurrar a copa para fora da própria sombra; a peça sólida (3) fica fora disso */ // o vento e a luz são do mundo; os chunks não giram, mas a árvore que tomba gira
 }
 
 void fragment() {
 	bool planta = vN == 6, peca = planta && vB == 3, folha = planta && !peca || vB == 1; vec3 uv = vUv, cam = CAMERA_POSITION_WORLD; float cava = 0., tapa = 0.; vec2 gx = dFdx(vUv.xy) * .7, gy = dFdy(vUv.xy) * .7; vec3 face = cross(dFdx(vW), dFdy(vW)); float dist = length(cam - vW);
 	if (IN_SHADOW_PASS) {
+#ifndef OPACO
 		if (planta && vB == 1 && length(vUv.xy - .5) > .48) discard;
 		if (texture(uTex, vUv).a < .5) discard;
+#endif
 	} else {
 		if (uRelevo > .5 && !planta && vB == 0 && dist < 28.) {
 			vec3 v = (cam - vW) / dist, vt = vec3(dot(v, TU[vN]), dot(v, TV[vN]), dot(v, NO[vN]));
@@ -49,8 +56,10 @@ void fragment() {
 			uv.x = fract(uv.x); uv.y = vN == 2 || vN == 3 ? fract(uv.y) : clamp(uv.y, 0., 1.);
 		}
 		vec4 t = textureGrad(uTex, uv, gx, gy);
+#ifndef OPACO
 		if (planta && vB == 1) { vec2 q = vUv.xy - .5; if (dot(q, q) > .235 + .06 * sin(atan(q.y, q.x) * 7.)) discard; }
 		if (t.a * (planta ? 1.25 : 1.) < .5) discard;
+#endif
 		vec3 alb = t.rgb * t.rgb, fixa, sol = vec3(0.), passa, junta;
 		if (int(vUv.z + .5) == magma) {
 			// Deitada, a lava deriva devagar; na parede, escorre. As duas pinturas se revezam em manchas, para não se ver a repetição.

@@ -6,7 +6,10 @@ static var materiais := {}
 static var _indices := PackedInt32Array() # serve a qualquer malha: cada uma usa o começo
 
 static func preparar(passos_relevo: int, ssr := 14) -> void:
-	for k in ["terreno", "planta", "agua", "longe"]:
+	if not materiais.has("sombra"):
+		materiais.sombra = ShaderMaterial.new()
+		materiais.sombra.shader = load("res://shaders/sombra.gdshader")
+	for k in ["terreno", "terreno_opaco", "planta", "agua", "longe"]:
 		if not materiais.has(k):
 			materiais[k] = ShaderMaterial.new()
 			materiais[k].shader = load("res://shaders/%s.gdshader" % k)
@@ -38,3 +41,15 @@ static func juntar(malha: ArrayMesh, p: PackedVector3Array, d: PackedByteArray, 
 	a[Mesh.ARRAY_INDEX] = _indices.slice(0, p.size() / 4 * 6)
 	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	malha.surface_set_material(malha.get_surface_count() - 1, materiais[material])
+
+# Só as posições: a malha que faz a sombra do chão opaco.
+static func sombra(p) -> ArrayMesh:
+	if not p: return null
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = p
+	a[Mesh.ARRAY_INDEX] = _indices.slice(0, p.size() / 4 * 6)
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.surface_set_material(0, materiais.sombra)
+	return m

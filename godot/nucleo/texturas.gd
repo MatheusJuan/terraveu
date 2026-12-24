@@ -6,6 +6,7 @@ static var cor: Texture2DArray
 static var nrm: Texture2DArray
 static var alt: Texture2DArray
 static var ruido: ImageTexture
+static var recorte := PackedByteArray() # por textura: 1 se não pode ir com o chão opaco. É o que Nativo.repartir() espera
 static var lava: Array[ImageTexture] = [] # as duas pinturas de uLava e uLava2
 
 static func abre(arquivo: String, tamanho: int) -> PackedByteArray:
@@ -14,6 +15,7 @@ static func abre(arquivo: String, tamanho: int) -> PackedByteArray:
 static func carregar() -> void:
 	if cor: return
 	info = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/texturas/info.json"))
+	recorte.resize(256)
 	cor = _camadas("cor", 4, Image.FORMAT_RGBA8)
 	nrm = _camadas("nrm", 4, Image.FORMAT_RGBA8)
 	alt = _camadas("alt", 1, Image.FORMAT_R8)
@@ -45,6 +47,7 @@ static func _camadas(nome: String, canais: int, formato: Image.Format) -> Textur
 	var imagens: Array[Image] = []
 	for k in n:
 		var im := Image.create_from_data(lado, lado, false, formato, tudo.slice(k * px, (k + 1) * px))
+		if nome == "cor": recorte[k] = int(im.detect_alpha() != Image.ALPHA_NONE or k == int(info.magma))
 		im.generate_mipmaps()
 		imagens.append(im)
 	var t := Texture2DArray.new()

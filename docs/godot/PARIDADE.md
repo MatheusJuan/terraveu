@@ -13,9 +13,13 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas. [paridade/
 | [paridade/magia](paridade/magia.md) | 22 | 4 | 0 | 0 |
 | [paridade/robos](paridade/robos.md) | 29 | 4 | 0 | 0 |
 | [paridade/tela](paridade/tela.md) | 18 | 6 | 0 | 0 |
-| **Total** | **177** | **30** | **0** | **1** |
-
-Sem ficha até agora: paridade-161/mundo, paridade-161/ar, paridade-161/jogador, paridade-161/oficios, paridade-161/veu, paridade-161/tela.
+| [paridade-161/mundo](paridade-161/mundo.md) | 15 | 0 | 1 | 0 |
+| [paridade-161/ar](paridade-161/ar.md) | 12 | 0 | 1 | 0 |
+| [paridade-161/jogador](paridade-161/jogador.md) | 11 | 0 | 0 | 0 |
+| [paridade-161/oficios](paridade-161/oficios.md) | 6 | 0 | 1 | 0 |
+| [paridade-161/veu](paridade-161/veu.md) | 8 | 0 | 0 | 0 |
+| [paridade-161/tela](paridade-161/tela.md) | 12 | 0 | 0 | 0 |
+| **Total** | **241** | **30** | **3** | **1** |
 
 ## Tudo o que não está igual
 
@@ -52,3 +56,6 @@ Sem ficha até agora: paridade-161/mundo, paridade-161/ar, paridade-161/jogador,
 | paridade/tela | Modo fotografia: gravar vídeo | parcial | Grava imagem e som do jogo, sem a tela por cima, a 30 quadros; o jogo não ficou mais lento. Sai em AVI (quadros JPEG), não em webm. Para sozinho perto de 2 GB, uns cinco minutos em 1280 × 720 (provado com teto de 2 MB), e o arquivo fecha direito se o jogo sair no meio. Conferido com `ffprobe` |
 | paridade/tela | Trilhas, ambiente, brisa, vento e chuva | parcial | Gravados do jogo em laço, com os mesmos níveis e a mesma escolha de faixa. Brisa, vento e chuva passam por filtro que se mexe, com as frequências do original. Medidos por barramento; ninguém ouviu a mistura |
 | paridade/tela | Eco de caverna | parcial | Reverberação do Godot, não a sala sintética do original. Acertada por medida: mesma energia, e a queda acompanha a do jogo com até 1,5 dB em 1,4 s (`provas/som_eco.gd`). O timbre é um pouco mais grave |
+| paridade-161/mundo | Aparência com as texturas novas | falta | Só depois de juntar com a frente ar: as texturas entram no meio da lista e deslocam os índices |
+| paridade-161/ar | Desempenho com o vento e a lava | falta | Não medido: o computador estava dividido com outras frentes |
+| paridade-161/oficios | Colocar trilho e vagonete no mundo | falta | Colocar é da frente jogador; o bloco, da frente mundo |

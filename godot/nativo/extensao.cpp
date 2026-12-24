@@ -80,12 +80,23 @@ static void lugares(Inst *i, const Cv *a, Vv r) {
 static void entrar(Inst *i, const Cv *a, Vv r) { Nove n(a[0]); if (!n.ok) return; i->rasc.resize(27 * (size_t)CELULAS); n.V.rasc = i->rasc.data(); Luz(n.V).entrar(); n.devolve_luz(r); }
 static void mudar(Inst *i, const Cv *a, Vv r) { Nove n(a[0]); if (!n.ok) return; i->rasc.resize(27 * (size_t)CELULAS); n.V.rasc = i->rasc.data(); Luz(n.V).mudar((int)inte(a[1]), (int)inte(a[2]), (int)inte(a[3]), (int)inte(a[4]), (int)inte(a[5])); n.devolve_luz(r); }
 static void malhar(Inst *, const Cv *a, Vv r) { Nove n(a[0]); if (!n.ok) return; Malhador m(n.V, (int)inte(a[1]), (int)inte(a[2])); m.malhar(inte(a[3]) != 0); Tipo o(LISTA); o.redim(18); int k = 0; for (const Saida *s : { &m.M.sol, &m.M.pla, &m.M.arv, &m.M.arvL, &m.M.agu, &m.M.vid }) poe(o, 3 * k++, *s); o.sai(r); }
+// A mesma malha, com o chão repartido para a placa: [posições de quem faz sombra, chão opaco nas seis direções de FACES, o resto do chão, planta, árvore, árvore leve, água, vidro], três listas cada depois da primeira.
+// a[4]: por textura, 1 se tem recorte ou não serve ao grupo por direção (a lava é inclinada). Face sem céu em nenhum canto não faz sombra: o sol nunca chega nela.
+static void repartir(Inst *, const Cv *a, Vv r) {
+	Nove n(a[0]); if (!n.ok) return; Malhador m(n.V, (int)inte(a[1]), (int)inte(a[2])); m.malhar(inte(a[3]) != 0); Tipo rec(BYTES, a[4]); const uint8_t *fora = rec.n() >= 256 ? packed_byte_array_operator_index_const(rec.m, 0) : nullptr;
+	const Saida &s = m.M.sol; Saida g[7], som; for (int f = 0; f < s.n(); f += 4) {
+		const uint8_t *d = &s.d[f * 4], *l = &s.l[f * 4]; const float *p = &s.p[f * 3]; const int lado = d[1] & 7, tipo = d[1] >> 3; const bool opaca = fora && !fora[d[0]] && (tipo == 0 || tipo == 4) && lado < 6; Saida &o = g[opaca ? lado : 6];
+		o.p.insert(o.p.end(), p, p + 12); o.d.insert(o.d.end(), d, d + 16); o.l.insert(o.l.end(), l, l + 16); if (opaca && (l[0] | l[4] | l[8] | l[12])) som.p.insert(som.p.end(), p, p + 12);
+	}
+	Tipo o(LISTA); o.redim(37); if (som.n()) { Tipo p(VETS); p.redim(som.n()); std::memcpy(packed_vector3_array_operator_index(p.m, 0), som.p.data(), som.p.size() * 4); p.sai(array_operator_index(o.m, 0)); }
+	int k = 0; for (const Saida *q : { &g[0], &g[1], &g[2], &g[3], &g[4], &g[5], &g[6], &m.M.pla, &m.M.arv, &m.M.arvL, &m.M.agu, &m.M.vid }) poe(o, 1 + 3 * k++, *q); o.sai(r);
+}
 static void arvore(Inst *, const Cv *a, Vv r) { Saida s; Arvore(s, -.5, 0, -.5, real(a[1]), real(a[2]), real(a[3]), real(a[4]), real(a[5]), false).faz(ARVORE[inte(a[0]) & (TB - 1)]); Tipo o(LISTA); o.redim(3); poe(o, 0, s); o.sai(r); }
 static void horizonte(Inst *i, const Cv *a, Vv r) { Longe h(*i->g); h.faz(real(a[0]), real(a[1]), real(a[2]), real(a[3])); Tipo o(LISTA); o.redim(3); poe(o, 0, h.sol); o.sai(r); }
 
 static const struct Ficha { const char *nome; Metodo f; int n; bool gera; } FICHAS[] = {
 	{ "ini", ini, 6, false }, { "gerar", gerar, 2, true }, { "coluna", coluna, 2, true }, { "relevo", relevo, 2, true }, { "cavado", cavado, 3, true }, { "nascer", nascer, 0, true }, { "sumidouro", sumidouro, 2, true }, { "acharSumidouro", acharSumidouro, 3, true }, { "arvoresDe", arvoresDe, 2, true }, { "lugares", lugares, 4, true }, { "horizonte", horizonte, 4, true },
-	{ "entrar", entrar, 1, false }, { "mudar", mudar, 6, false }, { "malhar", malhar, 4, false }, { "arvore", arvore, 6, false } };
+	{ "entrar", entrar, 1, false }, { "mudar", mudar, 6, false }, { "malhar", malhar, 4, false }, { "repartir", repartir, 5, false }, { "arvore", arvore, 6, false } };
 // Sem ini(), o que depende do gerador devolve nulo em vez de derrubar o jogo.
 static void chama(void *ficha, void *inst, const Cv *args, GDExtensionInt n, Vv ret, GDExtensionCallError *e) { const Ficha &f = *(const Ficha *)ficha; if (n != f.n) { if (e) { e->error = n < f.n ? GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS : GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS; e->expected = f.n; } return; } if (e) e->error = GDEXTENSION_CALL_OK; if (f.gera && !((Inst *)inst)->g) return; f.f((Inst *)inst, args, ret); }
 static void chama_ptr(void *ficha, void *inst, const GDExtensionConstTypePtr *args, GDExtensionTypePtr ret) { chama(ficha, inst, (const Cv *)args, ((const Ficha *)ficha)->n, ret, nullptr); }

@@ -30,8 +30,11 @@ var _longe := Node3D.new()
 var _hor := {} # onde o relevo distante foi feito: x, z, dist, alcance
 var _hor_pede := false
 var _sem_placa := DisplayServer.get_name() == "headless" # ali o Godot não cria malha em duas linhas ao mesmo tempo: nas provas, quem cria é o quadro
-const NOMES := ["sol", "planta", "arv", "arvL", "agu", "vid"]
-const MATERIAL := ["terreno", "planta", "planta", "planta", "agua", "agua"]
+# O chão é uma malha por direção (+x, -x, +y, -y, +z, -z), para só desenhar as que podem estar de frente para a câmera; "vaz" é o chão com recorte ou balanço, e a lava; "sombra", a única que faz a do chão opaco.
+const NOMES := ["sombra", "sol0", "sol1", "sol2", "sol3", "sol4", "sol5", "vaz", "planta", "arv", "arvL", "agu", "vid"]
+const MATERIAL := ["", "terreno_opaco", "terreno_opaco", "terreno_opaco", "terreno_opaco", "terreno_opaco", "terreno_opaco", "terreno", "planta", "planta", "planta", "agua", "agua"]
+const CHAO := ["sombra", "vaz"]
+var _olho := Vector3.INF # de onde as direções foram escolhidas
 
 func _ready() -> void:
 	Blocos.carregar()
@@ -50,6 +53,9 @@ func _trocas(k: Vector2i): return J.ed.get(Construir.chave(k.x, k.y)) if mundo =
 func atualizar(p: Vector3) -> void:
 	var c := Vector2i(floori(p.x / 16), floori(p.z / 16))
 	if c != _centro: _recentra(c)
+	if p.distance_squared_to(_olho) > .25:
+		_olho = p
+		for q: Mundo.Chunk in mundo.c.values(): _vira(q)
 	_recebe()
 	for k: Vector2i in mundo.sujos:
 		var q: Mundo.Chunk = mundo.c.get(k)
@@ -131,6 +137,11 @@ func _mostra(q: Mundo.Chunk) -> void:
 			"arv": m.visible = d < inteira
 			"arvL": m.visible = d >= inteira and d <= dist + .5 # chão e água ficam até o chunk sair da memória
 
+# Uma face só aparece para quem está do lado para onde ela aponta. Um bloco de folga cobre o meio bloco que a câmera anda sem refazer a conta.
+func _vira(q: Mundo.Chunk) -> void:
+	if not q.no: return
+	for d in 6: q.no.get_child(1 + d).visible = _olho[d >> 1] < q.lim[d] + 1 if d & 1 else _olho[d >> 1] > q.lim[d] - 1
+
 func _vizinhos(k: Vector2i) -> bool:
 	for i in range(-1, 2):
 		for j in range(-1, 2):
@@ -174,10 +185,10 @@ func _manda(q: Mundo.Chunk, ja: bool) -> void:
 
 func _malha(q: Mundo.Chunk, volta: Array, com_mato: bool) -> void:
 	var t := Time.get_ticks_usec()
-	var r: Array = Nativo.n.malhar(volta, q.cx, q.cz, com_mato)
+	var r: Array = Nativo.n.repartir(volta, q.cx, q.cz, com_mato, Texturas.recorte)
 	_entrega({"q": q, "r": r, "malhas": [] if _sem_placa else _monta(r), "ms": (Time.get_ticks_usec() - t) / 1000.0})
 
-static func _monta(r: Array) -> Array: return range(6).map(func(i): return _faz(r, i * 3, MATERIAL[i]))
+static func _monta(r: Array) -> Array: return range(NOMES.size()).map(func(i): return _faz(r, i * 3 - 2, MATERIAL[i]) if i else Malhas.sombra(r[0]))
 
 static func _faz(r: Array, i: int, material: String) -> ArrayMesh:
 	if r[i] == null: return null
@@ -264,14 +275,20 @@ func _instala(r: Dictionary) -> void:
 		q.no = Node3D.new()
 		q.no.position = Vector3(q.cx * 16, 0, q.cz * 16)
 		for n in NOMES:
-			var i := _peca(null, n == "sol" or n in PLANTAS and sombra_das_plantas())
+			var i := _peca(null, n == "vaz" or n in PLANTAS and sombra_das_plantas())
+			if n == "sombra": i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			i.name = n
 			q.no.add_child(i)
 		add_child(q.no)
-		for n in ["sol"] + PLANTAS: MapaSol.espelha(q.no.get_node(n), "terreno" if n == "sol" else "planta")
+		for n in CHAO + PLANTAS: MapaSol.espelha(q.no.get_node(n), "terreno" if n in CHAO else "planta")
 	var malhas: Array = _monta(r.r) if _sem_placa else r.malhas
-	for i in 6: q.no.get_child(i).mesh = malhas[i]
-	for n in ["sol"] + PLANTAS: MapaSol.refaz(q.no.get_node(n))
+	for i in malhas.size(): q.no.get_child(i).mesh = malhas[i]
+	for d in 6:
+		var m: ArrayMesh = malhas[1 + d]
+		if m: q.lim[d] = q.no.position[d >> 1] + (m.get_aabb().end if d & 1 else m.get_aabb().position)[d >> 1]
+		else: q.lim[d] = -INF if d & 1 else INF
+	_vira(q)
+	for n in CHAO + PLANTAS: MapaSol.refaz(q.no.get_node(n))
 	_mostra(q)
 
 # No jogo, planta e árvore só entram no mapa de sombra com mais de seis tapas: Alta e Ultra.
