@@ -21,6 +21,7 @@ func _init() -> void:
 	confere("depois de 12 s a conta recomeça", Chefes.CH.m == null and Chefes.CH.sino.n == 1)
 	for i in 2: Chefes.usar(a)
 	confere("três toques acordam o Sandworm", Chefes.CH.m != null and J.mobs.size() == 15 and disse("O Sandworm acordou"))
+	confere("pedaço tem todo campo que a cabeça tem, e não conta como hostil", J.mobs.slice(1).all(func(s): return J.mobs[0].keys().all(func(k): return s.has(k) or k in ["ch", "_v", "_t", "boneco"]) and not s.d.mau))
 	Chefes.usar(a)
 	confere("com ele acordado o sino não chama outro", disse("Ele já está aqui") and J.mobs.size() == 15)
 	# Veneno do laser num pedaço: um só, 2 por segundo, na vida do dono.

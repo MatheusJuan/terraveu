@@ -117,8 +117,8 @@ static func IN_iaVigia(m: Dictionary, dt: float, c: Dictionary) -> bool:
 	return true
 static func IN_mira(m: Dictionary) -> void:
 	IN_fase(m, "mira")
-	m.mg = Ve.magias().MG_lanca("feixe", IN_lente(m), {"dono": m, "dir": IN_dirDe(m.olha), "r": .5, "alcance": 22.6, "segue": 1.9, "dano": m.d.dano, "golpe": .5, "fim": .45, "aviso": [["nasce", .3], ["alinha", 1.05], ["trava", .7]], "mira": IN_peito, "onde": func(): return IN_lente(m), "motivo": "foi atravessado por %s" % m.d.um, "aoMudar": func(f, _mg): IN_mudaFeixe(m, f)})
-static func IN_mudaFeixe(m: Dictionary, f: String) -> void:
+	m.mg = Ve.magias().MG_lanca("feixe", IN_lente(m), {"dono": m, "dir": IN_dirDe(m.olha), "r": .5, "alcance": 22.6, "segue": 1.9, "dano": m.d.dano, "golpe": .5, "fim": .45, "aviso": [["nasce", .3], ["alinha", 1.05], ["trava", .7]], "mira": IN_peito, "onde": IN_lente.bind(m), "motivo": "foi atravessado por %s" % m.d.um, "aoMudar": IN_mudaFeixe.bind(m)})
+static func IN_mudaFeixe(f: String, _mg, m: Dictionary) -> void:
 	if f == "trava": IN_fase(m, "trava")
 	elif f == "golpe":
 		IN_fase(m, "dispara")
@@ -359,14 +359,14 @@ const IN_X_HASTE := .5 # a haste fica à direita do corpo
 static func IN_cristal(m: Dictionary) -> Vector3: return m.p + Vector3(cos(m.yaw) * IN_X_HASTE + sin(m.yaw) * .1, 2.3, -sin(m.yaw) * IN_X_HASTE + cos(m.yaw) * .1)
 static func _chao2(a: Dictionary, b: Dictionary) -> float: return Ve.hip(a.p[0] - b.p[0], a.p[2] - b.p[2])
 static func _do_fio(a: Dictionary, m: Dictionary) -> bool: return a.get("fio") != null and is_same(a.fio.de, m)
+static func _fereLigado(o, d, kx, kz, fere) -> float:
+	var r = fere.call(o, d, kx, kz) if fere else null
+	return (r if r != null else d) * IN_FIO.sofre
 # O aliado ganha uma ficha por cima da dele, só enquanto o fio existe. Nada em MOB muda.
 static func IN_fortalece(a: Dictionary, m: Dictionary) -> void:
 	var D: Dictionary = a.d
-	var fere = D.get("aoFerir")
 	a.fio = {"de": m, "d": D}
-	var muda := {"dano": D.get("dano", 0) * IN_FIO.dano, "vel": D.vel * IN_FIO.vel, "aoFerir": func(o, d, kx, kz):
-		var r = fere.call(o, d, kx, kz) if fere else null
-		return (r if r != null else d) * IN_FIO.sofre}
+	var muda := {"dano": D.get("dano", 0) * IN_FIO.dano, "vel": D.vel * IN_FIO.vel, "aoFerir": _fereLigado.bind(D.get("aoFerir"))}
 	if D.get("golpes"):
 		muda.golpes = {}
 		for k in D.golpes: muda.golpes[k] = Ve.ficha(D.golpes[k], {"dano": D.golpes[k].dano * IN_FIO.dano})
@@ -503,11 +503,12 @@ static func desenhar(t: float) -> void:
 		PosesVeu.desenha(m, t)
 		var traca = m.d.get("traca")
 		if traca: traca.call(m, t)
+static func _nasce(l, embaixo: float, em_cima: float) -> float: return (embaixo if l.caverna else em_cima) if l.escuro else 0.0
 static func liga() -> void:
 	var MOB: Dictionary = Dados.ler("MOB")
-	MOB.vigia.merge({"ia": IN_iaVigia, "nasce": func(l): return (.35 if l.caverna else .25) if l.escuro else 0}, true)
-	MOB.vulto.merge({"ia": IN_iaVulto, "aoFerir": IN_fereVulto, "traca": IN_rasgoVulto, "nasce": func(l): return (.2 if l.caverna else .4) if l.escuro else 0}, true)
-	MOB.cisma.merge({"ia": IN_iaCisma, "aoMorrer": IN_parteCisma, "traca": IN_marcaCisma, "nasce": func(l): return (.5 if l.caverna else .15) if l.escuro else 0}, true)
-	MOB.arauto.merge({"ia": IN_iaArauto, "aoFerir": IN_fereArauto, "aoMorrer": IN_corta, "traca": IN_desenhaFios, "nasce": func(l): return (.15 if l.caverna else .12) if l.escuro else 0}, true)
+	MOB.vigia.merge({"ia": IN_iaVigia, "nasce": _nasce.bind(.35, .25)}, true)
+	MOB.vulto.merge({"ia": IN_iaVulto, "aoFerir": IN_fereVulto, "traca": IN_rasgoVulto, "nasce": _nasce.bind(.2, .4)}, true)
+	MOB.cisma.merge({"ia": IN_iaCisma, "aoMorrer": IN_parteCisma, "traca": IN_marcaCisma, "nasce": _nasce.bind(.5, .15)}, true)
+	MOB.arauto.merge({"ia": IN_iaArauto, "aoFerir": IN_fereArauto, "aoMorrer": IN_corta, "traca": IN_desenhaFios, "nasce": _nasce.bind(.15, .12)}, true)
 	for k in IN_NO_JOGO: MOB[k].desenha = true
 	Frentes.nova({"nome": "inimigos", "tick": tick, "desenhar": desenhar})
