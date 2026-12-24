@@ -30,7 +30,7 @@ RO_TIPOS.semeador = {
       if (b.arada && !J.m.get(x, y + 1, z)) { RO_foge(r, [x, y + 1, z]) ? foge = true : vazias.push([x, y + 1, z]); return true; } return SOLIDO[id];
     });
     // Numa horta grande sempre há algo maduro: a cada oito tarefas a rega passa na frente.
-    const v_ = r._, rega = () => { v_.semRega = 0; const s = RO_perto(r, verdes.filter(([x, y, z]) => !molhado(x, y - 1, z))); if (!s) return null; if (r.agua > 0) return { a: 'regar', p: s }; const f = RO_agua(r); return f && !RO_foge(r, f) ? { a: 'encher', p: f } : null; };
+    const v_ = r._, rega = () => { v_.semRega = 0; if (RO_T(r).tanque === 0) return null; const s = RO_perto(r, verdes.filter(([x, y, z]) => !molhado(x, y - 1, z))); if (!s) return null; if (r.agua > 0) return { a: 'regar', p: s }; const f = RO_agua(r); return f && !RO_foge(r, f) ? { a: 'encher', p: f } : null; };
     if ((v_.semRega = (v_.semRega || 0) + 1) > 8) { const q = rega(); if (q) return q; }
     const p = RO_perto(r, prontas); if (p) return RO_vagas(r) < 2 && !RO_cabe(r.slots, RO_colheita(...p, blocos[J.m.get(...p)].cultura.c)) ? RO_descarregar(r) || 'bau_cheio' : { a: 'colher', p };
     const v = RO_perto(r, vazias); let falta = false;
@@ -41,7 +41,7 @@ RO_TIPOS.semeador = {
     }
     return rega() || RO_descarregar(r) || (falta ? 'sem_semente' : foge ? 'bloqueado' : 'esperando');
   },
-  ficha: r => [['Tanque', r.agua / RO_TANQUE, `${r.agua} de ${RO_TANQUE} regas${r.agua || RO_agua(r) ? '' : ' · sem água por perto'}`]],
+  ficha: r => RO_T(r).tanque === 0 ? [] : [['Tanque', r.agua / (RO_T(r).tanque || RO_TANQUE), `${r.agua} de ${RO_T(r).tanque || RO_TANQUE} regas${r.agua || RO_agua(r) ? '' : ' · sem água por perto'}`]],
   opcoes: r => [['cultura', 'Plantar', [['', 'O que tiver'], ...Object.entries(CULTURAS).map(([c, d]) => [c, d.n])]]],
 };
 Object.assign(RO_ACOES, {
@@ -54,9 +54,9 @@ Object.assign(RO_ACOES, {
     const c = RO_SEMENTES()[k]; if (!c || J.m.get(x, y, z) || !ehArada(J.m.get(x, y - 1, z)) || !RO_tem(r, k)) return; tirar(r.slots, k, 1);
     por(x, y, z, B[CULTURAS[c].bloco + '0'], false); const q = chaveDe(x, y, z), solo = chaveDe(x, y - 1, z); J.plantas.delete(q); J.cresce.set(q, 50); J.solo.set(solo, J.solo.get(solo) || 0); RO_som(r.p, v => Som.chiado(800, .12, .35 * v));
   } },
-  regar: { cima: true, dur: 1.3, gasto: .5, durante(r, { p: [x, , z] }, dt) { if (Math.random() < dt * 40) part(x + sorte(-.6, 1.6), r.p[1] + .1, z + sorte(-.6, 1.6), [.6, .8, 1], { v: [0, -1.5, 0], g: 8, vida: .45, tam: .05, brilho: .2 }); },
-    fim(r, { p: [x, y, z] }) { if (r.agua <= 0) return; r.agua--; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const id = J.m.get(x + a, y - 1, z + b); if (!ehArada(id)) continue; J.solo.set(chaveDe(x + a, y - 1, z + b), 120); const n = terraDe(true, blocos[id].adubo); if (n !== id) por(x + a, y - 1, z + b, n, false); } RO_som(r.p, v => Som.chiado(2500, .3, .2 * v)); } },
-  encher: { cima: true, dur: 1.6, gasto: .3, fim(r, { p }) { if (NIVEL[J.m.get(...p)]) { r.agua = RO_TANQUE; r._.semRega = 99; RO_som(r.p, v => Som.chiado(700, .4, .25 * v)); } } },
+  regar: { cima: true, dur: 1.3, gasto: .5, durante(r, { p: [x, , z] }, dt) { const q = RO_T(r).rega || 1; if (Math.random() < dt * 40 * q) part(x + sorte(.4 - q, .6 + q), r.p[1] + .1, z + sorte(.4 - q, .6 + q), [.6, .8, 1], { v: [0, -1.5, 0], g: 8, vida: .45, tam: .05, brilho: .2 }); },
+    fim(r, { p: [x, y, z] }) { if (r.agua <= 0) return; r.agua--; const q = RO_T(r).rega || 1; for (let a = -q; a <= q; a++) for (let b = -q; b <= q; b++) { const id = J.m.get(x + a, y - 1, z + b); if (!ehArada(id)) continue; J.solo.set(chaveDe(x + a, y - 1, z + b), 120); const n = terraDe(true, blocos[id].adubo); if (n !== id) por(x + a, y - 1, z + b, n, false); } RO_som(r.p, v => Som.chiado(2500, .3, .2 * v)); } },
+  encher: { cima: true, dur: 1.6, gasto: .3, fim(r, { p }) { if (NIVEL[J.m.get(...p)]) { r.agua = RO_T(r).tanque || RO_TANQUE; r._.semRega = 99; RO_som(r.p, v => Som.chiado(700, .4, .25 * v)); } } },
 });
 
 /* ---------- Lenhador ---------- */

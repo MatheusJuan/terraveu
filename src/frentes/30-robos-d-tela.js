@@ -24,10 +24,10 @@ for (const t of Object.keys(RO_TIPOS)) {
 
 const RO_marcasDe = T => T.marcas || (T.slots ? ['bau'] : []);
 function RO_tela(k) {
-  const r = RO_em(k); if (!r) return fecharTela(); if (r.com?.f === 'nome') return OF_telaNome(r); const T = RO_TIPOS[r.t];
+  const r = RO_em(k); if (!r) return fecharTela(); if (r.com?.f === 'nome') return OF_telaNome(r); const T = RO_T(r);
   $('#tela').innerHTML = `<div class="painel robo"><header class="topo-tela"><h2>${esc(r.nome || T.n)}</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-ro="lig"></button><button class="mini" data-ro="recolher">Recolher</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
     <section class="mochila"><div class="perfil"><div class="equip">${espacos('veste', 0, 3, 'contents')}${espacos('mao2', 0, 1, 'contents')}</div><div class="ficha"></div></div><h3>Itens <small id="ocupado"></small><button class="mini" data-acao="organizar">Organizar</button></h3>${espacos('inv', BARRA, ESPACOS)}<h3>Barra rápida</h3>${espacos('inv', 0, BARRA, 'barra')}</section>
-    <section class="lado"><div class="robo-topo"><img src="${icone('robo_' + r.t)}" alt=""><div><b role="status"><i></i><span></span></b><p></p></div></div><div class="robo-med"></div>
+    <section class="lado"><div class="robo-topo"><img src="${icone('robo_' + r.t)}" alt=""><div><b role="status"><i></i><span></span></b><p></p>${T.esp ? `<p><strong>${T.esp.n}.</strong> ${T.esp.mais}. ${T.esp.menos}.</p>` : ''}</div></div><div class="robo-med"></div>
     ${T.slots ? '<h3>Bagagem</h3>' : '<h3>Estação</h3>'}<div class="robo-bag">${T.slots ? espacos('robo', 0, T.slots, 'c6') : ''}<div class="vaga">${espacos('robocel', 0, 1)}<small>Célula da estação</small></div></div>
     <div class="robo-escolhas"></div>
     ${T.precisaArea ? '<div class="robo-linha" data-linha="area"><span></span><button class="mini" data-ro="area">Marcar área</button></div>' : ''}${RO_marcasDe(T).map(q => `<div class="robo-linha" data-linha="${q}"><span></span><button class="mini" data-ro="${q}">Escolher ${{ bau: 'baú', de: 'origem', para: 'destino' }[q]}</button></div>`).join('')}</section></div>`;
@@ -35,8 +35,8 @@ function RO_tela(k) {
 }
 // O que muda enquanto a tela está aberta. Só toca no que mudou.
 function RO_atualizar() {
-  const r = RO_em(J.tela.k); if (!r || !$('.painel.robo')) return; const T = RO_TIPOS[r.t], [nome, frase, , ] = RO_ESTADOS[r.est], poe = (s, h) => { const e = $(s); if (e && e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } }, med = ([n, v, txt]) => `<span>${n}</span><div class="barra-ger"><i style="width:${Math.round(trava(v) * 100)}%"></i></div><b>${txt}</b>`;
-  $('.robo-topo i').style.setProperty('--c', RO_ESTADOS[r.est][2] || T.cor); poe('.robo-topo b span', nome); poe('.robo-escolhas', (T.opcoes?.(r) || []).map(([op, nome, l]) => `<h3>${nome}</h3><div class="robo-ops" data-op-robo="${op}">${l.map(([v, n]) => `<button data-ro="op" data-v="${v}">${n}</button>`).join('')}</div>`).join('')); poe('.robo-topo p', T.frases?.[r.est] || frase || T.frase || itens['robo_' + r.t].info.split('. ')[0] + '.');
+  const r = RO_em(J.tela.k); if (!r || !$('.painel.robo')) return; const T = RO_T(r), [nome, frase, , ] = RO_ESTADOS[r.est], poe = (s, h) => { const e = $(s); if (e && e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } }, med = ([n, v, txt]) => `<span>${n}</span><div class="barra-ger"><i style="width:${Math.round(trava(v) * 100)}%"></i></div><b>${txt}</b>`;
+  $('.robo-topo i').style.setProperty('--c', RO_ESTADOS[r.est][2] || T.cor); poe('.robo-topo b span', nome); poe('.robo-escolhas', (T.opcoes?.(r) || []).filter(([op]) => !T.sem?.includes(op)).map(([op, nome, l]) => `<h3>${nome}</h3><div class="robo-ops" data-op-robo="${op}">${l.map(([v, n]) => `<button data-ro="op" data-v="${v}">${n}</button>`).join('')}</div>`).join('')); poe('.robo-topo p', T.frases?.[r.est] || frase || T.frase || itens['robo_' + r.t].info.split('. ')[0] + '.');
   poe('.robo-med', [['Bateria', r.bat / RO_BAT, Math.floor(r.bat) + '%'], ...(T.ficha?.(r) || [])].map(med).join('')); poe('[data-ro=lig]', r.lig ? 'Desligar' : 'Ligar');
   const a = r.area; poe('[data-linha=area] span', a ? `Área de ${a.x1 - a.x0 + 1} × ${a.z1 - a.z0 + 1}<small>Marcada no chão quando a tela fecha</small>` : 'Sem área<small>Marque dois cantos no chão</small>');
   for (const q of ['de', 'para']) if (RO_marcasDe(T).includes(q)) { const c = RO_rec(r[q]); poe(`[data-linha=${q}] span`, `${q === 'de' ? 'Tira de' : 'Leva para'}: ${c ? `${c.nome}, a ${Math.round(RO_dist(...deChave(r[q]), r.e))} blocos` : 'nada ainda'}<small>${q === 'de' ? 'Baú ou processador' : 'Baú, processador, fogueira ou gerador'}</small>`); }

@@ -24,7 +24,7 @@ const OF_paga = (listas, usa) => Object.entries(usa).flatMap(([k, n]) => OF_reti
 // Situação de um projeto e tudo que ele pede, sempre à vista. ctx: { reparo, pede, listas, energia, livre }: reparo do fabricador, o que o robô exige, pilhas ao alcance, energia ao alcance e se nada custa.
 function OF_situacao(o, t, ctx) {
   const P = OF_PROJETOS[t], antes = OF_antes(t), req = [];
-  if (antes) req.push({ tipo: 'antes', t: antes, ok: OF_feito(o, antes) }); req.push({ tipo: 'reparo', n: ctx.pede, ok: ctx.livre || ctx.reparo >= ctx.pede });
+  if (antes) req.push({ tipo: 'antes', t: antes, ok: ctx.livre || OF_feito(o, antes) }); req.push({ tipo: 'reparo', n: ctx.pede, ok: ctx.livre || ctx.reparo >= ctx.pede });
   for (const [k, n] of Object.entries(P.usa)) { const tem = OF_conta(ctx.listas, k); req.push({ tipo: 'item', k, n, tem, ok: ctx.livre || tem >= n }); }
   req.push({ tipo: 'energia', n: P.en, tem: Math.floor(ctx.energia), ok: ctx.livre || ctx.energia >= P.en });
   const estado = OF_feito(o, t) ? 'pronto' : o.estudo?.t === t ? 'estudo' : !req.filter(r => r.tipo === 'antes' || r.tipo === 'reparo').every(r => r.ok) ? 'trancado' : req.every(r => r.ok) ? o.estudo ? 'espera' : 'livre' : 'falta';
@@ -87,3 +87,14 @@ function OF_lugarDe(g, x, y, z) {
   if (g.minasPerto(x, z).some(m => m.seg.some(s => s.fim && x === s.x + s.dx * s.n && z === s.z + s.dz * s.n && y === m.y + (s.sobe || 0)))) return 'mina';
   return g.cavernasPerto(x, z).some(s => s.tipo === 'vila' && Math.abs(x - s.x) <= 17 && z >= s.z - 21 && z <= s.z + 17 && y > s.y && y <= s.y + 20) ? 'vila' : null;
 }
+
+/* ---------- especializações ---------- */
+// Uma por robô, escolhida na mesa, com troca livre. Cada uma ganha de um lado e perde do outro; sem nenhuma, o robô é o de sempre.
+// muda: números e listas do ofício que ela troca; op: opções de partida; sem: opções que somem da tela; tempo: quanto cada ação demora em relação ao robô comum.
+// usa: só material sem qualidade, carga nem desgaste, para a troca devolver exatamente o que saiu.
+const OF_ESP = {
+  semeador: {
+    irrigador: { n: 'Irrigador', mais: 'Tanque em dobro e rega 5 × 5', menos: 'Colhe em dobro do tempo', usa: { placa_vidro: 2, cobre: 3 }, muda: { tanque: 24, rega: 2 }, tempo: { colher: 2 } },
+    colhedor: { n: 'Colhedor', mais: 'Colhe e planta em metade do tempo', menos: 'Não rega', usa: { ferro: 3, corda: 1 }, muda: { tanque: 0 }, tempo: { colher: .5, plantar: .5 } },
+  },
+};

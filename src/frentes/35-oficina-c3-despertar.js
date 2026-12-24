@@ -8,7 +8,7 @@ RO_ACOES.estreia = { cima: true, alc: 1.2, dur: 1.4, gasto: 0, durante(r, f, dt)
 function OF_faseSegue(r, f) { r.com = { f, t: 0 }; r.tarefa = null; r._.rk = null; r._.rota = null; J.mudou = true; }
 // Primeira tarefa: a do ofício, se já houver o que fazer; senão, um passeio curto até o lado da estação.
 function OF_primeira(r) {
-  const T = RO_TIPOS[r.t], q = !T.semInicio && !T.acompanha && (!T.precisaArea || r.area) ? T.decidir(r) : null; if (q && typeof q === 'object') return q;
+  const T = RO_T(r), q = !T.semInicio && !T.acompanha && (!T.precisaArea || r.area) ? T.decidir(r) : null; if (q && typeof q === 'object') return q;
   const [x, y, z] = r.e; for (const d of [3, 2, 4]) for (const [a, c] of RO_LADOS) { const p = [x + a * d, y, z + c * d]; if (RO_livre(r, ...p) && RO_pisa(...p) && RO_livre(r, p[0], y + 1, p[2])) return { a: 'estreia', p }; } return null;
 }
 function OF_desperta(r, dt) {
