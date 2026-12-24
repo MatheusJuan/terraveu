@@ -1,4 +1,4 @@
-class_name Saida
+class_name Fecho
 # Para fechar o programa sem cair. O Godot desliga a linguagem antes de destruir as variáveis estáticas, e uma função guardada nelas (func(...), Callable) derruba o processo.
 # Chamar por último, quando a cena principal sai da árvore e o programa vai fechar.
 static func soltar() -> void:

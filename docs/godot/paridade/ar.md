@@ -36,6 +36,6 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 
 **Na cena da alfa** (`provas/ar_alfa.gd`): entra no mundo, chove, o teto vale na hora, segue o mundo novo e fecha com código 0. Primeira chuva: pior quadro de 17 ms, contra 12 a 15 ms de mediana.
 
-**Queda ao fechar:** o Godot destrói as variáveis estáticas depois de desligar a linguagem, e uma função guardada nelas derruba o processo. `Saida.soltar()`, por último na saída da cena, resolve: com ela, código 0; sem ela, 139.
+**Queda ao fechar:** o Godot destrói as variáveis estáticas depois de desligar a linguagem, e uma função guardada nelas derruba o processo. `Fecho.soltar()`, por último na saída da cena, resolve: com ela, código 0; sem ela, 139.
 
 **Arquivos gerados:** `node godot/ar/partes.mjs`; `node godot/ferramentas/vez.mjs tela "node godot/ar/geada.mjs"`; `node godot/ar/gabarito.mjs`, só para as provas.
