@@ -72,5 +72,12 @@ function roda(nome) {
   const fim = { volta: { ...CH.volta }, guarda: null }; gravar(`provas/veu/${nome}.json`, JSON.stringify({ cena: { ...c, anda: Array.from({ length: quadros.length + 1 }, (_, i) => l5(c.anda(i))) }, mundo, quadros, fim }));
   const est = new Set(quadros.flatMap(q => q.m.map(m => m[0] + ':' + m[9]))); for (const g of golpes) est.add(g); console.log(nome.padEnd(9), quadros.length, 'quadros,', gasto, 'sorteios,', log.filter(l => l[0] === 'ferir').length, 'golpes no jogador;', [...est].join(' '));
 }
-for (const k of process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(CENAS)) roda(k);
+// O golpe derruba a Bulbeira natural que está no caminho, e deixa em pé a que tem obra a até dois blocos. Sete delas em volta de um sino de verdade.
+function derruba() {
+  atual = 'real'; T.mundo(100, { gen: 4 }); V('CH_ctx = null'); const s = FR.sinosPerto(V('CH_contexto()'), 0, 0, 5).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0], raio = 7, N = T.Nucleo, golpes = []; T.perto(s.x, s.z, raio); chefes.abrir(null);
+  const ed = () => [...J.ed].flatMap(([k, m]) => [...m].map(([i, id]) => { const cx = Math.floor(k / 65536) - 32768, cz = k % 65536 - 32768; return [cx * 16 + (i & 15), i >> 8, cz * 16 + (i >> 4 & 15), id].join(); })).sort();
+  for (let x = s.x - 90; x < s.x + 90; x++) for (let z = s.z - 90; z < s.z + 90; z++) { const h = J.g.coluna(x, z).h; if (N.blocos[J.m.get(x, h + 1, z)].arvore !== 'bulbeira' || J.m.get(x, h, z) !== B.areia) continue; const yaw = golpes.length * .9, g = { x: x + .5 + Math.sin(yaw) * 9, z: z + .5 + Math.cos(yaw) * 9, yaw, obra: golpes.length === 2 ? [x + 2, h + 1, z, B.pedra ?? B.rocha] : null }; if (g.obra) T.por(...g.obra); V('CH').solo.clear(); J.quedas.length = 0; V('CH_derruba')(g, 27); g.ed = ed(); g.quedas = J.quedas.length; golpes.push(g); }
+  gravar('provas/veu/derruba.json', JSON.stringify({ mundo: { seed: 100, centro: [s.x, s.z], raio }, golpes })); console.log('derruba', golpes.length, 'Bulbeiras; tombaram', golpes.filter(g => g.quedas).length, 'células mudadas', golpes.at(-1).ed.length);
+}
+for (const k of process.argv.slice(2).length ? process.argv.slice(2) : [...Object.keys(CENAS), 'derruba']) k === 'derruba' ? derruba() : roda(k);
 process.exit(0);
