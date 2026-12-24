@@ -89,7 +89,9 @@ static func efeito(nome = null, ganho = null):
 	if not no: return
 	var g: float = 1.0 if ganho == null else ganho
 	if g <= 0 or nome == "jato": return # o ronco do jetpack é um laço, em musica()
-	if nome.begins_with("golpe_"): return golpe(nome.substr(6))
+	if nome.begins_with("golpe_"):
+		golpe(nome.substr(6))
+		return
 	if tem(nome):
 		_toca(_onda(nome), g)
 		return
