@@ -5,5 +5,5 @@ compila(){ node godot/ferramentas/vez.mjs leve importa >/dev/null 2>&1; node god
 A=$(git rev-parse HEAD); for f in "$@"; do P=../terraveu-godot-$f; [ "$(git rev-list --count HEAD..hualter/godot-$f)" = 0 ] && { echo "$f: nada novo"; continue; }
   if git merge -q --no-ff "hualter/godot-$f" -m "Junta a frente $f" >/dev/null 2>&1; then rsync -a --ignore-existing "$P/godot/gerado/" godot/gerado/ 2>/dev/null || cp -rn "$P/godot/gerado/." godot/gerado/; [ -d "$P/godot/nativo/bin" ] && mkdir -p godot/nativo/bin && cp -r "$P/godot/nativo/bin/." godot/nativo/bin/; echo "$f: junta em $(git log --format=%h -1)"; else echo "$f: CONFLITO em $(git diff --name-only --diff-filter=U | tr '\n' ' ')"; git merge --abort; fi; done
 # Tabelas e peças que não estão no Git: segundos cada, só no Node. Os ícones abrem o Edge e entram à parte: node godot/corpo/icones.mjs
-for g in jogador/dados.mjs ar/partes.mjs corpo/partes.mjs; do [ -f godot/$g ] && (node godot/$g > /tmp/gera.txt 2>&1 || { echo "gerar $g falhou"; tail -2 /tmp/gera.txt | cut -c1-200; }); done
+for g in jogador/dados.mjs ar/partes.mjs corpo/partes.mjs "ferramentas/fichas-robos.mjs dados"; do [ -f "godot/${g%% *}" ] && (node godot/$g > /tmp/gera.txt 2>&1 || { echo "gerar $g falhou"; tail -2 /tmp/gera.txt | cut -c1-200; }); done
 compila 20 && echo "compila" || echo "NÃO COMPILA (antes era ${A:0:7})"
