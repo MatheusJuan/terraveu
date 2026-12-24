@@ -15,7 +15,8 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 | Raios e trovão | parcial | Clarão portado, sem foto. O som depende de `Som.efeito("trovao")` |
 | Lufadas de areia e neve | parcial | Portadas e visíveis; sem comparação própria |
 | `part`, `particulas`, `estilhaco` | igual | Queda, batida e fim contra o Node, erro de 3e-5; teto de 260 |
-| `faiscas`, `desenharFogos`, `fogos`, `fumaca` | parcial | Portadas; falta a foto com uma fogueira no mundo |
+| `desenharFogos` | igual | Trinta labaredas em três instantes contra o Node: matriz, cor e luz com erro de 5e-7 |
+| `faiscas`, `fogos`, `fumaca` | igual | Faixas de lugar, velocidade e vida, e a fumaça da cápsula só nos três primeiros dias: `provas/ar_conta.gd`. O estalo depende de `Som.estalo` |
 | `ventilar` | igual | Faixa verde e erro único em `provas/ar_conta.gd` |
 | Vida no ar (`arAmbiente`) | igual | Fotos de dia e de noite; nasce nos seis biomas do jogo |
 | Céu tingido do vulcão | igual | Todas as fotos de mundo estão ao lado do vulcão |
@@ -30,5 +31,7 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 | Som da chuva e do vento | falta | O ar já chama `Som.chuva(ganho, corte)` e `Som.vento(ganho, freq)`; quem toca é a frente tela |
 
 **Custo na CPU:** 1,4 ms por quadro num temporal andando, com a máquina ocupada (`provas/ar_custo.gd`).
+
+**Custo na placa,** 1280 × 720, Média, câmera parada ao entardecer, variantes alternadas na mesma abertura (`godot/ar/ritmo.mjs`), mediana por quadro: sem luz no ar, 7,3 ms; com ela, 8,8 ms; com temporal de força 3, 8,9 ms. Outras sessões rodavam no computador: vale a diferença, não o valor.
 
 **Arquivos gerados:** `node godot/ar/partes.mjs`; `node godot/ferramentas/vez.mjs tela "node godot/ar/geada.mjs"`; `node godot/ar/gabarito.mjs`, só para as provas.

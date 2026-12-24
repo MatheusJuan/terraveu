@@ -35,6 +35,7 @@ static var _indice := {}
 static var _modelos := {} # modelo → { partes: { nome: { malha, grupos: [mundo, mão], max } }, juntas }
 static var _pecas: Grupo
 static var _maos: Grupo
+static var anota = null # lista: guarda também o que foi pedido, para as provas compararem com o jogo
 static var _vivos: Array[Grupo] = [] # os que alguém usou neste quadro
 static var _antes: Array[Grupo] = []
 
@@ -77,6 +78,7 @@ static func _por(g: Grupo, m: Transform3D, cor: Color, custom: Color) -> void:
 
 # cor: pode passar de 1. op: { brilho, redondo, lado, topo, mao }, como em src/render.js.
 static func peca(m: Transform3D, cor: Vector3, luz: Vector3, op := {}) -> void:
+	if anota != null: anota.append([m, cor, luz, op])
 	if not _pai: return
 	var lado: float = op.get("lado", -1)
 	_por(_maos if op.get("mao") else _pecas, m, Color(cor.x, cor.y, cor.z, op.get("brilho", 0.0)), Color(empacota(luz), op.get("redondo", .3), lado, op.get("topo", lado)))
