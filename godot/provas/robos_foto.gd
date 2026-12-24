@@ -24,14 +24,16 @@ func espera(n: int) -> void:
 		await process_frame
 func olha(de: Vector3, para: Vector3, fov := 50.0) -> void: # relativo à mesa de provas
 	var d := para - de
-	J.j.p = Vector3(X, Y, Z) + de - Vector3(0, 1.6, 0)
+	J.j.p = Vector3(X + .5, Y, Z + .5) + de - Vector3(0, 1.6, 0) # meio bloco, como em teste-oficina.mjs
 	J.j.v = Vector3.ZERO
+	J.j.pico = J.j.p.y # posto no lugar, não caiu até ele
 	J.j.yaw = atan2(-d.x, -d.z)
 	J.j.pit = atan2(d.y, Vector2(d.x, d.z).length())
 	J.OP.fov = fov
 	Corpo_.fov = fov
 func foto(nome: String, n := 14) -> void:
 	await espera(n)
+	if J.estado == "morto": print("FALHOU: o jogador morreu antes da foto ", nome)
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute("res://saida/robos")
 	root.get_texture().get_image().save_png("res://saida/robos/%s.png" % nome)
@@ -52,7 +54,7 @@ func limpa() -> void:
 	J.solto.clear()
 func roda() -> void:
 	cena = load("res://cenas/alfa.tscn").instantiate()
-	cena.op = {"teste": "1", "qualidade": "media"}
+	cena.op = {"qualidade": "media"}
 	root.add_child(cena)
 	await process_frame
 	Salvar.criarMundo("Robôs", "100", 1)
@@ -67,7 +69,7 @@ func roda() -> void:
 			var y := 120
 			while y > 1 and not J.m.pegar(X + x, y, Z + z): y -= 1
 			Y = maxi(Y, y + 1)
-	J.j.p.y = Y + 30
+	J.j.merge({"p": Vector3(X + .5, Y + .5, Z + .5), "pico": Y}, true)
 	limpa()
 	J.j.sel = 8 # mão vazia
 	await espera(30)
@@ -100,15 +102,14 @@ func roda() -> void:
 		Oficina.o.modulos[chave(4, -5)] = {"m": "pesquisa", "yaw": 0.0}
 		Oficina.o.estudo = {"t": "cuidador", "resta": 60.0, "pago": []}
 		for q in [["ferro", 8], ["cobre", 8], ["celula", 1], ["regador", 1], ["placa_vidro", 2]]: Itens.guardar(J.j.inv, Itens.novo(q[0], q[1]))
-		olha(Vector3(-1.3, 1.95, -2.2), Vector3(.05, .95, -5), 50)
+		olha(Vector3(-1.15, 1.95, -2.35), Vector3(.05, .95, -5), 50)
 		await espera(10)
 		var k := chave(0, -5)
 		print("oficina pronta: ", Oficina.pronta(k), " escolheu: ", Oficina.OF_escolhe(k, "semeador"))
 		for passo in 4:
-			J.j.v = Vector3.ZERO
-			Oficina.OF_encaixa(k)
+			if not Oficina.OF_encaixa(k): print("FALHOU encaixe ", passo, J.j.inv)
 			for i in 900:
-				olha(Vector3(-1.3, 1.95, -2.2), Vector3(.05, .95, -5), 50)
+				olha(Vector3(-1.15, 1.95, -2.35), Vector3(.05, .95, -5), 50)
 				await espera(1)
 				if Oficina.OF_vis(k).T == null or Oficina.OF_vis(k).T > (5.3 if passo else 4.6): break
 			Tela_.estado("foto")
@@ -116,7 +117,7 @@ func roda() -> void:
 			Tela_.estado("jogo")
 			for i in 900:
 				if Oficina.OF_vis(k).T == null: break
-				olha(Vector3(-1.3, 1.95, -2.2), Vector3(.05, .95, -5), 50)
+				olha(Vector3(-1.15, 1.95, -2.35), Vector3(.05, .95, -5), 50)
 				await espera(1)
 		Tela_.estado("foto")
 		await foto("mesa-pronto", 5)
