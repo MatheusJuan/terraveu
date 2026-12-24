@@ -80,9 +80,12 @@ func roda() -> void:
 	J.j.inv[1] = Itens.novo("tabua", 5)
 	tecla(KEY_2, true)
 	tecla(KEY_2, false)
-	J.j.pit = -.8 # olhando para os pés, o bloco cairia em cima do próprio jogador
-	await espera(3)
 	var n: int = J.j.inv[1].n
+	J.j.pit = -.7
+	for i in 16: # procura em volta um pedaço de chão limpo: numa flor ou parede colada, o bloco cairia em cima do jogador, e o jogo recusa
+		await espera(2)
+		if J.alvo and J.alvo.n.y == 1 and Itens.blocos[J.alvo.id].tipo == 1: break
+		J.j.yaw += TAU / 16
 	botao(MOUSE_BUTTON_RIGHT, true)
 	await espera(2)
 	botao(MOUSE_BUTTON_RIGHT, false)
