@@ -5,11 +5,16 @@ extends SceneTree
 func _initialize() -> void:
 	await process_frame # antes do primeiro quadro a árvore não existe e a animação não chega aos ossos
 	var falhas := 0
+	var em_pecas := [] # robôs, objetos e chefes: desenhados junta a junta, sem o importador das criaturas
 	for arq in DirAccess.get_files_at("res://gerado/provas"):
 		var nome := arq.get_basename()
 		var prova: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/provas/" + arq))
 		var cena: Node = load("res://gerado/modelos/%s.glb" % nome).instantiate()
 		root.add_child(cena)
+		if not cena.has_meta("manifesto"):
+			em_pecas.append(nome)
+			cena.free()
+			continue
 		var man: Dictionary = cena.get_meta("manifesto")
 		var esq: Skeleton3D = cena.find_children("*", "Skeleton3D")[0]
 		var malha: Mesh = cena.find_children("*", "MeshInstance3D")[0].mesh
@@ -33,5 +38,6 @@ func _initialize() -> void:
 		falhas += int(not certo)
 		print("%s %s: %d de %d triângulos, %d materiais, %d ossos, clipes %s, maior desvio de junta %.4f mm (%s)" % ["ok" if certo else "FALHOU", nome, tris, man.triangulos, malha.get_surface_count(), esq.get_bone_count(), ", ".join(anim.get_animation_list()), pior * 1000, onde])
 		cena.free()
+	print("fora desta prova, desenhados em peças: ", len(em_pecas), " ", ", ".join(em_pecas))
 	print("modelos: ", "tudo certo" if not falhas else "%d com falha" % falhas)
 	quit(1 if falhas else 0)
