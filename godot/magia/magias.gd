@@ -172,9 +172,30 @@ static func tick(dt: float) -> void:
 	MG_ativas = [] # uma magia pode lançar outra enquanto anda
 	var fica := l.filter(func(m): return MG_passo(m, dt))
 	MG_ativas = fica + MG_ativas
+# A criatura que vem pelo portal aparece antes como sombra, crescendo na fenda. O corpo é o Boneco da frente vida, com a cor chapada que o original passa a desenharModelo.
+static var MG_vultos: Array = []
+static func MG_sombras(dt: float) -> void:
+	var vivos: Array = []
+	for m in MG_ativas:
+		var f := MG_fase(m)
+		if m.tipo != "portal" or f.n != "sombra" or not MagiaFora.boneco_existe(m.cria): continue
+		var d := MG_une(Vector3(m.dir[0], 0, m.dir[2]) if m.dir != null else Vector3(0, 0, 1))
+		var e := maxf(.001, suave(0, .85, f.k)) # escala zero não tem inversa
+		var k: float = -.35 + .5 * f.k
+		if not is_instance_valid(m.get("vulto")): m.vulto = MagiaFora.boneco(m.cria)
+		var b = m.vulto
+		b.toca("parado")
+		b.passo(dt)
+		b.poe(Vector3(m.p.x + d.x * k, m.p.y + .15 + .35 * (1 - e), m.p.z + d.z * k), atan2(-d.x, -d.z), e, Vector3.ZERO)
+		b.malha.set_instance_shader_parameter("pisca", Vector4(.03, .012, .07, .05))
+		vivos.append(b)
+	for b in MG_vultos: if is_instance_valid(b) and not vivos.has(b): b.queue_free()
+	MG_vultos = vivos
 static func desenhar(t: float) -> void:
+	var dt := trava(t - MG_t, 0, .1)
 	MG_t = t
 	MG_limpa()
+	MG_sombras(dt)
 	if MG_ativas: MG_desenha(MG_ativas, {"calmo": MagiaFora.calmo(), "graos": true if MagiaFora.opcao("particulas", true) else false, "chao": MG_chao})
 static func aoMudar(_x = null, _y = null, _z = null, _era = null, _id = null) -> void: MG_chaos.clear()
 static func abrir(_d = null) -> void:

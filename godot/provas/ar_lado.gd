@@ -30,13 +30,19 @@ func _roda() -> void:
 # Coluna do mundo sem o gerador: bioma do recorte e o chão que está carregado.
 class Chao:
 	var m: Mundo
+	var finge := 0
+	var real: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/provas/ar/colunas.json"))
 	func coluna(x: int, z: int) -> Dictionary:
+		var i := Vector2i(x - int(real.de[0]), z - int(real.de[1]))
+		if not finge and Regiao.bioma(x, z) == 7 and i.x >= 0 and i.y >= 0 and i.x < real.n and i.y < real.n:
+			var v := int(real.l[i.y * int(real.n) + i.x])
+			return {"h": v & 255, "bio": 7, "brasa": v > 255, "centro": real.centro}
 		var c := m.chunk(x >> 4, z >> 4)
 		var h := 36
 		if c:
 			h = mini(c.topo, 143)
 			while h > 1 and (not Blocos.SOLIDO[c.b[x & 15 | (z & 15) << 4 | h << 8]] or Blocos.lista[c.b[x & 15 | (z & 15) << 4 | h << 8]].tronco): h -= 1
-		return {"h": h, "bio": Regiao.bioma(x, z)}
+		return {"h": h, "bio": finge if finge else Regiao.bioma(x, z), "poca": true}
 
 var terreno: Terreno
 func _abre_mundo() -> void:
@@ -69,6 +75,7 @@ func _no_mundo(c: Dictionary) -> void:
 	J.clima = {"chove": true, "i": 1.0, "n": int(c.clima[1]), "t": 1e9, "tipo": c.clima[0]} if c.clima else {"chove": false, "i": 0.0, "n": 1, "t": 1e9}
 	Laco.tempo = c.tempo - 6
 	Clima.refazer()
+	J.g.finge = int(c.get("finge", 0))
 	var olho := _v(c.p)
 	Corpo_.ceu = (Ar.luzEm(olho).x / 15) ** 2
 	var gasto := 0
@@ -83,7 +90,7 @@ func _no_mundo(c: Dictionary) -> void:
 		Ar.arBiomas()
 		Ar.arTempo()
 		Ar.arAmbiente()
-		for p in J.part: Desenho.peca(Mat.monta(p.p.x, p.p.y, p.p.z, 0, p.t * 3, 0, p.tam * (1 - (p.t / p.vida) ** 2), p.tam * (1 - (p.t / p.vida) ** 2), p.tam * (1 - (p.t / p.vida) ** 2)), p.c, Vector3(8, 4, 4) if p.brilho else Ar.luzEm(p.p), {"redondo": .5, "brilho": p.brilho})
+		Ar.desenharPart()
 		Desenho.fim_do_quadro()
 		Ar.fecha(dt)
 		if i >= 5 and i < 30: gasto += Time.get_ticks_usec() - t

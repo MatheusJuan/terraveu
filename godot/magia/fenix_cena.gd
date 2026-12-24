@@ -230,7 +230,7 @@ static func FX_desenhaGarras() -> void:
 	var cam := _camera()
 	for l in _fx().vigia.garras:
 		if M.hip(l.x - cam.x, l.z - cam.z) > F.longe() + 30: continue
-		if not l.has("chifres"): l.chifres = F.lugar("fenix", "chifres", [l])
+		if not l.has("chifres"): l.chifres = Fenix.chifres(l)
 		if not l.chifres: continue
 		for i in range(0, l.chifres.size(), 2):
 			var c: Dictionary = l.chifres[i]
