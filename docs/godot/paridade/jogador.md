@@ -19,6 +19,17 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 
 `provas/jogador_alfa.gd` abre a cena principal sem janela e joga por tecla e botão: criar, andar, pular, quebrar, recolher, colocar, ir a 200 blocos, com o chunk mexido saindo da memória, e voltar, salvar, reabrir, morrer e renascer. Tudo certo. `provas/jogador_solto.gd` joga ao acaso por 900 quadros, sem erro de script nem estado impossível. **Com imagem:** `provas/jogador_fotos.gd` tira doze fotos da jogada, com placa de vídeo. Vistos: HUD, contorno e lascas ao minerar, árvore do Véu tombando inteira, madeira no chão, baú abrindo, telas do baú e da mochila, laser, jetpack em terceira pessoa, fogo e tela de morte com o motivo. As fotos não foram postas lado a lado com o jogo original, e ninguém jogou ainda.
 
+## Partida longa
+
+`provas/jogador_partida.gd -- <sorteio> <segundos> [rapido] [tarefas]` joga pela cena, sem janela, a 60 quadros por segundo: anda, corre, mina, coloca, fabrica, come, mexe em telas, luta, usa o laser, voa, viaja, morre, renasce, derruba árvore, dorme, reabre o mundo e vai ao menu. O relógio do mundo corre mais, para atravessar dois dias. A cada 10 s anota memória, objetos, nós, chunks, criaturas, partículas e o pior quadro; no fim salva, reabre e compara.
+
+- **Resultado, em 24/12/2026:** doze partes de 100 s, quatro de 70 a 80 s e duas de 40 s, em sorteios e sementes diferentes: 27 minutos de relógio. Nenhum erro de script, nenhuma queda, nenhum estado impossível, zero diferenças ao reabrir. Nas quatro primeiras partes de 100 s a prova não fazia renascer quem morria lutando, e uma delas passou metade do tempo assim; depois foi corrigida.
+- **Vazamento achado e corrigido:** em `corpo/partes.gd` os nós só voltavam ao estoque quando o Godot desenhava. Com a janela minimizada ele não desenha (medido: 60 quadros processados, nenhum desenhado), e nasciam uns 180 nós por segundo.
+- **O que sobe e para:** no mesmo ponto do ciclo, logo após reabrir, a memória vai de 308 a 330 MB com telas e fabricação, em 14 voltas, e de 325 a 347 com lutas, em 11. Nos dois casos as últimas cinco voltas ficam planas. São modelos, texturas e telas guardados para reuso.
+- **Menu:** a primeira visita custa 53 MB e 860 nós, que ficam; as 16 seguintes somaram 3 MB. Reabrir o mundo 146 vezes somou 2,5 MB.
+- **Engasgo que ficou:** abrir uma tela prende o jogo por 50 a 125 ms, toda vez. Avisado à frente tela.
+- **Não cobre:** placa de vídeo e memória de vídeo, uma sessão contínua de mais de 100 segundos e partida de uma pessoa.
+
 ## Itens
 
 | Item | Estado | Como foi provado |

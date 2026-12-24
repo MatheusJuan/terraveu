@@ -1,9 +1,10 @@
 extends SceneTree
 # Partida longa pela cena principal, sem janela, a 60 quadros por segundo, para achar vazamento, queda e tela presa.
-#   node godot/ferramentas/vez.mjs leve provas/jogador_partida.gd -- <sorteio> <segundos> [só estas tarefas...]      (LIMITE=115 para partes de 100 s)
+#   node godot/ferramentas/vez.mjs leve provas/jogador_partida.gd -- <sorteio> <segundos> [rapido] [só estas tarefas...]      (LIMITE=115 para partes de 100 s)
 # Cada parte passa por todas as tarefas em ordem sorteada, atravessa dois dias (o relógio do mundo corre mais), deixa o jogo salvar sozinho, e no fim salva, reabre e compara.
 const TAREFAS := ["andar", "correr", "minerar", "colocar", "fabricar", "comer", "telas", "lutar", "laser", "voar", "viajar", "morrer", "dormir", "derrubar", "reabrir", "menu"]
-const DURA := 5.0 # segundos por tarefa
+var dura := 5.0 # segundos por tarefa
+var bases := [] # memória, objetos e nós sempre no mesmo ponto: logo depois de reabrir o mundo. Se isto sobe sem parar, é vazamento
 var ruins := 0
 var tarefa := ""
 var medidas := []
@@ -246,6 +247,10 @@ func roda(semente: String, segundos: float, so: Array) -> void:
 	var id: String = J.id
 	var gravado := FileAccess.get_modified_time(Salvar.arquivo("m:" + id))
 	var salvou := 0
+	if "rapido" in so: # tarefas de 1,5 s, sem dormir nem menu: mais voltas do mesmo ciclo no mesmo tempo
+		dura = 1.5
+		so.erase("rapido")
+		if not so: so = TAREFAS.filter(func(t): return not t in ["dormir", "menu"])
 	var lista: Array = so if so else TAREFAS.duplicate()
 	var ini := Time.get_ticks_msec()
 	var antes := Time.get_ticks_usec()
@@ -265,7 +270,7 @@ func roda(semente: String, segundos: float, so: Array) -> void:
 				fila.shuffle()
 			comeca(fila.pop_back())
 			q = 0
-			fim_tarefa = s + DURA
+			fim_tarefa = s + dura
 		faz(q)
 		q += 1
 		J.t += 2.0 / 60 / segundos if not J.dorme else 0.0 # dois dias por parte
@@ -276,6 +281,7 @@ func roda(semente: String, segundos: float, so: Array) -> void:
 		if tarefa in ["reabrir", "menu"] and q == 1:
 			await reabre(id, tarefa == "menu")
 			fim_tarefa = 0.0
+			bases.append("%.1f MB / %d objetos / %d nós" % [Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 			antes = Time.get_ticks_usec()
 		var agora := Time.get_ticks_usec()
 		var ms := (agora - antes) / 1000.0
@@ -310,6 +316,7 @@ func roda(semente: String, segundos: float, so: Array) -> void:
 	for i in 120: await process_frame
 	if not J.j.chao and not Blocos.NIVEL[Jogador_._em(J.j.p)]: print("  reaberto no ar: ", J.j.p)
 	anota((Time.get_ticks_msec() - ini) / 1000.0)
+	print("  ao reabrir: ", ", ".join(bases))
 	quem_tem_nos()
 	print("partida %s: %s | tarefas %s | %.1f dias, salvou sozinho %d vezes, morreu lutando %d | faltas: %s" % [semente, "tudo certo" if not ruins else "%d ERROS" % ruins, feito, dias, salvou, mortes, ", ".join(Falta.vistas.keys())])
 	Salvar.apagar(id)
