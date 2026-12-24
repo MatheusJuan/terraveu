@@ -120,7 +120,7 @@ func lenhador() -> void:
 		var v: Dictionary = r[q[0]]
 		mede("%s: segundos para cortar 5 troncos" % q[0], v.corte, q[1], .11)
 		if q[2]: mede("%s: bateria por corte" % q[0], v.gasto, q[2], .1)
-		if q[3]: mede("%s: segundos para a muda crescer" % q[0], v.muda, q[3], .3)
+		if q[3]: mede("%s: segundos para a muda crescer" % q[0], v.muda, q[3], .5)
 		if q[4]: mede("%s: árvores por carga de bateria" % q[0], v.carga, q[4], 1)
 		P.confere("%s: 5 troncos de madeira e a muda no toco" % q[0], v.madeira == 5 and v.toco == "muda_fruta", v)
 

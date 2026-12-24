@@ -45,7 +45,7 @@ Tudo foi repetido com o `Blocar.por` da frente mundo (`19c2658`). `provas/ensaio
 | Tela do robô aberta, por quadro | parcial | 0,4 ms parada e 11 ms no quadro em que a bateria muda de número (traçado da página), sem janela |
 | Pela alfa inteira, só com teclado, mouse e botões da página: pôr, configurar, marcar área, cavar, salvar em disco, reabrir igual, continuar, recolher, terminal | igual | `LIMITE=150 node godot/ferramentas/vez.mjs leve provas/robos_alfa.gd`, 17 de 17 |
 | Desenho na cena: nove robôs parados, trabalhando e dormindo, rostos, estação, terminal | igual | Fotos na alfa, olhadas uma a uma ao lado das do jogo: `node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs nove,mesa,telas,custo robos_foto"` |
-| Desenho da mesa com a garra e a peça no ar, marcas no chão, tiros | parcial | Contas do jogo; falta foto |
+| Desenho da mesa com a garra e a peça no ar, faíscas, robô pronto girando, área marcada no chão e tiros da Sentinela | igual | As mesmas fotos, com a câmera de `nove-encaixes.jpg` do jogo |
 | Sons | igual | Os mesmos `Som.tom`, `Som.chiado` e `Som.efeito` do jogo, nos mesmos momentos |
-| Custo com seis robôs à vista | parcial | Não comparado com o original. Quadro mediano de 30,3 ms sem robô e 30,4 ms com seis, na UHD, em Média. No processador: 0,5 ms para simular e de 0,2 a 0,5 ms por robô para posar e desenhar (`provas/robos_custo.gd`) |
-| Fechar o jogo com robôs trabalhando | parcial | A busca de caminho não guarda mais função viva. Falta o `Som` esperar a tarefa que calcula a onda: remendo entregue à frente tela |
+| Custo com seis robôs à vista | parcial | Não comparado com o original. Quadro mediano de 30,3 ms sem robô e 30,4 ms com seis, na UHD, em Média. No processador: 0,3 ms para simular os seis e 1,5 ms para desenhar. Pior quadro de um robô trabalhando um minuto: de 1 a 16 ms, na derrubada de uma árvore (`provas/robos_custo.gd`) |
+| Fechar o jogo com robôs trabalhando | igual | A busca de caminho não guarda mais função viva, e o `Som` espera a tarefa que calcula a onda: `robos_alfa` sai com 0. Com `--teste` ainda cai na saída, por calar o canal principal; isso não atinge quem joga |
