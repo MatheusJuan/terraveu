@@ -8,6 +8,7 @@ func pico(b: String, seg := .6) -> float:
 		await get_tree().process_frame
 		m = maxf(m, AudioServer.get_bus_peak_volume_left_db(i, 0))
 	return snappedf(m, .1)
+func S_carga() -> String: return Tela_.S("#carga b").texto
 func diz(certo: bool, o: String) -> void: print("  certo  " if certo else "  ERRO   ", o)
 func _vai() -> void:
 	pasta = "res://gerado/provas/tela/abertura/"
@@ -50,11 +51,34 @@ func _vai() -> void:
 	var antes: int = J.OP.fov
 	await tecla(KEY_RIGHT)
 	diz(J.OP.fov == antes + 1, "seta muda o campo de visão: %d → %d" % [antes, J.OP.fov])
+	var modo := DisplayServer.window_get_mode()
+	await tecla(KEY_F11)
+	await quadros(10)
+	var cheia := DisplayServer.window_get_mode()
+	await tecla(KEY_F11)
+	await quadros(10)
+	diz(modo == DisplayServer.WINDOW_MODE_WINDOWED and cheia == DisplayServer.WINDOW_MODE_FULLSCREEN and DisplayServer.window_get_mode() == modo, "F11 põe e tira a tela cheia")
+	# filter: o mesmo ícone com e sem, e a conta do CSS sobre a cor que saiu na tela.
+	p.raiz.juntar('<div id="pf" style="position:fixed;left:0;top:0;z-index:99;background:#000"><img src="icone:ferro_bruto" style="position:absolute;left:0;top:0;width:64px;height:64px"><img src="icone:ferro_bruto" style="position:absolute;left:64px;top:0;width:64px;height:64px;filter:saturate(.25) brightness(.75)"></div>')
+	await quadros(5)
+	await RenderingServer.frame_post_draw
+	var im := get_viewport().get_texture().get_image()
+	var pior := 0.0
+	for y in range(20, 44): for x in range(20, 44):
+		var c := im.get_pixel(x, y)
+		var l := c.r * .213 + c.g * .715 + c.b * .072
+		var f := im.get_pixel(x + 64, y)
+		for k in 3: pior = maxf(pior, absf((l + (c[k] - l) * .25) * .75 - f[k]))
+	diz(pior < .03 and im.get_pixel(32, 32).get_luminance() > .1, "filter do CSS: pior diferença de cor %.3f" % pior)
+	p.q("#pf").sair()
 	Tela_.mostrar("inicio")
 	Salvar.criarMundo("Prova", "100", 1)
+	var pcts := {}
 	for i in 1500:
 		await get_tree().process_frame
+		pcts[S_carga()] = true
 		if J.pronto: break
+	diz(pcts.size() > 4, "a barra da carga anda: %s" % ", ".join(pcts.keys()))
 	await quadros(90)
 	diz(p.q("#carga").oculto, "carga saiu da frente")
 	for n in ["pegar", "trovao", "_pedra1", "golpe_pic"]:
@@ -64,6 +88,12 @@ func _vai() -> void:
 	Som.tom(300, 500, .2, .3, "triangle")
 	diz(await pico("Efeitos", .5) > -50, "Som.tom")
 	print("  música no jogo: ", await pico("Musica", 3), " dB · faixa ", Som._faixa, " · ambiente: ", await pico("Ambiente", 1), " dB · brisa: ", await pico("Brisa", 1), " dB em ", roundi(Som._filtros.Brisa.cutoff_hz), " Hz")
+	J.j.jato = true # a física o desliga no chão; aqui interessa só o que Som faz com ele
+	for i in 20: Som.musica(.016)
+	diz(Som._lacos.has("laco:jato") and Som._lacos["laco:jato"].playing and Som._lacos["laco:jato"].volume_db > -1, "o jetpack ronca enquanto voa")
+	J.j.jato = false
+	for i in 40: Som.musica(.016)
+	diz(not Som._lacos["laco:jato"].playing, "e se cala quando pousa")
 	Tela_.abrirTela("mao")
 	await quadros(5)
 	await clica("#busca")
@@ -143,6 +173,15 @@ func _vai() -> void:
 	await clica("#inicio [data-ir=mundos]")
 	await quadros(5)
 	diz(p.q("#lista [data-abrir]") != null, "o mundo está na lista")
+	var tinha := p.todos("#lista [data-abrir]").size()
+	var arq := ProjectSettings.globalize_path("user://prova-tela/exportados.json")
+	Menus.exportou(arq)
+	var disse: String = p.q("#mundos [role=status]").texto
+	Menus.importou(arq)
+	await quadros(3)
+	diz(p.todos("#lista [data-abrir]").size() - tinha == JSON.parse_string(FileAccess.get_file_as_string(arq)).mundos.size(), "exportar e importar: \"%s\" \"%s\"" % [disse, p.q("#mundos [role=status]").texto])
+	diz(DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE) and p.q("#mundos [data-faz=importar]") != null and p.q("#mundos [data-faz=exportar]") != null, "os dois botões estão no menu, e o Windows tem seletor de arquivo")
+	await foto("9b-mundos")
 	await clica("#lista [data-abrir]")
 	for i in 1500:
 		await get_tree().process_frame
@@ -175,4 +214,7 @@ func _vai() -> void:
 			await foto("menu-troca")
 	diz(vistas.size() == 7, "%d regiões diferentes no menu" % vistas.size())
 	print("FALTAS: ", ", ".join(Falta.vistas.keys()))
+	await clica("#inicio [data-faz=fechar]")
+	await quadros(30)
+	print("  ERRO   Sair do jogo não fechou")
 	get_tree().quit()

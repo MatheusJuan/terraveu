@@ -187,6 +187,7 @@ func esvaziar() -> void:
 func soltar() -> void:
 	for f in filhos: f.soltar()
 	filhos.clear()
+	ouvidos.clear() # um ouvinte costuma guardar o próprio elemento: sem isto, os dois ficam presos
 	if pag: pag.solta_ci(self)
 	pai = null
 	pag = null
