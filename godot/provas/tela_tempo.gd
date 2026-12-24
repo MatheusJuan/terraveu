@@ -10,7 +10,7 @@ func _v() -> void:
 	root.add_child(no)
 	Tela_.monta(no)
 	var p := Tela_.pagina
-	p.parado = true
+	p.parado = false # como no jogo: a lista comprida entra aos poucos
 	p.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	p.size = Vector2(1280, 720)
 	f._estado.call()

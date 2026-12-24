@@ -8,7 +8,7 @@ class Gerador:
 	func minasPerto(_x, _z): return []
 class Mundo_:
 	var c := {}
-	func pegar(_x, _y, _z): return 0
+	func pegar(x, y, z): return Dados.ler("B").ger_carvite if [x, y, z] == [3, 45, 3] else 0
 	func chunk(_x, _z): return null
 var CENAS := {
 	"mundos": func(): Menus.mostrar("mundos"), "opcoes": func(): Menus.mostrar("opcoes"), "atualizacoes": func(): Menus.mostrar("atualizacoes"), "novo": func(): Menus.mostrar("novo"),
@@ -20,6 +20,19 @@ var CENAS := {
 	"talentos": func():
 		Tela_.abrirTela("mochila")
 		Tela_.aba("talentos"),
+	"ger": func():
+		J.cont["3,45,3"] = {"t": "ger", "slots": [Itens.novo("carvao", 4), Itens.novo("celula", 1).merged({"c": 30}, true)], "fogo": 7.4, "total": 20, "en": 63}
+		Tela_.abrirTela("ger", "3,45,3"),
+	"hud_luta": func():
+		J.j.sel = 0
+		J.j.fixo = "las"
+		J.j.ar = 5
+		J.j.vida = 4
+		J.lz.merge({"calor": .62, "travado": .8, "tot": 2.0, "tentou": false}, true)
+		var d: Dictionary = Dados.ler("MOB").espreita
+		J.mobs = [{"t": "espreita", "d": d, "p": Vector3(6.5, 42, -3.5), "vida": 9, "h": 1.6, "l": .4}, {"t": "espreita", "d": d, "p": Vector3(-4.5, 43, 8.5), "vida": 9, "h": 1.6, "l": .4}]
+		J.alvoMob = J.mobs[0]
+		_hud(),
 	"mapa": func(): Tela_.abrirTela("mapa"), "diario": func(): Tela_.abrirTela("diario"),
 	"roda": func():
 		_hud()
@@ -65,7 +78,7 @@ func _vai() -> void:
 		p.atualizar()
 		var ms := (Time.get_ticks_usec() - t0) / 1000.0
 		# Só a parte que esta cena monta: a tela, o menu ou a HUD.
-		var raiz: String = "#menu" if n in ["mundos", "opcoes", "atualizacoes", "novo", "pausa"] else "#roda" if n == "roda" else "#hud" if n == "hud" else "#tela"
+		var raiz: String = "#menu" if n in ["mundos", "opcoes", "atualizacoes", "novo", "pausa"] else "#roda" if n == "roda" else "#hud" if n.begins_with("hud") else "#tela"
 		var meu := []
 		var o := p.retangulo(p.q(raiz)).position
 		_mede(p.q(raiz), o - Vector2(p.q(raiz).x, p.q(raiz).y), meu)
@@ -109,6 +122,7 @@ static func _estado() -> void:
 	J.clima = {"i": 0}
 	J.livre = true
 	J.mobs = []
+	J.alvoMob = null
 	J.lz = Base.novaArma()
 	Salvar.gravar("mundos", [{"id": "a", "nome": "Mundo novo", "dia": 3, "nivel": 4, "dif": 1, "em": 1766500000000}, {"id": "b", "nome": "Vale das <luzes>", "dia": 12, "nivel": 0, "criativo": true, "dif": 0, "em": 1766000000000}])
 func _parte(l: Array, raiz: String) -> Array:
