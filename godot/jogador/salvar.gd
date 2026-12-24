@@ -295,7 +295,7 @@ static func criarMundo(nome: String, semente := "", dif := 1, criativo := false,
 	J.dif = dif
 	J.t = .045
 	J.dia = 1
-	J.j = Base.novoJogador(J.g.nascer())
+	J.j = Base.novoJogador(J.g.nascer() if J.g else _inicioDoRecorte())
 	J.criativo = criativo
 	if criativo: Oficios.kitConstrutor()
 	if historia: J.j.capPend = true
@@ -303,6 +303,12 @@ static func criarMundo(nome: String, semente := "", dif := 1, criativo := false,
 	Tela_.entrarJogo(nome, false, historia)
 	salvar()
 	if historia: Tela_.abertura()
+
+# Sem o gerador da frente mundo só existe o recorte da POC, e o jogador nasce no começo dele.
+static func _inicioDoRecorte() -> Array:
+	Falta.em("Blocar.gerador: nasce no recorte da POC")
+	Regiao.carregar()
+	return Regiao.info.inicio
 
 # ---------- exportar e importar (desktop/mundos.cjs) ----------
 static func exportar() -> Dictionary:
