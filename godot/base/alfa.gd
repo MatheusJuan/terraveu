@@ -24,6 +24,11 @@ func _ready() -> void:
 	Laco.liga()
 	tela.mundo.add_child(MagiasDesenho.new())
 	Laco.tente(Tela_, "monta", [self])
+	if op.has("pasta"): Salvar.pasta = op.pasta
+	if op.has("bancada"):
+		var b: Node = load("res://roteiros/bancada_alfa.gd").new()
+		b.cena = self
+		return add_child(b)
 	if op.has("direto"): Salvar.criarMundo("Alfa", "100" if op.direto == "1" else op.direto, 1)
 	else: Tela_.menuInicial()
 
@@ -76,10 +81,10 @@ func _notification(q: int) -> void:
 
 func sair() -> void:
 	if J.id: Salvar.salvar()
-	Frentes.lista.clear() # Callables de classe vivos no fechamento derrubam o programa
 	J.mobs = []
 	get_tree().quit()
 
 func _exit_tree() -> void:
 	Malhas.materiais.clear()
 	Texturas.soltar()
+	Fecho.soltar() # por último: sem isto o Godot cai depois de fechar
