@@ -469,6 +469,17 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.61.0 | 24/12/2026 | Cinco blocos de paisagem
+
+### Adicionado
+- Arenito em camadas nos barrancos e mesas das Dunas.
+- Folhas caídas em manchas no chão do Bosque rubro.
+- Ardósia em veios deitados nas encostas dos Picos.
+- Obsidiana em manchas no chão do Vulcão.
+- Neve compactada na Geada.
+- Os cinco podem ser quebrados, guardados e usados para construir. O terreno mantém o mesmo formato, e o que você já tinha construído não muda.
+- Mundo salvo com esses blocos colocados não abre corretamente em versão anterior à 1.61.0.
+
 ## 1.60.1 | 24/12/2026 | Menos engasgos e a risca na base dos blocos
 
 ### Ajustado
@@ -1691,6 +1702,43 @@ frente({
     gerar(g) { let topo = 0; for (const o of perto(g, g.x0 + 8, g.z0 + 8)) if (Math.abs(o.x - g.x0 - 8) < 46 && Math.abs(o.z - g.z0 - 8) < 46) topo = Math.max(topo, erguer(o, g)); return topo; },
   });
 }
+
+// Blocos de paisagem: um para cada bioma que ficava liso demais. O terreno é o mesmo de antes; só troca de que ele é feito.
+frente({
+  nome: 'blocos', texturas: ['arenito', 'folhico', 'ardosia', 'obsidiana', 'neve_dura'],
+  lote: 1, blocos({ bloco }) {
+    bloco('arenito', 'Arenito', ['areia', 'arenito', 'areia'], { dureza: 1.4, ferr: 'pic' });
+    bloco('folhico', 'Folhas caídas', ['folhico', 'terra', 'terra'], { dureza: .6, ferr: 'pa' });
+    bloco('ardosia', 'Ardósia', 'ardosia', { dureza: 2, ferr: 'pic', nivel: 1 });
+    bloco('obsidiana', 'Obsidiana', 'obsidiana', { dureza: 6, ferr: 'pic', nivel: 3 });
+    bloco('neve_dura', 'Neve compactada', 'neve_dura', { dureza: 1.2, ferr: 'pa' });
+  },
+  itens({ itens }) { // não têm receita: vêm do próprio terreno
+    for (const [k, onde] of [['arenito', 'Dunas'], ['folhico', 'Bosque rubro'], ['ardosia', 'Picos'], ['obsidiana', 'Vulcão'], ['neve_dura', 'Geada']]) if (itens[k]) itens[k].achado = onde;
+  },
+  gerar({ b, x0, z0, seed, por, livre, coluna, acaso, ruido, B, H, MAR, BIOMA }) {
+    if (!livre(x0 + 8, z0 + 8, 7)) return 0; // chunk que já tinha obra antes destes blocos fica como estava
+    for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
+      const X = x0 + x, Z = z0 + z, c = coluna(X, Z), { h, bio } = c, i = x | z << 4;
+      const em = y => b[i | y << 8], troca = (y, novo, velhos) => por(X, y, Z, novo, id => velhos.includes(id));
+      const mancha = (s, k) => ruido.n2(X / s + k, Z / s - k);
+      if (h < 2 || h >= H - 1) continue;
+      if (bio === BIOMA.DUNAS) { // as laterais das mesas e dos barrancos mostram as camadas; o topo continua areia
+        for (let y = Math.max(2, h - 14); y < h; y++) troca(y, B.arenito, [B.areia, B.rocha]);
+      } else if (bio === BIOMA.RUBRO) {
+        if (!em(h + 1) && mancha(9, 41) + acaso(seed + 901, X, Z) * .25 > .3) troca(h, B.folhico, [B.relva_ouro, B.relva]);
+      } else if (bio === BIOMA.PICO) { // veios deitados, em faixas que sobem e descem com o morro
+        for (let y = Math.max(MAR + 26, h - 24); y <= h; y++) if (Math.sin((y + mancha(23, 7) * 5) * .7) > .25) troca(y, B.ardosia, [B.rocha]);
+      } else if (bio === BIOMA.GEADA) {
+        for (let y = Math.max(2, h - 3); y < h; y++) troca(y, B.neve_dura, [B.terra, B.rocha]);
+        if (!em(h + 1) && mancha(14, 87) > .38) troca(h, B.neve_dura, [B.relva_neve]);
+      } else if (bio === BIOMA.VULCAO) {
+        if (!em(h + 1) && mancha(11, 133) + acaso(seed + 902, X, Z) * .15 > .42) troca(h, B.obsidiana, [B.escoria, B.rocha]);
+      }
+    }
+    return 0;
+  }
+});
 
   return lista;
 })();
@@ -3776,6 +3824,26 @@ P.fx_brasa = (u, v) => {
   const n = vfbm(u, v, 4, 961), a = voro(u + n * .08, v, 2, 963), b = voro(u, v + n * .06, 5, 965), r = 1 - suave(.015, .13, a.borda), fina = (1 - suave(0, .05, b.borda)) * .55, q = Math.max(r, fina);
   return { c: mescla(mescla(hex('#1c1210'), hex('#4a2c24'), n * .6 + a.id * .3), hex('#ffffff'), q), h: 1 - q, e: .15, l: q };
 };
+
+// Pinturas dos blocos de paisagem (90-blocos.nucleo.js).
+// Arenito: faixas de sedimento de larguras diferentes, onduladas, com a divisa em sombra.
+P.arenito = (u, v) => { const w = v + (vfbm(u, v, 3, 1201) - .5) * .07, cortes = [0, .13, .22, .41, .5, .69, .76, .9, 1], tons = ['#d9a865', '#b97c45', '#e8c084', '#a86a3c', '#d39a5a', '#f0d29c', '#c08750', '#dcae6c'];
+  const k = ((w % 1) + 1) % 1; let i = 0; while (i < 7 && k > cortes[i + 1]) i++; const d = Math.min(k - cortes[i], cortes[i + 1] - k), g = vfbm(u, v, 20, 1203), s = suave(0, .022, d);
+  return { c: mescla(hex('#7d4a2c'), mescla(hex(tons[i]), hex('#8f5a34'), Math.abs(g - .5) * .7), .25 + .75 * s), h: s * .6 + g * .3 + (i % 2) * .1, e: .08 }; };
+// Folhas caídas: BL_folhas do bosque rubro espalhadas sobre a terra.
+let BL_s = 977; const BL_az = () => (BL_s = (BL_s * 48271) % 2147483647) / 2147483647; const BL_folhas = []; for (let i = 0; i < 150; i++) BL_folhas.push({ x: BL_az(), y: BL_az(), a: BL_az() * 6.283, t: .045 + BL_az() * .035, c: ['#c2467e', '#ea6f9c', '#93305f', '#d9584a', '#ffa0b8', '#7a2650'][BL_az() * 6 | 0] });
+P.folhico = (u, v) => { let o = terra(u, v); o = { c: mescla(o.c, hex('#4a2233'), .35), h: o.h * .5, e: .04 };
+  for (let i = 0; i < BL_folhas.length; i++) { const f = BL_folhas[i]; let x = u - f.x, y = v - f.y; x -= Math.round(x); y -= Math.round(y); const p = x * Math.cos(f.a) + y * Math.sin(f.a), q = -x * Math.sin(f.a) + y * Math.cos(f.a), d = Math.hypot(p / f.t, q / (f.t * .52));
+    if (d < 1) { const nervo = Math.abs(q) < .004 ? .35 : 0, sombra = suave(.6, 1, d) * .45; o = { c: mescla(mescla(hex(f.c), hex('#ffd0dc'), nervo), hex('#2a1020'), sombra), h: .5 + (i / BL_folhas.length) * .4 - d * .15, e: .12 }; } } return o; };
+// Ardósia: lascas deitadas e irregulares, sem fileiras de tijolo.
+P.ardosia = (u, v) => { const w = vfbm(u, v, 4, 1401), g = vfbm(u, v, 16, 1405), k = voro(u + (w - .5) * .22, v * 2 + (vfbm(u, v, 3, 1407) - .5) * .5, 3, 1403), f = Math.sin((v * 7 + w * 1.4 + k.id) * 6.283) * .5 + .5, q = suave(0, .09, k.borda);
+  return { c: mescla(hex('#1b2230'), mescla(mescla(mescla(hex('#37485a'), hex('#667a8a'), k.id * .65 + f * .25), hex('#8a9ca6'), suave(.8, 1, f) * .35), hex('#263142'), Math.abs(g - .5) * 1.3), .35 + .65 * q), h: q * .45 + f * .35 + g * .2, e: .3 }; };
+// Obsidiana: vidro preto liso, com lascas largas e poucos reflexos violeta.
+P.obsidiana = (u, v) => { const w = vfbm(u, v, 3, 1501), k = voro(u + (w - .5) * .5, v + (vfbm(u, v, 3, 1509) - .5) * .5, 2, 1503), n = vfbm(u + w * .4, v, 3, 1505), fio = suave(.05, 0, Math.abs(n - .5)) * suave(.45, .7, vfbm(u, v, 4, 1507)), brilho = suave(.6, .82, vfbm(u + v, v, 3, 1511));
+  return { c: mescla(mescla(mescla(mescla(hex('#08070d'), hex('#1d1530'), k.id * .7 + n * .5), hex('#4b3478'), suave(.05, 0, k.borda) * brilho), hex('#8d6fd0'), brilho * .35), hex('#e4d8ff'), fio * .75), h: k.id * .35 + n * .5, e: 1 }; };
+// Neve compactada: placas irregulares de neve dura, com rachaduras azuladas.
+P.neve_dura = (u, v) => { const w = vfbm(u, v, 4, 1601), k = voro(u + (w - .5) * .25, v + (vfbm(u, v, 4, 1607) - .5) * .25, 3, 1603), n = vfbm(u, v, 7, 1609), g = vn(u * 40, v * 40, 40, 1605), q = suave(0, .07, k.borda);
+  return { c: mescla(hex('#7ea9d2'), mescla(mescla(hex('#aecdea'), hex('#e4f2ff'), k.id * .5 + n * .6), hex('#ffffff'), suave(.76, .92, g)), .45 + .55 * q), h: q * .5 + n * .4 + k.id * .1, e: .55 }; };
 
 D.folha_fruta = c => { c.drawImage(telas[Nucleo.T.folha_mar], 0, 0, 64, 64); for (const [x, y] of [[18, 20], [44, 30], [28, 48]]) { bola(c, x, y, 8, '#a8202c', '#ff7b72'); talo(c, x, y - 7, y - 12, '#4c7a35', 2, 2); } };
 D.muda = c => { talo(c, 32, 64, 26, '#8a5f42', 4, 3); for (const [x, y, rr] of [[24, 30, 9], [42, 28, 9], [33, 18, 11]]) bola(c, x, y, rr, '#2f8a62', '#8fe0a8'); bola(c, 40, 30, 3.5, '#a8202c', '#ff7b72'); };

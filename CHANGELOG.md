@@ -4,6 +4,17 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.61.0 | 24/12/2026 | Cinco blocos de paisagem
+
+### Adicionado
+- Arenito em camadas nos barrancos e mesas das Dunas.
+- Folhas caídas em manchas no chão do Bosque rubro.
+- Ardósia em veios deitados nas encostas dos Picos.
+- Obsidiana em manchas no chão do Vulcão.
+- Neve compactada na Geada.
+- Os cinco podem ser quebrados, guardados e usados para construir. O terreno mantém o mesmo formato, e o que você já tinha construído não muda.
+- Mundo salvo com esses blocos colocados não abre corretamente em versão anterior à 1.61.0.
+
 ## 1.60.1 | 24/12/2026 | Menos engasgos e a risca na base dos blocos
 
 ### Ajustado
