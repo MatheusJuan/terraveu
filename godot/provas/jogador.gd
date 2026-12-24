@@ -1,6 +1,7 @@
 extends SceneTree
 # Repete no Godot as entradas de godot/jogador/gabarito.mjs e compara com o que o jogo original respondeu.
 #   node godot/jogador/dados.mjs && node godot/jogador/gabarito.mjs && node godot/ferramentas/vez.mjs leve provas/jogador.gd [-- partes] && node godot/jogador/gabarito.mjs volta
+# A página da tela não é montada: redesenhá-la a cada um dos 2.400 cliques levaria minutos. Por isso Tela_ reclama de página nula, e as regras seguem.
 const PASTA := "res://gerado/provas/jogador/"
 const L := 36864
 var G: Dictionary
@@ -15,6 +16,8 @@ func _initialize() -> void:
 	G = Dados.inteiros(JSON.parse_string(FileAccess.get_file_as_string(PASTA + "gabarito.json")))
 	bytes = FileAccess.get_file_as_bytes(PASTA + "mundo.bin")
 	Blocos.carregar()
+	Texturas.carregar()
+	Salvar.pasta = "user://prova-jogador"
 	Itens.sorteioFixo = -1.0
 	var so := OS.get_cmdline_user_args() # partes a rodar; sem nenhuma, todas
 	for p in ["tabelas", "cenas", "mira", "itens", "fornos", "quebra", "dano", "arvores", "maos", "bateria", "receitas", "cliques", "maquinas", "golpes", "sono", "mundos"]:
@@ -27,6 +30,8 @@ func _initialize() -> void:
 		ruins += daParte
 		print("%-9s %6d comparações, %d diferenças, maior desvio %.6f, %d ms" % [p, contas, daParte, maior, Time.get_ticks_msec() - t])
 	print("jogador: ", "TUDO IGUAL" if not ruins else "%d DIFERENÇAS" % ruins)
+	Frentes.lista.clear() # Callables de classe vivos no fechamento derrubam o Godot
+	J.mobs = []
 	quit(1 if ruins else 0)
 
 func erro(onde: String, a, b) -> void:
