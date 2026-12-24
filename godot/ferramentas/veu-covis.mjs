@@ -3,7 +3,7 @@
 import { abrirJogo, gravar } from './comum.mjs';
 const T = await abrirJogo(), { J } = T, V = T.avalia, DT = 1 / 60, SEMENTES = [100, 7, 2024], r4 = v => +v.toFixed(4), saida = { observatorios: [], magmas: [] }, solido = (x, y, z) => V('SOLIDO')[J.m.get(Math.floor(x), Math.floor(y), Math.floor(z))];
 V('part = () => {}; efeito = () => {}; recado = () => {}');
-const nasce = p => { Object.assign(J.j, { p: [...p], v: [0, 0, 0], vida: 20, ar: 12, chao: true, pit: 0, agacha: false, corre: false, barco: null, inv0: 0, pico: p[1], fogo: 0 }); J.estado = 'jogo'; J.tecla = {}; J.voa = false; J.criativo = false; };
+const nasce = p => { Object.assign(J.j, { p: [...p], v: [0, 0, 0], vida: 20, ar: 12, chao: true, pit: 0, agacha: false, corre: false, barco: null, inv0: 0, pico: p[1], fogo: 0, tick: 0, fome: 20, sac: 6, exa: 0 }); J.estado = 'jogo'; J.tecla = {}; J.voa = false; J.criativo = false; };
 // Anda reto na direção de yaw; quando para de avançar, pula. Devolve quantos segundos levou até chegou(p), ou nada.
 function anda(yaw, chegou, limite) { J.j.yaw = yaw; let antes = [...J.j.p]; for (let i = 0; i < limite * 60; i++) { const preso = i > 5 && Math.hypot(J.j.p[0] - antes[0], J.j.p[2] - antes[2]) < .01; antes = [...J.j.p]; J.tecla = { KeyW: true, ...(preso && { Space: true }) }; V('jogador')(DT); if (chegou(J.j.p)) return r4((i + 1) * DT); if (J.estado === 'morto') return null; } return null; }
 for (const seed of SEMENTES) {

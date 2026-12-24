@@ -10,5 +10,7 @@ Referência: 1.61.0 do Marmota (`8fc1906`). Só o que mudou desde a 1.57; o rest
 | Cinco pedras para a fauna da serra (`FA_PEDRAS`) | igual | `provas/veu_encaixe.gd`: rocha, rocha com musgo, pedra, cascalho e basalto, na ordem do original |
 | Lutas dos chefes e dos inimigos do Véu | igual | doze lutas refeitas com o código da 1.61, em `provas/veu_lutas.gd` e `provas/veu_mundo.gd`: estados, sorteios, golpes, sons e poses |
 | Lutas em que quem fere é o jogador | igual | `provas/veu_golpe.gd`: mira, golpe com peso, dano no fim da descida e recuperação. Multiferramenta contra o Sandworm, 53 golpes em 4.801 quadros; Presa contra o Urso, 18 golpes em 3.122. As duas vão até a derrota. O som da arma é da frente jogador e ficou fora da comparação |
-| Observatório que se sobe a pé | falta prova | `provas/veu_covis.gd` pronta: doze observatórios, três faixas cada. No original, 35 das 36 subidas chegam ao pátio. Espera o gerador da sessão mundo (`sobeAPe`) |
-| Magma da Fênix com saída ao alcance | falta prova | na mesma prova: três crateras, do ponto mais longe da pedra. No original sai-se em 1,6 s com 8 a 11 de vida. Espera o gerador (`RAIO.ninho`) |
+| Observatório que se sobe a pé (`sobeAPe`) | igual | `provas/veu_covis.gd`, com o corpo do jogador sobre o terreno gerado: doze observatórios, três faixas cada. 35 das 36 subidas chegam ao pátio nos dois lados, no mesmo tempo, e o ponto em que cada uma para difere até 0,003 bloco. A que não chega é a mesma nos dois: mundo 2024, observatório em (-131, -372), faixa lateral |
+| Magma da Fênix com saída ao alcance (`RAIO.ninho`) | igual | na mesma prova: três crateras, do ponto mais longe da pedra. Sai-se em 1,53 a 1,60 s com 8 a 11 de vida, tempo e vida iguais aos do original |
+
+Tudo acima foi repetido depois de juntar o gerador da 1.61 da sessão mundo (`ce4bad1`), inclusive toca, sino e fronteira pela cena principal. Contraprova dos covis: com o gerador da 1.57 a mesma prova acusa 8 falhas.

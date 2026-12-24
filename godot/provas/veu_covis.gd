@@ -47,7 +47,7 @@ func _init() -> void:
 				t = (i + 1) * DT
 				break
 			if J.j.vida <= 0: break
-		confere("quem cai no magma sai vivo", absf(t - q.sai) < .06 and absf(J.j.vida - q.vida) < 1.01, "em %.2f s com %.0f de vida; eram %.2f s e %.0f" % [t, J.j.vida, q.sai, q.vida])
+		confere("quem cai no magma sai vivo", absf(t - q.sai) < .06 and absf(J.j.vida - q.vida) < .01, "em %.2f s com %.0f de vida; eram %.2f s e %.0f" % [t, J.j.vida, q.sai, q.vida])
 	print("covis: ", "tudo certo" if not ruins else "%d falhas" % ruins)
 	Fecho.soltar()
 	quit(1 if ruins else 0)
