@@ -80,11 +80,11 @@ const RO_podePlantar = (x, y, z) => RO_vazio(x, y, z) && RO_solo(J.m.get(x, y - 
 // A madeira do corte. Com a chave ligada, o Serrador entrega em tábuas, na conta exata da receita de sempre; tronco sem receita de tábua sai como é.
 const RO_madeira = (r, a) => { const k = blocos[a.id].drop, n = a.troncos.length, t = RO_T(r).serra && r.op.tabua && receitas.find(q => q.k === 'tabua' && q.usa[k]); return [t ? ['tabua', n / t.usa[k] * t.n] : [k, n]]; };
 RO_TIPOS.lenhador = {
-  n: 'Lenhador', cor: '#ff9a3c', vel: 2, tom: .7, slots: 9, precisaArea: true, op: { replanta: '1' },
+  n: 'Lenhador', cor: '#ff9a3c', vel: 2, tom: .7, slots: 9, precisaArea: true, op: {},
   reserva: k => RO_ehMuda(k) ? 8 : 0,
   decidir(r) {
     const v = r._, bases = []; let foge = false; v.nao ??= new Map();
-    if (r.op.replanta && r.falta.length) {
+    if (r.falta.length) { // sempre replanta, em qualquer modo: decisão de Hualter, 23/12
       // Cada toco guarda a espécie dele: [x, y, z, muda]. Vale o mais perto que já tem muda, na bagagem ou no baú.
       r.falta = r.falta.filter(p => RO_podePlantar(p[0], p[1], p[2])); const l = r.falta.filter(p => !RO_foge(r, p.slice(0, 3))), p = RO_perto(r, l.filter(p => RO_tem(r, p[3])));
       if (p) return { a: 'mudar', p: p.slice(0, 3), k: p[3] }; const b = RO_bau(r), q = b && RO_vagas(r) && l.find(p => contar(b, p[3])); if (q) return { a: 'abastecer', p: deChave(r.bau), k: q[3], n: 4 };
@@ -94,10 +94,10 @@ RO_TIPOS.lenhador = {
       const p = RO_perto(r, bases), a = RO_arvore(...p); bases.splice(bases.indexOf(p), 1); if (!a) { v.nao.set(String(p), RO.t + 30); continue; }
       if (!RO_cabe(r.slots, [...RO_madeira(r, a), ['graveto', 6], ['bagas', 3], [a.muda, 3], ...(a.veu ? [['muda_fruta', 1], ['tronco_mar_musgo', 1], ['tronco_rubro_musgo', 1]] : [])])) return RO_descarregar(r) || 'bau_cheio'; return { a: 'cortar', p, dur: 2 + a.troncos.length * .9, gasto: 2 + a.troncos.length * .5, ...(a.veu === 'bulbeira' && { folga: 1.3 }) }; // o tronco da Bulbeira passa do bloco: ele corta pela quina
     }
-    return RO_descarregar(r) || (r.op.replanta && r.falta.length ? 'sem_muda' : foge ? 'bloqueado' : 'esperando');
+    return RO_descarregar(r) || (r.falta.length ? 'sem_muda' : foge ? 'bloqueado' : 'esperando');
   },
   ficha: r => [['Tocos para replantar', 0, String(r.falta.length)]],
-  opcoes: r => [['replanta', 'Replantar', [['1', 'Sim'], ['', 'Não']]], ...(RO_T(r).serra ? [['tabua', 'Entregar em tábuas', [['', 'Não'], ['1', 'Sim']]]] : [])],
+  opcoes: r => RO_T(r).serra ? [['tabua', 'Entregar em tábuas', [['', 'Não'], ['1', 'Sim']]]] : [],
 };
 Object.assign(RO_ACOES, {
   cortar: { alc: 1.6, durante(r, f, dt) { const v = r._; if ((v.lasca = (v.lasca || 0) - dt) > 0) return; v.lasca = .16; const [x, y, z] = f.p, id = J.m.get(x, y, z); if (!id) return; if (RO_dist(...r.p, J.j.p) < 30) estilhaco(x, y, z, id, 2, [Math.sign(r.p[0] - x - .5), 0, Math.sign(r.p[2] - z - .5)]); RO_som(r.p, q => Som.chiado(900 + Math.random() * 300, .13, .2 * q, 2)); },
