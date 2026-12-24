@@ -154,6 +154,7 @@ func _roda() -> void:
 			Ar.arAmbiente()
 		var vivos := func(s: Gotas): return Array(s.fim).filter(func(f): return f > Laco.tempo).size()
 		print("bioma %d: %d no ar, %d gases e fagulhas" % [b, vivos.call(Ar._vida), vivos.call(Ar._biomas)])
+		if b >= 6 and b < 8: ve("o bioma %d enche o ar como no jogo" % b, vivos.call(Ar._biomas) > 330)
 	tela.submersa = true
 	Ar.arAmbiente()
 	ve("debaixo d'água não há pólen", not Ar._vida.no.visible and Array(Ar._vida.fim).all(func(f): return f == 0))
