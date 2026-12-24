@@ -56,7 +56,7 @@ func _abre_mundo() -> void:
 	J.m = terreno.mundo
 	J.g = Chao.new()
 	J.g.m = terreno.mundo
-	J.estado = "jogo"
+	J.estado = "foto" # como do outro lado: a geada é uma camada à parte, que a foto do jogo não pega
 	J.criativo = true
 
 func _no_mundo(c: Dictionary) -> void:
