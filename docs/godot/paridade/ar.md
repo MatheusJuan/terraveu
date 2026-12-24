@@ -20,7 +20,7 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 | `ventilar` | igual | Faixa verde e erro único em `provas/ar_conta.gd` |
 | Vida no ar (`arAmbiente`) | igual | Fotos de dia e de noite; nasce nos seis biomas do jogo |
 | Céu tingido do vulcão | igual | Todas as fotos de mundo estão ao lado do vulcão |
-| Gases do pântano, fumaça e fagulhas do vulcão | parcial | Portados; falta a foto com o gerador de verdade, que diz onde fica a cratera |
+| Gases do pântano, fumaça e fagulhas do vulcão | igual | Fotos `vulcao` e `pantano`: metade dos pontos a 1; a pluma sai da mesma cratera. O recorte do mundo não tem pântano: a foto usa a campina com os dois lados achando que é um |
 | Lanterna e luzes de magia (cinco vagas) | igual | Foto `pecas_magia`: média 3,7, igual à da cena sem elas |
 | Luz volumétrica | parcial | Mesma conta; a sombra vem do mapa do céu, e não do mapa de sombra, que o Godot não empresta. Foto `tarde`: metade dos pontos a 2 |
 | Raios de sol | igual | Porte da POC, sem mudança |
