@@ -1,7 +1,9 @@
 extends SceneTree
 # Joga pela cena principal da alfa, sem janela: cria um mundo, anda, quebra, coloca, salva, volta a abrir e confere que nada mudou.
 #   node godot/ferramentas/vez.mjs leve provas/jogador_alfa.gd [-- semente]
+const Erros := preload("res://provas/jogador_erros.gd")
 var ruins := 0
+var posto := Vector3.ZERO # centro do último lugar onde coloca() clicou
 var cena: Node
 
 func confere(o_que: String, certo: bool, extra = "") -> void:
@@ -9,6 +11,7 @@ func confere(o_que: String, certo: bool, extra = "") -> void:
 	if not certo: ruins += 1
 
 func _initialize() -> void:
+	OS.add_logger(Erros.new())
 	Salvar.pasta = OS.get_environment("TEMP").path_join("terraveu-prova-alfa-%d" % OS.get_process_id()) # as frentes rodam esta prova ao mesmo tempo
 	var dir := Salvar.pasta.path_join("saves")
 	if DirAccess.dir_exists_absolute(dir):
@@ -43,6 +46,84 @@ func botao(b: MouseButton, apertado: bool) -> void:
 	e.button_index = b
 	e.pressed = apertado
 	Entrada.evento(e)
+
+# Escolhe o espaço `i` da barra e clica com o direito no chão, até o item ser gasto.
+func coloca(i: int) -> String:
+	escolhe(i)
+	var antes: int = J.j.inv[i].n
+	var onde := ""
+	J.j.pit = -.7
+	for volta in 5: # numa flor, parede colada ou bicho parado, o jogo recusa: tenta outros lados
+		for q in 16:
+			await espera(2)
+			if J.alvo and J.alvo.n.y == 1 and Itens.blocos[J.alvo.id].tipo == 1: break
+			J.j.yaw += TAU / 16
+		onde = "mira %s, jogador %s, bicho na mira %s, estado %s" % [J.alvo, J.j.p, J.alvoMob != null, J.estado]
+		if J.alvo: posto = Vector3(J.alvo.x, J.alvo.y, J.alvo.z) + Vector3(J.alvo.n) + Vector3(.5, .5, .5)
+		await direito()
+		if J.j.inv[i] == null or J.j.inv[i].n < antes: break
+		J.j.yaw += 1.0
+	return onde
+
+func escolhe(i: int) -> void:
+	tecla(KEY_1 + i, true)
+	tecla(KEY_1 + i, false)
+
+func direito() -> void:
+	botao(MOUSE_BUTTON_RIGHT, true)
+	await espera(2)
+	botao(MOUSE_BUTTON_RIGHT, false)
+
+func clica() -> void:
+	botao(MOUSE_BUTTON_LEFT, true)
+	botao(MOUSE_BUTTON_LEFT, false)
+
+func olha(p: Vector3) -> void:
+	var d := (p - Jogador_.olho()).normalized()
+	J.j.yaw = atan2(-d.x, -d.z)
+	J.j.pit = asin(d.y)
+
+# Golpe da 1.61: o clique arma, o dano só chega no fim da descida, e clicar antes da recarga não vale.
+func golpe() -> void:
+	J.j.inv[2] = Itens.novo("mac_pedra")
+	escolhe(2)
+	J.j.pit = 1.2 # para o céu
+	await espera(3)
+	clica()
+	confere("golpeia o ar", J.atq != null and J.atq.m == null)
+	while J.atq or J.recarga > 0: await process_frame
+	var m: Dictionary = Vida.criarMob("bolim", J.j.p + Vector3(1.6, .1, 0))
+	for i in 120:
+		olha(m.p + Vector3(0, m.h / 2.0, 0))
+		await process_frame
+		if is_same(J.alvoMob, m): break
+	var vida: float = m.vida
+	clica()
+	confere("o clique arma o golpe, sem dano ainda", J.atq != null and is_same(J.atq.m, m) and m.vida == vida, J.alvoMob != null)
+	var total: float = J.recarga
+	var combo = J.combo
+	await process_frame
+	clica()
+	confere("clicar antes da recarga não golpeia de novo", J.combo == combo)
+	while J.atq and m.vida == vida:
+		olha(m.p + Vector3(0, m.h / 2.0, 0))
+		await process_frame
+	var levou: float = total - J.recarga
+	confere("o machado acerta no fim da descida, a 0,64 s", m.vida < vida and absf(levou - 1.1 * .9 * .65) < .07, [vida, m.vida, levou])
+
+func trilho() -> void:
+	J.j.inv[3] = Itens.novo("trilho", 2)
+	J.j.inv[4] = Itens.novo("vagonete", 1)
+	var onde: String = await coloca(3)
+	olha(posto) # na beirada do chão o raio passa ao lado do trilho, que ocupa de 0,15 a 0,85
+	await espera(3)
+	var a = J.alvo
+	confere("deita o trilho", a != null and Itens.blocos[a.id].k.begins_with("trilho_"), [a, onde])
+	escolhe(4)
+	await espera(2)
+	var soltos: int = J.solto.size()
+	await direito()
+	confere("o vagonete toma o lugar do trilho, que cai", a != null and J.m.pegar(a.x, a.y, a.z) == Jogador_.B.vagonete and J.j.inv[4] == null and (J.solto.size() > soltos or J.j.inv[3].n > 1), [J.j.inv[3], J.j.inv[4]])
 
 func roda() -> void:
 	cena = load("res://cenas/alfa.tscn").instantiate()
@@ -92,24 +173,12 @@ func roda() -> void:
 	tecla(KEY_W, false)
 	await espera(60)
 	confere("recolhe o que caiu", J.j.inv.filter(func(s): return s != null).size() > 1, J.j.inv.slice(0, 4))
-	J.j.inv[1] = Itens.novo("tabua", 5)
-	tecla(KEY_2, true)
-	tecla(KEY_2, false)
-	var n: int = J.j.inv[1].n
-	J.j.pit = -.7
-	var onde := ""
-	for volta in 5: # numa flor, parede colada ou bicho parado, o jogo recusa: tenta outros lados
-		for i in 16:
-			await espera(2)
-			if J.alvo and J.alvo.n.y == 1 and Itens.blocos[J.alvo.id].tipo == 1: break
-			J.j.yaw += TAU / 16
-		onde = "mira %s, jogador %s, bicho na mira %s, estado %s" % [J.alvo, J.j.p, J.alvoMob != null, J.estado]
-		botao(MOUSE_BUTTON_RIGHT, true)
-		await espera(2)
-		botao(MOUSE_BUTTON_RIGHT, false)
-		if J.j.inv[1].n < n: break
-		J.j.yaw += 1.0
-	confere("coloca bloco com o botão direito", J.j.inv[1] == null or J.j.inv[1].n == n - 1, [J.j.inv[1], onde])
+	J.j.inv[1] = Itens.novo("obsidiana", 5) # bloco 259: não cabe em um byte
+	var onde: String = await coloca(1)
+	confere("coloca bloco com o botão direito", J.j.inv[1].n == 4, [J.j.inv[1], onde])
+	var novo := Vector3i(posto.floor())
+	var obsidiana := func() -> bool: return J.m.pegar(novo.x, novo.y, novo.z) == Jogador_.B.obsidiana
+	confere("o bloco colocado é o de número %d" % Jogador_.B.obsidiana, Jogador_.B.obsidiana > 255 and obsidiana.call(), J.m.pegar(novo.x, novo.y, novo.z))
 	# Vai a 200 blocos e volta: a troca tem de continuar lá, como em chunks() do original. Hoje o Terreno prende na memória o chunk mexido.
 	var casa: Vector3 = J.j.p
 	for lugar in [Vector3(casa.x + 200, 100, casa.z), casa]:
@@ -121,6 +190,7 @@ func roda() -> void:
 			if i > 60 and J.m.chunk(floori(lugar.x) >> 4, floori(lugar.z) >> 4) != null and (lugar == casa or J.m.chunk(a.x >> 4, a.z >> 4) == null): break
 		if lugar != casa: print("  longe, o chunk mexido ", "saiu da memória" if J.m.chunk(a.x >> 4, a.z >> 4) == null else "ficou na memória")
 	confere("de volta, o bloco quebrado continua quebrado", J.m.pegar(a.x, a.y, a.z) != a.id, J.m.pegar(a.x, a.y, a.z))
+	confere("e a obsidiana continua lá", obsidiana.call(), J.m.pegar(novo.x, novo.y, novo.z))
 	await espera(20)
 	confere("salva", Salvar.salvar())
 	var id: String = J.id
@@ -136,7 +206,10 @@ func roda() -> void:
 	J.estado = "jogo"
 	await espera(30)
 	if a: confere("o bloco quebrado continua quebrado", J.m.pegar(a.x, a.y, a.z) != a.id, J.m.pegar(a.x, a.y, a.z))
+	confere("a obsidiana volta com o mundo reaberto", obsidiana.call(), J.m.pegar(novo.x, novo.y, novo.z))
 	confere("não cai pelo chão", absf(J.j.p.y - p.y) < 1, J.j.p)
+	await golpe()
+	await trilho()
 	# Morrer e renascer: a tela de carga fecha e o jogo continua.
 	J.j.inv0 = 0.0
 	Jogador_.ferir(99, "caiu de muito alto", 0, 0, true)
@@ -147,6 +220,7 @@ func roda() -> void:
 	J.j.p.y += 1
 	await espera(60)
 	confere("depois de renascer o jogo anda", J.j.p.y < antes.y + .9, J.j.p)
+	confere("nenhum erro de script", Erros.n == 0, Erros.n)
 	print("jogador na alfa: ", "tudo certo" if not ruins else "%d erros" % ruins, " | falta: ", ", ".join(Falta.vistas.keys()))
 	J.id = null
 	cena.sair()
