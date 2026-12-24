@@ -144,6 +144,40 @@ func _roda() -> void:
 		var q := pior(c.u, tela.ceu.u)
 		ve("tempestade %s, força %d" % [c.tipo, c.n], q[0] < 2e-4, q)
 
+	J.j = {"p": Vector3(100.5, 64, 100.5), "fogueiras": []}
+	Clima.mundo = J.m
+	e = 0
+	for c in g.som:
+		for i in Clima.TUDO: Clima.topo[i * 4] = c.base
+		for d in c.alto: Clima.topo[((100 + int(d[0]) & 63) + (100 + int(d[1]) & 63) * 64) * 4] = 68
+		Clima.nivel = c.nivel
+		Clima.peso[0] = c.chuva
+		var o := Clima.ouvida()
+		e = maxf(e, maxf(absf(o[0] - c.ganho), absf(o[1] - c.corte) / 9000))
+	ve("quanto se ouve da chuva e onde ela abafa", e < 1e-6, e)
+	J.estado = "menu"
+	ve("no menu não chove no ouvido", Clima.ouvida()[0] == 0)
+	J.estado = "jogo"
+	J.j = null
+	Clima.mundo = null
+	J.t = .75
+	J.clima = {"i": 1.0, "n": 3, "tipo": "chuva", "chove": true, "t": 1e9}
+	Ar._peso = {"areia": 0.0, "neve": 0.0, "chuva": 0.0}
+	Ar._nivel = 1.0
+	Ar._raio = 6.0
+	Ar._clarao = 0.0
+	Ar._conta_t = 0
+	e = 0
+	for i in int(g.raio.cai) + 6:
+		Laco.tempo += .1
+		Ar.arBiomas()
+		Ar.arTempo()
+		var quer = g.raio.l[i - int(g.raio.cai) + 1] if i >= int(g.raio.cai) - 1 else null
+		if quer: for a in 3: e = maxf(e, maxf(absf(quer[a] - tela.ceu.u.uAmb[a]), absf(quer[a + 3] - tela.ceu.u.uCorT[a])))
+	ve("o raio cai no mesmo passo, com o mesmo clarão", e < 2e-4, "passo %d, erro %s" % [g.raio.cai, e])
+	Ar._raio = 1e9
+	Ar._clarao = 0.0
+
 	# O ar dos biomas nasce, e some quem está debaixo d'água.
 	J.clima = {"i": 0.0, "n": 1}
 	for b in 8:

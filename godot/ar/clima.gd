@@ -204,8 +204,9 @@ static func desenharChuva(dt: float) -> void:
 	u.uPingo = 0.0 if Ar.qualidade() == "baixa" else peso[0] * Ar.entre([.45, .75, 1], nivel)
 
 # somChuva() do jogo: quanto se ouve (0 a 1) e onde o abafamento corta, em Hz. Quem toca é Som.chuva(ganho, corte).
-static func somChuva() -> void:
-	if mundo == null or not J.estado in ["jogo", "tela"] or peso[0] <= 0: return Laco.tente(Som, "chuva", [0.0, 9000.0])
+static func somChuva() -> void: Laco.tente(Som, "chuva", ouvida())
+static func ouvida() -> Array:
+	if mundo == null or J.j == null or not J.estado in ["jogo", "tela"] or peso[0] <= 0: return [0.0, 9000.0]
 	var p: Vector3 = Vector3(J.j.p[0], J.j.p[1], J.j.p[2])
 	var livre := []
 	var fundo := 1e9
@@ -214,4 +215,4 @@ static func somChuva() -> void:
 		fundo = minf(fundo, absf(no_mapa(p.x + d.x * 6, p.z + d.y * 6)))
 	fundo = maxf(0, fundo - p.y - 4)
 	var aberto: float = livre[0] * .5 + (livre[1] + livre[2] + livre[3] + livre[4]) * .125
-	Laco.tente(Som, "chuva", [peso[0] * (.8 + .2 * nivel) * exp(-fundo / 5) * (.5 + .5 * aberto), 620 * pow(14.5, aberto)])
+	return [peso[0] * (.8 + .2 * nivel) * exp(-fundo / 5) * (.5 + .5 * aberto), 620 * pow(14.5, aberto)]

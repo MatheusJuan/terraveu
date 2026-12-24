@@ -10,9 +10,13 @@ const olho = { p: [.2, 102.1, 5.4], giro: 0, olhar: -.16 }, mao = { pecas: [[m(-
 const reg = JSON.parse(fs.readFileSync(path.join(GERADO, 'mundo/regiao.json'), 'utf8')), agua = reg.vistas.find(v => v.nome === 'agua'), olha = (x, clima) => ({ mundo: 1, p: [x.p[0], x.p[1] + 1.6, x.p[2]], pe: x.p, giro: x.giro, olhar: x.olhar ?? -.12, hora: x.hora ?? .2, tempo: 107, clima }), aqui = { p: reg.inicio, giro: reg.giro };
 const criaturas = fs.existsSync(path.join(GERADO, 'provas/ar/criaturas.json')) ? JSON.parse(fs.readFileSync(path.join(GERADO, 'provas/ar/criaturas.json'), 'utf8')) : []; // de gabarito.mjs
 const mundo = { seco: olha(aqui, null), chuva_2: olha(aqui, ['chuva', 2]), chuva_3: olha(aqui, ['chuva', 3]), neve_3: olha(aqui, ['neve', 3]), neve_1: olha(aqui, ['neve', 1]), areia_3: olha(aqui, ['areia', 3]), agua_chuva: olha(agua, ['chuva', 2]), noite: olha({ ...aqui, hora: .75 }, null), tarde: olha({ ...aqui, giro: 1.5708, olhar: .02, hora: .465 }, null), tarde_agua: olha({ ...agua, giro: 1.5708, olhar: 0, hora: .47 }, null),
+  // Alta e Ultra na cena de verdade (provas/ar_niveis.gd), cada uma com a distância dela.
+  ...Object.fromEntries(['alta', 'ultra'].flatMap(q => [['alfa_' + q, { ...olha({ ...aqui, giro: 1.5708, olhar: .02, hora: .465 }, null), qual: q, alfa: 1, dist: 0 }], ['alfa_' + q + '_dia', { ...olha({ ...aqui, giro: .6, olhar: -.06 }, null), qual: q, alfa: 1, dist: 0 }]])),
   // De frente para a cratera; e a campina com os dois lados achando que é pântano (o recorte do mundo não tem um).
   vulcao: olha({ p: [628.5, 60, 298.5], giro: 3.2, olhar: .16 }, null), pantano: { ...olha({ ...aqui, olhar: .02 }, null), finge: 6 },
   // De frente para o sol, para os raios; e o mesmo entardecer nos outros três níveis, todos com sete chunks à vista.
+  // Do zero e com a mesma sequência de sorteios dos dois lados: o quadro em que o raio cai, e as lufadas nos mesmos lugares.
+  raio: { ...olha({ ...aqui, hora: .7 }, ['chuva', 3]), semente: 7, raio: 1 }, raio_dia: { ...olha(aqui, ['chuva', 3]), semente: 7, raio: 1 }, lufadas_areia: { ...olha(aqui, ['areia', 3]), semente: 11, so: 1 }, lufadas_neve: { ...olha(aqui, ['neve', 3]), semente: 11, so: 1 }, sem_areia: { ...olha(aqui, ['areia', 3]), semente: 11, so: 2 }, sem_neve: { ...olha(aqui, ['neve', 3]), semente: 11, so: 2 }, // so: 1, nada no ar além das lufadas; 2, nem elas
   sol: olha({ ...aqui, giro: -1.9, olhar: .22, hora: .06 }, null), ...Object.fromEntries(['baixa', 'alta', 'ultra'].map(q => ['tarde_' + q, { ...olha({ ...aqui, giro: 1.5708, olhar: .02, hora: .465 }, null), qual: q }])) };
 export const CENAS = {
   pecas_dia: { ...olho, hora: .15, pecas: pecas(DIA), partes: partes(DIA) },

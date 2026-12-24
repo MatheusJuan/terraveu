@@ -12,6 +12,12 @@ static func qualidade() -> String:
 static func entre(v: Array, nivel: float) -> float: # as três forças do tempo, com passagem suave
 	var n0 := mini(1, floori(nivel - 1))
 	return v[n0] + (v[n0 + 1] - v[n0]) * clampf(nivel - 1 - n0, 0, 1)
+# Sorteio de arTempo. Com semente, a mesma sequência que lado.mjs põe no lugar do Math.random: é como as fotos das lufadas se comparam.
+static var semente := 0
+static func _r() -> float:
+	if not semente: return randf()
+	semente = semente * 16807 % 2147483647
+	return semente / 2147483647.0
 static func _al(a: float, b: float) -> float: return a + randf() * (b - a)
 static func _v3(c) -> Vector3: return c if c is Vector3 else Vector3(c[0], c[1], c[2])
 static func bioma(x: float, z: float) -> int: return J.g.coluna(floori(x), floori(z)).bio if J.g != null else Regiao.bioma(x, z)
@@ -272,7 +278,10 @@ static func arTempo() -> void: # src/jogo.js:2355
 	if not _pronto: return
 	var tela := Tela.atual
 	var u := tela.ceu.u
-	if (J.g == null and J.m == null) or not J.clima: return Clima.desenharChuva(_dt)
+	if (J.g == null and J.m == null) or not J.clima:
+		Clima.desenharChuva(_dt)
+		Clima.somChuva()
+		return Laco.tente(Som, "vento", [0.0, 380.0])
 	var p := tela.camera.global_position
 	var aberto := tela.ceu_da_camera
 	var ci: float = J.clima.get("i", 0.0)
@@ -308,9 +317,9 @@ static func arTempo() -> void: # src/jogo.js:2355
 	if tipo == "chuva" and _nivel > 2.5 and ci > .6 and J.estado != "pausa":
 		_raio -= _dt
 		if _raio <= 0:
-			_raio = 5 + randf() * 12
+			_raio = 5 + _r() * 12
 			_clarao = .35
-			_trovao.append([Laco.tempo + .25 + randf() * .9, aberto])
+			_trovao.append([Laco.tempo + .25 + _r() * .9, aberto])
 	while _trovao and Laco.tempo >= _trovao[0][0]: Som.efeito("trovao", _trovao.pop_front()[1])
 	if _clarao > 0:
 		_clarao -= _dt
@@ -326,11 +335,13 @@ static func arTempo() -> void: # src/jogo.js:2355
 		_lufadas.mat.set_shader_parameter("forca", (.34 if areia else .28) * sopro)
 		var v := 17.0 if areia else 12.0
 		for k in _lufadas.fim.size():
-			if Laco.tempo > _lufadas.fim[k] and randf() < _dt * 2 * sopro:
-				var x := p.x + randf() * 70 - 45
-				var z := p.z + randf() * 70 - 35
-				var s := 4 + randf() * 6
-				_lufadas.nasce(k, Vector3(x, maxi(J.g.coluna(floori(x), floori(z)).h, MAR) + 1 + randf() * 5, z), Vector3(v, 0, v * .25), 2.5 + randf() * 2.5, s * .7, s * 1.3, Color.WHITE, fposmod(k * .137, 1))
+			if Laco.tempo > _lufadas.fim[k] and _r() < _dt * 2 * sopro:
+				var x := p.x + _r() * 70 - 45
+				var z := p.z + _r() * 70 - 35
+				var y := maxi(J.g.coluna(floori(x), floori(z)).h, MAR) + 1 + _r() * 5
+				var vida := 2.5 + _r() * 2.5
+				var s := 4 + _r() * 6
+				_lufadas.nasce(k, Vector3(x + v * _dt, y, z + v * .25 * _dt), Vector3(v, 0, v * .25), vida, s * .7, s * 1.3, Color.WHITE, fposmod(k * .137, 1))
 	# Geada na tela: nevasca a céu aberto, e um fio dela nas noites da Geada.
 	_gelo += (_peso.neve * maxf(i * entre([.12, .5, .95], _nivel), aberto * tela.ceu.noite * .22) - _gelo) * minf(1, _dt * .5)
 	var joga: bool = J.j != null and J.estado in ["jogo", "tela"]

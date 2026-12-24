@@ -56,6 +56,9 @@ func _roda() -> void:
 	ve("a primeira chuva não engasga mais que o tempo seco", chuva.slice(0, 8).max() < maxf(normal * 3 + 25, controle.max() * 1.2))
 	ve("chove", Clima.no.visible and Clima.no.multimesh.visible_instance_count > 1000, Clima.no.multimesh.visible_instance_count)
 	await foto("chuva")
+	var toca := func(nome: String) -> float: return Som._lacos[nome].volume_db if Som._lacos.has(nome) and Som._lacos[nome].playing else -99.0
+	ve("a chuva e o vento tocam", toca.call("laco:chuva") > -30 and toca.call("leito:vento") > -45, "%.0f e %.0f dB" % [toca.call("laco:chuva"), toca.call("leito:vento")])
+	ve("o trovão existe", Som.tem("trovao"))
 
 	# Um modelo que ninguém viu ainda, inteiro, na frente da câmera.
 	var base := Transform3D(Basis(), alfa.tela.camera.global_position - alfa.tela.camera.global_basis.z * 5)
@@ -76,6 +79,8 @@ func _roda() -> void:
 	ve("o teto entra no mapa do céu na hora", dentro)
 	await quadros(30)
 	await foto("teto")
+	var o := Clima.ouvida()
+	print("debaixo do teto: ganho %.2f, corte %.0f Hz pedidos ao som" % o)
 
 	var era = J.m
 	Salvar.criarMundo("Outro", "100", 1)
