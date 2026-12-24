@@ -717,9 +717,7 @@ static func quadro() -> void:
 		var f: float = Laco.tente(Jogador_, "forcaTiro")
 		fo.est("--v", snappedf(f, .01))
 		fo.classe("cheio", f >= 1)
-	if J.chegada and not J.pronto and S("#carga").oculto: # viagem: a mesma tela de carga, com outro texto
-		cobrirCarga()
-		S("#carga p").texto = "Viajando"
+	if not J.pronto: J.quadrosProntos = 0 # também na viagem, que volta à carga sem passar por cobrirCarga
 	if J.j and J.pronto and J.cheio:
 		J.quadrosProntos += 1 # alguns quadros desenhados atrás da tela: shaders e sombras ficam prontos antes de ela sair
 		if J.j.get("capPend"): cairCapsula() # tenta até haver chão carregado em volta
