@@ -76,6 +76,13 @@ func _init() -> void:
 	J.dif = 0
 	for i in 3: Chefes.usar(a)
 	confere("no Calmo o sino só canta", Chefes.CH.m == null and disse("No modo Calmo, o sino só canta"))
+	# Arena de outra frente, que os robôs respeitam.
+	Chefes.CH_arenas.append(_arena_de_prova)
+	confere("arena de outra frente vale em CH_arenaEm", Chefes.CH_arenaEm(500, 60, 500) and not Chefes.CH_arenaEm(400, 60, 400))
+	Chefes.CH_arenas.clear()
+	var antes: Dictionary = Chefes.CH
+	Chefes.abrir(null)
+	confere("abrir outro mundo mantém o mesmo CH", is_same(antes, Chefes.CH))
 	# Manto: a queda conta no máximo 6,7 blocos.
 	J.j.veste[1] = {"k": "manto_coruja"}
 	J.j.pico = 120.0
@@ -106,6 +113,7 @@ func _novo_jogo(salvo = null) -> void:
 	J.clima = {"i": 0, "n": 1}
 	D.log.clear()
 	Chefes.abrir(salvo)
+static func _arena_de_prova(x: float, _y: float, _z: float) -> bool: return x == 500
 func disse(t: String) -> bool: return D.log.any(func(l): return l[0] == t or l[0] == "recado" and l[1] == t)
 func confere(o_que: String, certo: bool) -> void:
 	if not certo: falhas += 1

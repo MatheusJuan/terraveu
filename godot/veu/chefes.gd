@@ -6,6 +6,7 @@ const CH_QUASE := .01
 const CH_ARENA := 46.0
 const MAR := 36
 static var CH := novo_estado()
+static var CH_arenas: Array = [] # arena(x, y, z) -> bool de outras frentes: a ruína do Guardião, a cratera da Fênix
 static var CH_LUTA := {} # tipo → { fases, pensa(m, dt), monta(m, centro), acorda(centro, vida), toca(m, dt), desenha(m, t) }
 
 static func novo_estado() -> Dictionary:
@@ -362,6 +363,8 @@ static func CH_arenaEm(x: float, y: float, z: float) -> bool:
 			if t and Urso.dentroDaToca(t, x, y, z): return true
 	for s in (J.g.sinosPerto(x, z) if J.g and J.g.has_method("sinosPerto") else []):
 		if absf(s.x - x) < 7 and z > s.z - 10 and z < s.z + 11 and y > s.h - 5 and y < s.h + 10: return true
+	for f in CH_arenas:
+		if f.call(x, y, z): return true
 	return false
 
 # ---------- encaixe no jogo ----------
@@ -443,7 +446,7 @@ static func guardar() -> Dictionary:
 	if luta: luta = {"t": luta.t, "vida": luta.vida, "centro": [luta.centro[0], luta.centro[1], luta.centro[2]]}
 	return {"volta": CH.volta, "deve": deve, "luta": luta, "chefeDia": J.chefeDia if CH.m != null else null}
 static func abrir(d) -> void:
-	CH = novo_estado()
+	CH.merge(novo_estado(), true) # no mesmo Dictionary, como no original: quem guardou a referência continua certo
 	J.chefeAreia = 0.0
 	if not d: return
 	for k in d.get("volta", {}): CH.volta[k] = int(d.volta[k])
