@@ -31,29 +31,29 @@ O gabarito roda o jogo original no Node, com sorteio de semente fixa e as contas
 | Busca própria de eremita, morcego, sanguessuga e serpente | igual | Nas mesmas levas. A serpente quase não aparece nelas: depende de tempo no mar |
 | `povoarSumidouro` (Lúmias) | igual | Nas mesmas levas, dentro de um sumidouro |
 | Fujão que brota de um cogumelo do mundo | igual | 52 fujões em 252 cogumelos de três lugares: os mesmos blocos nos dois |
-| Peixes, aves e criação: regra | de ofícios | Ver `oficios.md`. Aqui, `BI_ondeLume`, `BI_pescouLume` e o desenho |
+| Peixes, aves e criação: regra | de ofícios | Ver `oficios.md`. Daqui são só `BI_ondeLume` e `BI_pescouLume` |
+| Desenho dos cardumes e das aves | parcial | Mesma conta do original, sem comparação de imagem |
 | Modelos: forma, textura, juntas | igual | Os 24 GLB desta frente, em cinco instantes de cada clipe, a menos de 2 mm. Na salamandra assustada a labareda difere em até 2 cm |
 | `Boneco`: clipe por estado | igual | 55 estados das 25 criaturas com modelo tocam o clipe certo |
 | Corpo da serpente pelo rastro | igual | Gomo a gomo contra a pose do jogo, 0,1 mm |
-| Cabeça da coruja | igual * | A varredura solta bate na foto. O asterisco: quando ela acompanha quem passa, só foi portada, sem foto |
+| Cabeça da coruja | igual | Na foto, tanto a varredura solta quanto a virada para quem passa |
 | Encolher de dor e o vermelho de quem apanha | igual | A diferença de cada junta vem da pose do jogo (`node godot/vida/dor.mjs`), somada ao clipe |
 | Pose misturada | parcial | Um clipe por estado, com transição de 0,16 s |
 | Chicote do cipó no alcance da presa | parcial | Três alcances gravados (2,2, 3,2 e 4,2 blocos), e não o exato |
-| Bolim tosado e os três cogumelos do fujão | igual * | Tosado e cogumelo azul iguais na foto. O asterisco: os outros dois cogumelos não foram fotografados |
+| Bolim tosado e os três cogumelos do fujão | igual | Os quatro na foto |
 | Asa e nadadeira que acendem contra o sol | igual | Mariposa, morcego e serpente na foto. A junta espelhada mostra a face de dentro, como no jogo |
 | As 30 criaturas vivas na alfa | igual | `provas/vida_alfa.gd`: nascem, andam, são feridas, morrem e soltam itens no mundo de verdade, sem erro de script |
-| Aparência de 24 criaturas e da Lúmia | igual * | 26 fotos aos pares (o Bolim também tosado), com mesmo ponto, câmera, hora e instante da pose. Forma, cor, textura e pose batem a olho. O asterisco é da luz, não das criaturas: ver abaixo. O peixe-lume e os quatro do Véu não foram fotografados aqui |
+| Aparência das 26 | igual | 30 fotos aos pares, com mesmo ponto, câmera, hora e instante da pose: forma, cor, textura, luz e pose batem a olho. Os quatro do Véu não foram fotografados aqui |
 | Sons das criaturas | depende do som | Pedidos com os números do original |
 
 ## O que a foto ainda mostra de diferente
 
-A diferença média por pixel é de 9,6 em 255 no meio da foto, onde está a criatura, e de 7,8 no resto. O que se vê a olho são três coisas da luz geral, fora desta frente:
+Nas 30 fotos, a claridade média é a mesma (132,8 no jogo e 133,0 no Godot). A diferença média por pixel é de 7,1 em 255 no meio da foto, onde está a criatura, e de 4,6 no resto. A olho sobram duas coisas, que vêm do cenário comum e não das criaturas:
 
-- a imagem do Godot sai 3,9% mais escura, no cenário e na criatura, e isso sozinho responde por mais da metade da diferença;
-- o clarão em volta do que tem luz própria é mais fraco: olho do lobo, mancha da mariposa, casco do cascudo;
-- a sombra das criaturas tem a borda mais dura.
+- o clarão em volta do que tem luz própria é um pouco mais fraco, como no olho do lobo;
+- a sombra no chão tem a borda um pouco mais dura.
 
-A nadadeira da serpente aparece em outra fase da batida. É da foto: a fase acumula por quadro, e cada lado rodou um número diferente deles.
+A nadadeira da serpente e a boca do lobo aparecem em outro ponto do movimento. É da foto: o jogo fica parado no mesmo instante do golpe por 90 quadros, e o clipe passa por ele andando.
 
 ## Ainda em aberto
 
