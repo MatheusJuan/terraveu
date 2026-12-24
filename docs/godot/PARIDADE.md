@@ -5,7 +5,7 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas em [paridad
 | Frente | Igual | Parcial | Falta | Em outra frente |
 |---|---|---|---|---|
 | [mundo](paridade/mundo.md) | 11 | 2 | 0 | 0 |
-| [ar](paridade/ar.md) | 22 | 3 | 0 | 0 |
+| [ar](paridade/ar.md) | 22 | 4 | 0 | 0 |
 | [jogador](paridade/jogador.md) | 25 | 1 | 0 | 0 |
 | [oficios](paridade/oficios.md) | 20 | 3 | 0 | 0 |
 | [vida](paridade/vida.md) | 18 | 3 | 0 | 0 |
@@ -13,7 +13,7 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas em [paridad
 | [magia](paridade/magia.md) | 22 | 4 | 0 | 0 |
 | [robos](paridade/robos.md) | 29 | 4 | 0 | 0 |
 | [tela](paridade/tela.md) | 18 | 6 | 0 | 0 |
-| **Total** | **177** | **29** | **0** | **1** |
+| **Total** | **177** | **30** | **0** | **1** |
 
 ## Tudo o que não está igual
 
@@ -21,8 +21,9 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas em [paridad
 |---|---|---|---|
 | mundo | `Blocar.por`: árvore do Véu que perde o chão, metade de baú grande, letreiro e fogueira | parcial | Traduzido; sem comparação aqui |
 | mundo | Malha depois de trocar um bloco | parcial | O jogo refaz no mesmo quadro; aqui aparece um quadro depois |
-| ar | Luz volumétrica | parcial | Mesma conta; a sombra vem do mapa do céu, e não do mapa de sombra, que o Godot não empresta. Foto `tarde`. Grão igual ao do jogo, 1,0 (era 3,25) |
-| ar | Brilho em volta das luzes | parcial | É o do motor, com força e pesos medidos contra as fotos. Peças acesas de noite: 2,1 (eram 3,6); de dia: 1,3 (era 1,8). O formato do halo ainda não é idêntico |
+| ar | Luz volumétrica | parcial | Agora pergunta ao sol de verdade: `MapaSol` refaz o mapa de sombra do jogo, com chão, copas (Alta e Ultra), criaturas e peças, e o passe tem metade da resolução, como lá. O que ela soma à imagem, isolado, com sol de frente: 7,21 contra 7,26 na Média; 6,55 contra 6,57 e 6,86 contra 6,92 na Alta; 15,9 contra 16,1 sobre a água. Difere: mapa com metade do lado, refeito a cada 4 quadros na Média, 3 na Alta e 2 na Ultra, uma leitura por passo em vez de quatro, e bloco vazado do chão conta como cheio |
+| ar | Sombra do sol | parcial | É a do motor, com o viés de `sombra()`. Corrigido: ela sumia a 120 blocos de profundidade, e copas ao longe ficavam acesas contra o sol; agora vai até 168. Difere: um fio claro no topo de algumas copas, na Alta e na Ultra, e o borrão da borda |
+| ar | Cenas de sol, a imagem inteira | parcial | `node godot/ferramentas/lado-sol.mjs`: 20 cenas na alfa e no original 1.57.0, mesma semente, lugar, câmera, hora e qualidade. Diferença mediana de 0,3 a 2 em 255. O que sobra é nuvem e capim em outro instante do vento, e a borda das copas. Água com sol baixo, temporal, meio-dia, Baixa e Ultra vistos lado a lado |
 | ar | Som da chuva e do vento | parcial | Cada um no seu barramento, com o filtro do jogo. A resposta, gravada antes e depois do filtro, bate com a do navegador até 0,1 dB: chuva em 620, 2361 e 8990 Hz, vento em 380 e 700 Hz (`provas/ar_som.gd`). Ganho e corte em seis situações de teto, erro zero contra o Node. Na cena, 623 Hz no barramento debaixo do teto. A gravação da chuva já traz o corte de 9000 Hz: a céu aberto sobra até 1 dB acima de 5 kHz. Ninguém ouviu |
 | jogador | Muda, plantação e folha de fruta que crescem | parcial | `Receitas.maquinas` conta o tempo e chama a frente oficios, que prova o resto |
 | oficios | Construtor: cliques, arrasto, faixas e clima | parcial | Cliques de verdade na página. Os valores esperados foram lidos do código do original, não gerados por ele. Pela cena: tecla E, vagas 1 a 9, busca escrita no teclado, troca de aba, itens visíveis na lista e X |

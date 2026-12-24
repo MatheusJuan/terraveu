@@ -8,6 +8,7 @@ config/description="Porte experimental da alfa do Terravéu para o Godot"
 config/version="0.2.0"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Terraveu-Godot-Alfa"
+config/custom_user_dir_name.previa="Terraveu-Godot-Previa"
 run/main_scene="res://cenas/alfa.tscn"
 config/features=PackedStringArray("4.6")
 boot_splash/show_image=false
