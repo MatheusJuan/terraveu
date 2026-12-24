@@ -12,8 +12,8 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 | Chão molhado e anéis na água | igual | Fotos `chuva_3` e `agua_chuva`: média 2,7 e 3,8 |
 | Mapa do céu (nada cai sob teto) | igual | Andando e trocando blocos, dá no mesmo que reler tudo: `provas/ar_conta.gd` |
 | Geada na tela | igual | O desenho é o canvas do próprio jogo, em `gerado/ar/geada.gz` |
-| Raios e trovão | parcial | Clarão portado, sem foto. O som depende de `Som.efeito("trovao")` |
-| Lufadas de areia e neve | parcial | Portadas e visíveis; sem comparação própria |
+| Raios e trovão | igual | O raio cai no mesmo passo (82) com o mesmo clarão, erro de 2e-8: `provas/ar_conta.gd`. Fotos no quadro em que ele cai: média 2,7 de noite e 2,6 de dia. O trovão toca por `Som.efeito("trovao")`, até 1,15 s depois |
+| Lufadas de areia e neve | igual | Sozinhas no ar, com a mesma sequência de sorteios dos dois lados: média 0,75 na areia e 0,80 na neve; o desenho da poeira coincide em 97% e 96% |
 | `part`, `particulas`, `estilhaco` | igual | Queda, batida e fim contra o Node, erro de 3e-5; teto de 260 |
 | `desenharFogos` | igual | Trinta labaredas em três instantes contra o Node: matriz, cor e luz com erro de 5e-7 |
 | `faiscas`, `fogos`, `fumaca` | igual | Faixas de lugar, velocidade e vida, e a fumaça da cápsula só nos três primeiros dias: `provas/ar_conta.gd`. O estalo depende de `Som.estalo` |
@@ -24,11 +24,11 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 | Lanterna e luzes de magia (cinco vagas) | igual | Foto `pecas_magia`: média 2,2, igual à da cena sem elas |
 | Luz volumétrica | parcial | Mesma conta; a sombra vem do mapa do céu, e não do mapa de sombra, que o Godot não empresta. Foto `tarde`. Grão igual ao do jogo, 1,0 (era 3,25) |
 | Raios de sol | igual | Foto `sol`, de frente para ele: média 4,0. Grão por ponto: 0,75 contra 0,50 do jogo (era 2,75) |
-| Sombra do sol | igual | O mapa é o do motor; o viés é a conta de `sombra()`, posta no sombreador com `LIGHT_VERTEX`. Fotos: quatro criaturas na mesma pose a 2,1 de manhã e 1,2 à tarde; Alta e Ultra a 5,5 e 5,4 (eram 14,8), com planta e árvore fazendo sombra. **Depende da frente mundo:** ligar `cast_shadow` de `planta`, `arv` e `arvL` quando `Tela.QUAL[...].tapas > 6` |
+| Sombra do sol | igual | O mapa é o do motor; o viés é a conta de `sombra()`, posta no sombreador com `LIGHT_VERTEX`. Fotos: quatro criaturas na mesma pose a 2,1 de manhã e 1,2 à tarde; Alta e Ultra a 5,5 e 5,4 (eram 14,8), com planta e árvore fazendo sombra. Na cena, `terreno.gd` liga a sombra de `planta`, `arv` e `arvL` só na Alta e na Ultra (`provas/ar_alfa.gd`: 531 de 531 nós nelas, zero na Média e na Baixa). Custo na Alta, alternando na mesma abertura: 24,3 ms com, 23,8 ms sem |
 | Brilho em volta das luzes | parcial | É o do motor, com força e pesos medidos contra as fotos. Peças acesas de noite: 2,1 (eram 3,6); de dia: 1,3 (era 1,8). O formato do halo ainda não é idêntico |
 | Contorno do bloco e rachadura | igual | Sombreador da POC; posição e progresso em `provas/ar_conta.gd` |
-| Qualidades, distância e resolução dinâmica | igual | Tabela `QUAL` comparada com a do jogo; queda e volta da resolução em `provas/ar_conta.gd`. Fotos do mesmo entardecer: Média 3,5, Baixa 5,4, Alta 5,5, Ultra 5,4 |
-| Som da chuva e do vento | falta | O ar já chama `Som.chuva(ganho, corte)` e `Som.vento(ganho, freq)`; quem toca é a frente tela |
+| Qualidades, distância e resolução dinâmica | igual | Tabela `QUAL` comparada com a do jogo; queda e volta da resolução em `provas/ar_conta.gd`. Fotos do mesmo entardecer: Média 3,5, Baixa 5,4, Alta 5,5, Ultra 5,4. **Na cena da alfa** (`provas/ar_niveis.gd`), com a distância de cada uma (9 e 13 chunks): abrem sem erro, sem função faltando e fecham com 0. Fotos: Alta 5,8 no entardecer e 2,6 de dia; Ultra 5,8 e 2,8. Em jogo, 1280 × 720: 26 ms na Alta e 35 ms na Ultra, com outras sessões rodando |
+| Som da chuva e do vento | parcial | Cada um no seu barramento, com o filtro do jogo. A resposta, gravada antes e depois do filtro, bate com a do navegador até 0,1 dB: chuva em 620, 2361 e 8990 Hz, vento em 380 e 700 Hz (`provas/ar_som.gd`). Ganho e corte em seis situações de teto, erro zero contra o Node. Na cena, 623 Hz no barramento debaixo do teto. A gravação da chuva já traz o corte de 9000 Hz: a céu aberto sobra até 1 dB acima de 5 kHz. Ninguém ouviu |
 
 **Custo na CPU:** 1,4 ms por quadro num temporal andando, com a máquina ocupada (`provas/ar_custo.gd`).
 

@@ -12,6 +12,7 @@ func _roda() -> void:
 	tela.sol.directional_shadow_max_distance = 112
 	RenderingServer.directional_shadow_atlas_set_size(1536, false)
 	if r.cenas.any(func(c): return c.has("mundo")): await _abre_mundo()
+	r.cenas = r.cenas.filter(func(c): return not c.has("alfa"))
 	for c in r.cenas:
 		if c.has("mundo"): await _no_mundo(c)
 		else:
@@ -45,18 +46,22 @@ class Chao:
 		return {"h": h, "bio": finge if finge else Regiao.bioma(x, z), "poca": true}
 
 var terreno: Terreno
+var _chao := Chao.new()
+var _real
 var _nivel := ""
 func _abre_mundo() -> void:
 	Regiao.carregar()
 	Blocos.carregar()
 	Malhas.preparar(12, 14)
+	_real = Blocar.gerador(int(Regiao.info.semente), int(Regiao.info.geracao))
+	J.g = _real
 	terreno = Terreno.new()
 	terreno.abrir({})
 	tela.mundo.add_child(terreno)
 	terreno.mudar_qualidade(7, true, 304.0)
 	J.m = terreno.mundo
-	J.g = Chao.new()
-	J.g.m = terreno.mundo
+	_chao.m = terreno.mundo
+	J.g = _real
 	J.estado = "foto" # como do outro lado: a geada é uma camada à parte, que a foto do jogo não pega
 	J.criativo = true
 
@@ -83,19 +88,24 @@ func _no_mundo(c: Dictionary) -> void:
 		terreno.atualizar(_v(c.pe))
 		await process_frame
 		if terreno.cheio and i > 12: break
-	for n in terreno.find_children("*", "MeshInstance3D", true, false): # planta e árvore fazem sombra na Alta e na Ultra (tapas acima de 6)
-		if str(n.name) in ["planta", "arv", "arvL"]: n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Tela.QUAL[_nivel].tapas > 6 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	J.clima = {"chove": true, "i": 1.0, "n": int(c.clima[1]), "t": 1e9, "tipo": c.clima[0]} if c.clima else {"chove": false, "i": 0.0, "n": 1, "t": 1e9}
 	Laco.tempo = c.tempo - 6
 	Clima.refazer()
 	Clima.molha = 0.0 # seco: a cena anterior pode ter sido um temporal
-	J.g.finge = int(c.get("finge", 0))
+	_chao.finge = int(c.get("finge", 0))
+	J.g = _chao if _chao.finge else _real
 	var olho := _v(c.p)
 	Corpo_.ceu = (Ar.luzEm(olho).x / 15) ** 2
+	Ar.semente = 0
 	var gasto := 0
-	for i in 90: # trinta quadros de verdade, para medir; depois, seis segundos em passos largos
+	var passos := 90
+	if c.has("raio"): passos = 170
+	var n := 0
+	for i in passos: # trinta quadros de verdade, para medir; depois, seis segundos em passos largos
 		var dt := .1 if i >= 30 else 1 / 60.0
-		if i == 30: Laco.tempo = c.tempo - 6
+		if i == 30:
+			Laco.tempo = c.tempo - 6
+			if c.has("semente"): _do_zero(c)
 		Laco.tempo += dt
 		RenderingServer.global_shader_parameter_set("uTempo", Laco.tempo)
 		terreno.atualizar(_v(c.pe))
@@ -107,11 +117,32 @@ func _no_mundo(c: Dictionary) -> void:
 		Ar.desenharPart()
 		Desenho.fim_do_quadro()
 		Ar.fecha(dt)
+		var so := int(c.get("so", 0)) # 1: nada no ar além das lufadas; 2: nem elas
+		if so:
+			for o in [Ar._vida.no, Ar._biomas.no, Clima.no]: o.visible = false
+			if so == 2: Ar._lufadas.no.visible = false
+			J.part.clear()
 		if i >= 5 and i < 30: gasto += Time.get_ticks_usec() - t
 		await process_frame
+		n = i - 29
+		if c.has("raio") and i >= 30 and Ar._clarao > 0: break # o quadro em que ele cai
+	Ar.semente = 0
 	var diz := {}
 	for k in ["uFecha", "uCob", "uCorT", "uNev", "uBruma", "uAmb", "uLuzCor", "uMolha", "uPingo", "uMao"]: diz[k] = tela.ceu.u[k]
-	print("godot %s uCeuCam %.4f %s exp %.3f desenha %d olho %s; ar em %.2f ms por quadro" % [c.nome, tela.ceu_da_camera, diz, tela.exposicao, Clima.no.multimesh.visible_instance_count if Clima.no.visible else 0, Ar.luzEm(olho), gasto / 25000.0])
+	print("godot %s uCeuCam %.4f %s exp %.3f passos %d desenha %d olho %s; ar em %.2f ms por quadro" % [c.nome, tela.ceu_da_camera, diz, tela.exposicao, n, Clima.no.multimesh.visible_instance_count if Clima.no.visible else 0, Ar.luzEm(olho), gasto / 25000.0])
+
+# O estado de criarTempo recém-criado, com o sorteio que a prova repete.
+func _do_zero(c: Dictionary) -> void:
+	Ar.semente = int(c.semente)
+	Ar._antes = Laco.tempo
+	Ar._nivel = 1.0
+	Ar._raio = 6.0
+	Ar._clarao = 0.0
+	Ar._trovao = []
+	Ar._conta_t = 0
+	for k in Ar._peso: Ar._peso[k] = 0.0
+	Ar._lufadas.esvazia()
+	Clima.molha = 0.0
 
 func _mat(l: Array) -> Transform3D: return Transform3D(Vector3(l[0], l[4], l[8]), Vector3(l[1], l[5], l[9]), Vector3(l[2], l[6], l[10]), Vector3(l[3], l[7], l[11]))
 func _v(l: Array) -> Vector3: return Vector3(l[0], l[1], l[2])
