@@ -28,8 +28,8 @@ function modelo(k, f) {
     const pre = c.volta ? Math.min(FPS, n >> 2) : 0, aquece = Math.round((c.aquece ?? (c.volta ? 3 : 1)) * FPS), m = novo(), dt = 1 / FPS / 2, quadros = []; let t = 100;
     const roda = tempo => { const quer = c.passo(m, tempo, dt) || 0, vai = c.ciclos ? v : quer; m.anda = vai; m.v[0] = 0; m.v[2] = -vai; m.p[2] -= vai * dt; m.fase += (1 + vai * 1.6) * dt; t += dt; return pose(m, t, dt); };
     for (let i = 0; i < aquece * 2; i++) roda(c.volta ? 0 : -1); let fora = roda(c.volta ? 0 : -1); // golpe: assenta parado antes de começar
-    for (let q = -pre; q <= n; q++) { const Ms = {}; for (const j in F.M) Ms[j] = F.M[j].clone(); for (const s of soltas(f, F, m, t)) { Ms[s.id] = s.M; if (!peças.has(s.id)) peças.set(s.id, s); } quadros[q + pre] = { M: Ms, fora: { ...fora } }; if (q < n) for (let i = 0; i < 2; i++) fora = roda(q / FPS + (i + 1) * dt); }
-    clipes[nome] = { n, pre, quadros, v, volta: !!c.volta };
+    let comeca; for (let q = -pre; q <= n; q++) { if (!q) comeca = t; const Ms = {}; for (const j in F.M) Ms[j] = F.M[j].clone(); for (const s of soltas(f, F, m, t)) { Ms[s.id] = s.M; if (!peças.has(s.id)) peças.set(s.id, s); } quadros[q + pre] = { M: Ms, fora: { ...fora } }; if (q < n) for (let i = 0; i < 2; i++) fora = roda(q / FPS + (i + 1) * dt); }
+    clipes[nome] = { n, pre, quadros, v, volta: !!c.volta, comeca };
   }
   F.por = por;
   // Quem aparece quando: junta que nunca aparece não vai; a que às vezes some ganha um osso só para a malha, que encolhe a quase nada.
@@ -86,7 +86,7 @@ function modelo(k, f) {
   const r3 = l => l.map(v => +v.toFixed(5)), bytes = glb.bytes(), tris = Object.values(partesDe).reduce((a, v) => a + v, 0);
   const man = { modelo: k, nome: f.nome, fonte: f.fonte, frente: '-z', chao: 'y = 0', altura: f.altura, caixa: b.map(r3), triangulos: tris, ossos: nomes.length, quadrosPorSegundo: FPS, erroMaximoMm: +(pior * 1000).toFixed(4), materiais,
     juntas: nomes.slice(1).map(n => ({ nome: n, pai: glb.j.nodes.findIndex(o => o.children?.includes(nos[indice[n]])) >= 0 ? n.endsWith('_some') ? n.slice(0, -5) : paiDe(n) || 'raiz' : null, pivo: r3(new V3().setFromMatrixPosition(ondeEstava[n.replace(/_some$/, '')]).toArray()), triangulos: partesDe[n.replace(/_some$/, '')] || 0 })), escondidas: Object.keys(F.juntas).filter(j => !desenhadas.includes(j)),
-    clipes: Object.entries(clipes).map(([nome, c]) => ({ nome, segundos: +(c.n / FPS).toFixed(4), volta: c.volta, velocidade: +c.v.toFixed(4), emendaSegundos: +(c.pre / FPS).toFixed(3), erroMm: +(erro[nome] * 1000).toFixed(4) })), ...(f.brasa !== undefined && { brasa: { calor: f.brasa, nota: 'no jogo a cor muda com o calor; aqui ela é fixa' } }) };
+    clipes: Object.entries(clipes).map(([nome, c]) => ({ nome, segundos: +(c.n / FPS).toFixed(4), volta: c.volta, velocidade: +c.v.toFixed(4), relogio: +c.comeca.toFixed(5), emendaSegundos: +(c.pre / FPS).toFixed(3), erroMm: +(erro[nome] * 1000).toFixed(4) })), ...(f.brasa !== undefined && { brasa: { calor: f.brasa, nota: 'no jogo a cor muda com o calor; aqui ela é fixa' } }) };
   // Onde cada junta tem de estar em cinco instantes de cada clipe: o teste do Godot confere contra isto.
   const prova = Object.fromEntries(Object.entries(anim).map(([nome, f_]) => { const G = i => { const g = {}; for (const j of ossos) { const A = new M4().compose(P.fromArray(f_[i][j], 0), Q.fromArray(f_[i][j], 3), S.fromArray(f_[i][j], 7)); g[j] = paiDe(j) ? A.premultiply(g[paiDe(j)]) : A; } return Object.fromEntries(Object.entries(g).filter(([j]) => partesDe[j]).map(([j, M]) => [j, r3(M.elements.filter((_, e) => e % 4 < 3))])); }; return [nome, [0, .2, .45, .7, 1].map(x => Math.round(x * (f_.length - 1))).map(i => ({ t: i / FPS, juntas: G(i) }))]; }));
   gravar(`modelos/${k}.glb`, bytes); gravar(`modelos/${k}.json`, JSON.stringify(man, null, 1)); gravar(`provas/${k}.json`, JSON.stringify(prova));
