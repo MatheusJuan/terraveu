@@ -9,6 +9,16 @@ static var _img := {}
 static var _svgs := {}
 static var de_fora := {} # nome → Texture2D: quem desenha ícone em tempo de jogo põe aqui
 
+static func larga() -> void:
+	for m in _mats.values(): RS.free_rid(m[0])
+	_mats.clear()
+	_img.clear()
+	_svgs.clear()
+	de_fora.clear()
+	_sombreador = null
+	_embaca = null
+	Letra.larga()
+
 # ---------- imagens ----------
 # src pode ser "icone:tabua", "retrato:bolim", "logo", "jato", "estudio" ou um data: inteiro.
 static func imagem(nome: String) -> Texture2D:
@@ -282,13 +292,24 @@ static func _tem_caixa(cs: Dictionary) -> bool:
 		if w != "0px" and w != "0": return true
 	return false
 
+# Caixas de mesmo estilo e tamanho dividem o material: menos para montar e menos para a placa trocar.
+static var _mats := {} # "estilo|largura|altura" → [material, folga]
 static func caixa(e: Elem, sombra = null) -> void:
 	var it: RID = e.ci.r
 	RS.canvas_item_clear(it)
 	var cs := e.cs
-	if not _tem_caixa(cs) and not sombra:
+	var ch := ""
+	if cs.get("_puro") and sombra == null and not cs.has("mask") and not cs.has("clip-path") and not (e.pai and e.pai.cs.has("mask")): ch = "%d|%.2f|%.2f" % [cs._id, e.w, e.h]
+	if ch and _mats.has(ch):
 		if e.ci.has("m"):
-			RS.canvas_item_set_material(it, RID())
+			RS.free_rid(e.ci.m)
+			e.ci.erase("m")
+		RS.canvas_item_set_material(it, _mats[ch][0])
+		RS.canvas_item_add_rect(it, Rect2(-_mats[ch][1], -_mats[ch][1], e.w + _mats[ch][1] * 2, e.h + _mats[ch][1] * 2), Color.WHITE)
+		return
+	if not _tem_caixa(cs) and not sombra:
+		RS.canvas_item_set_material(it, RID())
+		if e.ci.has("m"):
 			RS.free_rid(e.ci.m)
 			e.ci.erase("m")
 		return
@@ -312,7 +333,7 @@ static func caixa(e: Elem, sombra = null) -> void:
 			pts.append(Vector2(Css.medida(q[0], e.w, f), Css.medida(q[1], e.h, f)))
 		var c0: Array = camadas(cs)
 		if c0:
-			if e.ci.has("m"): RS.canvas_item_set_material(it, RID())
+			RS.canvas_item_set_material(it, RID())
 			var tri := Geometry2D.triangulate_polygon(pts)
 			var cc := PackedColorArray()
 			cc.resize(pts.size())
@@ -323,7 +344,7 @@ static func caixa(e: Elem, sombra = null) -> void:
 		if not _sombreador: _sombreador = load("res://tela/caixa.gdshader")
 		e.ci.m = RS.material_create()
 		RS.material_set_shader(e.ci.m, _sombreador.get_rid())
-		RS.canvas_item_set_material(it, e.ci.m)
+	RS.canvas_item_set_material(it, e.ci.m)
 	var m: RID = e.ci.m
 	var o := {"cam": PackedVector4Array(), "geo": PackedVector4Array(), "dir": PackedVector4Array(), "cor": PackedVector4Array(), "pos": PackedFloat32Array()}
 	var mas = cs.get("mask", e.pai.cs.get("mask") if e.pai and e.pai.ci.get("m") and e.pai.cs.has("mask") else null)
@@ -362,6 +383,9 @@ static func caixa(e: Elem, sombra = null) -> void:
 	RS.material_set_param(m, "masn", 1 if mas != null else 0)
 	RS.material_set_param(m, "masx", transforma(e, str(cs.get("transform", ""))).x.x if mas != null and not cs.has("mask") else 1.0)
 	RS.canvas_item_add_rect(it, Rect2(-folga, -folga, e.w + folga * 2, e.h + folga * 2), Color.WHITE)
+	if ch and _mats.size() < 3000: # daqui em diante é de todos: ninguém solta sozinho
+		_mats[ch] = [m, folga]
+		e.ci.erase("m")
 static func _enche(a: PackedVector4Array, n: int) -> void: a.resize(n)
 
 static func conteudo(e: Elem) -> void:
@@ -461,6 +485,7 @@ static func origem(e: Elem) -> Vector2:
 	if t == "left": t = "0 50%"
 	var l := Css.separa(t, " ")
 	return Vector2(Css.medida(l[0], e.w, Tracado.fs(e)), Css.medida(l[1] if l.size() > 1 else "50%", e.h, Tracado.fs(e)))
+static var _giros := {} # transform já lido, por texto e tamanho
 # transform e opacidade podem vir de uma animação em curso.
 static func lugar(e: Elem) -> void:
 	var t: String = e.anim.get("transform", str(e.cs.get("transform", "")))
@@ -468,8 +493,12 @@ static func lugar(e: Elem) -> void:
 	if e.pag and e.pag.fixos.has(e): p = e.pag.retangulo(e).position
 	var m := Transform2D(0, p)
 	if t != "" and t != "none" or e.cs.has("translate"):
-		var o := origem(e)
-		m = m * Transform2D(0, o) * transforma(e, t) * Transform2D(0, -o)
+		var k := "%s|%s|%s|%.1f|%.1f|%.1f" % [t, e.cs.get("translate"), e.cs.get("transform-origin"), e.w, e.h, Tracado.fs(e)]
+		if not _giros.has(k):
+			if _giros.size() > 2000: _giros.clear()
+			var o := origem(e)
+			_giros[k] = Transform2D(0, o) * transforma(e, t) * Transform2D(0, -o)
+		m = m * _giros[k]
 	RS.canvas_item_set_transform(e.ci.r, m)
 	if e.pai and e.pai.cs.has("mask"): # máscara do pai: a barra recorta no desenho, o texto esmaece inteiro
 		if e.ci.has("m"): RS.material_set_param(e.ci.m, "masx", m.x.x)
@@ -493,7 +522,9 @@ static func pinta(e: Elem, no: RID, ordem: int) -> void:
 	var cs := e.cs
 	if not e.ci.has("r"):
 		e.ci.r = RS.canvas_item_create()
-	RS.canvas_item_set_parent(e.ci.r, no)
+	if e.ci.get("pai") != no: # pendurar de novo joga o item para o fim da fila
+		e.ci.pai = no
+		RS.canvas_item_set_parent(e.ci.r, no)
 	RS.canvas_item_set_draw_index(e.ci.r, ordem)
 	var corta: bool = cs.get("overflow", "visible") != "visible"
 	var redondo: bool = e.tag == "canvas" and cs.has("border-radius")

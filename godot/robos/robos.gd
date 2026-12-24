@@ -104,12 +104,12 @@ static func RO_estado(r: Dictionary, est: String) -> void:
 	var v := RO_som(r.p)
 	if v <= 0: return
 	if problema(est):
-		RoSom.tom(420 * g, 300 * g, .16, .2 * v, "square")
-		RoSom.tom(300 * g, 220 * g, .22, .2 * v, "square", .17)
-	elif est == "carregando": RoSom.tom(360 * g, 760 * g, .3, .14 * v, "triangle")
+		Som.tom(420 * g, 300 * g, .16, .2 * v, "square")
+		Som.tom(300 * g, 220 * g, .22, .2 * v, "square", .17)
+	elif est == "carregando": Som.tom(360 * g, 760 * g, .3, .14 * v, "triangle")
 	elif era or est == "lutando":
-		RoSom.tom(620 * g, 900 * g, .09, .15 * v, "triangle")
-		RoSom.tom(900 * g, 1240 * g, .12, .15 * v, "triangle", .1)
+		Som.tom(620 * g, 900 * g, .09, .15 * v, "triangle")
+		Som.tom(900 * g, 1240 * g, .12, .15 * v, "triangle", .1)
 
 # ---------- mundo carregado ----------
 static func RO_chunk(x: float, z: float) -> bool: return J.m.chunk(floori(x) >> 4, floori(z) >> 4) != null
@@ -183,11 +183,18 @@ class Busca:
 	var ey := 0
 	var ez := 0
 	var alvo: Array
-	var serve: Callable
-	func _init(r: Dictionary, a: Array, s: Callable) -> void:
+	# Onde serve parar. São dados, e não uma função guardada: função viva num robô derruba o Godot quando o jogo fecha.
+	var ponto = null # só esta célula
+	var acao := "" # o que a ação pede, em RoTarefas.serve()
+	var alc := 0.0 # ou perto do alvo: até alc, a folga ou mais, de ymin para cima
+	var folga := 0.0
+	var ymin := -999
+	var aoLado := false # nunca na coluna do alvo
+	var semDoca := false # nem na própria estação
+	func _init(r: Dictionary, a: Array, onde: Dictionary) -> void:
+		for k in onde: set(k, onde[k])
 		if Robos._tipo.is_empty(): Robos._tipos()
 		alvo = a
-		serve = s
 		voa = true if Robos.RO_TIPOS[r.t].get("voa") else false
 		sx = floori(r.p.x)
 		sy = floori(r.p.y + .15)
@@ -197,6 +204,12 @@ class Busca:
 		ez = r.e[2]
 		cel.resize(LARG * LARG * ALT)
 		_poe(sx, sy, sz, 0.0, -1)
+	func serve(x: int, y: int, z: int) -> bool:
+		if ponto: return x == ponto[0] and y == ponto[1] and z == ponto[2]
+		if semDoca and x == ex and y == ey and z == ez or aoLado and x == alvo[0] and z == alvo[2]: return false
+		if acao: return RoTarefas.serve(acao, x - alvo[0], y - alvo[1], z - alvo[2])
+		var d := Robos.RO_dist(x, y, z, alvo)
+		return d <= alc and d >= folga and y >= ymin
 	func _c(x: int, y: int, z: int) -> int:
 		var i := (x - sx + 41) + (z - sz + 41) * LARG + (y - sy + 28) * LARG * LARG
 		var f := cel[i]
@@ -262,7 +275,7 @@ class Busca:
 			var x := X[n]
 			var y := Y[n]
 			var z := Z[n]
-			if serve.call(x, y, z):
+			if serve(x, y, z):
 				fim = n
 				pronta = true
 				break
@@ -332,8 +345,8 @@ static func RO_buscar(r: Dictionary, dt: float) -> int:
 	v.busca = null
 	return -1
 # A busca inteira de uma vez. Quem pode esperar usa a Busca aos poucos, como RO_ir.
-static func RO_rota(r: Dictionary, alvo: Array, serve: Callable):
-	var b := Busca.new(r, alvo, serve)
+static func RO_rota(r: Dictionary, alvo: Array, onde: Dictionary):
+	var b := Busca.new(r, alvo, onde)
 	b.anda(RO_NOS + 1)
 	return b.caminho(r)
 # Células viram posições. Quem voa corta caminho em linha reta quando nada está no meio.
@@ -410,17 +423,15 @@ static func RO_ir(r: Dictionary, f: Dictionary, dt: float) -> String:
 		if v.get("rk") != k or not v.get("busca"):
 			var alc: float = A.get("alc", 1.5)
 			var cima: bool = A.get("cima", false) and RO_TIPOS[r.t].get("voa", false)
-			var longe := func(x, y, z) -> bool: return x != r.e[0] or z != r.e[2] or y != r.e[1] or RO_naDoca(r)
+			var longe := not RO_naDoca(r)
 			var l := []
-			if "serve" in A.get("_funcoes", []): l = [func(x, y, z): return RoTarefas.serve(f.a, x - alvo[0], y - alvo[1], z - alvo[2]) and longe.call(x, y, z)]
-			elif A.get("casa"): l = [func(x, y, z): return x == alvo[0] and y == alvo[1] and z == alvo[2]]
+			if "serve" in A.get("_funcoes", []): l = [{"acao": f.a, "semDoca": longe}]
+			elif A.get("casa"): l = [{"ponto": alvo}]
 			else:
 				# Quem voa trabalha bem em cima do alvo; se houver um teto ali, serve o lado.
-				if cima and not SOLIDO[J.m.pegar(alvo[0], alvo[1] + 1, alvo[2])]: l.append(func(x, y, z): return x == alvo[0] and z == alvo[2] and y == alvo[1] + 1)
+				if cima and not SOLIDO[J.m.pegar(alvo[0], alvo[1] + 1, alvo[2])]: l.append({"ponto": [alvo[0], alvo[1] + 1, alvo[2]]})
 				for folga in [f.folga, 0] if f.get("folga") else [0]: # distância mínima preferida, para alvo largo
-					l.append(func(x, y, z):
-						var d := RO_dist(x, y, z, alvo)
-						return d <= alc and d >= folga and y >= alvo[1] - (0 if cima else 1) and longe.call(x, y, z))
+					l.append({"alc": alc, "folga": folga, "ymin": alvo[1] - (0 if cima else 1), "semDoca": longe})
 			v.rk = k
 			v.i = 0
 			v.rota = null
@@ -683,7 +694,7 @@ static func RO_recolher(r: Dictionary) -> void:
 	RO_tirar(r)
 	devolve(l, J.j.p)
 	var v := RO_som(r.p)
-	if v > 0: RoSom.tom(700, 260, .25, .2 * v, "triangle")
+	if v > 0: Som.tom(700, 260, .25, .2 * v, "triangle")
 	Tela_.recado("%s: de volta à mochila" % RO_TIPOS[r.t].n)
 # Põe na mochila; o que não couber cai no chão.
 static func devolve(l: Array, p: Vector3) -> void:
@@ -720,7 +731,7 @@ static func RO_colocar(tipo: String, e: Array, s = null) -> Dictionary:
 	var v := RO_som(r.p)
 	var g: float = T.get("tom", 1)
 	if v > 0:
-		for i in 3: RoSom.tom([440, 660, 990][i] * g, [440, 660, 990][i] * g, .14, .18 * v, "triangle", i * .09)
+		for i in 3: Som.tom([440, 660, 990][i] * g, [440, 660, 990][i] * g, .14, .18 * v, "triangle", i * .09)
 	mostra = {"r": r, "ate": t + 6} if r.area else null
 	return r
 
@@ -753,14 +764,14 @@ static func _marca(r: Dictionary, a: Dictionary, m: Dictionary) -> String:
 	if m.q == "area":
 		if m.a == null:
 			m.a = [a.x, a.y, a.z]
-			RoSom.tom(500, 760, .08, .15)
+			Som.tom(500, 760, .08, .15)
 			Tela_.recado("Agora o canto oposto")
 			return ""
 		var q := RO_quadro(m.a, [a.x, a.y, a.z])
 		var erro := RO_problema(r, q)
 		if erro:
 			m.a = null
-			RoSom.tom(300, 200, .2, .2, "square")
+			Som.tom(300, 200, .2, .2, "square")
 			Tela_.recado(erro + ". Marque de novo")
 			return ""
 		r.area = q
@@ -842,8 +853,8 @@ static func RO_saltar(r: Dictionary, ate: Vector3) -> void:
 	r.bat = maxf(0, r.bat - 1.5)
 	var q := RO_som(r.p)
 	if q > 0:
-		RoSom.chiado(900, .5, .3 * q, 1, "lowpass")
-		RoSom.tom(140, 520, .35, .14 * q, "sawtooth")
+		Som.chiado(900, .5, .3 * q, 1, "lowpass")
+		Som.tom(140, 520, .35, .14 * q, "sawtooth")
 
 # ---------- ligação com o jogo ----------
 static func tick(dt: float) -> void:
@@ -878,7 +889,7 @@ static func usar(a, s) -> bool:
 			r.bat += q
 			J.golpe = 1.0
 			J.mudou = true
-			RoSom.tom(300, 900, .25, .25, "triangle")
+			Som.tom(300, 900, .25, .25, "triangle")
 			Tela_.recado("%s: bateria em %d%%" % [RO_TIPOS[r.t].n, floori(r.bat)])
 		else: Tela_.abrirTela("robo", r.k)
 		return true

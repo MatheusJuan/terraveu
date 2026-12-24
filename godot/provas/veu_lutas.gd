@@ -68,7 +68,7 @@ func _cena(nome: String) -> int:
 	J.dia = 3
 	J.dif = 1
 	J.R.dia = 0.0
-	J.clima = {"i": 0, "n": 1}
+	J.clima = c.get("clima", {"i": 0, "n": 1})
 	Chefes.abrir(null)
 	Ve.semente = 4242
 	Ve.gasto = 0
@@ -77,8 +77,10 @@ func _cena(nome: String) -> int:
 	if c.get("chefe") == "sandworm": Verme.CH_acordaVerme(Vector3(0, J.g.coluna(0, 0).h + 1, 0))
 	if c.get("chefe") == "urso": Urso.CH_acordaUrso(Vector3(0, 60, 0))
 	var pior := {"lugar": 0.0, "vida": 0.0, "pose": 0.0, "corpo": 0.0}
+	var fase := 0.0
 	var erro := ""
 	var juntas := 0
+	var sons := 0
 	var custo := 0
 	var custo_pose := 0
 	var por_estado := {}
@@ -88,6 +90,7 @@ func _cena(nome: String) -> int:
 		var t := i * DT
 		var quer: Dictionary = g.quadros[i - 1]
 		var antes: int = D.log.size()
+		D.sons.clear()
 		_poe(c.anda, i)
 		var t0 := Time.get_ticks_usec()
 		_passo(D)
@@ -100,12 +103,18 @@ func _cena(nome: String) -> int:
 		if c.has("dano") and Chefes.CH.m != null and Chefes.CH.m.ch.aberto and i % int(c.get("janela", 30)) == 0: Chefes.CH.m.ch.ferir.call(c.dano, 2)
 		var L := J.mobs.filter(func(m): return m.get("de") == null or not m.d.get("chefe"))
 		erro = _compara(L, quer, D.log.slice(antes), pior)
+		if not erro: erro = _sons(D.sons, quer.get("sons", []))
+		sons += D.sons.size()
 		if erro:
 			erro = "quadro %d: %s" % [i, erro]
 			break
 		t0 = Time.get_ticks_usec()
 		var poses := []
-		for m in L: poses.append(_pose(m, t))
+		for k in L.size():
+			# A fase do passo soma o caminho andado quadro a quadro, e longe da origem os 32 bits do Vector3 a deixam escorregar. Mede-se o quanto, e a pose é conferida na fase do original.
+			var antes_: float = quer.m[k][13]
+			poses.append(_pose(L[k], t, g.quadros[i].m[k][13] if i < g.quadros.size() and k < g.quadros[i].m.size() and g.quadros[i].m[k][0] == L[k].t else null))
+			if L[k].has("_v") and antes_: fase = maxf(fase, absf(fposmod(_fase_antes - antes_ + .5, 1) - .5))
 		custo_pose += Time.get_ticks_usec() - t0
 		for k in quer.get("pose", []).size():
 			var P = quer.pose[k]
@@ -131,8 +140,8 @@ func _cena(nome: String) -> int:
 		if erro: break
 	for k in pior:
 		if not erro and pior[k] > FOLGA: erro = "%s fora da folga" % k
-	print("%s %s: %d de %d quadros, %d sorteios, %d golpes; pior diferença: lugar %.5f, vida %.4f, pose %.5f em %d juntas, corpo %.5f; %.2f ms por quadro de luta e %.2f de pose%s" % ["FALHOU" if erro else "ok", nome, n, g.quadros.size(), Ve.gasto, D.log.filter(func(l): return l[0] == "ferir").size(), pior.lugar, pior.vida, pior.pose, juntas, pior.corpo, custo / 1000.0 / maxi(1, n), custo_pose / 1000.0 / maxi(1, n), " — " + erro if erro else ""])
-	print("   pose mais distante: ", pior_junta)
+	print("%s %s: %d de %d quadros, %d sorteios, %d golpes, %d sons; pior diferença: lugar %.5f, vida %.4f, pose %.5f em %d juntas, corpo %.5f; %.2f ms por quadro de luta e %.2f de pose%s" % ["FALHOU" if erro else "ok", nome, n, g.quadros.size(), Ve.gasto, D.log.filter(func(l): return l[0] == "ferir").size(), sons, pior.lugar, pior.vida, pior.pose, juntas, pior.corpo, custo / 1000.0 / maxi(1, n), custo_pose / 1000.0 / maxi(1, n), " — " + erro if erro else ""])
+	print("   pose mais distante: ", pior_junta, "; a fase do passo escorregou até %.4f de uma volta" % fase)
 	if c.get("chefe"):
 		for est in por_estado:
 			var l: Array = por_estado[est]
@@ -140,6 +149,15 @@ func _cena(nome: String) -> int:
 			print("   %-10s %5d quadros: metade abaixo de %.2f ms, 99%% abaixo de %.2f, pior %.2f" % [est, l.size(), l[l.size() / 2] / 1000.0, l[int(l.size() * .99)] / 1000.0, l[-1] / 1000.0])
 	return 1 if erro else 0
 
+# Os sons do quadro, na ordem: voz e todos os números. O original omite o que é padrão no fim (tipo, atraso, Q).
+func _sons(l: Array, quer: Array) -> String:
+	if l.size() != quer.size(): return "soou %s, era %s" % [l, quer]
+	for k in l.size():
+		for e in quer[k].size():
+			var a = l[k][e]
+			var b = quer[k][e]
+			if (a != b if b is String else absf(a - b) > maxf(.002, absf(b) * .002)): return "soou %s, era %s" % [l[k], quer[k]]
+	return ""
 func _poe(anda: Array, i: int) -> void:
 	var a: Array = anda[i]
 	var b: Array = anda[maxi(0, i - 1)]
@@ -169,15 +187,20 @@ func _fere(m: Dictionary, d: float) -> void:
 	if m.vida > 0: return
 	if m.d.get("aoMorrer"): m.d.aoMorrer.call(m)
 	Ve.tira(m)
-func _pose(m: Dictionary, t: float) -> Array:
+var _fase_antes := 0.0 # a fase deste lado, antes do passo do quadro: é a que o Node anota
+func _pose(m: Dictionary, t: float, fase_quer = null) -> Array:
+	_fase_antes = m._v.fase if m.has("_v") else 0.0
 	if m.t == "sandworm":
 		var M := {}
 		if m.ch.estado in ["golpe", "morre"]: Verme.CH_poseVerme(m.ch.corpo, t, M)
 		return [M, {}]
 	var e := Ve.visual(m, DT, Urso.ritmo if m.t == "urso" else PosesVeu.RITMO.get(m.t, PosesVeu.um))
 	var fora := {}
+	var minha: float = e.fase
+	if fase_quer != null: e.fase = fase_quer
 	if m.t == "urso": Urso.CH_poseUrso(e, m, t, e.M)
 	else: fora = PosesVeu.POSES[m.t].call(e, m, t, e.M)
+	e.fase = minha
 	return [e.M, fora]
 func _compara(L: Array, quer: Dictionary, log: Array, pior: Dictionary) -> String:
 	if L.size() != quer.m.size(): return "%d criaturas, eram %d" % [L.size(), quer.m.size()]

@@ -255,6 +255,17 @@ static func itens(e: Elem) -> Array[Elem]:
 	return r
 
 static func traca(e: Elem, w: float, h := NAN) -> void:
+	# Nada mudou aqui dentro e o pedido é o mesmo: o que está feito serve. Grid, flex e rolagem medem o mesmo trecho mais de uma vez.
+	if e._feito and e._pw_ == w and (e._ph_ == h or is_nan(h) and is_nan(e._ph_)): return
+	if e._feito and e._pw_ == w and is_nan(e._ph_) and not e._pct and not trocado(e) and e.tag != "#t" and e.tag != "button" and disp(e) in ["block", "list-item"] and e.cs.get("overflow", "visible") == "visible":
+		e._ph_ = h # bloco comum só esticado: o conteúdo não sai do lugar
+		e._eh = h
+		e.h = h
+		return
+	e._feito = true
+	e._pw_ = w
+	e._ph_ = h
+	e._pct = false
 	e._ew = w
 	e._eh = h
 	if e.tag == "#t": # item solto de flex ou grid: uma caixa de texto só
@@ -276,11 +287,17 @@ static func traca(e: Elem, w: float, h := NAN) -> void:
 		if r != "auto": h = w / float(r)
 		e._eh = h
 	var rola_: bool = e.cs.get("overflow", "visible") == "auto"
-	var c: float = _conteudo(e, w - q[1] - q[3], h - q[0] - q[2])
+	# Lista comprida com limite de altura: quase sempre rola, então já começa com a barra.
+	var teto := h if not is_nan(h) else pedida(e, "max-height", _altura_cb(e), not is_nan(_altura_cb(e))) if rola_ else NAN
+	var aposta: bool = rola_ and not is_nan(teto) and (e._barra or e.filhos.size() > 8)
+	var c: float = _conteudo(e, w - q[1] - q[3] - (barra_rola(e) if aposta else 0.0), h - q[0] - q[2])
+	if aposta and c + q[0] + q[2] <= teto + .5:
+		aposta = false
+		c = _conteudo(e, w - q[1] - q[3], h - q[0] - q[2])
 	var pede: float = c + q[0] + q[2]
 	var fim: float = h if not is_nan(h) else prende(e, "height", pede, _altura_cb(e), not is_nan(_altura_cb(e)))
 	e._barra = rola_ and pede > fim + .5
-	if e._barra: # a barra ocupa lugar: mede de novo mais estreito
+	if e._barra and not aposta: # a barra ocupa lugar: mede de novo mais estreito
 		c = _conteudo(e, w - q[1] - q[3] - barra_rola(e), h - q[0] - q[2])
 		pede = c + q[0] + q[2]
 	elif e.tag == "button" and not disp(e) in ["flex", "grid"] and fim > pede + .01: # botão centra o que tem dentro
@@ -374,6 +391,7 @@ static func _bloco(e: Elem, w: float, h: float) -> float:
 			y += a
 			continue
 		i += 1
+		if str(f.cs.get("height", "")).contains("%"): e._pct = true
 		var fw := largura_em(f, w, not f.tag in ["button", "legend"])
 		traca(f, fw, altura_em(f, h))
 		var mt := _junta(margem(f, "top", w), f._mt)

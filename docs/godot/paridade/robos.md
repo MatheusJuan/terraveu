@@ -12,7 +12,9 @@ Original: `src/frentes/30-robos-*.js` e `35-oficina-*.js`, na 1.57.0. Porte: `go
 
 Os cenários e os números esperados são os de `teste-robos.mjs` e `teste-oficina.mjs`, os testes do jogo original.
 
-**`Blocar.por`:** o da frente mundo chegou às 3h20. Os itens com * foram provados antes com `provas/ensaio_por.gd`, o `por` do original sem a malha, e precisam ser repetidos com o verdadeiro.
+O resultado é a última linha, `robôs: N provas, 0 falhas`, e o código de saída.
+
+Tudo foi repetido com o `Blocar.por` da frente mundo (`19c2658`). `provas/ensaio_por.gd` só entra se ele estiver vazio.
 
 ## Itens
 
@@ -21,26 +23,29 @@ Os cenários e os números esperados são os de `teste-robos.mjs` e `teste-ofici
 | Nove modelos, com os clipes por estado | igual | Peças exportadas do jogo, erro 0 mm |
 | Poses vivas: andar, trabalhar, dormir, tristeza, rosto | igual | 5.520 matrizes de junta, maior diferença 0,000008 |
 | Caminho: andar, voar, porta, degrau, queda | igual | 219 de 220 trajetos iguais no terreno do jogo; o outro é empate de custo. A busca é feita aos poucos, para não travar o quadro |
-| Escavador, Construtor e Carregador | igual * | Mesma sequência de tarefas do jogo (365 em seis cenas), mesmo mapa final em 9.375 blocos por cena, mesmos baús. Um empate exato de distância no piso troca a ordem, não o resultado |
-| Escavador: escada, água, trilho, árvore, adamante, queda | igual * | 11 provas |
-| Pescador, Lenhador, árvores do Véu, replantio | igual * | 19 provas; mudas crescem com o tempo do jogo |
-| Semeador: colher, plantar, regar, encher, área | igual * | 12 provas |
-| Cuidador: tosar, tratar, criar, recolher, bicho desconhecido | igual * | 10 provas |
-| Sentinela: seguir, lutar, chefe, camuflagem, cair, pulo a jato | igual * | 11 provas |
-| Explorador: farol, sonar, lanterna, voltar | igual * | 6 provas |
-| Bateria, gerador, célula, bloqueio, soterramento | igual * | 10 provas |
-| Pôr, marcar área, origem, destino e baú com o clique; limite de seis; recolher; quebrar a estação | igual * | 14 provas pelo botão direito |
-| Salvar e reabrir no meio do trabalho | igual * | 15 momentos e 24 modos: nada some nem duplica |
-| Mundo sem robôs, mundo da 1ª leva, robô desconhecido | igual * | 4 provas |
+| Escavador, Construtor e Carregador | igual | Mesma sequência de tarefas do jogo (365 em seis cenas), mesmo mapa final em 9.375 blocos por cena, mesmos baús. Um empate exato de distância no piso troca a ordem, não o resultado |
+| Escavador: escada, água, trilho, árvore, adamante, queda | igual | 11 provas |
+| Pescador, Lenhador, árvores do Véu, replantio | igual | 19 provas; mudas crescem com o tempo do jogo |
+| Semeador: colher, plantar, regar, encher, área | igual | 12 provas |
+| Cuidador: tosar, tratar, criar, recolher, bicho desconhecido | igual | 10 provas |
+| Sentinela: seguir, lutar, chefe, camuflagem, cair, pulo a jato | igual | 11 provas |
+| Explorador: farol, sonar, lanterna, voltar | igual | 6 provas |
+| Bateria, gerador, célula, bloqueio, soterramento | igual | 10 provas |
+| Pôr, marcar área, origem, destino e baú com o clique; limite de seis; recolher; quebrar a estação | igual | 14 provas pelo botão direito |
+| Salvar e reabrir no meio do trabalho | igual | 15 momentos e 24 modos: nada some nem duplica |
+| Mundo sem robôs, mundo da 1ª leva, robô desconhecido | igual | 4 provas |
 | Pesquisa, receitas, planta 5 × 5 e curso da garra | igual | 1.221 comparações com o jogo |
-| Terminal, estudo, registro, mesa, garra, quatro encaixes | igual * | 24 provas |
-| Despertar e primeiro dia dos nove | igual * | 11 provas |
-| Dezoito especializações: pôr, trocar, tirar, falhar no ar | igual * | 15 provas |
-| Ganho e perda de cada especialização | igual * | Contra os números medidos no jogo: contagens exatas; tempos com folga de até 5%, porque o robô pensa em intervalos sorteados |
-| Registro no primeiro baú de ruína, mina e vila | igual * | 1.468 pontos do gerador, com a resposta do jogo |
-| Telas do robô, pesquisa, mesa, especialização e nome: textos, botões, arrastar, Shift + clique | igual * | 36 provas com cliques na página da frente tela, mais os 27 robôs em 24 estados, sempre dentro da janela de 1280 × 720 |
-| Telas: aparência | parcial | HTML e CSS do jogo; falta comparar imagem |
+| Terminal, estudo, registro, mesa, garra, quatro encaixes | igual | 24 provas |
+| Despertar e primeiro dia dos nove | igual | 11 provas |
+| Dezoito especializações: pôr, trocar, tirar, falhar no ar | igual | 15 provas |
+| Ganho e perda de cada especialização | igual | Contra os números medidos no jogo: contagens exatas; tempos com folga de até 5%, porque o robô pensa em intervalos sorteados |
+| Registro no primeiro baú de ruína, mina e vila | igual | 1.468 pontos do gerador, com a resposta do jogo |
+| Telas do robô, pesquisa, mesa, especialização e nome: textos, botões, arrastar, Shift + clique | igual | 36 provas com cliques na página da frente tela, mais os 27 robôs em 24 estados, sempre dentro da janela de 1280 × 720 |
+| Telas: aparência | igual | HTML e CSS do jogo; fotos da tela do robô e da pesquisa na alfa |
 | Tela do robô aberta, por quadro | parcial | 0,4 ms parada e 11 ms no quadro em que a bateria muda de número (traçado da página), sem janela |
-| Desenho na cena: robôs, peças, terminal, mesa, garra, marcas, tiros, farol | parcial | Farol conferido pela conta; falta comparar imagem |
-| Sons | parcial | Chamados nos mesmos momentos; dependem da frente tela |
-| Custo por quadro com seis robôs | falta | |
+| Pela alfa inteira, só com teclado, mouse e botões da página: pôr, configurar, marcar área, cavar, salvar em disco, reabrir igual, continuar, recolher, terminal | igual | `LIMITE=150 node godot/ferramentas/vez.mjs leve provas/robos_alfa.gd`, 17 de 17 |
+| Desenho na cena: nove robôs parados, trabalhando e dormindo, rostos, estação, terminal | igual | Fotos na alfa, olhadas uma a uma ao lado das do jogo: `node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs nove,mesa,telas,custo robos_foto"` |
+| Desenho da mesa com a garra e a peça no ar, marcas no chão, tiros | parcial | Contas do jogo; falta foto |
+| Sons | igual | Os mesmos `Som.tom`, `Som.chiado` e `Som.efeito` do jogo, nos mesmos momentos |
+| Custo com seis robôs à vista | parcial | Não comparado com o original. Quadro mediano de 30,3 ms sem robô e 30,4 ms com seis, na UHD, em Média. No processador: 0,5 ms para simular e de 0,2 a 0,5 ms por robô para posar e desenhar (`provas/robos_custo.gd`) |
+| Fechar o jogo com robôs trabalhando | parcial | A busca de caminho não guarda mais função viva. Falta o `Som` esperar a tarefa que calcula a onda: remendo entregue à frente tela |

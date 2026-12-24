@@ -41,6 +41,7 @@ func _initialize() -> void:
 	root.add_child(no)
 	Tela_.monta(no)
 	Tela_.pagina.parado = true
+	J.OP.merge({"velCorre": 1, "velVoo": 1}, true) # a rodada anterior deixou as dela gravadas
 	for q in [Oficios, Fazenda, Mercado]:
 		for m in q.get_script_method_list(): ondeEsta[m.name] = q
 	var so := " ".join(OS.get_cmdline_user_args())
@@ -53,10 +54,15 @@ func _initialize() -> void:
 	if not so:
 		catalogo()
 		construtor()
+		await placa()
+		chefe()
+		await personagem()
 		desenho()
 	print("%d cenas, %d com diferença; %d comparações, %d diferenças, maior desvio aceito %.6f" % [G.cenas.size(), cenasRuins, contas, ruins, maior])
 	print("oficios: ", "TUDO IGUAL" if not ruins else "HÁ DIFERENÇAS")
 	Partes.soltar()
+	load("res://base/base.gd").set("_r", Callable())
+	Fecho.soltar()
 	quit(1 if ruins else 0)
 
 func erro(onde: String, a, b) -> void:
@@ -291,6 +297,116 @@ func construtor() -> void:
 	igual("primeiro clique só pergunta", [Tela_.S("#tela [data-viajar]").texto, J.j.pontos], ["Confirmar viagem", 3])
 	clica("[data-viajar]")
 	igual("segundo clique viaja", [J.j.pontos, J.chegada, J.pronto], [1, [-29, 37, 12], false])
+
+# A tela Personagem: a prévia contra o original, os cliques, salvar, restaurar e voltar sem salvar.
+func personagem() -> void:
+	daCena = 0
+	lugar({})
+	J.j = null
+	Tela_.estado("menu")
+	Partes.carregar()
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	cam.rotation_order = EULER_ORDER_YXZ
+	cam.position = Vector3(3, 51.6, 4)
+	cam.rotation = Vector3(-.1, .4, 0)
+	Partes.cam = cam
+	Css.vw = 1280.0
+	Css.vh = 720.0
+	var P := Personagem.PREVIA
+	for c in JSON.parse_string(FileAccess.get_file_as_string(PASTA + "corpo.json")).previas:
+		J.OP.pessoa = c.pessoa
+		cam.fov = 74
+		P.merge({"a": 0.0, "zoom": 0.0, "campo": 0.0, "posto": 0.0}, true)
+		Personagem.PARADA.erase("_e")
+		Tela_.mostrar("personagem")
+		for i in 3: await process_frame
+		var onde := Tela_.pagina.retangulo(Tela_.S("#girar"))
+		igual("lugar da prévia", [onde.position.x, onde.position.y, onde.end.x, onde.end.y], [576.8, 0, 1280, 720])
+		var esperados := {}
+		for q in c.quadros: esperados[int(q[0])] = q
+		var t := 2.0
+		for i in 40:
+			t += .025
+			if i == 15 and c.muda: Personagem.trajar(c.muda)
+			if i == 25:
+				P.solta = false
+				Personagem.girar(PI / 12)
+			Partes.anota = []
+			Personagem.desenharPrevia(t, .025)
+			if not esperados.has(i): continue
+			var q: Array = esperados[i]
+			igual("prévia, quadro %d" % i, [cam.fov, P.a, Partes.anota.size()], [q[1], q[2], q[3].size()])
+			for n in mini(Partes.anota.size(), q[3].size()):
+				var a: Array = Partes.anota[n]
+				var m: Transform3D = a[1]
+				igual("prévia, quadro %d, %s" % [i, q[3][n][0]], [a[0], [m.basis.x.x, m.basis.x.y, m.basis.x.z, m.basis.y.x, m.basis.y.y, m.basis.y.z, m.basis.z.x, m.basis.z.y, m.basis.z.z, m.origin.x, m.origin.y, m.origin.z], a[2], a[3]], [q[3][n][0], q[3][n][1], q[3][n][2], q[3][n][3]])
+		igual("rascunho", Personagem.rascunho, c.rascunho)
+		Tela_.mostrar("inicio")
+		for i in 80: Personagem.desenharPrevia(t, .025)
+		igual("campo de visão devolvido", [cam.fov, Personagem.rascunho], [c.fim, null])
+	Partes.anota = null
+	var A := func(s: String) -> Elem: return Tela_.S("#personagem").achar(s)
+	J.OP.erase("pessoa")
+	Tela_.mostrar("personagem")
+	var pad := Gente.aparenciaValida()
+	igual("abre no padrão", [Personagem.rascunho, A.call('[value="Cápsula 07"]').marcado, A.call('[value="curto"]').marcado], [pad, true, true])
+	Tela_.pagina.clicar(A.call('[value="Campina"]'))
+	Tela_.pagina.clicar(A.call('[value="moicano"]'))
+	igual("escolhe traje e corte", [Personagem.rascunho.escuro, Personagem.rascunho.corte, A.call('[value="Cápsula 07"]').marcado, A.call('[name="claro"]').valor], ["#2f5246", "moicano", false, "#ece4cf"])
+	Tela_.pagina.clicar(A.call('[data-ir="inicio"]'))
+	igual("voltar descarta", [J.OP.get("pessoa"), Personagem.rascunho, Tela_.S("#personagem").oculto], [null, null, true])
+	Tela_.mostrar("personagem")
+	Tela_.pagina.clicar(A.call('[value="moicano"]'))
+	var cor: Elem = A.call('[name="acento"]')
+	cor.valor = "#123456"
+	Tela_.pagina.avisar("input", cor)
+	Tela_.pagina.clicar(A.call('[data-pessoa="salvar"]'))
+	var quer := pad.merged({"corte": "moicano", "acento": "#123456"}, true)
+	igual("salvar", [J.OP.pessoa, Gente.minha, Salvar.ler("opcoes").pessoa, Tela_.S("#personagem").oculto], [quer, quer, quer, true])
+	Gente.minha = {}
+	Gente.usarAparencia(J.OP.get("pessoa"))
+	Tela_.mostrar("personagem")
+	igual("reabre com a gravada", Personagem.rascunho, quer)
+	Tela_.pagina.clicar(A.call('[data-pessoa="padrao"]'))
+	igual("restaurar padrão", Personagem.rascunho, pad)
+	Tela_.mostrar("inicio")
+	J.OP.erase("pessoa")
+	Salvar.gravar("opcoes", J.OP)
+	Gente.usarAparencia()
+
+# A barra é da cabeça, mesmo com os pedaços antes dela em J.mobs, e some quando a luta acaba.
+func chefe() -> void:
+	daCena = 0
+	lugar({})
+	var d: Dictionary = Dados.ler("MOB").sandworm
+	var cabeca := {"t": "sandworm", "d": d, "vida": d.vida / 4.0}
+	for i in 14: J.mobs.append({"t": "sandworm", "d": d, "vida": d.vida, "de": cabeca, "i": i})
+	J.mobs.append(cabeca)
+	Oficios.chefe()
+	var barra := Tela_.S("#chefe")
+	igual("barra do chefe", [barra.oculto, barra.achar("span").texto, float(barra.linha.get("--v", "-1"))], [false, d.n, .25])
+	J.mobs.pop_back()
+	Oficios.chefe()
+	igual("só pedaços, sem barra", barra.oculto, true)
+	J.mobs = []
+
+# Abrir a placa já deixa escrever; a tecla Enter e o botão gravam.
+func placa() -> void:
+	daCena = 0
+	lugar({})
+	J.cont["1,1,1"] = {"t": "placa", "texto": "Baú de minérios"}
+	Tela_.pagina.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	Tela_.pagina.size = Vector2(1280, 720)
+	Tela_.abrirTela("placa", "1,1,1")
+	for i in 3: await process_frame
+	var e := Tela_.S("#textoPlaca")
+	igual("campo da placa", [e.campo != null, e.campo.has_focus() if e.campo else false, e.campo.text if e.campo else ""], [true, true, "Baú de minérios"])
+	if not e.campo: return
+	e.campo.text = "  Ferro  "
+	e.campo.text_changed.emit(e.campo.text)
+	clica("#escrever button")
+	igual("gravar a placa", [J.cont["1,1,1"].texto, J.tela, J.estado], ["Ferro", null, "jogo"])
 
 func pecas(f: Callable) -> Array:
 	Partes.anota = []

@@ -45,7 +45,7 @@ static func _clique(ev: Dictionary) -> void:
 				Tela_.travar()
 			"foto":
 				Tela_.estado("jogo")
-				Tela_.foto()
+				Foto.entrar()
 			"diario", "mapa": Tela_.abrirTela(b.dado("faz"))
 			"sair":
 				Salvar.salvar()

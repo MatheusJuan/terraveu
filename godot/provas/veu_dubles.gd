@@ -2,6 +2,8 @@ extends RefCounted
 # No lugar das outras frentes, só nas provas da véu: as contas de src/frentes/10-fauna-a-base.js e de criarMob, com o sorteio de semente fixa, e um feixe que só marca o tempo.
 var log := []
 var magias := []
+var sons := []
+func som(f: String, a: Array) -> void: sons.append([f] + a)
 
 func recado(t: String) -> void: log.append(["recado", t])
 func ferir(d: float, motivo: String, kx: float, kz: float) -> void: log.append(["ferir", d, motivo, kx, kz])

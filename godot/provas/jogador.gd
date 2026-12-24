@@ -188,6 +188,13 @@ func dano() -> void:
 		igual("ferir %s" % str(q[1]), [j.vida] + v(j.v) + [j.inv0, j.nivel, j.pontos, j.xp, J.solto.size()], q[2])
 		igual("armadura %s" % str(q[1]), j.veste, q[3])
 		igual("morreu %s" % str(q[1]), J.estado == "morto", q[4])
+	# Pluma da Fênix acesa: fogo e lava não ferem, o resto sim.
+	for q in G.pluma:
+		var j := lugar()
+		Fenix.FX.pluma = q[0]
+		Jogador_.ferir(5, q[1])
+		igual("pluma %s, %s" % [q[0], q[1]], [j.vida, j.inv0 if j.has("inv0") else 0], q[2])
+	Fenix.FX.pluma = 0.0
 	lugar()
 	for q in G.ganhar:
 		Jogador_.ganhar(q[0])
@@ -455,18 +462,16 @@ func golpes() -> void:
 		Jogador_.atacar()
 		igual("atacar %s com %s" % [q[2], q[0]], [5000 - m.vida, J.recarga, j.inv[0].get("d") if j.inv[0] else null, j.exa], q.slice(5))
 
-class GeradorFalso: # só devolve as alturas que o original usou
-	var alturas: Dictionary
-	func coluna(x: int, z: int) -> Dictionary: return {"h": alturas["%d,%d" % [x, z]]}
-
 func sono() -> void:
-	var falso := GeradorFalso.new()
-	falso.alturas = G.sono.alturas
+	for q in G.nascer:
+		Salvar.abrirMundo(q[0], q[1])
+		igual("nascer, semente %d, geração %d" % [q[0], q[1]], v(Jogador_.v3(Base.novoJogador(J.g.nascer()).nasce)), q[2], 1e-3)
+	var gerador = Blocar.gerador(100, 4, Salvar.protecao())
 	var bichos := {"hostil perto": ["espreita", 6], "manso perto": ["bolim", 6], "hostil longe": ["espreita", 16], "madrugada": ["espreita", 14]}
 	Salvar.pasta = "user://prova-jogador"
-	for q in G.sono.l:
+	for q in G.sono:
 		var j := lugar([.5, 11.0001, .5], {"j": {"fome": 4, "vida": 7}})
-		J.g = falso
+		J.g = gerador
 		J.id = null
 		J.R.noite = q[1]
 		J.t = q[2]

@@ -146,6 +146,8 @@ static func abrirMundo(seed_: int, gen := 4, protege = null) -> void:
 	J.lz = Base.novaArma()
 	J.clima = Oficios.novoClima()
 	if J.clima == null: J.clima = {"chove": false, "i": 0, "n": 1, "t": Base.sorte(300, 700)}
+	for q in J.quedas:
+		if q.get("malha") is Node: q.malha.queue_free() # árvore ainda tombando no mundo que se fecha
 	for k in ["frentes", "mapa", "cont", "ed", "cresce", "plantas", "solo", "fluxo", "fluxoLava"]: _J.set(k, {})
 	for k in ["mobs", "solto", "proj", "part", "quedas", "raios", "peixes", "barcos", "rebanho"]: _J.set(k, [])
 	for k in ["tiro", "bau", "pesca", "chegada", "aveC", "lista", "alvo", "alvoMob", "minera", "hor", "dorme", "comendo"]: _J.set(k, null)

@@ -39,6 +39,10 @@ var _min := -1.0
 var _ew := NAN
 var _eh := NAN
 var _barra := false
+var _feito := false # o traçado guardado vale para o pedido (_pw_, _ph_)
+var _pw_ := NAN
+var _ph_ := NAN
+var _pct := false # algum filho tem altura em %
 var _mt := 0.0
 var _mb := 0.0
 var _ant := Vector2(-1, -1) # larguras próprias antes da última mudança
@@ -54,6 +58,7 @@ var regras := [[], ""] # do CSS, da última vez que o elemento foi casado
 var ouvidos := {} # {"click": [Callable]}
 var ci := {} # itens de desenho
 var anim := {}
+var guarda = null # de quem montou a tela, para não procurar de novo
 var campo: Control # LineEdit de um input de texto
 
 func irmao(d: int) -> Elem:
@@ -102,7 +107,27 @@ func atributo(k: String, v = null):
 		if atr.get(k) == str(v): return
 		atr[k] = str(v)
 	mudou()
+const RAPIDAS := {"left": 1, "top": 1, "transform": 1, "opacity": 1}
+# As que a HUD muda a cada quadro vão direto ao item de desenho: nem o CSS nem o traçado precisam saber.
+func _rapida(p: String, v: String) -> bool:
+	if not pag or not ci.has("r") or v.contains("var(") or not cs.has("position") or pag._sujos.has(self) or cs.has("transition"): return false
+	if (p == "left" or p == "top") and (cs.position == "static" or cs.position == "relative" or cs.get(p) == null or Pagina._depende(self)): return false
+	linha[p] = v
+	if cs.get("_dono") != get_instance_id(): # este estilo é dividido com os iguais: daqui em diante, um só dele
+		cs = cs.duplicate()
+		cs._dono = get_instance_id()
+		cs._puro = false
+		_pcs = cs
+	cs[p] = v
+	if p == "opacity": Pintura.opacidade(self)
+	else:
+		if p != "transform": Tracado.poe_absoluto(self, false)
+		Pintura.lugar(self)
+	return true
 func est(p: String, v) -> void:
+	if RAPIDAS.has(p):
+		if linha.get(p) == str(v): return
+		if _rapida(p, str(v)): return
 	var o := {}
 	Css.abre(p, str(v), o)
 	var muda := false
@@ -119,9 +144,16 @@ var texto: String:
 		for f in filhos: if not f.pseudo: s += f.texto
 		return s
 	set(v):
-		if v != "" and filhos.size() == 1 and filhos[0].tag == "#t":
-			if filhos[0].cru == v: return
-			filhos[0].cru = v
+		var so: Elem = null # o único filho de verdade, se for texto: ::before e ::after não contam
+		for f in filhos:
+			if f.pseudo: continue
+			if so or f.tag != "#t":
+				so = null
+				break
+			so = f
+		if v != "" and so:
+			if so.cru == v: return
+			so.cru = v
 			if pag: pag.retracar(self)
 			return
 		if v == "" and filhos.is_empty(): return

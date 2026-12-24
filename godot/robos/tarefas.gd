@@ -93,7 +93,7 @@ static func durante(r: Dictionary, f: Dictionary, dt: float) -> void:
 			var corta: bool = f.a == "cortar"
 			if (r.p - J.j.p).length() < (30 if corta else 24): Ar.estilhaco(f.p[0], f.p[1], f.p[2], id, 2, [signf(r.p.x - f.p[0] - .5), 0, signf(r.p.z - f.p[2] - .5)] if corta else null)
 			var q := Robos.RO_som(r.p)
-			if q > 0: RoSom.chiado(900 + randf() * 300 if corta else 420 + randf() * 160, .13 if corta else .16, (.2 if corta else .22) * q, 2)
+			if q > 0: Som.chiado(900 + randf() * 300 if corta else 420 + randf() * 160, .13 if corta else .16, (.2 if corta else .22) * q, 2)
 		"pescar":
 			if f.dur - f.t < 1.6 and randf() < dt * 16: Ar.part(f.p[0] + .5 + sorte(-.3, .3), f.p[1] + 1, f.p[2] + .5 + sorte(-.3, .3), Vector3(.7, .85, 1), {"v": Vector3(sorte(-1, 1), sorte(1, 2.4), sorte(-1, 1)), "vida": .5, "tam": .06, "brilho": .3})
 		"tosar", "tratar":
@@ -121,8 +121,8 @@ static func fim(r: Dictionary, f: Dictionary) -> void:
 				s.n -= q[1] - sobra
 				if not s.n: r.slots[q[0]] = null
 			if foi and v > 0:
-				RoSom.tom(180, 110, .09, .22 * v, "triangle")
-				RoSom.chiado(520, .2, .12 * v, 4)
+				Som.tom(180, 110, .09, .22 * v, "triangle")
+				Som.chiado(520, .2, .12 * v, 4)
 		"abastecer": # busca no baú até f.n do insumo f.k
 			var b = Robos.RO_bau(r)
 			if b == null: return
@@ -150,7 +150,7 @@ static func fim(r: Dictionary, f: Dictionary) -> void:
 			J.plantas.erase(q)
 			J.cresce[q] = 50
 			J.solo[solo] = J.solo.get(solo, 0)
-			if v > 0: RoSom.chiado(800, .12, .35 * v)
+			if v > 0: Som.chiado(800, .12, .35 * v)
 		"regar":
 			if r.agua <= 0: return
 			r.agua -= 1
@@ -162,13 +162,13 @@ static func fim(r: Dictionary, f: Dictionary) -> void:
 					J.solo[Robos.chaveDe(p[0] + a, p[1] - 1, p[2] + b)] = 120
 					var n: int = Fazenda.terraDe(true, Robos.blocos[id].get("adubo"))
 					if n != id: Blocar.por(p[0] + a, p[1] - 1, p[2] + b, n, false)
-			if v > 0: RoSom.chiado(2500, .3, .2 * v)
+			if v > 0: Som.chiado(2500, .3, .2 * v)
 		"encher":
 			if Robos.NIVEL[get_(p[0], p[1], p[2])]:
 				var T: int = Robos.RO_T(r).get("tanque", 0)
 				r.agua = T if T else RO_TANQUE
 				r._.semRega = 99
-				if v > 0: RoSom.chiado(700, .4, .25 * v)
+				if v > 0: Som.chiado(700, .4, .25 * v)
 		"cortar": _cortar(r, p, v)
 		"mudar":
 			if not RO_podePlantar(p[0], p[1], p[2]) or not RO_ehMuda(f.k) or not Robos.RO_tem(r, f.k): return
@@ -178,14 +178,14 @@ static func fim(r: Dictionary, f: Dictionary) -> void:
 			J.cresce[k] = 240 * Robos.RO_T(r).get("broto", 1)
 			Robos.mudas[k] = true
 			r.falta = r.falta.filter(func(q): return q[0] != p[0] or q[1] != p[1] or q[2] != p[2])
-			if v > 0: RoSom.chiado(800, .12, .35 * v)
+			if v > 0: Som.chiado(800, .12, .35 * v)
 		"minerar":
 			if not RO_cavavel(r, p[0], p[1], p[2]): return
 			var l := RO_rende(r, get_(p[0], p[1], p[2]))
 			if not Robos.RO_cabe(r.slots, l): return
 			Blocar.por(p[0], p[1], p[2], 0, false)
 			Robos.RO_por(r, l)
-			if v > 0: RoSom.chiado(240, .16, .35 * v, 1, "lowpass")
+			if v > 0: Som.chiado(240, .16, .35 * v, 1, "lowpass")
 		"pegar":
 			var de = RO_rec(r.para if f.get("volta") else r.de)
 			var para = RO_rec(r.de if f.get("volta") else r.para)
@@ -197,7 +197,7 @@ static func fim(r: Dictionary, f: Dictionary) -> void:
 				s.n -= q[1] - Itens.guardar(r.slots, c)
 				if not s.n: de.slots[q[0]] = null
 				r.rumo = "volta" if f.get("volta") else "ida"
-			if v > 0: RoSom.tom(240, 420, .1, .16 * v, "triangle")
+			if v > 0: Som.tom(240, 420, .1, .16 * v, "triangle")
 		"entregar":
 			var d = RO_rec(r.de if r.get("rumo") == "volta" else r.para)
 			if not d: return
@@ -208,7 +208,7 @@ static func fim(r: Dictionary, f: Dictionary) -> void:
 				if n: s.n = n
 				else: r.slots[i] = null
 			if r.slots.all(func(s): return s == null): r.rumo = null
-			if v > 0: RoSom.tom(420, 240, .1, .16 * v, "triangle")
+			if v > 0: Som.tom(420, 240, .1, .16 * v, "triangle")
 		"pescar":
 			var k = _isca(r.slots)
 			if not k or not Robos.NIVEL[get_(p[0], p[1], p[2])]: return
@@ -219,8 +219,8 @@ static func fim(r: Dictionary, f: Dictionary) -> void:
 			Itens.tirar(r.slots, k, 1)
 			Robos.RO_por(r, l)
 			if v > 0:
-				RoSom.chiado(700, .35, .25 * v)
-				RoSom.tom(520, 780, .14, .12 * v, "triangle")
+				Som.chiado(700, .35, .25 * v)
+				Som.tom(520, 780, .14, .12 * v, "triangle")
 		"assentar":
 			if not RO_vazio(p[0], p[1], p[2]) or RO_noCaminho(p[0], p[1], p[2]) or not RO_ehTijolo(f.k): return
 			for i in r.slots.size():
@@ -230,8 +230,8 @@ static func fim(r: Dictionary, f: Dictionary) -> void:
 					Blocar.por(p[0], p[1], p[2], Itens.itens[f.k].bloco, false)
 					Oficios.vizinhanca(p[0], p[1], p[2])
 					if v > 0:
-						RoSom.tom(200, 90, .1, .26 * v, "triangle")
-						RoSom.chiado(2200, .05, .14 * v, 3)
+						Som.tom(200, 90, .1, .26 * v, "triangle")
+						Som.chiado(2200, .05, .14 * v, 3)
 					return
 		"tosar":
 			var m = r._.get("quem")
@@ -243,7 +243,7 @@ static func fim(r: Dictionary, f: Dictionary) -> void:
 			m.pelado = Robos.RO_T(r).get("pelado", 200)
 			m.manso = true
 			Robos.RO_por(r, l)
-			if v > 0: RoSom.chiado(3000, .18, .25 * v)
+			if v > 0: Som.chiado(3000, .18, .25 * v)
 		"tratar":
 			var m = r._.get("quem")
 			if not m or not Lista.tem(J.mobs, m) or m.get("amor", 0) > 0 or m.get("cria", 0) > 0 or not RO_adulto(m) or not f.k in COMIDA.get(m.t, []) or not Robos.RO_tem(r, f.k) or not RO_junto(r, m): return
@@ -251,7 +251,7 @@ static func fim(r: Dictionary, f: Dictionary) -> void:
 			m.amor = 30.0
 			m.manso = true
 			Oficios.coracoes(m)
-			if v > 0 and m.d.get("voz"): RoSom.tom(m.d.voz[0], m.d.voz[1], .25, .2 * v, "triangle")
+			if v > 0 and m.d.get("voz"): Som.tom(m.d.voz[0], m.d.voz[1], .25, .2 * v, "triangle")
 		"juntar":
 			var o = r._.get("quem")
 			var i := Lista.acha(J.solto, o)
@@ -259,7 +259,7 @@ static func fim(r: Dictionary, f: Dictionary) -> void:
 			var n: int = Itens.guardar(r.slots, o.s)
 			if n: o.s.n = n
 			else: J.solto.remove_at(i)
-			if v > 0: RoSom.tom(500, 900, .07, .14 * v)
+			if v > 0: Som.tom(500, 900, .07, .14 * v)
 
 # ---------- Semeador ----------
 static var _sementes := {}
@@ -374,7 +374,7 @@ static func _colher(r: Dictionary, p: Array, v: float) -> void:
 	J.cresce.erase(k)
 	Robos.RO_por(r, l)
 	RO_lascas(p, Vector3(.9, .75, .3), 6)
-	if v > 0: RoSom.chiado(3200, .16, .3 * v)
+	if v > 0: Som.chiado(3200, .16, .3 * v)
 
 # ---------- Lenhador ----------
 # As árvores do Véu são reconhecidas pelos campos do bloco: arvore e tronco juntos.
@@ -476,7 +476,7 @@ static func _cortar(r: Dictionary, p: Array, v: float) -> void:
 	var base: int = a.troncos.map(func(q): return q[1]).min()
 	if a.get("veu") and perto: # sai inteira, com a cena da queda: o caule que sobrasse seria uma parede invisível
 		Construir.tombarDoVeu(a.troncos, r.p, 0)
-		if v > 0: RoSom.tom(90, 45, 1.1, .3 * v, "sawtooth")
+		if v > 0: Som.tom(90, 45, 1.1, .3 * v, "sawtooth")
 	else:
 		var chaves := {}
 		var pecas := []
@@ -489,7 +489,7 @@ static func _cortar(r: Dictionary, p: Array, v: float) -> void:
 			var dx: float = p[0] + .5 - r.p.x
 			var dz: float = p[2] + .5 - r.p.z
 			J.quedas.append({"o": Vector3(p[0] + .5, base, p[2] + .5), "dir": [signf(dx) if dx else 1.0, 0] if absf(dx) > absf(dz) else [0, signf(dz) if dz else 1.0], "pecas": pecas, "t": 0.0, "madeira": 0, "tronco": Construir.madeiraDe(a.id), "folhas": 0})
-			if v > 0: RoSom.tom(90, 45, 1.1, .3 * v, "sawtooth")
+			if v > 0: Som.tom(90, 45, 1.1, .3 * v, "sawtooth")
 	Robos.RO_por(r, l)
 	if r.falta.size() < 40: r.falta.append([p[0], base, p[2], a.muda])
 	r._.pensa = 1.7 # espera a árvore cair antes de mexer no toco
@@ -554,8 +554,8 @@ static func _sentinela(r: Dictionary, dt: float, doca: bool) -> bool:
 				Robos.tiros.append({"r": r, "m": m, "de": r.p + Vector3(0, .62, 0), "t": 0.0})
 				var q := Robos.RO_som(r.p)
 				if q > 0:
-					RoSom.tom(980, 320, .12, .2 * q, "square")
-					RoSom.chiado(2600, .06, .14 * q)
+					Som.tom(980, 320, .12, .2 * q, "square")
+					Som.chiado(2600, .06, .14 * q)
 			return true
 		RO_seguir(r, m.p, T.tiro - 2.5, dt, true)
 		return true
@@ -622,8 +622,8 @@ static func RO_ferir(r: Dictionary, d: float) -> void:
 	v.dor = .45
 	var q := Robos.RO_som(r.p)
 	if q > 0:
-		RoSom.chiado(1800, .14, .35 * q, 3)
-		RoSom.tom(300, 160, .14, .22 * q, "square")
+		Som.chiado(1800, .14, .35 * q, 3)
+		Som.tom(300, 160, .14, .22 * q, "square")
 	RO_lascas([r.p.x - .5, r.p.y, r.p.z - .5], Vector3(2.2, 1.4, .4), 6, {"brilho": 1})
 	if r.vida > 0: return
 	r.vida = 0
@@ -643,7 +643,7 @@ static func RO_recuar(r: Dictionary, dt: float) -> bool:
 		v.i = 0
 		v.aRota = true
 		v.rota = null
-		v.busca = [Robos.Busca.new(r, r.e, func(x, y, z): return x == r.e[0] and y == r.e[1] and z == r.e[2])] if Robos.RO_chunk(r.e[0], r.e[2]) and Robos.RO_dist(r.p.x, r.p.y, r.p.z, r.e) < 20 else []
+		v.busca = [Robos.Busca.new(r, r.e, {"ponto": r.e})] if Robos.RO_chunk(r.e[0], r.e[2]) and Robos.RO_dist(r.p.x, r.p.y, r.p.z, r.e) < 20 else []
 	if v.rota == null and v.busca != null:
 		r.anda = 0.0
 		if Robos.RO_buscar(r, dt) == 0: return true
@@ -675,7 +675,7 @@ static func RO_seguir(r: Dictionary, p: Vector3, longe: float, dt: float, luta :
 		v.ate = p
 		var a := [floori(p.x), floori(p.y + .1), floori(p.z)]
 		v.busca = []
-		if d < 16: v.busca = [Robos.Busca.new(r, a, func(x, y, z): return Robos.RO_dist(x, y, z, a) <= longe and (x != a[0] or z != a[2])) if longe else Robos.Busca.new(r, a, func(x, y, z): return x == a[0] and y == a[1] and z == a[2])]
+		if d < 16: v.busca = [Robos.Busca.new(r, a, {"alc": longe, "aoLado": true} if longe else {"ponto": a})]
 	if v.busca != null:
 		var deu := Robos.RO_buscar(r, dt)
 		if deu < 0:
@@ -748,18 +748,10 @@ static func RO_cavavel(r: Dictionary, x: int, y: int, z: int) -> bool:
 	for d in Robos.DIR: # parede de água ou lava fica de pé
 		var q := get_(x + d[0], y + d[1], z + d[2])
 		if Robos.NIVEL[q] or Robos.LAVA[q]: return false
-	return not _arena(x, y, z)
+	return not Chefes.CH_arenaEm(x, y, z)
 static func _dureza(b: Dictionary) -> float:
 	var d = b.get("dureza", 0)
 	return INF if d is String or d == null else float(d)
-static func _arena(x: int, y: int, z: int) -> bool:
-	if not _classe.has("Chefes"):
-		_classe.Chefes = null
-		for c in ProjectSettings.get_global_class_list():
-			if c["class"] == "Chefes": _classe.Chefes = load(c.path)
-	var C = _classe.Chefes
-	return true if C and C.has_method("CH_arenaEm") and C.call("CH_arenaEm", x, y, z) else false
-static var _classe := {}
 # Beirada da área em ordem, começando pelo canto mais perto da estação.
 static func RO_beira(r: Dictionary) -> Array:
 	var a: Dictionary = r.area
@@ -974,8 +966,8 @@ static func RO_sondar(r: Dictionary) -> void:
 		r._.eco = 1.4
 		var v := Robos.RO_som(r.p)
 		if v > 0:
-			RoSom.tom(1500, 1480, .12, .13 * v)
-			RoSom.tom(2200, 2180, .16, .1 * v, "sine", .16)
+			Som.tom(1500, 1480, .12, .13 * v)
+			Som.tom(2200, 2180, .16, .1 * v, "sine", .16)
 # Lanterna de verdade, da bagagem dele: só no subsolo escuro e em chão firme.
 static func RO_deixarLuz(r: Dictionary) -> void:
 	var v: Dictionary = r._
@@ -990,7 +982,7 @@ static func RO_deixarLuz(r: Dictionary) -> void:
 	Itens.tirar(r.slots, "lanterna", 1)
 	Blocar.por(c[0], y, c[2], Robos.B.lanterna, false)
 	var q := Robos.RO_som(r.p)
-	if q > 0: RoSom.tom(520, 760, .12, .16 * q, "triangle")
+	if q > 0: Som.tom(520, 760, .12, .16 * q, "triangle")
 
 # ---------- Pescador ----------
 static func _isca(slots: Array):

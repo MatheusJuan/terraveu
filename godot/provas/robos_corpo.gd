@@ -53,7 +53,7 @@ func _init() -> void:
 	for q in V:
 		var r := {"t": q.t, "e": q.e, "p": Vector3(q.p[0], q.p[1], q.p[2]), "_": {}}
 		var t0 := Time.get_ticks_usec()
-		var v = Robos.RO_rota(r, q.alvo, func(x, y, z): return Robos.RO_dist(x, y, z, q.alvo) <= 1.5 and y >= q.alvo[1] - 1)
+		var v = Robos.RO_rota(r, q.alvo, {"alc": 1.5, "ymin": q.alvo[1] - 1})
 		var us := Time.get_ticks_usec() - t0
 		tempo += us
 		demora = maxi(demora, us)

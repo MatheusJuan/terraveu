@@ -1,6 +1,6 @@
 extends SceneTree
 # Passa por tudo pela cena principal, com as classes de verdade: nada pode dar erro de script. Não compara com o original; isso é das provas de cada frente.
-#   node godot/ferramentas/vez.mjs leve provas/alfa_tudo.gd [-- criaturas | chefes | robos | telas | clima]
+#   node godot/ferramentas/vez.mjs leve provas/alfa_tudo.gd [-- criaturas | chefes | robos | telas | clima | viagem]
 class Ouvido extends Logger:
 	var erros := {}
 	func _log_error(_f: String, arq: String, linha: int, codigo: String, porque: String, _e: bool, tipo: int, pilha: Array[ScriptBacktrace]) -> void:
@@ -15,7 +15,7 @@ var casa: Vector3
 
 func _initialize() -> void:
 	OS.add_logger(ouvido)
-	Salvar.pasta = "user://prova-tudo-%d" % OS.get_process_id() # as partes rodam ao mesmo tempo
+	Salvar.pasta = OS.get_environment("TEMP").path_join("terraveu-prova-tudo-%d" % OS.get_process_id()) # as partes rodam ao mesmo tempo
 	roda()
 
 func quadros(n: int, cada := Callable()) -> void:
@@ -46,12 +46,14 @@ func roda() -> void:
 	await quadros(40)
 	casa = J.j.p
 	fecha("mundo novo", "pronto" if J.pronto else "NÃO ficou pronto")
-	for p in ["criaturas", "chefes", "robos", "telas", "clima"]:
+	for p in ["criaturas", "chefes", "robos", "telas", "clima", "viagem"]:
 		if partes.is_empty() or partes.has(p): await call(p)
 	Salvar.salvar()
 	fecha("salvar com tudo dentro")
 	print("alfa inteira %s: %s | falta: %s" % [" ".join(partes), "tudo certo" if not ruins else "%d partes com erro" % ruins, ", ".join(Falta.vistas.keys())])
 	J.id = null
+	cena.queue_free()
+	await process_frame
 	quit(1 if ruins else 0)
 
 func quadros_livres(n: int) -> void:
@@ -128,3 +130,23 @@ func clima() -> void:
 		J.t = h
 		await quadros(40)
 		fecha("hora %.2f" % h)
+
+# Viajar entre fogueiras: o mundo recarrega longe dali, e o jogo volta a andar.
+func viagem() -> void:
+	J.j.p = casa
+	J.j.pontos = 5
+	var p := [floori(casa.x) + 400, 90, floori(casa.z)]
+	var fogo := [floori(casa.x) + 1, floori(casa.y), floori(casa.z)]
+	Blocar.por(fogo[0], fogo[1], fogo[2], Dados.ler("B").fogueira)
+	J.j.fogueiras = [{"p": fogo, "nome": "Casa", "cor": 0, "icone": 0}]
+	Oficios.viajar(p, 1)
+	var saiu: bool = not J.pronto
+	for i in 1500:
+		if J.pronto and J.chegada == null: break
+		await process_frame
+	await quadros(300)
+	var firme: bool = J.j.chao or Blocos.NIVEL[J.m.pegar(floori(J.j.p.x), floori(J.j.p.y), floori(J.j.p.z))] > 0 # no chão ou na água
+	fecha("viagem", "saiu %s, pronto %s, a %.0f blocos, em %s, firme %s" % [saiu, J.pronto, J.j.p.x - casa.x, J.j.p, firme])
+	if not (saiu and J.pronto and J.j.p.x - casa.x > 380 and firme):
+		print("  ERRADO viagem não chegou")
+		ruins += 1

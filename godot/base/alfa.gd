@@ -24,6 +24,14 @@ func _ready() -> void:
 	Laco.liga()
 	tela.mundo.add_child(MagiasDesenho.new())
 	Laco.tente(Tela_, "monta", [self])
+	if op.has("pasta"): Salvar.pasta = op.pasta
+	if op.has("relato"):
+		Entrada.solto = true
+		add_child(load("res://roteiros/relato.gd").new())
+	if op.has("bancada"):
+		var b: Node = load("res://roteiros/bancada_alfa.gd").new()
+		b.cena = self
+		return add_child(b)
 	if op.has("direto"): Salvar.criarMundo("Alfa", "100" if op.direto == "1" else op.direto, 1)
 	else: Tela_.menuInicial()
 
@@ -36,7 +44,7 @@ func _troca_mundo() -> void:
 	terreno = Terreno.new()
 	terreno.mundo = J.m
 	tela.mundo.add_child(terreno)
-	terreno.pronto.connect(func(): J.pronto = true, CONNECT_ONE_SHOT)
+	terreno.pronto.connect(func(): J.pronto = true)
 	aplicar_qualidade()
 
 func aplicar_qualidade() -> void:
@@ -47,6 +55,7 @@ func aplicar_qualidade() -> void:
 func _process(dt: float) -> void:
 	if J.epoca != _epoca: _troca_mundo()
 	Laco.quadro(dt)
+	if terreno and J.j and not J.pronto and terreno.aberto(): terreno.recarregar()
 	if terreno and J.j: terreno.atualizar(tela.camera.global_position if J.pronto else J.j.p)
 	if op.has("quadros") and (J.pronto or not op.has("direto")):
 		_n += 1
@@ -76,10 +85,10 @@ func _notification(q: int) -> void:
 
 func sair() -> void:
 	if J.id: Salvar.salvar()
-	Frentes.lista.clear() # Callables de classe vivos no fechamento derrubam o programa
 	J.mobs = []
 	get_tree().quit()
 
 func _exit_tree() -> void:
 	Malhas.materiais.clear()
 	Texturas.soltar()
+	Fecho.soltar() # por último: sem isto o Godot cai depois de fechar

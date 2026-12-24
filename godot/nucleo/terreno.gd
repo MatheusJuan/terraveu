@@ -84,6 +84,14 @@ func atualizar(p: Vector3) -> void:
 	cheio = feito == tudo and hor
 	if not _abriu: _confere_carga(1.0 if cheio else (gerado + feito * 2 + (tudo * .15 if hor else 0.0)) / (tudo * 3.15), nove == 9)
 
+# Quem renasce ou viaja põe J.pronto em falso: a carga recomeça em volta do lugar novo e avisa de novo por `pronto`.
+func recarregar() -> void:
+	_abriu = false
+	_quadros = 0
+	_carga = 0.0
+	_carga_em = Time.get_ticks_msec()
+func aberto() -> bool: return _abriu
+
 # conferirCarga() de src/jogo.js
 func _confere_carga(v: float, da_para_pisar: bool) -> void:
 	var agora := Time.get_ticks_msec()
