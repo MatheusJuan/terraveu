@@ -24,7 +24,7 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 | Lanterna e luzes de magia (cinco vagas) | igual | Foto `pecas_magia`: média 3,7, igual à da cena sem elas |
 | Luz volumétrica | parcial | Mesma conta; a sombra vem do mapa do céu, e não do mapa de sombra, que o Godot não empresta. Foto `tarde`. Grão igual ao do jogo, 1,0 (era 3,25) |
 | Raios de sol | igual | Foto `sol`, de frente para ele: média 3,4. Grão por ponto: 0,75 contra 0,50 do jogo (era 2,75) |
-| Sombra do sol | igual | O mapa é o do motor; o viés é a conta de `sombra()`, posta no sombreador com `LIGHT_VERTEX`. Fotos: peças a 1,7; Alta e Ultra a 5,2 e 5,1 (eram 14,8), com planta e árvore fazendo sombra. **Depende da frente mundo:** ligar `cast_shadow` de `planta`, `arv` e `arvL` quando `Tela.QUAL[...].tapas > 6` |
+| Sombra do sol | igual | O mapa é o do motor; o viés é a conta de `sombra()`, posta no sombreador com `LIGHT_VERTEX`. Fotos: quatro criaturas na mesma pose a 2,4 de manhã e 1,6 à tarde; peças a 1,7; Alta e Ultra a 5,2 e 5,1 (eram 14,8), com planta e árvore fazendo sombra. **Depende da frente mundo:** ligar `cast_shadow` de `planta`, `arv` e `arvL` quando `Tela.QUAL[...].tapas > 6` |
 | Brilho em volta das luzes | parcial | É o do motor; o halo sai um pouco mais largo |
 | Contorno do bloco e rachadura | igual | Sombreador da POC; posição e progresso em `provas/ar_conta.gd` |
 | Qualidades, distância e resolução dinâmica | igual | Tabela `QUAL` comparada com a do jogo; queda e volta da resolução em `provas/ar_conta.gd` |
@@ -32,7 +32,7 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 
 **Custo na CPU:** 1,4 ms por quadro num temporal andando, com a máquina ocupada (`provas/ar_custo.gd`).
 
-**Custo na placa,** 1280 × 720, Média, câmera parada ao entardecer, variantes alternadas na mesma abertura (`provas/ar_ritmo.gd`), mediana por quadro: sem luz no ar, 10,0 ms; com ela, 11,5 ms; temporal de força 3, 11,5 ms; nevasca, 12,0 ms. Outras sessões rodavam no computador: vale a diferença, não o valor.
+**Custo na placa,** 1280 × 720, Média, câmera parada ao entardecer, variantes alternadas na mesma abertura (`provas/ar_ritmo.gd`), mediana por quadro: sem luz no ar, 7,5 ms; com ela, 8,4 ms; temporal de força 3, 8,5 ms; nevasca, 8,6 ms. Outras sessões rodavam no computador: vale a diferença, não o valor.
 
 **Na cena da alfa** (`provas/ar_alfa.gd`): entra no mundo, chove, o teto vale na hora, segue o mundo novo e fecha com código 0. Primeira chuva: pior quadro de 17 ms, contra 12 a 15 ms de mediana.
 

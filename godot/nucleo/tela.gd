@@ -93,7 +93,7 @@ func _ready() -> void:
 	sol.directional_shadow_max_distance = 112
 	# O viés é o do jogo, em onde_ha_sombra() (shaders/comum.gdshaderinc): o do motor muda de uma faixa para a outra.
 	sol.shadow_bias = 0
-	sol.shadow_normal_bias = 0
+	sol.shadow_normal_bias = 1 # em texels de cada faixa: quase nada perto, e tira as listras da faixa de longe
 	sol.directional_shadow_fade_start = .95
 	sol.shadow_blur = 1.6
 	mundo.add_child(sol)
@@ -246,13 +246,14 @@ func atualizar(dt: float, exposicao_alvo: float) -> void:
 		var u := camera.unproject_position(s) / Vector2(mundo.size)
 		forca = (1.0 - smoothstep(.9, 1.5, maxf(absf(u.x * 2 - 1), absf(u.y * 2 - 1)))) * smoothstep(-.1, .08, ceu.sol.y)
 		_raio.set_shader_parameter("uTela", Vector3(u.x, u.y, forca))
-		_raio.set_shader_parameter("passos", passos_raio)
+		_raio.set_shader_parameter("vel", passos_raio)
+		_raio.set_shader_parameter("passos", ceili(passos_raio / 2.0))
 	_raios.visible = forca > .001
 	# Mais forte ao amanhecer, ao entardecer e de noite. De dia é um véu fino: poucos passos bastam.
 	var ar := ceu_da_camera * (.13 + ceu.por * 1.5 + ceu.noite * .5) if volume and not submersa else 0.0
 	_volumes.visible = ar > .01
 	if _volumes.visible:
 		_volume.set_shader_parameter("uForca", ar)
-		_volume.set_shader_parameter("passos", maxi(8, passos_raio) if ar > .25 else 4)
+		_volume.set_shader_parameter("passos", ceili(maxi(8, passos_raio) / 2.0) if ar > .25 else 3) # metade dos do jogo: quadra.gdshaderinc os multiplica por quatro
 		_volume.set_shader_parameter("tapa", Clima.mundo != null)
 		_volume.set_shader_parameter("uTopo", Clima.mapa)
