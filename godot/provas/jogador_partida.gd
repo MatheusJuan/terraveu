@@ -334,6 +334,7 @@ func reabre(id: String, pelo_menu: bool) -> void:
 	if pelo_menu:
 		Tela_.pausar()
 		if J.estado != "pausa": erro("menu: a pausa não abriu, estado %s" % J.estado)
+		Oficina.OF_heranca()
 		Salvar.salvar()
 		var a = Salvar.ler("m:" + id)
 		Tela_.menuInicial()
@@ -347,6 +348,7 @@ func reabre(id: String, pelo_menu: bool) -> void:
 	if J.estado != "jogo": Tela_.estado("jogo")
 
 func confere_salvo(id: String) -> void:
+	Oficina.OF_heranca() # abrir o mundo já faz isto, aqui e no original: robô na mochila dá o projeto como pronto
 	if not Salvar.salvar(): erro("não salvou")
 	var a = Salvar.ler("m:" + id)
 	if not Salvar.carregar(id): erro("não reabriu")
