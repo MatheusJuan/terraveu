@@ -342,3 +342,4 @@ static func fecha(dt: float) -> void:
 	var ceu := tela.ceu_da_camera
 	J.R.expAlvo = ((1.05 + tela.ceu.noite * .85) * ceu + 1.9 * (1 - ceu)) * (1 - .3 * (J.clima.get("i", 0.0) if J.j != null and J.clima else 0.0) * ceu)
 	tela.atualizar(dt, J.R.expAlvo)
+	tela.ritmo(tela.get_process_delta_time() * 1000)

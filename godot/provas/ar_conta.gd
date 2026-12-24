@@ -38,6 +38,15 @@ func _roda() -> void:
 		if e[0] > p[0]: p = e + [c.t]
 	ve("o céu de dez horas do dia", p[0] < 2e-5, p)
 
+	ve("os quatro níveis de qualidade", g.qual.size() == Tela.QUAL.size() and g.qual.keys().all(func(k): return Tela.QUAL[k].keys().all(func(n): return Tela.QUAL[k][n] == g.qual[k][n])))
+	var longe := tela.qualidade("media", 12)
+	ve("distância maior leva o horizonte e a névoa junto", longe.longe == 412 and longe.dist == 12 and is_equal_approx(tela.nev, 1.3 / 412))
+	for i in 400: tela.ritmo(60)
+	ve("quadro pesado baixa a resolução até a metade", is_equal_approx(tela.escala, .5))
+	for i in 900: tela.ritmo(10)
+	ve("e ela volta quando sobra", is_equal_approx(tela.escala, .8))
+	tela.qualidade("media")
+
 	J.m = MundoFalso.new()
 	J.livre = false
 	J.part = []
@@ -82,7 +91,7 @@ func _roda() -> void:
 			Ar.arBiomas()
 			Ar.arTempo()
 		var q := pior(c.u, tela.ceu.u)
-		ve("tempestade %s, força %d" % [c.tipo, c.n], q[0] < 1e-3, q)
+		ve("tempestade %s, força %d" % [c.tipo, c.n], q[0] < 2e-4, q)
 
 	# O ar dos biomas nasce, e some quem está debaixo d'água.
 	J.clima = {"i": 0.0, "n": 1}

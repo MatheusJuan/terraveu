@@ -2,6 +2,13 @@ class_name Tela
 extends TextureRect
 # Monta o caminho da imagem do jogo: a cena em 3D num quadro HDR na escala pedida, as nuvens num quadro menor e o passe final na janela.
 
+# QUAL de src/render.js, conferida em provas/ar_conta.gd. nuvens, raios e sombra são nuv, vel e sombra de lá.
+const QUAL := {
+	"baixa": {"nome": "Baixa", "relevo": 8, "dist": 5, "longe": 208.0, "sombra": 1024, "nuvens": 10, "raios": 6, "ssr": 0, "escala": .7, "mato": false, "fxaa": false},
+	"media": {"nome": "Média", "relevo": 12, "dist": 7, "longe": 304.0, "sombra": 1536, "nuvens": 14, "raios": 10, "ssr": 14, "escala": .8, "mato": true, "fxaa": true},
+	"alta": {"nome": "Alta", "relevo": 18, "dist": 9, "longe": 400.0, "sombra": 2048, "nuvens": 20, "raios": 16, "ssr": 24, "escala": 1.0, "mato": true, "fxaa": true},
+	"ultra": {"nome": "Ultra", "relevo": 28, "dist": 13, "longe": 480.0, "sombra": 2048, "nuvens": 28, "raios": 24, "ssr": 40, "escala": 1.0, "mato": true, "fxaa": true},
+}
 static var atual: Tela # a que está na cena
 var mundo := SubViewport.new() # aqui dentro mora tudo o que é 3D
 var camera := Camera3D.new()
@@ -146,6 +153,45 @@ func ajustar() -> void:
 	_nuvens.size = Vector2i((Vector2(mundo.size) / 3.0).ceil())
 	_ceu.set_shader_parameter("uNPx", Vector2(.75, .75) / Vector2(_nuvens.size))
 	_fim.set_shader_parameter("uPx", Vector2.ONE / Vector2(mundo.size))
+
+# Aplica à imagem um nível de QUAL e devolve os números dele já com a distância pedida (0: a do nível), para o terreno.
+func qualidade(nome: String, dist := 0) -> Dictionary:
+	var q: Dictionary = QUAL.get(nome, QUAL.media).duplicate()
+	if dist:
+		if dist > q.dist: q.longe = maxf(q.longe, dist * 16 + 220)
+		q.dist = dist
+	RenderingServer.directional_shadow_atlas_set_size(q.sombra, false)
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if q.sombra == 2048 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	sol.directional_shadow_max_distance = minf(q.dist * 16, 120)
+	camera.far = maxf(700, q.longe * 1.5)
+	nev = 1.3 / q.longe
+	escala = q.escala
+	_escala_cheia = q.escala
+	alisa = q.fxaa
+	passos_nuvem = q.nuvens
+	passos_raio = q.raios
+	_quadros = 0
+	_ajustou = 0
+	if is_node_ready(): ajustar()
+	return q
+
+# Resolução dinâmica (Render.ajustar): cai quando o quadro pesa, volta quando sobra. Só depois de qualidade().
+var _escala_cheia := 0.0
+var _ms := 16.0
+var _quadros := 0
+var _ajustou := 0
+func ritmo(ms: float) -> void:
+	_ms += (minf(ms, 120) - _ms) * .05
+	_quadros += 1
+	J.R.ms = _ms
+	if not _escala_cheia or _quadros < 150 or _quadros - _ajustou < 90: return
+	var e := escala
+	if _ms > 30: e = maxf(minf(.5, _escala_cheia), escala - .1)
+	elif _ms < 18: e = minf(_escala_cheia, escala + .05)
+	if e == escala: return
+	escala = e
+	_ajustou = _quadros
+	ajustar()
 
 # Uma vez por quadro, depois de mover a câmera e escolher a hora com ceu.aplicar().
 func atualizar(dt: float, exposicao_alvo: float) -> void:
