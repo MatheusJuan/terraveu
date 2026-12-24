@@ -52,6 +52,8 @@ func roda() -> void:
 	fecha("salvar com tudo dentro")
 	print("alfa inteira %s: %s | falta: %s" % [" ".join(partes), "tudo certo" if not ruins else "%d partes com erro" % ruins, ", ".join(Falta.vistas.keys())])
 	J.id = null
+	cena.queue_free()
+	await process_frame
 	quit(1 if ruins else 0)
 
 func quadros_livres(n: int) -> void:

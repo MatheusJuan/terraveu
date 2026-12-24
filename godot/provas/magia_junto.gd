@@ -84,4 +84,7 @@ func _vai() -> void:
 	confere("nem na cratera", Chefes.CH_arenaEm(ninho.x, ninho.y, ninho.z) and not Chefes.CH_arenaEm(ninho.x + 200, ninho.y, ninho.z))
 	print(" ".join(estados.keys()))
 	print("Tudo certo." if not ruins else "%d falhas" % ruins)
-	quit(1 if ruins else 0) # de propósito, sem limpar nada: a luta segue viva, como em quem fecha a janela no meio dela
+	Frentes.lista.clear() # o mesmo que alfa.sair() faz; a luta e as magias seguem vivas, como em quem fecha a janela no meio dela
+	J.mobs = []
+	MagiaFora.troca = {}
+	quit(1 if ruins else 0)
