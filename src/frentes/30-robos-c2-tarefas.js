@@ -20,8 +20,8 @@ function RO_beira(r) {
   let m = 0, d = 1e9; l.forEach(([x, z], i) => { const q = Math.hypot(x - r.e[0], z - r.e[2]); if (q < d) { d = q; m = i; } }); v.beiraK = k; return v.beira = [...l.slice(m), ...l.slice(0, m)];
 }
 const RO_degrau = (r, x, z, n) => { if (n < 0) return false; const l = RO_beira(r), q = l[n % l.length]; return q[0] === x && q[1] === z; };
-// O que o bloco rende. A Peneira só guarda minério, e cada segundo veio dá um a mais.
-const RO_rende = (r, id) => { const k = blocos[id].drop, p = RO_T(r).peneira; return !k || p && !/^v_/.test(blocos[id].k) ? [] : [[k, p && r.veios % 2 ? 2 : 1]]; };
+// O que o bloco rende. A Peneira só guarda minério: a pedra se perde.
+const RO_rende = (r, id) => { const k = blocos[id].drop; return !k || RO_T(r).peneira && !/^v_/.test(blocos[id].k) ? [] : [[k, 1]]; };
 RO_TIPOS.escavador = {
   n: 'Escavador', cor: '#ffd23f', vel: 1.5, tom: .6, slots: 9, precisaArea: true, lado: 9, ladoMin: 3, semInicio: true, resgata: true, op: { fundo: '8' },
   frases: { pronto: 'Chegou ao fundo pedido. Marque outra área ou aumente a profundidade.', trabalhando: 'Cava por camadas e deixa uma escada na beirada.' },
@@ -40,7 +40,7 @@ RO_TIPOS.escavador = {
 Object.assign(RO_ACOES, {
   // Nunca em cima do bloco que vai tirar.
   minerar: { serve: (x, y, z) => (x || z) && Math.hypot(x, y, z) <= 1.75 && y >= -1 && y <= 1, durante(r, f, dt) { const v = r._; if ((v.lasca = (v.lasca || 0) - dt) > 0) return; v.lasca = .2; const id = J.m.get(...f.p); if (!id) return; if (RO_dist(...r.p, J.j.p) < 24) estilhaco(...f.p, id, 2); RO_som(r.p, q => { Som.chiado(420 + Math.random() * 160, .16, .22 * q, 2); }); },
-    fim(r, { p: [x, y, z] }) { if (!RO_cavavel(r, x, y, z)) return; const id = J.m.get(x, y, z), l = RO_rende(r, id); if (!RO_cabe(r.slots, l)) return; if (/^v_/.test(blocos[id].k)) r.veios = (r.veios || 0) + 1; por(x, y, z, 0, false); RO_por(r, l); RO_som(r.p, q => Som.chiado(240, .16, .35 * q, 1, 'lowpass')); } },
+    fim(r, { p: [x, y, z] }) { if (!RO_cavavel(r, x, y, z)) return; const id = J.m.get(x, y, z), l = RO_rende(r, id); if (!RO_cabe(r.slots, l)) return; por(x, y, z, 0, false); RO_por(r, l); RO_som(r.p, q => Som.chiado(240, .16, .35 * q, 1, 'lowpass')); } },
 });
 
 /* ---------- Carregador ---------- */

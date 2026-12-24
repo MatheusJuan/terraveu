@@ -123,7 +123,7 @@ const OF_ESP = {
   },
   escavador: {
     perfurador: { n: 'Perfurador', mais: 'Cava em metade do tempo', menos: 'Só poços de 3 × 3', usa: { ferro: 4, prisma: 1 }, muda: { lado: 3 }, tempo: { minerar: .5 } },
-    peneira: { n: 'Peneira', mais: 'Guarda só minério, e a cada dois veios vem um a mais', menos: 'Cava mais devagar e descarta a pedra', usa: { ferro: 3, corda: 3 }, muda: { peneira: true, frases: { pronto: 'Chegou ao fundo pedido. Marque outra área ou aumente a profundidade.', trabalhando: 'Cava, peneira e guarda só o minério.' } }, tempo: { minerar: 1.4 } },
+    peneira: { n: 'Peneira', mais: 'Guarda só minério e gasta metade da bateria para cavar', menos: 'Cava mais devagar e descarta a pedra', usa: { ferro: 3, corda: 3 }, muda: { peneira: true, frases: { pronto: 'Chegou ao fundo pedido. Marque outra área ou aumente a profundidade.', trabalhando: 'Cava, peneira e guarda só o minério.' } }, tempo: { minerar: 1.4 }, gasto: { minerar: .5 } },
   },
   sentinela: {
     escudo: { n: 'Escudo', mais: 'Carcaça em dobro', menos: 'Atira menos', usa: { ferro: 6, couro: 2 }, muda: { vida: 48, ritmo: 2 } },
