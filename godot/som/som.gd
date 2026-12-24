@@ -31,13 +31,15 @@ static func monta(pai: Node) -> void:
 		if AudioServer.get_bus_index(b) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
-	# Eco de caverna: fechado ao ar livre.
+	# Eco de caverna, fechado ao ar livre. O Godot não faz a convolução da sala do jogo: estes números dão a mesma energia e a mesma queda, medidas com provas/som_eco.gd.
 	_eco = AudioEffectReverb.new()
-	_eco.room_size = .75
-	_eco.damping = .6
+	_eco.room_size = .82
+	_eco.damping = .2
+	_eco.predelay_msec = 110 # a primeira rebatida
+	_eco.predelay_feedback = .4
 	_eco.wet = 0
 	_eco.dry = 1
-	AudioServer.add_bus_effect(AudioServer.get_bus_index("Efeitos"), _eco)
+	for b in ["Efeitos", "Ambiente"]: AudioServer.add_bus_effect(AudioServer.get_bus_index(b), _eco) # a pedra e o fundo da caverna também ecoam
 	_multi = _varios("Efeitos", 40)
 	_amb = _varios("Ambiente", 24)
 	_tema = AudioStreamPlayer.new()
@@ -279,7 +281,7 @@ static func tocarTema(dt = null):
 	if not no: return
 	var quer: bool = J.estado in ["menu", "historia"] and J.OP.musica > 0
 	if not _tema.stream: return
-	var v := clampf((db_to_linear(_tema.volume_db) if _tema.playing else 0.0) + (1.0 if quer else -1.0) * dt * .5, 0, 1)
+	var v := clampf((db_to_linear(_tema.volume_db) if _tema.playing else 0.0) + (1.0 if quer else -1.0) * dt * .5 / maxf(J.OP.musica, .01), 0, 1) # no jogo, .5 por segundo até OP.musica
 	_tema.volume_db = linear_to_db(maxf(v, .0001))
 	if quer and not _tema.playing: _tema.play()
 	elif not quer and _tema.playing and v <= 0: _tema.stop()
@@ -296,7 +298,7 @@ static func musica(dt = null):
 	var y: float = J.j.p[1] if J.j else 60.0
 	var fundo: bool = J.j != null and not J.livre
 	# Só ecoa onde há rocha em volta: sem céu e abaixo do terreno (um telhado de casa não conta).
-	_eco.wet += ((.32 if J.j and J.caverna else 0.0) - _eco.wet) * minf(1, dt * 2)
+	_eco.wet += ((.1 if J.j and J.caverna else 0.0) - _eco.wet) * minf(1, dt * 2)
 	_laco("laco:brisa", (.05 if fundo else clampf((y - 30) / 60, .04, .16)), "Efeitos", minf(1, dt))
 	jato(1.0 if J.j and J.j.get("jato") and J.estado in ["jogo", "tela"] else 0.0)
 	_prox -= dt

@@ -3,7 +3,7 @@ extends SceneTree
 func _init() -> void: _v.call_deferred()
 func _v() -> void:
 	var f = load("res://provas/tela_funcoes.gd")
-	Salvar.pasta = "user://prova-tela"
+	Salvar.pasta = "user://prova-tempo"
 	Blocos.carregar()
 	Texturas.info = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/texturas/info.json"))
 	var no := Node.new()

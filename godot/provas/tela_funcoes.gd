@@ -38,6 +38,12 @@ var CENAS := {
 		J.mobs = [{"t": "espreita", "d": d, "p": Vector3(6.5, 42, -3.5), "vida": 9, "h": 1.6, "l": .4}, {"t": "espreita", "d": d, "p": Vector3(-4.5, 43, 8.5), "vida": 9, "h": 1.6, "l": .4}]
 		J.alvoMob = J.mobs[0]
 		_hud(),
+	"hud_tiro": func():
+		Tela_._med.clear()
+		J.j.sel = 4
+		J.tiro = {"t": .5}
+		_hud()
+		Tela_.quadro(),
 	"mapa": func(): Tela_.abrirTela("mapa"), "diario": func(): Tela_.abrirTela("diario"),
 	"roda": func():
 		_hud()
@@ -56,7 +62,7 @@ func _vai() -> void:
 	var args := Array(OS.get_cmdline_user_args())
 	var detalha := args.has("tudo")
 	args.erase("tudo")
-	Salvar.pasta = "user://prova-tela" # nunca a pasta de quem joga
+	Salvar.pasta = "user://prova-funcoes" # nunca a pasta de quem joga
 	Blocos.carregar()
 	Texturas.info = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/texturas/info.json"))
 	J.OP.merge({"mini": 1, "miniZoom": 2, "miniGira": 1, "miniForma": 0, "miniTam": 1, "guia": 1, "bussola": 1, "dist": 0, "qual": "media"}, true)
@@ -72,7 +78,7 @@ func _vai() -> void:
 	var tot := 0
 	for n in CENAS:
 		if args and not n in args: continue
-		var de_tela: bool = not n in ["mundos", "opcoes", "atualizacoes", "novo", "pausa", "roda", "hud", "hud_luta"]
+		var de_tela: bool = not n in ["mundos", "opcoes", "atualizacoes", "novo", "pausa", "roda", "hud", "hud_luta", "hud_tiro"]
 		for vez in 2 if de_tela else 1: # a segunda vez vem da gaveta, depois de mexer em tudo
 			if vez: _bagunca()
 			var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PASTA + n + "-1280.json"))
@@ -162,6 +168,7 @@ static func _estado() -> void:
 	J.livre = true
 	J.mobs = []
 	J.alvoMob = null
+	J.tiro = null
 	J.lz = Base.novaArma()
 	Salvar.gravar("mundos", [{"id": "a", "nome": "Mundo novo", "dia": 3, "nivel": 4, "dif": 1, "em": 1766500000000}, {"id": "b", "nome": "Vale das <luzes>", "dia": 12, "nivel": 0, "criativo": true, "dif": 0, "em": 1766000000000}])
 func _parte(l: Array, raiz: String) -> Array:
