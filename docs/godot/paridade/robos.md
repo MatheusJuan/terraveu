@@ -12,6 +12,9 @@ Original: `src/frentes/30-robos-*.js` e `35-oficina-*.js`, na 1.57.0. Porte: `go
 
 Os cenários e os números esperados são os de `teste-robos.mjs` e `teste-oficina.mjs`, os testes do jogo original.
 
+| Fotos na alfa | `node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs nove,mesa,marcas,telas,custo robos_foto"`, até duas partes por vez |
+| As mesmas cenas no jogo original | `node godot/ferramentas/vez.mjs tela "node godot/ferramentas/robos-lado.mjs"` |
+
 O resultado é a última linha, `robôs: N provas, 0 falhas`, e o código de saída.
 
 Tudo foi repetido com o `Blocar.por` da frente mundo (`19c2658`). `provas/ensaio_por.gd` só entra se ele estiver vazio.
@@ -46,10 +49,10 @@ Tudo foi repetido com o `Blocar.por` da frente mundo (`19c2658`). `provas/ensaio
 | Telas: aparência | parcial | Cinco telas ao lado das fotos do jogo (Serrador, pesquisa, montagem, mesa, especialização): mesmo traçado, texto e cor. Falta a página tratar `filter`: o retrato do projeto trancado deveria ficar quase cinza (frente tela avisada) |
 | Tela do robô aberta, por quadro | parcial | 0,4 ms parada e 11 ms no quadro em que a bateria muda de número (traçado da página), sem janela |
 | Pela alfa inteira, só com teclado, mouse e botões da página: pôr, configurar, marcar área, cavar, ir a 200 blocos e voltar, salvar em disco, reabrir igual, continuar, recolher, terminal | igual | `LIMITE=170 node godot/ferramentas/vez.mjs leve provas/robos_alfa.gd`, 21 de 21 |
-| Desenho na cena: nove robôs parados, trabalhando e dormindo, rostos, estação | parcial | Fotos na alfa, sem foto do jogo na mesma pose para pôr ao lado; formas e poses são as exportadas e provadas acima: `node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs nove,mesa,marcas,telas,custo robos_foto"` |
+| Desenho na cena: nove robôs parados, trabalhando e dormindo, rostos, estação | igual | Mesmo mundo, mesma câmera e mesma pose nos dois, lado a lado: `robos-lado.mjs` no jogo e `robos_foto.gd` no Godot. O olhar de quem está parado varia com o tempo |
 | Desenho da mesa com a garra, a peça no ar, as faíscas e o robô pronto | igual | Ao lado de `nove-encaixes.jpg`, com a mesma câmera |
 | Terminal com a árvore de luzes e o holograma do estudo | igual | Ao lado de `terminal-em-estudo.jpg` |
-| Área marcada no chão, área recusada em laranja e tiros da Sentinela | parcial | Fotos na alfa; não há foto do jogo para pôr ao lado |
+| Área marcada no chão, área recusada em laranja e tiros da Sentinela | igual | Lado a lado, do mesmo jeito |
 | Sons | parcial | Chamam os mesmos `Som.tom`, `Som.chiado` e `Som.efeito`, com os mesmos números, mas as provas rodam mudas: ninguém ouviu |
-| Custo com seis robôs à vista | parcial | Não comparado com o original. No processador, 0,3 ms para simular os seis e 1,5 ms para desenhar, com dois trabalhando. O quadro mediano não muda (30,3 e 30,4 ms na UHD, em Média), mas ali quem segura é a placa de vídeo. Pior quadro de um robô trabalhando um minuto: de 1 a 16 ms, na derrubada de uma árvore (`provas/robos_custo.gd`) |
+| Custo com seis robôs à vista | parcial | Sem a trava de vídeo, na UHD, em Média: quadro mediano de 14,1 ms sem robô e 15,1 ms com seis, P95 de 15,1 e 16,4 ms. No processador, 0,4 ms para simular e 2,1 ms para desenhar os seis. Pior quadro de um robô trabalhando um minuto: de 1 a 16 ms, na derrubada de uma árvore (`provas/robos_custo.gd`). No jogo original, a mesma cena gasta 0,1 e 0,3 ms no processador: aqui são 2,1 ms a mais, preço da conta em GDScript |
 | Fechar o jogo com robôs trabalhando | igual | A busca de caminho não guarda mais função viva, e o `Som` espera a tarefa que calcula a onda: `robos_alfa` sai com 0. O modo `--teste` ainda cai na saída (139), por calar o canal principal em `base/alfa.gd`; não atinge quem joga, mas suja o código de saída das provas |
