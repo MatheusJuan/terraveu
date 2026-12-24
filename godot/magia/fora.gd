@@ -82,22 +82,17 @@ static func CH() -> Dictionary: return troca.CH if troca.has("CH") else _chefes(
 static func ch(nome: String, a := []): return troca[nome].callv(a) if troca.has(nome) else _chefes().callv(nome, a)
 static func ch_som(nome: String, a := []) -> void: # CH_som.baque(v) e os outros
 	if troca.has("CH_som"): troca.CH_som.call(nome, a)
-	else:
-		var s = _chefes().get("CH_som")
-		if s is Dictionary and s.has(nome): s[nome].callv(a)
-		elif _chefes().has_method("CH_som_" + nome): _chefes().callv("CH_som_" + nome, a)
-
+	else: _chefes().get_script_constant_map().CH_som.callv(nome, a)
 # Põe um chefe no sistema da frente veu: CH_LUTA[t] = luta; aoFerir e ia na ficha dele em MOB; e a arena dele, que os robôs não mineram, em CH_arenas.
 static func junta_chefe(t: String, luta: Dictionary, fere: Callable, arena: Callable) -> void:
-	var D := MOB(t)
-	D.ia = func(_m = null, _dt = null, _a = null, _b = null): return true
-	D.aoFerir = fere
+	MOB(t).merge({"desenha": true, "ia": func(_m = null, _dt = null, _c = null): return true, "aoFerir": fere}, true) # desenha: o corpo é da frente dele, e a vida pula
 	if _chefes() == null: return
-	var L = _chefes().get("CH_LUTA")
-	if L is Dictionary: L[t] = luta
+	_chefes().get("CH_LUTA")[t] = luta
 	var A = _chefes().get("CH_arenas")
 	if A is Array: A.append(arena)
 
 # ---------- os lugares do gerador, da frente mundo ----------
-# frente: "guardiao" ou "fenix"; f: o nome da função no .nucleo.js, sem o contexto g, que o gerador já conhece.
-static func lugar(frente_: String, f: String, a := []): return troca.lugar.call(frente_, f, a) if troca.has("lugar") else J.g.callv(frente_ + "_" + f, a)
+# Observatório: { x, y, z, dx, dz }. Cratera: { x, z, k, y, giro, tem, anel }.
+static func observatorios(x: float, z: float, raio := 1) -> Array: return troca.observatorios.call(x, z, raio) if troca.has("observatorios") else J.g.observatoriosPerto(x, z, raio) if J.g and J.g.has_method("observatoriosPerto") else []
+static func crateraEm(x: float, z: float): return troca.crateraEm.call(x, z) if troca.has("crateraEm") else J.g.crateraEm(x, z) if J.g and J.g.has_method("crateraEm") else null
+static func craterasPerto(x: float, z: float) -> Array: return troca.craterasPerto.call(x, z) if troca.has("craterasPerto") else J.g.craterasPerto(x, z) if J.g and J.g.has_method("craterasPerto") else []
