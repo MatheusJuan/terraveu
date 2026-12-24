@@ -15,6 +15,7 @@ static var _feitos := {} # tons e chiados já calculados
 static var _tarefas: Array[int] = [] # cálculos em andamento: tarefa esquecida derruba o programa ao fechar
 static var _eco: AudioEffectReverb
 static var _faixa := "" # trilha no ar
+static var _entrada: AudioStreamPlayer
 static var _prox := 0.0
 static var _rel := 0.0
 static var _acc := 0.0
@@ -55,6 +56,7 @@ static func desmonta() -> void:
 	_multi = null
 	_amb = null
 	_tema = null
+	_entrada = null
 	_eco = null
 	_lacos.clear()
 	_ondas.clear()
@@ -291,8 +293,20 @@ static func musica(dt = null):
 	_prox -= dt
 	if _prox <= 0:
 		_prox = .5
-		_faixa = _escolher()
+		var quer := _escolher()
+		if quer.begins_with("chefe") and not _faixa.begins_with("chefe"): # o chefe tem uma entrada, que toca uma vez só
+			var w := _onda("entrada:" + quer)
+			if w:
+				if not _entrada:
+					_entrada = AudioStreamPlayer.new()
+					_entrada.bus = "Musica"
+					no.add_child(_entrada)
+				_entrada.stream = w
+				_entrada.volume_db = linear_to_db(.9)
+				_entrada.play()
+		_faixa = quer
 	for n in ["calma", "caverna", "batalha", "chefe", "chefe_furia"]:
+		if n == _faixa and _entrada and _entrada.playing: continue
 		_laco("trilha:" + n, .9 if n == _faixa else 0.0, "Musica", minf(1, dt * (8.0 if n in ["batalha", "chefe", "chefe_furia"] else 1.6)))
 	_ambiente(dt)
 
