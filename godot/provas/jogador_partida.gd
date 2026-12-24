@@ -5,6 +5,7 @@ extends SceneTree
 const TAREFAS := ["andar", "correr", "minerar", "colocar", "fabricar", "comer", "telas", "lutar", "laser", "voar", "viajar", "morrer", "dormir", "derrubar", "reabrir", "menu"]
 var dura := 5.0 # segundos por tarefa
 var bases := [] # memória, objetos e nós sempre no mesmo ponto: logo depois de reabrir o mundo. Se isto sobe sem parar, é vazamento
+const Erros := preload("res://provas/jogador_erros.gd")
 var ruins := 0
 var tarefa := ""
 var medidas := []
@@ -230,6 +231,7 @@ func difere(onde: String, a, b) -> int:
 	return 1
 
 func _initialize() -> void:
+	OS.add_logger(Erros.new())
 	var a := OS.get_cmdline_user_args()
 	seed(int(a[0]) if a else 1)
 	Engine.max_fps = 60
@@ -318,6 +320,7 @@ func roda(semente: String, segundos: float, so: Array) -> void:
 	anota((Time.get_ticks_msec() - ini) / 1000.0)
 	print("  ao reabrir: ", ", ".join(bases))
 	quem_tem_nos()
+	if Erros.n: erro("%d erros de script" % Erros.n)
 	print("partida %s: %s | tarefas %s | %.1f dias, salvou sozinho %d vezes, morreu lutando %d | faltas: %s" % [semente, "tudo certo" if not ruins else "%d ERROS" % ruins, feito, dias, salvou, mortes, ", ".join(Falta.vistas.keys())])
 	Salvar.apagar(id)
 	J.id = null
