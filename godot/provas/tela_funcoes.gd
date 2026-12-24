@@ -60,6 +60,17 @@ var CENAS := {
 		Tela_.abrirTela("placa", "6,1,1"),
 	"dica_multi": func(): _dica(0, 500, 300), "dica_comida": func(): _dica(25, 1200, 700),
 	"hud_recarga0": func(): _recarga(.1), "hud_recarga1": func(): _recarga(.35), "hud_recarga2": func(): _recarga(.65), "hud_recarga3": func(): _recarga(.95),
+	"hud_dados": func(): # as linhas têm de ser as mesmas; qps, desenhos, triângulos e chunks são medidas de cada motor
+		Tela_._med.clear()
+		J.info = true
+		_hud()
+		var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PASTA + "hud_dados-1280.json"))
+		var deles: String = RegEx.create_from_string("(?s)<div id=\"info\"[^>]*>(.*?)</div>").search(g.corpo).get_string(1)
+		var meu := Tela_.S("#info").texto
+		var igual := func(t: String) -> String: return RegEx.create_from_string("^\\d+ qps|\\d+×\\d+|\\d+ desenhos|\\d+ mil triângulos|\\d+ chunks").sub(t, "N", true)
+		if igual.call(meu) != igual.call(deles): print("    dados técnicos: meu ", [meu], " jogo ", [deles])
+		else: print("dados técnicos: mesmas linhas do jogo")
+		Tela_.S("#info").texto = deles, # daqui em diante, a caixa com o mesmo texto
 	"hud_tiro": func():
 		Tela_._med.clear()
 		J.j.sel = 4
@@ -110,7 +121,7 @@ func _vai() -> void:
 	var tot := 0
 	for n in CENAS:
 		if args and not n in args: continue
-		var de_tela: bool = not n in ["mundos", "opcoes", "atualizacoes", "novo", "pausa", "roda", "hud", "hud_luta", "hud_tiro", "hud_chefe", "hud_criativo", "hud_recarga0", "hud_recarga1", "hud_recarga2", "hud_recarga3"]
+		var de_tela: bool = not n in ["mundos", "opcoes", "atualizacoes", "novo", "pausa", "roda", "hud", "hud_luta", "hud_tiro", "hud_chefe", "hud_criativo", "hud_recarga0", "hud_recarga1", "hud_recarga2", "hud_recarga3", "hud_dados"]
 		for vez in 2 if de_tela else 1: # a segunda vez vem da gaveta, depois de mexer em tudo
 			if vez: _bagunca()
 			var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PASTA + n + "-1280.json"))
@@ -231,6 +242,8 @@ static func _estado() -> void:
 	J.alvoMob = null
 	J.tiro = null
 	J.recarga = 0.0
+	J.info = false
+	Tela_.S("#info").oculto = true
 	Tela_.S("#recarga").oculto = true
 	J.criativo = false
 	Tela_.pagina.raiz.classe("criativo", false)

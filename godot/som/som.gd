@@ -22,6 +22,9 @@ static var _acc := 0.0
 static var _lugar = null
 static var _espera := {}
 static var _filtros := {}
+static var _tons: AudioStreamPlaybackPolyphonic
+static var _solto: AudioStreamPlaybackPolyphonic
+static var _ecoa := 0.0 # this.eco.gain: quanto do som vai para a sala
 
 static func monta(pai: Node) -> void:
 	if no: return
@@ -32,7 +35,13 @@ static func monta(pai: Node) -> void:
 		if AudioServer.get_bus_index(b) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
-	# Eco de caverna, fechado ao ar livre. O Godot não faz a convolução da sala do jogo: estes números dão a mesma energia e a mesma queda, medidas com provas/som_eco.gd.
+	# Eco de caverna, fechado ao ar livre. Os efeitos gravados têm cada um a sua gravação passada pela sala do jogo ("eco:<nome>"), que toca por baixo.
+	# Os tons calculados na hora vão para a barra Sala, com a reverberação do Godot na mesma energia e na mesma queda (provas/som_eco.gd).
+	if AudioServer.get_bus_index("Sala") < 0:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, "Sala")
+	var sala := AudioServer.get_bus_index("Sala")
+	AudioServer.set_bus_send(sala, "Efeitos")
 	_eco = AudioEffectReverb.new()
 	_eco.room_size = .82
 	_eco.damping = .2
@@ -40,7 +49,7 @@ static func monta(pai: Node) -> void:
 	_eco.predelay_feedback = .4
 	_eco.wet = 0
 	_eco.dry = 1
-	for b in ["Efeitos", "Ambiente"]: AudioServer.add_bus_effect(AudioServer.get_bus_index(b), _eco) # a pedra e o fundo da caverna também ecoam
+	AudioServer.add_bus_effect(sala, _eco)
 	# Ruído que passa por um filtro que se mexe: a brisa, o vento do clima e a chuva, que abafa debaixo de teto.
 	for q in [["Brisa", AudioEffectLowPassFilter.new(), 1.122], ["Vento", AudioEffectBandPassFilter.new(), .7], ["Chuva", AudioEffectLowPassFilter.new(), 1.035]]:
 		if AudioServer.get_bus_index(q[0]) < 0:
@@ -52,7 +61,9 @@ static func monta(pai: Node) -> void:
 		q[1].db = AudioEffectFilter.FILTER_6DB
 		AudioServer.add_bus_effect(i, q[1])
 		_filtros[q[0]] = q[1]
-	_multi = _varios("Efeitos", 40)
+	_multi = _varios("Efeitos", 64)
+	_tons = _varios("Sala", 40)
+	_solto = _varios("Master", 8) # o eco das vozes do ambiente não passa por nenhum volume das opções, como no jogo
 	_amb = _varios("Ambiente", 24)
 	_tema = AudioStreamPlayer.new()
 	_tema.bus = "Musica"
@@ -68,6 +79,8 @@ static func desmonta() -> void:
 	_encerra(true)
 	no = null
 	_multi = null
+	_tons = null
+	_solto = null
 	_amb = null
 	_tema = null
 	_entrada = null
@@ -108,7 +121,8 @@ static func _onda(nome: String) -> AudioStreamWAV: # uma das gravações daquele
 		var l := []
 		for q in d.t:
 			var w := AudioStreamWAV.new()
-			w.mix_rate = int(_info.hz)
+			w.mix_rate = int(d.get("hz", _info.hz))
+			w.stereo = d.get("est", 0) > 0
 			w.format = AudioStreamWAV.FORMAT_IMA_ADPCM if d.get("ad") else AudioStreamWAV.FORMAT_16_BITS
 			w.data = _bytes.slice(int(q[0]), int(q[0] + q[1]))
 			if d.get("laco"):
@@ -130,6 +144,7 @@ static func efeito(nome = null, ganho = null):
 		return
 	if tem(nome):
 		_toca(_onda(nome), g)
+		if _ecoa > .005: _toca(_onda("eco:" + nome), g * _ecoa)
 		return
 	var m = Dados.ler("MOB").get(nome) # criatura sem efeito próprio fala pela voz que traz em MOB
 	if m and m.get("voz"): tom(m.voz[0], m.voz[1], .24, .12 * g, "sawtooth" if m.get("mau") else "triangle")
@@ -198,8 +213,8 @@ static func _encerra(todas := false) -> void:
 			_tarefas.remove_at(i)
 static func _depois(w: AudioStreamWAV, vol: float, atraso: float) -> void:
 	if not no: return
-	if atraso > .02: no.get_tree().create_timer(atraso).timeout.connect(func(): _toca(w, vol))
-	else: _toca(w, vol)
+	if atraso > .02: no.get_tree().create_timer(atraso).timeout.connect(func(): _toca(w, vol, _tons))
+	else: _toca(w, vol, _tons)
 static func _faz(p: Array, vol := 1.0, chuvisco = null) -> AudioStreamWAV: # sai com pico 1, para tocar em vol. chuvisco: o ruído já sorteado, para a prova comparar com o jogo
 	var dur: float = p[3] if p[0] in ["tom", "sopro"] else p[2]
 	var n := int(dur * HZ)
@@ -320,7 +335,8 @@ static func musica(dt = null):
 	var y: float = J.j.p[1] if J.j else 60.0
 	var fundo: bool = J.j != null and not J.livre
 	# Só ecoa onde há rocha em volta: sem céu e abaixo do terreno (um telhado de casa não conta).
-	_eco.wet += ((.1 if J.j and J.caverna else 0.0) - _eco.wet) * minf(1, dt * 2)
+	_ecoa += ((.85 if J.j and J.caverna else 0.0) - _ecoa) * minf(1, dt * 2)
+	_eco.wet = _ecoa / .85 * .1
 	_laco("brisa", (.05 if fundo else clampf((y - 30) / 60, .04, .16)), "Brisa", minf(1, dt), "branco")
 	_filtros.Brisa.cutoff_hz = 130.0 if fundo else 330 + 160 * sin(Laco.tempo * .23)
 	jato(1.0 if J.j and J.j.get("jato") and J.estado in ["jogo", "tela"] else 0.0)
@@ -416,6 +432,7 @@ static func _ambiente(dt: float) -> void:
 		if _espera[v[0]] <= 0:
 			_espera[v[0]] = v[1] * Base.sorte(.5, 1.6)
 			_toca(_onda("amb:" + v[0]), 1.0, _amb)
+			if _ecoa > .005: _toca(_onda("eco:amb:" + v[0]), _ecoa, _solto)
 # Chuva e vento (src/frentes/40-clima.js): a frente do ar diz a força a cada quadro. O teto abafa: corta e baixa o volume.
 static func chuva(forte = 0.0, corte = 9000.0) -> void:
 	_laco("laco:chuva", clampf(forte, 0, 1.4), "Chuva", .05)

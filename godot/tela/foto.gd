@@ -24,7 +24,7 @@ static var _preso = null
 static var grav: Gravador
 static var _clique = null
 static var _pano: ColorRect
-static var _cam_antes: CameraAttributes
+static var _pico := 0.0 # até quando realçar o que está em foco
 static func S(s: String) -> Elem: return Tela_.S(s)
 
 static func monta() -> void:
@@ -58,15 +58,12 @@ static func focar(d: float) -> void:
 	alvo.foc = clampf(log(d) / log(10), 0, 2.4)
 	_poe("ffoc", alvo.foc)
 	_rotulo()
-# Põe o foco no que está sob o ponto clicado: o raio anda pelos blocos.
+# Lê a distância do ponto clicado e põe o foco nele: a profundidade está no alfa da cena, com criaturas e tudo.
 static func focarEm(x: float, y: float) -> void:
 	var c := Partes.camera()
-	var t := Vector2(c.get_viewport().get_visible_rect().size)
-	var q := Vector2(x / Css.vw * t.x, y / Css.vh * t.y)
-	var o := c.project_ray_origin(q)
-	var f := c.project_ray_normal(q)
-	var h = Jogador_.mirar(o, f, 160)
-	focar(maxf(1, h.t * absf(f.dot(-c.global_basis.z))) if h else 200.0)
+	var i: Image = Tela_.alfa.tela.mundo.get_texture().get_image()
+	var d := i.get_pixel(clampi(int(x / Css.vw * i.get_width()), 0, i.get_width() - 1), clampi(int(y / Css.vh * i.get_height()), 0, i.get_height() - 1)).a
+	focar(clampf(c.near * c.far / (c.near + d * (c.far - c.near)), 1, 700))
 	var m := S("#fmira")
 	m.est("left", "%dpx" % int(x))
 	m.est("top", "%dpx" % int(y))
@@ -105,8 +102,7 @@ static func entrar() -> void:
 	Tela_.pagina.mouse_filter = Control.MOUSE_FILTER_STOP
 	S("#fgrade").est("display", "block" if S("[data-f=grade]").tem("ligado") else "none")
 	_pano.visible = true
-	_cam_antes = c.attributes
-	c.attributes = CameraAttributesPractical.new()
+	_pano.material.set_shader_parameter("uZ", Tela_.alfa.tela.mundo.get_texture())
 static func sair(prender := true) -> void:
 	if not ativo: return
 	if grav: gravar()
@@ -118,7 +114,6 @@ static func sair(prender := true) -> void:
 	J.R.hora = null
 	var c := Partes.camera()
 	c.fov = J.OP.fov
-	c.attributes = _cam_antes
 	c.rotation.z = 0
 	_pano.visible = false
 	Tela_.pagina.raiz.classe("foto", false)
@@ -171,10 +166,10 @@ static func foto() -> void:
 	for i in 3: await arv.process_frame # deixa o aviso aparecer antes do trabalho pesado
 	var tela = Tela_.alfa.tela
 	var base := Vector2i(Tela_.pagina.size)
-	var L: int = 3840 if res is String else int(base.x * res)
+	var L: int = base.x if grav else 3840 if res is String else int(base.x * res) # gravando, a tela não muda de tamanho, para não estragar o vídeo
 	var tam := Vector2i(L, roundi(float(L) * base.y / base.x))
 	# A mesma cena no tamanho pedido, e os ajustes por cima, numa janela só para isso.
-	tela.tamanho(tam)
+	if not grav: tela.tamanho(tam)
 	var v := SubViewport.new()
 	v.size = tam
 	v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -249,6 +244,7 @@ static func _ajuste(ev: Dictionary) -> void:
 		"ffoc":
 			alvo.foc = v
 			_rotulo()
+			_pico = Tela_.agora() + 900
 		"fa-exposicao": alvo.ev = v
 		"fdur": S("#fs").texto = "%d s" % int(v)
 
@@ -345,15 +341,6 @@ static func camera(_t = null) -> void:
 	c.position = Vector3(cam.x, cam.y, cam.z)
 	c.rotation = Vector3(cam.pit, cam.yaw, cam.rol)
 	c.fov = cam.fov
-	var a: CameraAttributesPractical = c.attributes
-	var d := pow(10, cam.foc)
-	a.dof_blur_far_enabled = cam.abr > .01
-	a.dof_blur_near_enabled = cam.abr > .01
-	a.dof_blur_amount = cam.abr * .35
-	a.dof_blur_far_distance = d * 1.08
-	a.dof_blur_far_transition = maxf(.5, d * 1.2)
-	a.dof_blur_near_distance = d * .92
-	a.dof_blur_near_transition = maxf(.1, d * .5)
 	# A luz do céu passa a valer para onde a câmera está, não o personagem.
 	var x := floori(cam.x)
 	var y := floori(cam.y)
@@ -366,7 +353,7 @@ static func camera(_t = null) -> void:
 	J.recuo = 0.0 if esconde() else 4.0 # é por aqui que Corpo_ decide desenhar o personagem
 	Tela_.pagina.raiz.classe("vistaFrente", false)
 	var mt: ShaderMaterial = _pano.material
-	for q in [["uBri", valor("brilho")], ["uCon", valor("contraste")], ["uSat", valor("saturacao")], ["uTemp", valor("temperatura")], ["uMat", valor("matiz")], ["uNit", valor("nitidez")], ["uVin", valor("vinheta")], ["uGrao", valor("grao")], ["uSep", valor("sepia")], ["uBarra", barra], ["uT", 0.0 if parado else float(Time.get_ticks_msec() % 997)]]: mt.set_shader_parameter(q[0], q[1])
+	for q in [["uPlanos", Vector2(c.near, c.far)], ["uFoco", pow(10, cam.foc)], ["uAbr", cam.abr], ["uPico", 1.0 if Tela_.agora() < _pico and not _salvando and not grav else 0.0], ["uBri", valor("brilho")], ["uCon", valor("contraste")], ["uSat", valor("saturacao")], ["uTemp", valor("temperatura")], ["uMat", valor("matiz")], ["uNit", valor("nitidez")], ["uVin", valor("vinheta")], ["uGrao", valor("grao")], ["uSep", valor("sepia")], ["uBarra", barra], ["uT", 0.0 if parado else float(Time.get_ticks_msec() % 997)]]: mt.set_shader_parameter(q[0], q[1])
 # Exposição e bloom entram no passe final do jogo, antes da curva de cor. Chamada depois de Ar.fecha(), que escreve os do jogo.
 static func imagem() -> void:
 	var tela = Tela_.alfa.tela

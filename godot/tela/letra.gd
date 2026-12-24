@@ -62,14 +62,14 @@ static func _tam(t: float) -> Array:
 	return [roundi(t * 2), .5]
 
 # {w, g: [[rid, tamanho, índice, x, y]...], e: escala}
-static func mede(t: String, peso: int, tam: float, ital := false, espaco := 0.0) -> Dictionary:
-	var k := "%d|%.2f|%d|%.2f|%s" % [peso, tam, int(ital), espaco, t]
+static func mede(t: String, peso: int, tam: float, ital := false, espaco := 0.0, tabela := false) -> Dictionary: # tabela: algarismos da mesma largura (font-variant-numeric: tabular-nums)
+	var k := "%d|%.2f|%d|%.2f|%s" % [peso, tam, int(ital) | int(tabela) << 1, espaco, t]
 	if _medidos.has(k): return _medidos[k]
 	if _medidos.size() > 6000: _medidos.clear()
 	var ts := TextServerManager.get_primary_interface()
 	var q := _tam(tam)
 	var s := ts.create_shaped_text()
-	ts.shaped_text_add_string(s, t, fonte(peso, ital).get_rids(), q[0])
+	ts.shaped_text_add_string(s, t, fonte(peso, ital).get_rids(), q[0], {ts.name_to_tag("tnum"): 1} if tabela else {})
 	ts.shaped_text_shape(s)
 	var x := 0.0
 	var g := []

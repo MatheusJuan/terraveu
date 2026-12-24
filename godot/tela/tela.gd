@@ -733,7 +733,8 @@ static func hud():
 	Passos.anda()
 	S("#nome").texto = "%s · %d" % [J.alvoMob.d.n, ceili(J.alvoMob.vida)] if J.alvoMob else txt(Fazenda.textoAlvo())
 	S("#info").oculto = not J.info
-	if J.info: S("#info").texto = "%d qps · %d×%d · %d desenhos · %d mil triângulos\nx %.1f  y %.1f  z %.1f · %d chunks · %d criaturas\nsemente %d" % [Engine.get_frames_per_second(), Css.vw, Css.vh, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000, j.p[0], j.p[1], j.p[2], J.m.c.size() if J.m and "c" in J.m else 0, J.mobs.size(), J.seed]
+	var tam: Vector2i = alfa.tela.mundo.size if "tela" in alfa else Vector2i(Css.vw, Css.vh) # o tamanho em que a cena é desenhada
+	if J.info: S("#info").texto = "%d qps · %d×%d · %d desenhos · %d mil triângulos\nx %.1f  y %.1f  z %.1f · %d chunks · %d criaturas\nsemente %d" % [Engine.get_frames_per_second(), tam.x, tam.y, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000, j.p[0], j.p[1], j.p[2], J.m.c.size() if J.m and "c" in J.m else 0, J.mobs.size(), J.seed]
 # A cada quadro: a força do estilingue e a cortina da carga. O resto da HUD anda em hud(), 12 vezes por segundo.
 static func quadro() -> void:
 	if not pagina: return

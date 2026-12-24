@@ -138,6 +138,24 @@ func _vai() -> void:
 	var l2: float = await claro.call()
 	Foto.alvo.ev = 0.0
 	print("  %s  bloom pela metade escurece e exposição -1 também: %.3f, %.3f, %.3f" % ["certo" if l1 < l0 * .9 and l2 < l0 * .9 else "ERRO ", l0, l1, l2])
+	# Desfoque: foco no personagem, abertura toda. O ponto clicado nele tem de dar a mesma distância.
+	await clica("#fpainel [data-f=nopers]")
+	var ate: float = pow(10, Foto.alvo.foc)
+	Foto.alvo.abr = 1.0
+	await quadros(60)
+	var ms := []
+	for i in 30:
+		var t := Time.get_ticks_usec()
+		await get_tree().process_frame
+		ms.append((Time.get_ticks_usec() - t) / 1000.0)
+	ms.sort()
+	await foto("14b-desfoque")
+	var cam := Partes.camera()
+	var alvo_: Vector2 = cam.unproject_position(Vector3(J.j.p[0], J.j.p[1] + 1.1, J.j.p[2])) / cam.get_viewport().get_visible_rect().size * Vector2(Css.vw, Css.vh)
+	Foto.focarEm(alvo_.x, alvo_.y)
+	print("  %s  foco: personagem a %.2f m; clicando nele, %.2f m; quadro com desfoque: %.0f ms" % ["certo" if absf(pow(10, Foto.alvo.foc) - ate) < .8 else "ERRO ", ate, pow(10, Foto.alvo.foc), ms[15]])
+	Foto.alvo.abr = 0.0
+	await quadros(40)
 	Foto.pasta = pasta + "salvas"
 	await tecla(KEY_G)
 	var qps := []
