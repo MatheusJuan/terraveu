@@ -20,11 +20,16 @@ var quadros := {}
 var com_sobre := {} # chaves que aparecem com :hover ou :active: só esses elementos mudam quando o cursor passa
 var _peso := 0
 var _cache := {}
+var _relativas := {} # chave → regras que olham para irmãos ou filhos: essas são conferidas uma a uma
+var _atributos := {} # atributos que algum seletor cita
+var _casados := {} # assinatura → [regras, número]
+var _assina := {}
 var _conta := 0
 
 # As regras do navegador (BASE) perdem de qualquer regra da página, por mais simples que ela seja.
 func ler(texto: String, do_navegador := false) -> void:
 	_peso = 0 if do_navegador else 10000000
+	limpar()
 	var t := RegEx.create_from_string("/\\*[\\s\\S]*?\\*/").sub(texto, "", true)
 	_bloco(t, INF)
 
@@ -67,12 +72,25 @@ func _regra(cab: String, corpo: String, largo_max: float) -> void:
 		regras.append(r)
 		var c: Dictionary = sel.partes[0][1]
 		var k := chave_de(c)
-		if not por_chave.has(k): por_chave[k] = []
-		por_chave[k].append(r)
+		var alvo := _relativas if _relativa(sel.partes) else por_chave
+		if not alvo.has(k): alvo[k] = []
+		alvo[k].append(r)
 		for parte in sel.partes:
 			for ps in parte[1].ps:
 				if ps[0] == "hover" or ps[0] == "active": com_sobre[chave_de(parte[1])] = true
 
+func _relativa(partes: Array) -> bool:
+	var sim := false
+	for parte in partes:
+		if parte[0] in ["+", "~"]: sim = true
+		for a in parte[1].at: _atributos[a[0]] = true
+		for ps in parte[1].ps:
+			match ps[0]:
+				"empty", "last-child", "first-child", "nth-child", "has": sim = true
+				"not": for x in ps[1]: if _relativa(x): sim = true
+				"disabled", "enabled": _atributos["disabled"] = true
+			if ps[0] == "has": for x in ps[1]: _relativa(x)
+	return sim
 static func chave_de(c: Dictionary) -> String: return "#" + c.id if c.id else "." + c.cl[0] if c.cl else c.tag if c.tag else "*"
 func muda_com_cursor(e: Elem) -> bool:
 	if com_sobre.has("*") or com_sobre.has(e.tag) or e.id and com_sobre.has("#" + e.id): return true
@@ -326,29 +344,52 @@ static func _tem(e: Elem, s: Array) -> bool:
 	for f in e.filhos: if not f.pseudo and (casa(f, s) or _tem(f, s)): return true
 	return false
 
-func limpar() -> void: _cache.clear()
+func limpar() -> void:
+	_cache.clear()
+	_casados.clear() # a largura da janela decide o @media
 
-# As regras que valem para o elemento, da mais fraca para a mais forte.
+# As regras que valem para o elemento, da mais fraca para a mais forte: [regras, número]. O número é o mesmo quando a lista é a mesma.
+# Elementos com a mesma etiqueta, classes, atributos e estado, sob pais iguais, casam com as mesmas regras: a conta é feita uma vez.
 func casar(e: Elem, pseudo := "") -> Array:
-	var l := []
+	if pseudo == "":
+		var eu := "%d>%s#%s.%s|%d" % [e.pai._sig if e.pai else 0, e.tag, e.id, ".".join(e.classes.keys()), int(e.sobre) | int(e.preso) << 1 | int(e.foco) << 2 | int(e.marcado) << 3]
+		for a in e.atr: if _atributos.has(a): eu += "[%s=%s" % [a, e.atr[a]]
+		if not _assina.has(eu): _assina[eu] = _assina.size() + 1
+		e._sig = _assina[eu]
 	var chaves := ["*", e.tag]
 	if e.id: chaves.append("#" + e.id)
 	for c in e.classes: chaves.append("." + c)
+	var ch := str(e._sig) + pseudo
+	var base: Array
+	if _casados.has(ch): base = _casados[ch]
+	else:
+		var l := []
+		for k in chaves:
+			if por_chave.has(k):
+				for r in por_chave[k]:
+					if r.pseudo == pseudo and vw <= r.largo and casa(e, r.sel): l.append(r)
+		l.sort_custom(_ordena)
+		base = [l, ch]
+		_casados[ch] = base
+	var mais := []
 	for k in chaves:
-		if por_chave.has(k):
-			for r in por_chave[k]:
-				if r.pseudo == pseudo and vw <= r.largo and casa(e, r.sel): l.append(r)
-	l.sort_custom(func(a, b): return a.esp < b.esp if a.esp != b.esp else a.ordem < b.ordem)
-	return l
+		if _relativas.has(k):
+			for r in _relativas[k]:
+				if r.pseudo == pseudo and vw <= r.largo and casa(e, r.sel): mais.append(r)
+	if mais.is_empty(): return base
+	var l: Array = base[0] + mais
+	l.sort_custom(_ordena)
+	return [l, ch + "+" + ",".join(mais.map(func(r): return str(r.n)))]
+static func _ordena(a: Dictionary, b: Dictionary) -> bool: return a.esp < b.esp if a.esp != b.esp else a.ordem < b.ordem
 
 # O estilo resolvido é dividido por todos os elementos que casam com as mesmas regras sob o mesmo pai: não escreva nele.
 # Quem tem style="" (e tudo dentro dele) fica fora da divisão: a HUD troca --v a cada quadro e encheria a memória.
-func resolve(l: Array, linha: Dictionary, pai: Dictionary) -> Dictionary:
+func resolve(casadas: Array, linha: Dictionary, pai: Dictionary) -> Dictionary:
+	var l: Array = casadas[0]
 	var puro: bool = linha.is_empty() and pai.get("_puro", true)
 	var ch := ""
 	if puro:
-		ch = str(pai.get("_id", 0))
-		for r in l: ch += "," + str(r.n)
+		ch = "%d:%s" % [pai.get("_id", 0), casadas[1]]
 		if _cache.has(ch): return _cache[ch]
 	var d := {}
 	for r in l: d.merge(r.d, true)
