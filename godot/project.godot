@@ -3,11 +3,11 @@ config_version=5
 
 [application]
 
-config/name="Terravéu Godot (experimental)"
-config/description="Porte experimental da alfa do Terravéu para o Godot"
+config/name="Terravéu"
+config/description="Edição nativa em Godot. Acervo portado do Terravéu em Three.js, versão 1.61.0"
 config/version="0.2.0"
 config/use_custom_user_dir=true
-config/custom_user_dir_name="Terraveu-Godot-Alfa"
+config/custom_user_dir_name="Terraveu-Godot"
 config/custom_user_dir_name.previa="Terraveu-Godot-Previa"
 run/main_scene="res://cenas/alfa.tscn"
 config/features=PackedStringArray("4.6")

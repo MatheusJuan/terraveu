@@ -73,3 +73,6 @@ Integração em `terraveu-godot-161`, branch `hualter/godot-1.61`: a alfa com os
 - Juntar: `bash godot/ferramentas/juntar.sh mundo ar jogador oficios veu tela`, nesta pasta. O script já usa o prefixo `161-`.
 - Fichas em `docs/godot/paridade-161/`. Candidata em pasta nova de `terraveu-previas`, com pasta de mundos própria.
 - Medir só com todas as sessões paradas: às 9h08 abri as seis no meio de uma medida e ela não valeu.
+- **Versão (decisão do Hualter, 8h40):** a edição Godot é Alpha 0.2.0, com numeração própria: `project.godot`, `export_presets.cfg`, `godot/CHANGELOG.md` e o menu. `Dados.VERSAO` continua saindo do `CHANGELOG.md` da raiz (1.61.0): é a origem do acervo, vai no campo `jogo` dos saves e na checagem de importação. Mundos desta edição em `%APPDATA%/Terraveu-Godot`; as pastas `Terraveu-Godot-Alfa` e `Terraveu-Godot-Previa` ficam como estão.
+- **Visual dos raios aprovado pelo Hualter às 9h11.** Otimização não pode mudar a imagem: `lado-sol.mjs --isola` antes e depois.
+- **Prioridade:** fechar a paridade de todas as mecânicas, sem função nova; depois desempenho e estabilidade.
