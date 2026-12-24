@@ -6,20 +6,23 @@ Fotos de 0 a 255, na mesma câmera, hora e instante. "Vitrine": blocos arrumados
 
 | Item | Estado | Prova ou falta |
 |---|---|---|
-| Texturas: 252 camadas, eram 230 | igual | 196 refeitas no Node e iguais ao Edge, byte a byte; 56 vêm do canvas do jogo. Contra as 230 antigas, por nome: 151 idênticas, 16 mudaram de propósito e 63 só no grão, que o jogo sorteia pelo número da camada |
+| Texturas: 252 camadas, eram 230 | igual | 196 refeitas no Node e iguais ao Edge, byte a byte; 56 vêm do canvas do jogo. Contra as 230 antigas, por nome: 151 idênticas, 15 mudaram de propósito, 1 mudou por nome repetido (`arenito`, no fim desta ficha) e 63 só no grão, que o jogo sorteia pelo número da camada |
 | Lava: `uLava` e `uLava2` | igual | Vitrine: 0,76 de dia e 0,67 de noite. Entre dois instantes, 11,6% da imagem muda nos dois lados, forma 1,000 |
 | Barro perto da lava | igual | A mesma vitrine, com barro a cada distância |
-| Risca de capim na base da parede | igual | Vitrine do barranco, de raspão: 0,69 |
+| Risca de capim na base da parede | igual | Vitrine do barranco, de raspão: 0,69. Contraprova: com a conta antiga, a risca volta no pé da parede e a diferença sobe para 1,60 |
 | Capim em três alturas | igual | Vitrine: 0,75 |
 | Veios com pontinhos, minérios e cristais em duas versões | igual | Vitrine: 1,35 de dia, 0,68 de noite |
 | Arenito, folhas caídas, ardósia, obsidiana, neve compactada | igual | Vitrine: 0,89 |
 | Vento nas árvores (`vB` 8 a 23) | igual | Vitrine em dois instantes: 0,80 e 0,80; 19,0% da imagem muda nos dois lados, forma 0,999 |
 | Vento na sombra das copas (Alta e Ultra) | igual | Vitrine de cima, em dois instantes: 1,86 e 1,83, forma 0,983 |
+| Vento na árvore que tomba | igual | Vitrine com as árvores deitadas, em dois instantes: 0,81 e 0,80. Contraprova: somando o balanço no eixo da malha girada, 4,50 e 3,74 |
+| Vento nos feixes de luz (`sol_planta`) | parcial | Usa a mesma função da copa (`vento.gdshaderinc`). As fotos de `crepusculo-alta` **não** provam: dão forma 0,997 com ou sem o vento. A prova é o mapa do sol comparado ponto a ponto (`v_sombra`, `mapa`), que espera a vez da placa |
 | Peça sólida (`vB` 3): trilho, vagonete e cristais gigantes | igual | Vitrine: 0,84 de dia, 0,70 com a lanterna, 0,69 de perto, 0,65 à tarde |
 | `sombraCada` 2 na Alta | de fora | O porte usa a sombra do motor, refeita a cada quadro. O mapa que serve à luz no ar tem cadência própria (`MAPA_CADA`), mantida |
 | Cenas naturais, com a malha da frente mundo (`ce4bad1`) | igual | Floresta em dois instantes: 0,94 e 0,94, com 46% da imagem mudando nos dois lados, forma 0,998. Minas: 0,60 e 0,60. Vulcão: 1,57 de perto e 1,48 de longe; o que sobra é a fumaça, que é sorteada |
 | Raios, luz no ar e brilho: `nascer`, `nascer-alta`, `crepusculo-alta` | igual | Tabela abaixo |
-| Desempenho com o vento e a lava | falta | Não medido: o computador estava dividido com outras frentes |
+| Peças, itens e criaturas com as camadas novas | igual | Fotos refeitas dos dois lados: peças 0,87 de dia, 0,82 de noite, 0,73 com magia, 0,58 na mão; criaturas 2,01 de manhã e 1,10 à tarde |
+| Desempenho com o vento e a lava | falta | Não medido. As fotos de sol marcaram de 8 a 18 quadros por segundo com o computador dividido e gravando imagem: não serve de medida |
 
 ## Raios de sol, cada efeito isolado
 
@@ -43,7 +46,9 @@ Parte da melhora é da medida, não do desenho: antes, o relógio corria entre u
 
 ## Para quem juntar
 
-`godot/gerado/` não vai no git, e os números das camadas mudaram. Na ordem: `ferramentas/texturas.mjs`, `corpo/partes.mjs`, `corpo/icones.mjs`, `ar/partes.mjs`, `ferramentas/modelos.mjs`, `ferramentas/mundo.mjs`, `ar/gabarito.mjs`, `ar/vitrine.mjs` e `ferramentas/vez.mjs leve importa`. Textura nova com malha antiga, ou o contrário, sai com bloco trocado.
+`godot/gerado/` não vai no git, e os números das camadas mudaram. Na ordem: `ferramentas/texturas.mjs`, `corpo/partes.mjs`, `corpo/icones.mjs`, `ar/partes.mjs`, `ferramentas/cenas-menu.mjs`, `ferramentas/dados.mjs`, `ferramentas/modelos.mjs`, `ferramentas/mundo.mjs`, `ar/gabarito.mjs`, `ar/vitrine.mjs` e `ferramentas/vez.mjs leve importa`. Textura nova com malha antiga, ou o contrário, sai com bloco trocado.
+
+**As cenas do menu guardam o número da textura já resolvido.** `juntar.sh` traz `gerado/tela` da pasta da frente tela, e lá elas ainda são as da 1.57: lidas com as texturas novas, as árvores do bosque saem com cogumelo, trevo e junco. Refazer com `node godot/ferramentas/cenas-menu.mjs` depois das texturas.
 
 ## Achado no original
 

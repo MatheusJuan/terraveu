@@ -25,6 +25,7 @@ func _roda() -> void:
 				await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/%s.png" % [r.saida, c.nome])
+		if c.has("mapa"): await _guarda_mapa("%s/%s.mapa.png" % [r.saida, c.nome])
 		print("foto ", c.nome)
 	tela.queue_free()
 	await process_frame
@@ -90,6 +91,22 @@ func _poe_vitrine(c: Dictionary) -> void:
 		if c.has("tomba") and q.k == "arv": i.transform = Transform3D(Basis.IDENTITY, _v(c.piv)) * Transform3D(Basis(Vector3.RIGHT, c.tomba), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -_v(c.piv)) * i.transform
 		i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if q.k == "sol" or Terreno.sombra_das_plantas() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_vitrine.add_child(i)
+		MapaSol.espelha(i, "terreno" if q.k == "sol" else "planta")
+
+# O que o sol vê (MapaSol), no mesmo cinza de MAPA em lado.mjs: 1/8 de bloco por tom, a partir de 184 blocos.
+func _guarda_mapa(arquivo: String) -> void:
+	var s := tela.sol_no_mapa
+	for i in 8:
+		s.atualizar(tela.camera.position, tela.ceu.luz, true)
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var im := s.get_texture().get_image()
+	var o := Image.create_empty(im.get_width(), im.get_height(), false, Image.FORMAT_L8)
+	for y in im.get_height():
+		for x in im.get_width():
+			var p := im.get_pixel(x, y)
+			o.set_pixel(x, y, Color.from_hsv(0, 0, clampf(roundf((p.r + p.g - 184) * 8), 0, 255) / 255))
+	o.save_png(arquivo)
 
 func _no_nivel(nivel: String) -> void:
 	if nivel != _nivel:
