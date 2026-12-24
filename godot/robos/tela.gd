@@ -27,13 +27,15 @@ static func liga() -> void:
 	# Antes do tratamento comum: o que não pode entrar no robô e o Shift + clique da mochila para ele.
 	if not t.ouvidos.has("mousedown"): t.ouvidos["mousedown"] = []
 	t.ouvidos["mousedown"].push_front(_aperta)
-	Tela_.LISTAS["robo"] = func(): return _aberto().slots if _aberto() else []
-	Tela_.LISTAS["robocel"] = func(): return _aberto().cel if _aberto() else [null]
+	Tela_.LISTAS["robo"] = _bagagem
+	Tela_.LISTAS["robocel"] = _celula
 static func poe(e, h: String) -> void: # só toca no que mudou
 	if e != null and e.dado("h") != h:
 		e.dado("h", h)
 		e.html = h
 static func _aberto(): return Robos.RO_em(J.tela.k) if J.tela and J.tela.t == "robo" else null
+static func _bagagem() -> Array: return _aberto().slots if _aberto() else []
+static func _celula() -> Array: return _aberto().cel if _aberto() else [null]
 static func item(ev: Dictionary, sel: String): return ev.alvo.perto(sel) if ev.get("alvo") else null
 
 # ---------- robô ----------
