@@ -69,6 +69,7 @@ func _vai() -> void:
 	confere("Guardião luta e apanha pela Vida", gu.vida < 1900 and Chefes.CH.m != null, "vida %.0f, fase %d" % [gu.vida, gu.ch.fase])
 	gu.vida = 1000.0
 	quadros(1500, gu, 4.0)
+	confere("robô não minera no Observatório", Chefes.CH_arenaEm(meio.x, meio.y, meio.z) and not Chefes.CH_arenaEm(meio.x + 200, meio.y, meio.z))
 	confere("e na segunda fase", gu.ch.fase >= 1, "vida %.0f, fase %d" % [gu.vida, gu.ch.fase])
 
 	Frentes.abrir()
@@ -80,6 +81,7 @@ func _vai() -> void:
 	var fx: Dictionary = Fenix.FX_acorda(ninho)
 	quadros(2400, fx, 3.0)
 	confere("Fênix luta e apanha pela Vida", fx.vida < fx.d.vida and Chefes.CH.m != null, "vida %.0f de %.0f" % [fx.vida, fx.d.vida])
+	confere("nem na cratera", Chefes.CH_arenaEm(ninho.x, ninho.y, ninho.z) and not Chefes.CH_arenaEm(ninho.x + 200, ninho.y, ninho.z))
 	print(" ".join(estados.keys()))
 	print("Tudo certo." if not ruins else "%d falhas" % ruins)
 	quit(1 if ruins else 0) # de propósito, sem limpar nada: a luta segue viva, como em quem fecha a janela no meio dela
