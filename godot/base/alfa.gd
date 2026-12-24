@@ -20,6 +20,7 @@ func _ready() -> void:
 	if J.OP.qual == null or not Tela.QUAL.has(J.OP.qual): J.OP.qual = "media"
 	Malhas.preparar(Tela.QUAL[J.OP.qual].relevo)
 	Partes.cam = tela.camera
+	Boneco.raiz = tela.mundo
 	Laco.liga()
 	tela.mundo.add_child(MagiasDesenho.new())
 	Laco.tente(Desenho, "monta", [tela.mundo])
@@ -46,7 +47,6 @@ func aplicar_qualidade() -> void:
 
 func _process(dt: float) -> void:
 	if J.epoca != _epoca: _troca_mundo()
-	if op.has("direto") and J.j and J.estado == "menu": J.estado = "jogo" # enquanto a frente tela não entrega entrarJogo()
 	Laco.quadro(dt)
 	if terreno and J.j: terreno.atualizar(tela.camera.global_position if J.pronto else J.j.p)
 	if op.has("quadros") and J.pronto:

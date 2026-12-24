@@ -12,7 +12,7 @@ extends Node3D
 # Quem não quer nó na cena desenha parte a parte com Desenho.parte().
 
 const DOR := Vector4(1, .22, .18, .4)
-static var raiz: Node3D # onde os bonecos entram. Sem ele, vão para a janela do jogo
+static var raiz: Node # onde os bonecos entram. Sem ele, vão para a janela do jogo
 static var _cenas := {}
 var modelo: String
 var man: Dictionary
