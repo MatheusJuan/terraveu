@@ -23,6 +23,24 @@ func _vai() -> void:
 		if w.format == AudioStreamWAV.FORMAT_16_BITS: for i in range(0, w.data.size() - 1, 2): pico = maxi(pico, absi(w.data.decode_s16(i)))
 		else: pico = 9999 if w.data.size() > 1000 else 0
 		if pico < 60: mudos.append("%s %d" % [n, pico])
+	for q in JSON.parse_string(FileAccess.get_file_as_string("res://gerado/provas/som/tons.json")): # gravar.mjs --tons
+		var f: String = q.p[0]
+		var p: Array = [f, q.p[1], q.p[2], q.p[3]] + ([q.p[5]] if f == "tom" else []) if f != "chiado" else [f, q.p[1], q.p[2], q.p[4], q.p[5]]
+		var ruido := PackedFloat64Array()
+		var s := 7
+		for i in 64000:
+			s = s * 16807 % 2147483647
+			ruido.append(s / 1073741824.0 - 1)
+		var w := Som._faz(p, q.vol, ruido)
+		var erro := 0.0
+		var todo := 0.0
+		for i in w.data.size() / 2:
+			var x: float = q.x[i]
+			erro += pow(w.data.decode_s16(i * 2) / 32767.0 - x, 2)
+			todo += x * x
+		var db := 10 * log(erro / todo) / log(10)
+		print("  %s %s  erro %.1f dB abaixo do som" % ["certo" if db < -20 else "ERRO ", q.p, -db])
+		if db >= -20: ruins.append(f)
 	var t := Som._faz(["tom", 440.0, 220.0, .3, "triangle"])
 	var c := Som._faz(["chiado", 900.0, .2, 1.0, "bandpass"])
 	var pt := 0

@@ -795,6 +795,7 @@ func _por_campo(e: Elem) -> void:
 		l.gui_input.connect(func(ev):
 			if ev is InputEventKey and ev.pressed and ev.keycode in [KEY_TAB, KEY_ENTER, KEY_KP_ENTER] and tecla(ev): l.accept_event())
 		add_child(l)
+		if focado == e: l.grab_focus() # focar() veio antes de o campo existir
 	var c: LineEdit = e.campo
 	var q := Tracado.moldura(e)
 	var r := retangulo(e)
