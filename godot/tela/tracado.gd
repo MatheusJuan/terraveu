@@ -20,13 +20,17 @@ static func borda(e: Elem, l: String) -> float: # borda de 1,5 px vira 1: o nave
 	var v := lado(e, "border-" + l + "-width", 0)
 	return floorf(v) if v > 1 else v
 
-# Bordas e enchimento: [cima, direita, baixo, esquerda]. O enchimento em % usa a largura do bloco de fora.
+# Bordas e enchimento: [cima, direita, baixo, esquerda]. Fica no próprio estilo, que é dividido entre os iguais; com % depende do bloco de fora.
 static func moldura(e: Elem, base := 0.0) -> Array:
-	if e._mold == null or e._mold_b != base:
-		e._mold = [borda(e, "top") + lado(e, "padding-top", base), borda(e, "right") + lado(e, "padding-right", base), borda(e, "bottom") + lado(e, "padding-bottom", base), borda(e, "left") + lado(e, "padding-left", base)]
-		e._mold_b = base
-	return e._mold
-static func margem(e: Elem, l: String, base := 0.0) -> float: return 0.0 if e.tag == "#t" else lado(e, "margin-" + l, base)
+	var cs := e.cs
+	if cs.has("_mold"): return cs._mold
+	var m := [borda(e, "top") + lado(e, "padding-top", base), borda(e, "right") + lado(e, "padding-right", base), borda(e, "bottom") + lado(e, "padding-bottom", base), borda(e, "left") + lado(e, "padding-left", base)]
+	if e.tag != "#t": cs["_mold"] = m
+	return m
+const _MARGEM := {"top": "margin-top", "right": "margin-right", "bottom": "margin-bottom", "left": "margin-left"}
+static func margem(e: Elem, l: String, base := 0.0) -> float:
+	var v = e.cs.get(_MARGEM[l])
+	return 0.0 if v == null or v == "0" else lado(e, _MARGEM[l], base)
 static func auto(e: Elem, l: String) -> bool: return e.tag != "#t" and e.cs.get("margin-" + l) == "auto"
 
 # Medida pedida no estilo, já em caixa de borda; NAN se automática. pct_ok: a base serve para %.
