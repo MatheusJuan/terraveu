@@ -9,7 +9,8 @@ func soltar(s: Dictionary, _p: Vector3) -> void: log.append(["solta", s.k, s.n])
 func ganhar(n: int) -> void: log.append(["xp", n])
 func criarMob(t: String, p: Vector3) -> Dictionary:
 	var d: Dictionary = Dados.ler("MOB")[t]
-	var m := {"t": t, "d": d, "p": p, "v": Vector3.ZERO, "l": float(d.l), "h": float(d.h), "vida": float(d.vida), "yaw": Ve.sorte(6.28), "alvoYaw": Ve.sorte(6.28), "pensa": 0.0, "anda": 0.0, "fase": Ve.sorte(9), "dor": 0.0, "espera": 0.0, "medo": 0.0, "chao": false}
+	var m := {"t": t, "d": d, "p": p, "v": Vector3.ZERO, "l": float(d.l), "h": float(d.h), "vida": float(d.vida), "yaw": Ve.sorte(6.28), "alvoYaw": Ve.sorte(6.28), "pensa": 0.0, "anda": 0.0, "fase": Ve.sorte(9), "dor": 0.0, "espera": 0.0, "medo": 0.0, "chao": false,
+		"fogo": 0.0, "tickVeneno": 0.0, "manso": false, "bravo": false, "oculto": false} # campos que Vida.criarMob dá a todas
 	J.mobs.append(m)
 	return m
 func MG_encerra(_m) -> void: pass

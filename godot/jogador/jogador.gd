@@ -296,7 +296,7 @@ static func ferir(d: float, motivo: String, kx := 0.0, kz := 0.0, direto := fals
 	j.v.z += kz
 	if kx or kz: j.v.y = maxf(j.v.y, 4.4)
 	if not motivo in DANO_DO_LUGAR: brigaAte = agora() + 9000 # a música de combate só entra quando um inimigo acerta
-	J.R.dano = 1.0
+	Corpo_.dano = 1.0
 	Som.efeito("dano")
 	if j.vida <= 0: morrer(motivo)
 
@@ -853,15 +853,14 @@ static func largar(tudo = false) -> void:
 # A tintura colore o traje do jogador (vale em todos os mundos, como o resto da aparência).
 static func tingir(it: Dictionary) -> void:
 	var agachado: bool = J.j.get("agacha", false)
-	var atual = Laco.tente(Personagem, "aparenciaValida", [J.OP.get("pessoa")])
-	var p: Dictionary = atual.duplicate() if atual else {}
+	var p: Dictionary = Gente.aparenciaValida(J.OP.get("pessoa")).duplicate()
 	if agachado: p.claro = it.tinge
 	else:
 		p.acento = it.tinge
 		p.luz = it.tinge
 	J.OP.pessoa = p
 	Salvar.gravar("opcoes", J.OP)
-	Laco.tente(Personagem, "usarAparencia", [p])
+	Gente.usarAparencia(p)
 	gastarMao()
 	Som.efeito("pegar")
 	Tela_.recado("Você tingiu o tecido do traje" if agachado else "Você tingiu os detalhes do traje")

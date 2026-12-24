@@ -35,6 +35,7 @@ const CENAS = {
   sandworm: { terreno: 'dunas', n: 5400, chefe: 'sandworm', anda: i => [6 * Math.sin(i * .004), 5 * Math.cos(i * .003)], dano: 14 },
   sandworm_longo: { terreno: 'dunas', n: 5400, chefe: 'sandworm', anda: i => [7 * Math.cos(i * .005), 6 * Math.sin(i * .004)], dano: 6, janela: 60 }, // passa pelas quatro fases
   urso: { terreno: 'salao', n: 5400, chefe: 'urso', anda: i => [4 + 5 * Math.cos(i * .011), 5 * Math.sin(i * .009)], dano: 11 },
+  urso_longo: { terreno: 'salao', n: 5400, chefe: 'urso', anda: i => [3 + 7 * Math.cos(i * .009), 6 * Math.sin(i * .007)], dano: 6 }, // as três fases, com rugido e salto
 };
 function poe(j, i, c) { const [x, z] = l5(c.anda(i)), y = J.g.coluna(Math.floor(x), Math.floor(z)).h + 1; const [X, Z] = l5(c.anda(Math.max(0, i - 1))); j.p = [x, y, z]; j.v = [(x - X) * 60, 0, (z - Z) * 60]; j.yaw = i * .01; }
 function roda(nome) {

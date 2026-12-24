@@ -65,8 +65,11 @@ static func luzEm(p: Vector3) -> Vector3:
 static func textura(k: String) -> int: return troca.textura.call(k) if troca.has("textura") else Texturas.info.nomes.find(k)
 static func camera() -> Vector3:
 	if troca.has("camera"): return troca.camera.call()
-	var v := (Engine.get_main_loop() as SceneTree).root.find_children("*", "Camera3D", true, false)
-	return v[0].global_position if v else Vector3.ZERO
+	return Partes.camera().global_position
+# Criatura inteira na cena, no clipe dela: classe Boneco, da frente vida.
+const BONECO := "res://vida/boneco.gd"
+static func boneco_existe(t: String) -> bool: return ResourceLoader.exists(BONECO) and load(BONECO).existe(t)
+static func boneco(t: String) -> Node3D: return load(BONECO).novo(t)
 static func nev() -> float: return troca.nev if troca.has("nev") else RenderingServer.global_shader_parameter_get("uNev")
 static func longe() -> float: # R.q.longe: até onde vai o relevo distante
 	var R = (J as Script).get("R")
@@ -82,22 +85,18 @@ static func CH() -> Dictionary: return troca.CH if troca.has("CH") else _chefes(
 static func ch(nome: String, a := []): return troca[nome].callv(a) if troca.has(nome) else _chefes().callv(nome, a)
 static func ch_som(nome: String, a := []) -> void: # CH_som.baque(v) e os outros
 	if troca.has("CH_som"): troca.CH_som.call(nome, a)
-	else:
-		var s = _chefes().get("CH_som")
-		if s is Dictionary and s.has(nome): s[nome].callv(a)
-		elif _chefes().has_method("CH_som_" + nome): _chefes().callv("CH_som_" + nome, a)
-
+	else: _chefes().get_script_constant_map().CH_som.callv(nome, a)
+static func parado(_m = null, _dt = null, _c = null) -> bool: return true # a ia de quem a própria frente move
 # Põe um chefe no sistema da frente veu: CH_LUTA[t] = luta; aoFerir e ia na ficha dele em MOB; e a arena dele, que os robôs não mineram, em CH_arenas.
 static func junta_chefe(t: String, luta: Dictionary, fere: Callable, arena: Callable) -> void:
-	var D := MOB(t)
-	D.ia = func(_m = null, _dt = null, _a = null, _b = null): return true
-	D.aoFerir = fere
+	MOB(t).merge({"desenha": true, "ia": parado, "aoFerir": fere}, true) # desenha: o corpo é da frente dele, e a vida pula
 	if _chefes() == null: return
-	var L = _chefes().get("CH_LUTA")
-	if L is Dictionary: L[t] = luta
+	_chefes().get("CH_LUTA")[t] = luta
 	var A = _chefes().get("CH_arenas")
 	if A is Array: A.append(arena)
 
 # ---------- os lugares do gerador, da frente mundo ----------
-# frente: "guardiao" ou "fenix"; f: o nome da função no .nucleo.js, sem o contexto g, que o gerador já conhece.
-static func lugar(frente_: String, f: String, a := []): return troca.lugar.call(frente_, f, a) if troca.has("lugar") else J.g.callv(frente_ + "_" + f, a)
+# Observatório: { x, y, z, dx, dz }. Cratera: { x, z, k, y, giro, tem, anel }.
+static func observatorios(x: float, z: float, raio := 1) -> Array: return troca.observatorios.call(x, z, raio) if troca.has("observatorios") else J.g.observatoriosPerto(x, z, raio) if J.g and J.g.has_method("observatoriosPerto") else []
+static func crateraEm(x: float, z: float): return troca.crateraEm.call(x, z) if troca.has("crateraEm") else J.g.crateraEm(x, z) if J.g and J.g.has_method("crateraEm") else null
+static func craterasPerto(x: float, z: float) -> Array: return troca.craterasPerto.call(x, z) if troca.has("craterasPerto") else J.g.craterasPerto(x, z) if J.g and J.g.has_method("craterasPerto") else []
