@@ -65,8 +65,11 @@ static func luzEm(p: Vector3) -> Vector3:
 static func textura(k: String) -> int: return troca.textura.call(k) if troca.has("textura") else Texturas.info.nomes.find(k)
 static func camera() -> Vector3:
 	if troca.has("camera"): return troca.camera.call()
-	var v := (Engine.get_main_loop() as SceneTree).root.find_children("*", "Camera3D", true, false)
-	return v[0].global_position if v else Vector3.ZERO
+	return Partes.camera().global_position
+# Criatura inteira na cena, no clipe dela: classe Boneco, da frente vida.
+const BONECO := "res://vida/boneco.gd"
+static func boneco_existe(t: String) -> bool: return ResourceLoader.exists(BONECO) and load(BONECO).existe(t)
+static func boneco(t: String) -> Node3D: return load(BONECO).novo(t)
 static func nev() -> float: return troca.nev if troca.has("nev") else RenderingServer.global_shader_parameter_get("uNev")
 static func longe() -> float: # R.q.longe: até onde vai o relevo distante
 	var R = (J as Script).get("R")
