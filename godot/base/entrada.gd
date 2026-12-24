@@ -99,7 +99,9 @@ static func _botao(e: InputEventMouseButton) -> bool:
 	if b == 0:
 		if Jogador_.noLaser(): Jogador_.atirarLaser()
 		elif J.alvoMob: Jogador_.atacar()
-		elif not Laco.tente(Oficios, "recolherBarco"): J.golpe = 1.0
+		elif not Laco.tente(Oficios, "recolherBarco"):
+			if J.alvo or J.pesca: J.golpe = 1.0
+			else: Jogador_.atacar() # no ar também golpeia
 	if b == 2:
 		J.usou = 0.0
 		Jogador_.usar()

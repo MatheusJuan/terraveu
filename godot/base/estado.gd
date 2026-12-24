@@ -3,6 +3,7 @@ class_name J
 
 static var alvo
 static var alvoMob
+static var atq
 static var aveC
 static var barcos = []
 static var bau
@@ -16,6 +17,7 @@ static var chefeDia
 static var chegada
 static var cheio
 static var clima = {}
+static var combo
 static var comendo
 static var cont = {}
 static var cortina
@@ -34,6 +36,7 @@ static var g
 static var gen = 4
 static var golpe = 0.0
 static var golpeAnt
+static var golpeu
 static var hor
 static var horPede
 static var id
@@ -65,6 +68,7 @@ static var raios = []
 static var rato = [false, false, false]
 static var rebanho = []
 static var recarga = 0.0
+static var recargaTot = 0.0
 static var recuo
 static var relFogo
 static var relMissao
