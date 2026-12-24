@@ -12,6 +12,11 @@ class_name Vida
 const F = preload("res://vida/fora.gd")
 static var MOB := {}
 static var B := {}
+# O que Oficios e o laço chamam de Vida e mora em outro arquivo desta pasta.
+static func desenharPeixes() -> void: VidaPeixes.desenharPeixes()
+static func desenharAve(b: int, x: float, y: float, z: float, yaw: float, t: float, i: int) -> void: VidaPeixes.desenharAve(b, x, y, z, yaw, t, i)
+static func BI_ondeLume(l: Dictionary) -> bool: return VidaPeixes.BI_ondeLume(l)
+static func BI_pescouLume() -> void: VidaPeixes.BI_pescouLume()
 # O que toda criatura tem desde que nasce. No original, campo que falta vale undefined, e `|| 0` resolve.
 const CAMPOS := {"bravo": false, "bote": 0.0, "fogo": 0.0, "veneno": 0.0, "tickVeneno": 0.0, "manso": false, "filhote": 0.0, "amor": 0.0, "cria": 0.0, "pelado": 0.0, "busca": 0.0, "margem": null, "desvioT": 0.0, "desvio": 0.0, "passeia": false, "investe": 0.0,
 	"golpe": null, "golpeT": 0.0, "acertou": false, "pegou": false, "raiva": 0.0, "barrado": 0.0, "oculto": false}
@@ -21,7 +26,9 @@ static func carregar() -> void:
 	Blocos.carregar()
 	B = Blocos.num
 	MOB = Dados.ler("MOB")
-	for k in MOB: MOB[k].campos = {}
+	for k in MOB:
+		MOB[k].campos = {}
+		if MOB[k].has("come"): Dados.ler("COMIDA")[k] = MOB[k].come # quem come o quê mora em MOB, para a criação e os robôs lerem do mesmo lugar
 	_nasce_dos_antigos()
 	VidaFauna.liga()
 	VidaBiomas.liga()
@@ -145,6 +152,7 @@ static func mobs(dt: float) -> void:
 	var NIVEL := Blocos.NIVEL
 	var LAVA := Blocos.LAVA
 	for m: Dictionary in J.mobs.duplicate():
+		if not m.has("manso"): m.merge(CAMPOS) # pedaço de chefe que outra frente pôs na lista à mão
 		var D: Dictionary = m.d
 		var dx: float = j.p.x - m.p.x
 		var dy: float = j.p.y - m.p.y
@@ -152,7 +160,7 @@ static func mobs(dt: float) -> void:
 		var dh := hip(dx, dz)
 		var dist := hip(dh, dy)
 		if dist > 78 or not J.m.chunk(floori(m.p.x) >> 4, floori(m.p.z) >> 4):
-			if m.manso: J.rebanho.append(VidaCriacao.guardaMob(m))
+			if m.manso: J.rebanho.append(Oficios.guardaMob(m))
 			tirar(m)
 			continue
 		if m.veneno > 0: # veneno: dano a cada segundo, sem empurrar o bicho
@@ -183,7 +191,7 @@ static func mobs(dt: float) -> void:
 		var voa: bool = D.get("voa", false)
 		var cacando: bool = mau and not J.criativo and not morto() and dist < (30 if m.bravo else 9 if j.get("agacha") else 19)
 		var isca = null
-		if not cacando and not m.medo > 0: isca = VidaCriacao.atraido(m)
+		if not cacando and not m.medo > 0: isca = F.atraido(m)
 		if cacando:
 			m.alvoYaw = atan2(-dx, -dz)
 			vel = D.vel

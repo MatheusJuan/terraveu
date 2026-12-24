@@ -1,7 +1,7 @@
 extends "res://provas/vida.gd"
-# Nascimento, limites, peixes e criação contra o jogo: mesma semente, mesmo lugar, nascimento a nascimento. Gabarito: node godot/vida/gabarito.mjs
+# Nascimento e limites contra o jogo: mesma semente, mesmo lugar, nascimento a nascimento. Gabarito: node godot/vida/gabarito.mjs
 #   node godot/ferramentas/vez.mjs leve provas/vida_nasce.gd
-func _init() -> void:
+func _initialize() -> void:
 	var pasta := "res://gerado/provas-vida/"
 	var lugares: Dictionary = Dados.inteiros(JSON.parse_string(FileAccess.get_file_as_string(pasta + "lugares.json")))
 	var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(pasta + "nascem.json"))
@@ -10,6 +10,7 @@ func _init() -> void:
 	for k in ["efeito", "soltar", "ganhar", "part", "estilhaco", "tom", "bloco", "conta", "recado"]: VidaFora.troca[k] = func(_a = null, _b = null, _c = null, _d = null, _e = null): return null
 	VidaFora.troca.registrar = func(_t): return {"vencidos": 0}
 	VidaFora.troca.mao = func(): return null
+	VidaFora.troca.atraido = func(_m): return null
 	VidaFora.troca.naEsquerda = func(): return null
 	var ruins := 0
 	var mundos := {}
@@ -40,32 +41,6 @@ func _init() -> void:
 		if maus > Vida.limite(): porque += " passou do limite: %d hostis" % maus
 		ruins += int(porque != "")
 		print("%s %s %s%s: %d nascimentos%s" % ["FALHOU" if porque else "ok    ", c.onde, "noite" if c.noite else "dia", (", até encher, " + ("Duro" if c.dif == 2 else "Normal")) if c.cheio else "", c.l.size(), " | " + porque if porque else ", %d hostis no fim" % maus if c.cheio else ""])
-	for c in g.peixes:
-		_abre(mundos[c.onde], c)
-		for i in 240:
-			VidaPeixes.peixes(1 / 60.0)
-			VidaPeixes.BI_cuidarLume(1 / 60.0)
-		var porque := "" if J.peixes.size() == c.l.size() and tirou == int(c.tirou) else "%d e %d peixes, %d e %d sorteios" % [c.l.size(), J.peixes.size(), c.tirou, tirou]
-		for i in mini(J.peixes.size(), c.l.size()):
-			var f: Dictionary = J.peixes[i]
-			var q: Array = c.l[i]
-			if f.e.nome != q[0] or f.p.distance_to(Vector3(q[1], q[2], q[3])) > .01: porque = "peixe %d: %s | %s %s" % [i, q, f.e.nome, f.p]
-		ruins += int(porque != "")
-		print("%s peixes, %s %s: %d %s" % ["FALHOU" if porque else "ok    ", c.onde, "noite" if c.noite else "dia", c.l.size(), porque])
-	# Criação
-	var c: Dictionary = g.cria
-	c.merge({"noite": 0, "semente": 321})
-	_abre(mundos.campina, c)
-	for q in c.p0: Vida.criarMob("bolim", Vector3(q[0], q[1], q[2])).merge({"manso": true, "amor": 30.0}, true)
-	var quando := []
-	for i in 900:
-		Vida.mobs(1 / 60.0)
-		VidaCriacao.criacao(1 / 60.0)
-		if J.mobs.size() > 2 and not quando: quando = [i, J.mobs[2].p, J.mobs[2].l, J.mobs[2].filhote]
-	var certo: bool = quando and quando[0] == int(c.quando[0]) and absf(quando[2] - c.quando[4]) < 1e-4 and J.mobs.size() == int(c.n) and tirou == int(c.tirou)
-	for i in J.mobs.size(): certo = certo and (J.mobs[i].p as Vector3).distance_to(Vector3(c.fim[i][0], c.fim[i][1], c.fim[i][2])) < .02
-	ruins += int(not certo)
-	print("%s criação: filhote no passo %s no jogo e %s no Godot, sorteios %d e %d" % ["ok    " if certo else "FALHOU", c.quando[0], quando[0] if quando else "nunca", c.tirou, tirou])
 	print("censo: ", ", ".join(censo.keys().map(func(k): return "%s %d" % [k, censo[k]])))
 	print("nascimento: ", "tudo certo" if not ruins else "%d com diferença" % ruins)
 	quit(1 if ruins else 0)

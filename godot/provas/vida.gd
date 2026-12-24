@@ -25,7 +25,7 @@ func azar() -> float: # mulberry32, como no gabarito
 var eventos := []
 func anota(q: Array) -> void: eventos.append(q)
 
-func _init() -> void:
+func _initialize() -> void: # e não _init: a prova que estende esta não quer rodar as duas
 	var so := OS.get_cmdline_user_args()
 	var ver := "ver" in so
 	so.erase("ver")
@@ -36,7 +36,7 @@ func _init() -> void:
 	VidaFora.azar = azar
 	VidaFora.troca = {
 		"ferir": func(d, _m, kx, kz, _dir): anota(["ferir", d, kx, kz]), "efeito": func(n, _g): anota(["efeito", n]), "soltar": func(s, _p): anota(["solta", s.k, s.n]), "ganhar": func(n): anota(["xp", n]),
-		"part": func(_x, _y, _z, _c, _o): pass, "estilhaco": func(_x, _y, _z, _i, _n): pass, "tom": func(_j, _a): pass, "bloco": func(_i, _f): pass, "registrar": func(_t): return {"vencidos": 0}, "conta": func(_k): pass, "recado": func(_t): pass, "mao": func(): return null, "naEsquerda": func(): return null,
+		"part": func(_x, _y, _z, _c, _o): pass, "estilhaco": func(_x, _y, _z, _i, _n): pass, "tom": func(_j, _a): pass, "bloco": func(_i, _f): pass, "registrar": func(_t): return {"vencidos": 0}, "conta": func(_k): pass, "recado": func(_t): pass, "mao": func(): return null, "atraido": func(_m): return null, "naEsquerda": func(): return null,
 		"mirar": func(o, d, longe):
 			var q := Fisica.mirar(J.m, o, d, longe)
 			return q if q else null,
