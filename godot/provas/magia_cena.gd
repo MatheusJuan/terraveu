@@ -20,7 +20,8 @@ func _vai() -> void:
 	await process_frame
 	Malhas.preparar(18)
 	Desenho.abrir(tela.mundo)
-	Boneco.raiz = tela.mundo
+	Boneco.raiz = Node3D.new()
+	tela.mundo.add_child(Boneco.raiz)
 	tela.mundo.add_child(MagiasDesenho.new())
 	var chao := MeshInstance3D.new()
 	chao.mesh = _chao(26)

@@ -86,9 +86,10 @@ static func ch(nome: String, a := []): return troca[nome].callv(a) if troca.has(
 static func ch_som(nome: String, a := []) -> void: # CH_som.baque(v) e os outros
 	if troca.has("CH_som"): troca.CH_som.call(nome, a)
 	else: _chefes().get_script_constant_map().CH_som.callv(nome, a)
+static func parado(_m = null, _dt = null, _c = null) -> bool: return true # a ia de quem a própria frente move
 # Põe um chefe no sistema da frente veu: CH_LUTA[t] = luta; aoFerir e ia na ficha dele em MOB; e a arena dele, que os robôs não mineram, em CH_arenas.
 static func junta_chefe(t: String, luta: Dictionary, fere: Callable, arena: Callable) -> void:
-	MOB(t).merge({"desenha": true, "ia": func(_m = null, _dt = null, _c = null): return true, "aoFerir": fere}, true) # desenha: o corpo é da frente dele, e a vida pula
+	MOB(t).merge({"desenha": true, "ia": parado, "aoFerir": fere}, true) # desenha: o corpo é da frente dele, e a vida pula
 	if _chefes() == null: return
 	_chefes().get("CH_LUTA")[t] = luta
 	var A = _chefes().get("CH_arenas")
