@@ -75,6 +75,9 @@ static func luz(x: float, y: float, z: float) -> Vector3:
 	var Y := floori(y)
 	var Z := floori(z)
 	return Vector3(J.m.luz(X, Y, Z, 0), J.m.luz(X, Y, Z, 1), J.m.luz(X, Y, Z, 2))
+static func camera() -> Camera3D: # a câmera mora no quadro 3D da Tela, não na janela
+	var tela = (Tela as Script).get("atual")
+	return tela.camera if tela else null
 static func calmo() -> bool: return true if J.OP.get("calmo") else false # menos movimento (CALMO do jogo)
 
 # ---------- outras frentes ----------
