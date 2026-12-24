@@ -24,8 +24,8 @@ for (const t of Object.keys(RO_TIPOS)) {
 
 const RO_marcasDe = T => T.marcas || (T.slots ? ['bau'] : []);
 function RO_tela(k) {
-  const r = RO_em(k); if (!r) return fecharTela(); const T = RO_TIPOS[r.t];
-  $('#tela').innerHTML = `<div class="painel robo"><header class="topo-tela"><h2>${T.n}</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-ro="lig"></button><button class="mini" data-ro="recolher">Recolher</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
+  const r = RO_em(k); if (!r) return fecharTela(); if (r.com?.f === 'nome') return OF_telaNome(r); const T = RO_TIPOS[r.t];
+  $('#tela').innerHTML = `<div class="painel robo"><header class="topo-tela"><h2>${esc(r.nome || T.n)}</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-ro="lig"></button><button class="mini" data-ro="recolher">Recolher</button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header>
     <section class="mochila"><div class="perfil"><div class="equip">${espacos('veste', 0, 3, 'contents')}${espacos('mao2', 0, 1, 'contents')}</div><div class="ficha"></div></div><h3>Itens <small id="ocupado"></small><button class="mini" data-acao="organizar">Organizar</button></h3>${espacos('inv', BARRA, ESPACOS)}<h3>Barra rápida</h3>${espacos('inv', 0, BARRA, 'barra')}</section>
     <section class="lado"><div class="robo-topo"><img src="${icone('robo_' + r.t)}" alt=""><div><b role="status"><i></i><span></span></b><p></p></div></div><div class="robo-med"></div>
     ${T.slots ? '<h3>Bagagem</h3>' : '<h3>Estação</h3>'}<div class="robo-bag">${T.slots ? espacos('robo', 0, T.slots, 'c6') : ''}<div class="vaga">${espacos('robocel', 0, 1)}<small>Célula da estação</small></div></div>
