@@ -1,0 +1,21 @@
+// Uma luta inteira no jogo de verdade, no Node, com sorteio de semente fixa e um jogador roteirizado. O Godot refaz a mesma e compara quadro a quadro.
+//   node godot/provas/magia-luta.mjs guardiao|fenix && node godot/ferramentas/vez.mjs leve provas/magia_luta.gd -- guardiao
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { jogo } from '../../laboratorio/fenix/nodo.mjs';
+const quem = process.argv[2] || 'guardiao', D = path.join(path.dirname(fileURLToPath(import.meta.url)), '../gerado/provas/magia'), T = await jogo(), A = x => T.avalia(x), { J } = T; fs.mkdirSync(D, { recursive: true });
+T.mundo(2024, { gen: quem === 'fenix' ? 4 : 3 }); T.OP.particulas = 1;
+let meio, casa; if (quem === 'guardiao') { J.j.p = [0, 80, 0]; casa = A('GU_perto')(2)[0]; meio = A('GU_meio')(casa); } else { const l = A('FX_FR').craterasPerto(A('FX_contexto')(), 0, 0, 6).filter(l => l.anel).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0]; casa = l; meio = [l.x + .5, l.y, l.z + .5]; }
+const R = quem === 'fenix' ? 4 : 2; T.perto(meio[0], meio[2], R + 1); const cx = Math.floor(meio[0]) >> 4, cz = Math.floor(meio[2]) >> 4, pedacos = []; for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) pedacos.push(Buffer.from(J.m.chunk(cx + a, cz + b).b)); fs.writeFileSync(path.join(D, quem + '-mundo.bin'), Buffer.concat(pedacos));
+let x = 777; Math.random = () => (x = x * 16807 % 2147483647) / 2147483647; const ev = []; let i = 0; globalThis.diz_ = (...a) => { ev.push([i, ...a]); };
+A(`ferir = (d, motivo, kx = 0, kz = 0) => diz_('ferir', d, motivo, kx, kz)`); A(`recado = t => t.startsWith('Novo no diário') || diz_('recado', t)`); A(`salvar = () => {}`); A(`ganhar = () => {}`);
+Object.assign(J, { estado: 'jogo', dif: 1, dia: 3, t: .72, criativo: false, mobs: [], proj: [], raios: [] }); Object.assign(J.j, { v: [0, 0, 0], h: 1.75, l: .3, vida: 20, inv0: 0, chao: true });
+// O jogador anda num roteiro que só depende do tempo, para os dois lados serem iguais.
+const anda = t => { const a = t * .35, r = quem === 'fenix' ? 14.5 + 2.5 * Math.sin(t * .31) : 7 + 4.5 * Math.sin(t * .23), X = meio[0] + Math.cos(a) * r, Z = meio[2] + Math.sin(a) * r; return [X, quem === 'fenix' ? A('FX_chao')(FXL, X, Z) : meio[1], Z]; }; let FXL = quem === 'fenix' ? A('FX_lugar')(meio) : null;
+const f = n => A('FRENTES').find(q => q.nome === n), acorda = A(quem === 'fenix' ? 'FX_acorda' : 'GU_acorda'), CH = A('CH'), luta = A('CH_LUTA')[quem], MG = A('MG'), fere = A(quem === 'fenix' ? 'FX_fere' : 'GU_fere'), golpes = quem === 'fenix' ? A('FX_golpes') : () => {}, cena = quem === 'fenix' ? A('FX_cenaTick') : () => {}, FX = A('FX'), passos = [], dt = 1 / 60, N = +(process.argv[3] || 12000);
+J.j.p = anda(0); const m = acorda(meio), n6 = v => +v.toFixed(6); let fim = 0;
+for (i = 0; i < N && !fim; i++) {
+  J.j.p = anda(i * dt); if (m.ch.aberto && i % 36 === 0) fere(m, quem === 'fenix' ? 9 : 13); else if (i % 90 === 0) fere(m, 3); // bate quando ele está aberto, e às vezes fora de hora
+  luta.pensa(m, dt); if (CH.m) luta.toca(m, dt); f('magias').tick(dt); golpes(dt); cena(dt); const c = m.ch; if (!CH.m) fim = i;
+  if (i % 6 === 0 || fim) passos.push([i, c.estado, c.golpe && typeof c.golpe === 'string' ? c.golpe : 0, c.fase, n6(m.vida), ...m.p.map(n6), n6(m.yaw), n6(m.golpeT ?? 0), n6(m.espera), n6(m.bote ?? 0), c.vez, MG.ativas.length, J.mobs.length, x, ...MG.ativas.slice(0, 3).flatMap(q => [q.tipo, n6(q.t), ...q.p.map(n6)]), ...(quem === 'fenix' ? [c.calor, FX.tiros.length, FX.colunas.length, FX.cacos.length, c.rabo, c.frente].map(n6) : [])]);
+}
+const limpa = o => JSON.parse(JSON.stringify(o, (k, v) => k === 'pousos' && 0 ? 0 : v));
+fs.writeFileSync(path.join(D, quem + '-luta.json'), JSON.stringify({ quem, R, cx, cz, meio, casa: limpa(casa), lugar: FXL && limpa(FXL), passos, ev, fim, dur: i * dt })); console.log(quem, 'em', meio, '·', passos.length, 'instantes,', ev.length, 'acontecimentos,', (i * dt).toFixed(1), 's, fim', fim, '· estados', [...new Set(passos.map(p => p[1]))].join(' '), '· golpes', [...new Set(passos.map(p => p[2]))].join(' ')); console.log(ev.slice(0, 6).map(e => JSON.stringify(e)).join('\n')); process.exit(0);

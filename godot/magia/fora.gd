@@ -43,27 +43,45 @@ static func nivel(id: int) -> bool: return troca.nivel.call(id) if troca.has("ni
 static func lava(id: int) -> bool: return troca.lava.call(id) if troca.has("lava") else Blocos.LAVA[id] != 0
 static func ficha(id: int) -> Dictionary: return troca.ficha.call(id) if troca.has("ficha") else Blocos.lista[id]
 static func pronto(cx: int, cz: int) -> bool: return troca.pronto.call(cx, cz) if troca.has("pronto") else J.m.chunk(cx, cz) != null
-# Colisão do jogo num corpo que é Dictionary { p, l, h }. Devolve true se bateu.
-static var _c := Fisica.Corpo.new()
-static func eixo(c: Dictionary, a: int, d: float) -> bool:
-	if troca.has("eixo"): return troca.eixo.call(c, a, d)
-	_c.p = c.p
-	_c.l = c.l
-	_c.h = c.h
-	var bateu := Fisica.eixo(J.m, _c, a, d)
-	c.p = _c.p
-	return bateu
-static func degrau(c: Dictionary, a: int, antes: float, d: float) -> bool:
-	if troca.has("degrau"): return troca.degrau.call(c, a, antes, d)
-	_c.p = c.p
-	_c.l = c.l
-	_c.h = c.h
-	var subiu := Fisica.degrau(J.m, _c, a, antes, d)
-	c.p = _c.p
-	return subiu
+# Colisão do jogo no próprio Dictionary { p, v, l, h, chao }. Devolve true se bateu.
+static func eixo(c: Dictionary, a: int, d: float) -> bool: return true if (troca.eixo.call(c, a, d) if troca.has("eixo") else (Fisica as Script).call("eixo", J.m, c, a, d)) else false
+static func degrau(c: Dictionary, a: int, antes: float, d: float) -> bool: return true if (troca.degrau.call(c, a, antes, d) if troca.has("degrau") else (Fisica as Script).call("degrau", J.m, c, a, antes, d)) else false
 static func MOB(t: String) -> Dictionary: return troca.MOB[t] if troca.has("MOB") else Dados.ler("MOB")[t]
-static func opcao(k: String, padrao): # OP do jogo: quem guarda é a frente tela
-	if troca.has("OP"): return troca.OP.get(k, padrao)
-	var op = (Tela_ as Script).get("OP")
+static func opcao(k: String, padrao): # J.OP do contrato
+	var op = troca.OP if troca.has("OP") else (J as Script).get("OP")
 	return op.get(k, padrao) if op is Dictionary else padrao
 static func calmo() -> bool: return true if opcao("calmo", false) else false # movimento reduzido
+static func noite() -> float:
+	if troca.has("noite"): return troca.noite.call()
+	var R = (J as Script).get("R")
+	return R.get("noite", 0.0) if R is Dictionary else 0.0
+
+# ---------- o que os chefes dividem: src/frentes/20-chefes-a-comum.js, na classe Chefes da frente veu ----------
+static var _ch: Script = null
+static func _chefes() -> Script:
+	if _ch == null:
+		for c in ProjectSettings.get_global_class_list(): if c["class"] == "Chefes": _ch = load(c.path)
+	return _ch
+static func CH() -> Dictionary: return troca.CH if troca.has("CH") else _chefes().get("CH")
+static func ch(nome: String, a := []): return troca[nome].callv(a) if troca.has(nome) else _chefes().callv(nome, a)
+static func ch_som(nome: String, a := []) -> void: # CH_som.baque(v) e os outros
+	if troca.has("CH_som"): troca.CH_som.call(nome, a)
+	else:
+		var s = _chefes().get("CH_som")
+		if s is Dictionary and s.has(nome): s[nome].callv(a)
+		elif _chefes().has_method("CH_som_" + nome): _chefes().callv("CH_som_" + nome, a)
+
+# Põe um chefe no sistema da frente veu: CH_LUTA[t] = luta; aoFerir e ia na ficha dele em MOB; e a arena dele, que os robôs não mineram, em CH_arenas.
+static func junta_chefe(t: String, luta: Dictionary, fere: Callable, arena: Callable) -> void:
+	var D := MOB(t)
+	D.ia = func(_m = null, _dt = null, _a = null, _b = null): return true
+	D.aoFerir = fere
+	if _chefes() == null: return
+	var L = _chefes().get("CH_LUTA")
+	if L is Dictionary: L[t] = luta
+	var A = _chefes().get("CH_arenas")
+	if A is Array: A.append(arena)
+
+# ---------- os lugares do gerador, da frente mundo ----------
+# frente: "guardiao" ou "fenix"; f: o nome da função no .nucleo.js, sem o contexto g, que o gerador já conhece.
+static func lugar(frente_: String, f: String, a := []): return troca.lugar.call(frente_, f, a) if troca.has("lugar") else J.g.callv(frente_ + "_" + f, a)
