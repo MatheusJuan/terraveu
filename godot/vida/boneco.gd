@@ -45,7 +45,7 @@ static func novo(nome: String, pai: Node = null) -> Boneco:
 	b.anim.playback_default_blend_time = .16
 	if pai == null: pai = raiz if is_instance_valid(raiz) else (Engine.get_main_loop() as SceneTree).root
 	pai.add_child(b)
-	MapaSol.espelha(b.malha, false, true)
+	MapaSol.espelha(b.malha, "solido", true)
 	return b
 # As trilhas dessas juntas param de valer em todos os clipes do modelo: quem manda nelas passa a ser mostra().
 static func livra(nome: String, juntas: Array) -> void:

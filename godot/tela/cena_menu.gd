@@ -76,9 +76,11 @@ static func _peca(p: Array) -> void:
 	var i := MeshInstance3D.new()
 	i.mesh = m
 	i.position = Vector3(q.cx * 16, 0, q.cz * 16)
-	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q.t == "sol" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var planta: bool = MATERIAL[q.t] == "planta"
+	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q.t == "sol" or planta and Terreno.sombra_das_plantas() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	i.extra_cull_margin = 8
 	no.add_child(i)
+	if q.t == "sol" or planta: MapaSol.espelha(i, "planta" if planta else "terreno")
 static func fecharCena() -> void:
 	_vez += 1
 	if no: no.queue_free()

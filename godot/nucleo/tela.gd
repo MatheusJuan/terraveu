@@ -4,9 +4,9 @@ extends TextureRect
 
 # QUAL de src/render.js, conferida em provas/ar_conta.gd. tapas acima de 6: planta e árvore também fazem sombra. nuvens, raios e sombra são nuv, vel e sombra de lá.
 const QUAL := {
-	"baixa": {"nome": "Baixa", "cada": 3, "relevo": 8, "dist": 5, "longe": 208.0, "sombra": 1024, "tapas": 4, "nuvens": 10, "raios": 6, "ssr": 0, "escala": .7, "mato": false, "fxaa": false},
-	"media": {"nome": "Média", "cada": 2, "relevo": 12, "dist": 7, "longe": 304.0, "sombra": 1536, "tapas": 6, "nuvens": 14, "raios": 10, "ssr": 14, "escala": .8, "mato": true, "fxaa": true},
-	"alta": {"nome": "Alta", "cada": 1, "relevo": 18, "dist": 9, "longe": 400.0, "sombra": 2048, "tapas": 9, "nuvens": 20, "raios": 16, "ssr": 24, "escala": 1.0, "mato": true, "fxaa": true},
+	"baixa": {"nome": "Baixa", "cada": 4, "relevo": 8, "dist": 5, "longe": 208.0, "sombra": 1024, "tapas": 4, "nuvens": 10, "raios": 6, "ssr": 0, "escala": .7, "mato": false, "fxaa": false},
+	"media": {"nome": "Média", "cada": 4, "relevo": 12, "dist": 7, "longe": 304.0, "sombra": 1536, "tapas": 6, "nuvens": 14, "raios": 10, "ssr": 14, "escala": .8, "mato": true, "fxaa": true},
+	"alta": {"nome": "Alta", "cada": 3, "relevo": 18, "dist": 9, "longe": 400.0, "sombra": 2048, "tapas": 9, "nuvens": 20, "raios": 16, "ssr": 24, "escala": 1.0, "mato": true, "fxaa": true},
 	"ultra": {"nome": "Ultra", "cada": 2, "relevo": 28, "dist": 13, "longe": 480.0, "sombra": 2048, "tapas": 14, "nuvens": 28, "raios": 24, "ssr": 40, "escala": 1.0, "mato": true, "fxaa": true},
 }
 static var atual: Tela # a que está na cena
@@ -198,7 +198,9 @@ func qualidade(nome: String, dist := 0) -> Dictionary:
 		q.dist = dist
 	RenderingServer.directional_shadow_atlas_set_size(q.sombra, false)
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if q.sombra == 2048 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
-	sol.directional_shadow_max_distance = minf(q.dist * 16, 120)
+	# O motor corta a sombra pela profundidade; o jogo, pela distância no plano do sol (uAlcance, no sombreador). Olhando para o sol, a copa mais longe ainda tem de estar na sombra.
+	sol.directional_shadow_max_distance = minf(q.dist * 16 + 24, 168)
+	sol.directional_shadow_split_1 = 11.2 / sol.directional_shadow_max_distance
 	RenderingServer.global_shader_parameter_set("uAlcance", minf(q.dist * 16, 120))
 	camera.far = maxf(700, q.longe * 1.5)
 	nev = 1.3 / q.longe
@@ -210,7 +212,7 @@ func qualidade(nome: String, dist := 0) -> Dictionary:
 	passos_raio = q.raios
 	sol_no_mapa.alcance = minf(q.dist * 16, 120)
 	sol_no_mapa.cada = q.cada
-	sol_no_mapa.size = Vector2i.ONE * int(q.sombra)
+	sol_no_mapa.size = Vector2i.ONE * int(q.sombra / 2) # metade do mapa do jogo: aqui ele só serve à luz no ar, que é borrada, e perto do jogador ainda sobram 4 cm por ponto
 	_quadros = 0
 	_ajustou = 0
 	if is_node_ready(): ajustar()

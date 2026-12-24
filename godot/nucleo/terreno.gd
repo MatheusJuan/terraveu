@@ -266,7 +266,7 @@ func _instala(r: Dictionary) -> void:
 			i.name = n
 			q.no.add_child(i)
 		add_child(q.no)
-		for n in ["sol"] + PLANTAS: MapaSol.espelha(q.no.get_node(n), true)
+		for n in ["sol"] + PLANTAS: MapaSol.espelha(q.no.get_node(n), "terreno" if n == "sol" else "planta")
 	var malhas: Array = _monta(r.r) if _sem_placa else r.malhas
 	for i in 6: q.no.get_child(i).mesh = malhas[i]
 	for n in ["sol"] + PLANTAS: MapaSol.refaz(q.no.get_node(n))

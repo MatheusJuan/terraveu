@@ -276,6 +276,7 @@ static func tombarDoVeu(celulas: Array, de: Vector3, madeira: int) -> void:
 		malha.mesh = Terreno.arvore(id, b[0], b[2], [luz[0], luz[1], luz[2]])
 		malha.position = o
 		Partes.cam.get_parent().add_child(malha)
+		MapaSol.espelha(malha, "planta", true)
 	J.quedas.append({"o": o, "dir": _paraLonge(b[0] + .5 - de.x, b[2] + .5 - de.z), "pecas": pecas, "t": 0.0, "madeira": madeira, "tronco": B[blocos[id].drop], "folhas": 0, "malha": malha, "tipo": blocos[id].arvore})
 
 static func derrubarDoVeu(x: int, y: int, z: int) -> bool:

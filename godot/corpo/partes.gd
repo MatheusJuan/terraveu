@@ -98,6 +98,7 @@ static func por(nome: String, m: Transform3D, luz: Vector3, jeito := NO_MUNDO, c
 			novo.ignore_occlusion_culling = true
 			novo.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4) # sempre à vista
 		c.get_parent().add_child(novo)
+		if jeito != NA_MAO: MapaSol.espelha(novo, "solido", true)
 		u.r.append(novo)
 	var no: MeshInstance3D = u.r[u.n]
 	var mat: ShaderMaterial = (mats if mats else _mats)[1 if jeito == NA_MAO else 0]

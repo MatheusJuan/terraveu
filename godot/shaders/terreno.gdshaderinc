@@ -24,7 +24,7 @@ void vertex() {
 	ivec4 d = ivec4(CUSTOM0 * 255. + .5); vN = d.y & 7; vB = d.y >> 3; vUv = vec3(vec2(d.zw) / 16., float(d.x)); vL = CUSTOM1;
 	vW = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; vec3 v = vec3(0.);
 	if (vB == 1) v = vento(vW, .055); else if (vB == 6) v = vento(vW, .045); else if (vB == 2) v = vento(vW, .13);
-	vW += v; VERTEX += v; NORMAL = NO[vN]; // os chunks não giram: o que vale no mundo vale na malha
+	vW += v; VERTEX += v; NORMAL = vN == 6 || vB == 1 ? uLuz : NO[vN]; /* planta: a normal só serve ao viés do motor, que não pode empurrar a copa para fora da própria sombra */ // os chunks não giram: o que vale no mundo vale na malha
 }
 
 void fragment() {

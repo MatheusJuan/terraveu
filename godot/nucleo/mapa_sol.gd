@@ -8,7 +8,7 @@ static var atual: MapaSol
 static var _mat := {}
 var de_mundo := Transform3D() # do mundo para o mapa: x e y de -1 a 1, z em blocos a partir da câmera do sol
 var alcance := 112.0
-var cada := 2 # de quantos em quantos quadros ele é refeito: sombraCada
+var cada := 4 # de quantos em quantos quadros ele é refeito
 var _cam := Camera3D.new()
 var _espelhos := {} # id do nó → [nó, instância]
 var _andam := {} # os que mudam de lugar: criaturas
@@ -29,14 +29,14 @@ func _init() -> void:
 	a.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	_cam.environment = a
 	add_child(_cam)
-	for k in ["terreno", "solido"]:
+	for k in ["terreno", "planta", "solido"]:
 		if _mat.has(k): continue
 		_mat[k] = ShaderMaterial.new()
 		_mat[k].shader = load("res://shaders/sol_%s.gdshader" % k)
 
 func _ready() -> void:
 	_cam.current = true
-	_mat.terreno.set_shader_parameter("uTex", Texturas.cor)
+	_mat.planta.set_shader_parameter("uTex", Texturas.cor)
 	atual = self
 func _exit_tree() -> void:
 	for e in _espelhos.values(): RenderingServer.free_rid(e[1])
@@ -46,11 +46,11 @@ func _exit_tree() -> void:
 	_mat = {}
 
 # Chamar com o nó já na árvore. anda: criatura, que muda de lugar e de pose.
-static func espelha(n: GeometryInstance3D, terreno := false, anda := false) -> void:
+static func espelha(n: GeometryInstance3D, tipo := "solido", anda := false) -> void:
 	if not atual or atual._espelhos.has(n.get_instance_id()): return
 	var i := RenderingServer.instance_create()
 	RenderingServer.instance_set_scenario(i, atual.find_world_3d().scenario)
-	RenderingServer.instance_geometry_set_material_override(i, _mat["terreno" if terreno else "solido"].get_rid())
+	RenderingServer.instance_geometry_set_material_override(i, _mat[tipo].get_rid())
 	var id := n.get_instance_id()
 	atual._espelhos[id] = [n, i]
 	if anda:
@@ -84,5 +84,5 @@ func atualizar(olho: Vector3, luz: Vector3, usa: bool) -> void:
 	_cam.size = alcance * 2
 	_cam.look_at_from_position(c + luz * ACIMA, c, Vector3.UP if absf(luz.y) < .99 else Vector3.RIGHT)
 	de_mundo = Transform3D(Basis.from_scale(Vector3(1 / alcance, 1 / alcance, -1)), Vector3.ZERO) * _cam.global_transform.affine_inverse()
-	for e in _andam.values(): RenderingServer.instance_set_transform(e[1], e[0].global_transform)
+	for e in _andam.values(): if e[0].visible: RenderingServer.instance_set_transform(e[1], e[0].global_transform)
 	render_target_update_mode = SubViewport.UPDATE_ONCE
