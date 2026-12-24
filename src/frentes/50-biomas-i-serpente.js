@@ -21,14 +21,14 @@ const BI_SERPENTE = () => {
     cauda: [...loft('z', [[0, 0, -.6, .5, .56], [0, 0, .1, .3, .38], [0, 0, .5, .1, .16]], P, pele), ...leque([[[0, .12, .1], [0, .62, .5]], [[0, .08, .34], [0, .8, 1.05]], [[0, .02, .5], [0, .36, 1.2]], [[0, -.02, .52], [0, -.1, 1.12]], [[0, -.06, .44], [0, -.52, .98]], [[0, -.1, .2], [0, -.42, .5]]])],
   };
 };
-// Ponto do rastro a tantos blocos atrás da cabeça, no espaço dela. Sem rastro (laboratório e retrato), o corpo ondula reto para trás.
+// Ponto do rastro a tantos blocos atrás da cabeça, no espaço dela. Sem rastro, no laboratório, o corpo vai reto para trás; no retrato do diário, que não tem velocidade, faz a volta para caber.
 function BI_rastro(m, d) {
-  const T = m.trilha; if (!T || T.length < 2) return [0, 0, d]; let a = m.p, r = d; for (const b of T) { const n = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); if (n >= r && n > 1e-4) { const k = r / n; a = a.map((v, i) => v + (b[i] - v) * k); r = 0; break; } r -= n; a = b; }
+  const T = m.trilha; if (!T || T.length < 2) return m.v ? [0, 0, d] : [Math.sin(d / 1.5) * 1.5, 0, 1.5 - Math.cos(d / 1.5) * 1.5]; let a = m.p, r = d; for (const b of T) { const n = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); if (n >= r && n > 1e-4) { const k = r / n; a = a.map((v, i) => v + (b[i] - v) * k); r = 0; break; } r -= n; a = b; }
   if (r > 0) { const u = T.at(-1), w = T.at(-2), n = Math.hypot(u[0] - w[0], u[1] - w[1], u[2] - w[2]) || 1; a = a.map((v, i) => v + (u[i] - w[i]) / n * r); }
   const x = a[0] - m.p[0], z = a[2] - m.p[2], s = Math.sin(m.yaw), c = Math.cos(m.yaw); return [x * c - z * s, a[1] - m.p[1], x * s + z * c];
 }
 function BI_poseSerpente(e, m, t, por) {
-  const dt = FA_passou(e, t), s = e.s, g = m.golpe ? m.d.golpes[m.golpe] : null, ergue = seguir(e, 'ergue', g && m.golpeT < g.arma ? 1 : 0, g ? 5 : 3, dt), bote = seguir(e, 'bote_', g && m.golpeT >= g.arma && m.golpeT < g.arma + g.corre ? 1 : 0, 13, dt), f = BI_fase(e, 'onda', dt, 1.6 + e.v * .55), alto = trava(ergue + bote * .25, 0, 1), sil = Math.sin(t * 2.1 + s), abre = trava(ergue * 1.2 + bote, 0, 1);
+  const dt = FA_passou(e, t), s = e.s, g = m.golpe ? m.d.golpes[m.golpe] : null, ergue = m.v ? seguir(e, 'ergue', g && m.golpeT < g.arma ? 1 : 0, g ? 5 : 3, dt) : 1, bote = seguir(e, 'bote_', g && m.golpeT >= g.arma && m.golpeT < g.arma + g.corre ? 1 : 0, 13, dt), f = BI_fase(e, 'onda', dt, 1.6 + e.v * .55), alto = trava(ergue + bote * .25, 0, 1), sil = Math.sin(t * 2.1 + s), abre = trava(ergue * 1.2 + bote, 0, 1);
   // O que sobe no pescoço sai do comprimento do corpo: sem o desconto, abriria um vão entre os dois.
   const pts = [[0, .34 + alto * 2.15, -.35 - bote * .5 + ergue * .1]]; for (let i = 0; i < BI_ANEIS; i++) { const p = BI_rastro(m, .52 + i * BI_PASSO_S - (i > 3 ? alto * 1.5 : 0)), w = Math.min(1, (i + 1) / 4), q = [p[0] + Math.sin(f - i * .62) * .2 * w * (1 - alto * .5), p[1] + .34 + Math.sin(f * .7 - i * .5) * .07 * w, p[2]]; if (i < 4 && alto > .001) { const r = BI_rastro(m, [.12, .36, .78, 1.42][i]), N = [r[0], [1.72, 1.02, .38, -.08][i], r[2]], sw = Math.sin(t * 1.6 + s - i * .7) * .12; for (let k = 0; k < 3; k++) q[k] = mistura(q[k], N[k] + (k === 0 ? sw * (1 - i / 3) : k === 1 ? .34 : 0), alto); } pts.push(q); }
   const olha = Math.sin(t * .7 + s) * .12 * (1 - ergue); por('cabeca', null, pts[0][0], pts[0][1], pts[0][2], ergue * -.12 + sil * .03 + e.dor * .3, olha + Math.sin(f) * .08, 0); por('crista', 'cabeca', 0, .27, .02, (1 - abre) * .75, 0, 0, [1, .55 + abre * .55 + sil * .03, 1]); por('queixo', 'cabeca', 0, -.17, .0, -(ergue * .42 + bote * .75 + Math.max(0, sil) * .04 + e.dor * .3), 0, 0);
@@ -41,7 +41,7 @@ function BI_poseSerpente(e, m, t, por) {
 ESCULPIDOS.serpente = { malhas: BI_SERPENTE, pose: BI_poseSerpente, ritmo: () => 1, juntas: { cabeca: 'cabeca', crista: 'crista', queixo: 'queixo', guelraD: 'guelra', guelraE: 'guelra', ...Object.fromEntries(Array.from({ length: BI_ANEIS - 1 }, (_, i) => ['s' + i, 'anel'])), v1: 'vela', v3: 'vela', v5: 'vela', v7: 'vela', rD: 'remo', rE: 'remo', cauda: 'cauda' } };
 // Mar fundo de verdade: nove blocos de água no ponto e em toda a volta. Praia, enseada e lago ficam de fora.
 const BI_fundoAqui = (x, z, f = 8) => { const c = J.g.coluna(Math.floor(x), Math.floor(z)); return !!c.mar && c.h <= BI_MAR - f; }, BI_marFundo = (x, z, r = 10) => { for (let i = 0; i < 17; i++) if (!BI_fundoAqui(x + (i ? Math.cos(i * .3927) * r : 0), z + (i ? Math.sin(i * .3927) * r : 0), i ? 8 : 9)) return false; return true; };
-// Vezes por segundo que ela aparece para quem navega no fundo: em média a cada sete, três ou um minuto. Hualter escolhe na prévia.
+// Chance por segundo, para quem navega no fundo. Com a visita e a folga (espera), de uma à outra passam em média 10, 6 ou 4 minutos; à noite, um pouco menos. Hualter escolhe na prévia.
 const BI_FREQ = { opcoes: { rara: 1 / 420, media: 1 / 180, frequente: 1 / 60 }, qual: 'media', espera: 0 };
 const BI_nadando = () => J.j.barco != null || !!NIVEL[J.m.get(Math.floor(J.j.p[0]), Math.floor(J.j.p[1] + .1), Math.floor(J.j.p[2]))];
 function BI_iaSerpente(m, dt, c) {
