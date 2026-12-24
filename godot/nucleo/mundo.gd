@@ -8,7 +8,8 @@ class Chunk:
 	var cx: int
 	var cz: int
 	var topo: int
-	var b: PackedByteArray # blocos
+	var b = PackedInt32Array(): # blocos: um número cada, porque os de lote passam de 255. Quem ainda entrega bytes é convertido aqui
+		set(v): b = v if v is PackedInt32Array else PackedInt32Array(Array(v))
 	var l: Array[PackedByteArray] # luz do céu, quente e fria
 	var suja := false # a malha não mostra mais o que há nele
 	var refazendo := false
@@ -68,7 +69,7 @@ func _acende(cx: int, cz: int, r: Array) -> void:
 		if r[i] != null: c[Vector2i(cx + i / 9 - 1, cz + i / 3 % 3 - 1)].l[i % 3] = r[i]
 
 # Recebe um chunk recém-gerado e acende a luz dele e a que atravessa as bordas.
-func entrar(cx: int, cz: int, b: PackedByteArray, topo: int) -> Chunk:
+func entrar(cx: int, cz: int, b, topo: int) -> Chunk:
 	Blocos.carregar()
 	var r := Chunk.new()
 	r.cx = cx
@@ -82,13 +83,13 @@ func entrar(cx: int, cz: int, b: PackedByteArray, topo: int) -> Chunk:
 	return r
 
 func mudar(x: int, y: int, z: int, id: int) -> bool:
-	if y < 1 or y >= H - 1: return false
+	if y < 1 or y >= H - 1 or id < 0 or id >= Blocos.lista.size(): return false
 	var cx := x >> 4
 	var cz := z >> 4
 	var q := chunk(cx, cz)
 	if not q: return false
 	var i := x & 15 | (z & 15) << 4 | y << 8
-	var era := q.b[i]
+	var era: int = q.b[i]
 	if era == id: return false
 	q.b[i] = id
 	if id and y > q.topo: q.topo = y

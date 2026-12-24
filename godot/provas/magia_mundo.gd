@@ -18,8 +18,8 @@ func roda(n: int) -> void:
 func difere(g: Dictionary) -> int:
 	var n := 0
 	for k in J.m.c:
-		var u: PackedByteArray = J.g._n.gerar(k.x, k.y)
-		var b: PackedByteArray = J.m.c[k].b
+		var u: PackedInt32Array = J.g._n.gerar(k.x, k.y)
+		var b: PackedInt32Array = J.m.c[k].b
 		if u.slice(0, b.size()) != b:
 			for i in b.size(): n += int(u[i] != b[i])
 	return n

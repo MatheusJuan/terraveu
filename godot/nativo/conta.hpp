@@ -13,6 +13,7 @@
 static const int H = 144, MAR = 36, CELULAS = 256 * H;
 static const double PI = 3.141592653589793;
 typedef int64_t i64;
+typedef uint16_t Bl; // número de um bloco: os de lote passam de 255
 
 struct Sorteio {
 	uint32_t a;

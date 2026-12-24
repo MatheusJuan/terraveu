@@ -36,7 +36,7 @@ func _init() -> void:
 	var n = J.g.nativo()
 	for a in range(-2, 3):
 		for b in range(-2, 3):
-			var u: PackedByteArray = n.gerar(a, b)
+			var u: PackedInt32Array = n.gerar(a, b)
 			J.m.entrar(a, b, u.slice(0, 36864), u[36864])
 	for p in r.pedidos: Blocar.por(p[0], p[1], p[2], p[3])
 	J.cont["10,102,4"] = {"t": "forno", "slots": [null, {"k": "carvao", "n": 3}, null], "fogo": 0, "total": 0, "prog": 0, "xp": 0}
@@ -56,7 +56,7 @@ func _init() -> void:
 	for q in r.protegidos:
 		var h := HashingContext.new()
 		h.start(HashingContext.HASH_MD5)
-		h.update(g._n.gerar(q.cx, q.cz).slice(0, 36864))
+		h.update(g._n.gerar(q.cx, q.cz).slice(0, 36864).to_byte_array())
 		diz(h.finish().hex_encode() == q.guardado, "onde já havia obra o terreno fica como está: " + q.k)
 	print("por: ", "tudo certo" if not falhas else "%d falhas" % falhas)
 	Frentes.lista.clear()
