@@ -55,7 +55,6 @@ func retracar(e: Elem) -> void:
 	_tracar[e] = true
 	_repinta[e] = true
 func repintar(e: Elem) -> void: _repinta[e] = true
-func estrutura() -> void: pass
 func solta_ci(e: Elem) -> void:
 	_sujos.erase(e)
 	_tracar.erase(e)
@@ -185,7 +184,9 @@ func atualizar() -> void:
 			if coberto: continue
 			if e.tag == "input" and e.pai: e = e.pai.pai if e.pai.pai else e.pai # :checked + span, :has(:checked)
 			_estilo(e, e.pai.cs if e.pai else {}, true)
+	medido.estilo = Time.get_ticks_usec() - t0
 	if _tracar: _retraca()
+	medido.traca = Time.get_ticks_usec() - t0 - medido.estilo
 	if _repinta:
 		var l := _repinta
 		_repinta = {}
@@ -202,14 +203,16 @@ func _limpa_larguras(e: Elem) -> void:
 func _retraca() -> void:
 	var l := _tracar
 	_tracar = {}
-	var topos := {}
+	# De onde recomeçar: o próprio, se é absoluto; senão o pai, que reparte o espaço. Quem está dentro de outro não conta.
+	var ini := {}
 	for e: Elem in l:
 		if not e.pag or _some(e.pai): continue
 		if not l[e]: # só mudou de lugar
-			if e.ci.has("r"):
-				Tracado.poe_absoluto(e, _depende(e))
-				if _depende(e): topos[e] = true
-				else: Pintura.lugar(e)
+			if not e.ci.has("r"): continue
+			if _depende(e): ini[e] = true
+			else:
+				Tracado.poe_absoluto(e, false)
+				Pintura.lugar(e)
 			continue
 		var p := e
 		while p: # daqui para cima as larguras próprias podem ter mudado
@@ -217,44 +220,49 @@ func _retraca() -> void:
 				p._ant = Vector2(p._min, p._max)
 				p._max = -1
 			p = p.pai
-		topos[e] = true
+		ini[e if not e.pai or Tracado.fora(e) and not Tracado.some(e) else e.pai] = true
 	var feitos := {}
-	for e: Elem in topos:
+	for e: Elem in ini:
+		if _dentro_de(e, ini): continue
 		var p := e
 		while p.pai:
 			if Tracado.some(p): # sumiu: só o pai muda, e nem ele se era absoluto
-				if Tracado.fora(p): break
 				p = p.pai
 				continue
 			if Tracado.fora(p):
 				Tracado.poe_absoluto(p)
 				break
-			var d := Tracado.disp(p.pai)
-			if p.tag == "#t" or is_nan(p._ew) or p.cs.get("display", "inline") == "inline" and not d in ["flex", "grid"]:
+			if p.tag == "#t" or is_nan(p._ew) or p.cs.get("display", "inline") in ["inline", "contents"] and not Tracado.disp(p.pai) in ["flex", "grid"]:
 				p = p.pai
 				continue
-			var w := p.w
-			var h := p.h
-			var b := p.base
+			var antes := [p.w, p.h, p.base, p.cheio]
 			Tracado.traca(p, p._ew, p._eh)
-			if absf(p.w - w) < .01 and absf(p.h - h) < .01 and absf(p.base - b) < .01 and p._ant.x >= 0 and p != e and Tracado.larguras(p).is_equal_approx(p._ant): break
-			if absf(p.w - w) < .01 and absf(p.h - h) < .01 and p == e and not l.get(e, false): break
+			# O pai só precisa saber se algo que ele usa mudou: o tamanho, as larguras próprias e, quando foi ele quem esticou, a altura do conteúdo.
+			var igual: bool = absf(p.w - antes[0]) < .01 and absf(p.h - antes[1]) < .01 and absf(p.base - antes[2]) < .01 and p._ant.x >= 0 and Tracado.larguras(p).is_equal_approx(p._ant)
+			if igual and not is_nan(p._eh) and is_nan(Tracado.pedida(p, "height", 0, false)) and not p.cs.has("aspect-ratio"): igual = absf(p.cheio - antes[3]) < .01
+			if igual: break
 			p = p.pai
 		if not p.pai: Tracado.traca(p, Css.vw, Css.vh)
 		feitos[p] = true
 	for p: Elem in feitos:
-		var c := p.pai
-		var dentro := false
-		while c:
-			if feitos.has(c): dentro = true
-			c = c.pai
-		if dentro: continue
+		if _dentro_de(p, feitos): continue
 		_absolutos(p)
-		if p.pai and not Tracado.some(p) and not p.ci.has("r"): # apareceu agora
-			var pp := p.pai
-			_pintar(pp, _no_de(pp), -1)
-		elif p.pai: _pintar(p, _no_de(p), -1)
-		else: _pintar(p, get_canvas_item(), 0)
+		if not p.pai: _pintar(p, get_canvas_item(), 0)
+		else:
+			while p.pai and not p.pai.ci.has("r"): p = p.pai # o pai também aparece agora
+			_pintar(p, _no_de(p), _ordem_de(p))
+static func _ordem_de(e: Elem) -> int:
+	var i := 0
+	for f in e.pai.filhos if e.pai else []:
+		if f.tag != "#t": i += 1
+		if f == e: break
+	return _camada(e) * 10000 + i
+static func _dentro_de(e: Elem, l: Dictionary) -> bool:
+	var c := e.pai
+	while c:
+		if l.has(c): return true
+		c = c.pai
+	return false
 # O tamanho de um absoluto depende de onde ele está? Só quando dois lados opostos mandam, ou quando a largura é a do texto.
 static func _depende(e: Elem) -> bool: return not is_nan(Css.medida(e.cs.get("left"), 0)) and not is_nan(Css.medida(e.cs.get("right"), 0)) and not e.cs.has("width") or not is_nan(Css.medida(e.cs.get("top"), 0)) and not is_nan(Css.medida(e.cs.get("bottom"), 0)) and not e.cs.has("height")
 func _absolutos(e: Elem) -> void:
@@ -273,9 +281,7 @@ func _pintar(e: Elem, no: RID, ordem: int, tudo := false) -> void:
 		if e.ci: _apagar(e)
 		return
 	var novo := not e.ci.has("r")
-	if novo and ordem < 0: ordem = e.pai.filhos.find(e) * 1000 if e.pai else 0
 	if tudo or novo or e._pw != e.w or e._ph != e.h or not is_same(e._pcs, e.cs) or _repinta.has(e):
-		if ordem < 0: ordem = e._ordem
 		e._ordem = ordem
 		e._pw = e.w
 		e._ph = e.h
@@ -284,7 +290,7 @@ func _pintar(e: Elem, no: RID, ordem: int, tudo := false) -> void:
 		_repinta.erase(e)
 		if novo: _anima(e)
 	else:
-		if ordem >= 0 and ordem != e._ordem:
+		if ordem != e._ordem:
 			e._ordem = ordem
 			RenderingServer.canvas_item_set_draw_index(e.ci.r, ordem)
 		Pintura.lugar(e)
@@ -456,6 +462,7 @@ func _process(dt: float) -> void:
 	relogio += dt
 	if size.x != Css.vw or size.y != Css.vh: _tudo = true
 	if _tudo or _sujos or _tracar or _repinta: atualizar()
+	if Tela_.pagina == self: Tela_.quadro()
 	if _vivos: _quadro_anim()
 	if _trans: _quadro_trans()
 

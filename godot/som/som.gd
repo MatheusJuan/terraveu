@@ -1,14 +1,10 @@
 class_name Som
-# Porte de src/jogo.js. Cada função leva o nome do original e a linha de onde vem. Função ainda vazia chama Falta.em().
-
-static func efeito(nome = null, ganho = null):
-	return Falta.em("Som.efeito") # src/jogo.js:257
-
-static func efeitoBloco(id = null, forte = null):
-	return Falta.em("Som.efeitoBloco") # src/jogo.js:263
-
-static func efeitoPasso(x = null, y = null, z = null):
-	return Falta.em("Som.efeitoPasso") # src/jogo.js:268
-
-static func tocarTema(dt = null):
-	return Falta.em("Som.tocarTema") # src/jogo.js:489
+# Porte de src/jogo.js, "SOM". Cada função leva o nome do original. Função ainda vazia chama Falta.em().
+static func efeito(_nome = null, _ganho = null): return Falta.em("Som.efeito")
+static func efeitoBloco(_id = null, _forte = null): return Falta.em("Som.efeitoBloco")
+static func efeitoPasso(_x = null, _y = null, _z = null): return Falta.em("Som.efeitoPasso")
+static func tocarTema(_dt = null): return Falta.em("Som.tocarTema")
+static func musica(_dt = null): return Falta.em("Som.musica")
+static func tom(_a = null, _b = null, _c = null, _d = null, _e = null, _f = null): return Falta.em("Som.tom")
+static func chiado(_a = null, _b = null, _c = null): return Falta.em("Som.chiado")
+static func volumes(): return Falta.em("Som.volumes")
