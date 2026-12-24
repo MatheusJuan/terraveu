@@ -44,9 +44,10 @@ function modelo(k, f) {
   const grupos = new Map(), nomes = ['raiz', ...ossos, ...[...oscila].map(j => j + '_some')], indice = Object.fromEntries(nomes.map((n, i) => [n, i])), partesDe = {}; let raio = {};
   for (const j of desenhadas) {
     const p = peças.get(j), g = p?.g || F.partes[F.juntas[j]].g.attributes, chefe = !p && f.brasa !== undefined && ehBrasa(j), unica = p?.cor || (chefe ? corDaBrasa(j, f.brasa) : null), e = S0[j], osso = indice[oscila.has(j) ? j + '_some' : j]; partesDe[j] = g.position.count / 3; raio[j] = Math.max(...Array.from({ length: g.position.count }, (_, i) => Math.hypot(...[0, 1, 2].map(a => g.position.array[i * 3 + a] * e[a]))));
+    const vira = !p && F.juntas[j].endsWith('~'); // junta de escala -1: o jogo descarta a face de fora e mostra a de dentro, e é por isso que asa e nadadeira acendem contra o sol
     for (let i = 0; i < g.position.count; i += 3) {
       const luz = unica ? unica[3] : g.iC.array[i * 4 + 3], camada = unica ? -1 : g.iT.array[i * 3], tex = camada >= 0 ? T.Nucleo.TEX[camada] : 'lisa', nome = (chefe ? 'brasa' : tex) + (luz >= .25 && !chefe ? '_luz' : ''); if (!grupos.has(nome)) grupos.set(nome, { tex: camada >= 0 ? camada : -1, p: [], n: [], uv: [], c: [], o: [], luz: 0 }); const G = grupos.get(nome);
-      for (let q = i; q < i + 3; q++) { const nn = [0, 1, 2].map(a => g.normal.array[q * 3 + a] / e[a]), l = Math.hypot(...nn); G.p.push(...[0, 1, 2].map(a => g.position.array[q * 3 + a] * e[a])); G.n.push(...nn.map(v => v / l)); G.uv.push(g.uv ? g.uv.array[q * 2] : .5, g.uv ? g.uv.array[q * 2 + 1] : .5); G.c.push(...(unica ? unica.slice(0, 3) : g.iC.array.slice(q * 4, q * 4 + 3)), luz); G.o.push(osso); }
+      for (const q of vira ? [i, i + 2, i + 1] : [i, i + 1, i + 2]) { const nn = [0, 1, 2].map(a => g.normal.array[q * 3 + a] / e[a]), l = Math.hypot(...nn); G.p.push(...[0, 1, 2].map(a => g.position.array[q * 3 + a] * e[a])); G.n.push(...nn.map(v => v / l)); G.uv.push(g.uv ? g.uv.array[q * 2] : .5, g.uv ? g.uv.array[q * 2 + 1] : .5); G.c.push(...(unica ? unica.slice(0, 3) : g.iC.array.slice(q * 4, q * 4 + 3)), luz); G.o.push(osso); }
       G.luz = Math.max(G.luz, luz);
     }
   }

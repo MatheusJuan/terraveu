@@ -7,7 +7,7 @@ const confere = (n, ok, info) => { console.log(ok ? 'ok    ' : 'FALHOU', n, info
 async function sessao(faz) {
   let est = null; const fila = [], resto = [];
   const { codigo } = await rodar({ exe, mostra: false, limite: 110, args: ['--teste', '--relato', '--qualidade=baixa', '--pasta=' + S.replace(/\\/g, '/') + '/salvo'], quando: p => {
-    readline.createInterface({ input: p.stdout }).on('line', l => { if (l[0] === '@') est = JSON.parse(l.slice(1)); else if (l.startsWith('mesa: feito')) fila.shift()?.(); else resto.push(l); }); p.stderr.on('data', d => resto.push(String(d)));
+    readline.createInterface({ input: p.stdout }).on('line', l => { if (l[0] === '@') est = JSON.parse(l.slice(1)); else if (l.startsWith('mesa: feito')) fila.shift()?.(); else if (l.startsWith('tecla ')) ouvidas.push(l.slice(6)); else resto.push(l); }); p.stderr.on('data', d => resto.push(String(d)));
     (async () => {
       while (!est) await dorme(50); const manda = c => new Promise(f => { fila.push(f); p.stdin.write(c + '\n'); });
       const m = { manda, get e() { return est; }, ate: async (f, seg = 8) => { for (let i = 0; i < seg * 20; i++) { try { if (f(est)) return true; } catch {} await dorme(50); } return false; }, tecla: async (k, ms = 70) => { await manda('desce ' + k); await dorme(ms); await manda('sobe ' + k); await dorme(120); },
@@ -16,12 +16,12 @@ async function sessao(faz) {
     })();
   } }); const erros = resto.join('\n').match(/.*(SCRIPT ERROR|^ERROR).*/gm) || []; confere('fecha pelo X e sai com 0', codigo === 0, codigo); confere('sem erro no registro', !erros.length, [...new Set(erros)].slice(0, 4)); return est;
 }
-let antes;
+let antes, ouvidas = []; const resto_teclas = () => ouvidas.splice(0);
 await sessao(async m => {
   confere('abre no menu', await m.ate(e => e.estado === 'menu'), m.e.botoes.map(b => b[0])); await m.clica('Jogar'); await m.clica('Criar mundo'); await m.clica('Criar e entrar');
   confere('o mundo novo abre', await m.ate(e => e.pronto && e.p, 40), m.e.estado); if (m.e.estado === 'historia') await m.clica('Acordar'); confere('começa a jogar', await m.ate(e => e.estado === 'jogo'), m.e.estado); await dorme(600);
   confere('fica de pé no chão', await m.ate(e => e.chao)); const a = [...m.e.p]; await m.manda('desce W'); await m.manda('desce Espaco'); await dorme(1200); await m.manda('sobe Espaco'); await m.manda('sobe W'); await dorme(500); confere('W anda, com Espaço para subir degrau', Math.hypot(m.e.p[0] - a[0], m.e.p[2] - a[2]) > 1, [a, m.e.p]);
-  await m.ate(e => e.chao); const g = m.e.yaw, o = m.e.pit; await m.manda('move 640 360'); await m.manda('move 700 560'); confere('mouse olha', await m.ate(e => e.pit < o - .2 && e.yaw !== g), [o, m.e.pit]);
+  confere('um toque de Espaço não liga o jetpack', !m.e.jato, resto_teclas()); await m.ate(e => e.chao, 15); await m.manda('move 640 360'); await dorme(250); const g = m.e.yaw, o = m.e.pit; await m.manda('move 700 560'); confere('mouse olha', await m.ate(e => e.pit < o - .2 && e.yaw !== g), [o, m.e.pit]);
   let y = 560; while (m.e.pit > -1.1 && y < 1400) { y += 60; await m.manda(`move 700 ${y}`); await dorme(120); } confere('o chão entra na mira', await m.ate(e => e.alvo), m.e.alvo);
   const alvo = m.e.alvo, t0 = m.e.trocas; await m.manda('aperta 1'); const caiu = await m.ate(e => e.trocas > t0, 14); await m.manda('solta 1'); confere('segurar o botão quebra o bloco', caiu, alvo); confere('o bloco vai para a mochila', await m.ate(e => e.inv.slice(1).some(Boolean), 6), m.e.inv);
   const i = m.e.inv.findIndex((s, k) => k && s && !/semente|muda|graos/.test(s[0])); if (i > 0) { await m.tecla(String(i + 1)); confere('o número escolhe o espaço', m.e.sel === i, m.e.sel); const n = m.e.inv[i][1], t = m.e.trocas; let pos = false; for (let k = 0; k < 8 && !pos; k++) { await m.manda(`move ${700 + k * 90} ${y - 170}`); await dorme(250); await m.manda('aperta 2'); await dorme(80); await m.manda('solta 2'); pos = await m.ate(e => (e.inv[i]?.[1] ?? 0) < n, 1); } confere('o botão direito põe o bloco', pos, [t, m.e.trocas]); }

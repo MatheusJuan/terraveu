@@ -53,6 +53,8 @@ static func liga() -> void:
 
 # Ao sair do programa: função guardada em tabela viva mais que a linguagem, e o Godot cai depois de fechar. Chame antes de quit(); depois disto não há mais criatura.
 static func solta() -> void:
+	for m in _nascidas: m.clear()
+	_nascidas = []
 	J.mobs = []
 	for k in MOB:
 		for d in [MOB[k]] + MOB[k].get("golpes", {}).values():
@@ -70,7 +72,17 @@ static func criarMob(t: String, p: Vector3) -> Dictionary:
 	m.merge(CAMPOS)
 	for q in d.campos: m[q] = d.campos[q]
 	J.mobs.append(m)
+	_nascidas.append(m)
 	return m
+
+# A vigia e o feitiço dela apontam um para o outro; o arauto e os aliados, também. Quem já saiu do mundo é desatado aqui: sem isso o par nunca é liberado da memória.
+static var _nascidas: Array = []
+static func desata() -> void:
+	var fica := []
+	for m in _nascidas:
+		if vive(m): fica.append(m)
+		else: for q in ["mg", "fio", "fios"]: m.erase(q)
+	_nascidas = fica
 
 # Tira da lista, se ainda estiver nela.
 static func tirar(m: Dictionary) -> void:
@@ -397,6 +409,7 @@ static func limite() -> int: return 16 if J.dif == 2 else 10
 
 static func povoar() -> void:
 	carregar()
+	desata()
 	var n := {"ha": {}, "maus": 0, "bons": 0}
 	for m in J.mobs:
 		n.ha[m.t] = n.ha.get(m.t, 0) + 1

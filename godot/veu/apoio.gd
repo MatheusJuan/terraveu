@@ -89,13 +89,14 @@ static func magias() -> Variant: return duble if duble else Magias
 static var _sons := {}
 # As vozes sintéticas do jogo: Som.tom, Som.chiado e Som.sopro. Sem elas, a luta roda muda.
 static func som(f: String, a: Array) -> void:
-	if duble: return
+	if duble: return duble.som(f, a)
 	if not _sons.has(f): _sons[f] = (Som as Script).get_script_method_list().any(func(q): return q.name == f)
 	if _sons[f]: (Som as Script).callv(f, a)
 	else: Falta.em("Som." + f)
 static func recado(t: String) -> void: duble.recado(t) if duble else Tela_.recado(t)
 static func efeito(k: String, v := 1.0) -> void:
-	if not duble: Som.efeito(k, v)
+	if duble: duble.som("efeito", [k, v])
+	else: Som.efeito(k, v)
 static func part(x: float, y: float, z: float, cor: Vector3, o := {}) -> void:
 	if not duble: Ar.part(x, y, z, cor, o)
 static func ferir(d: float, motivo: String, kx := 0.0, kz := 0.0) -> void: duble.ferir(d, motivo, kx, kz) if duble else Jogador_.ferir(d, motivo, kx, kz)

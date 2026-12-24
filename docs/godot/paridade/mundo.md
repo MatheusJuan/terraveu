@@ -9,6 +9,8 @@ Gerador, luz, malha e relevo distante rodam em C++ (`godot/nativo/`), com as con
 | Luz, malha e relevo distante, contra o Node | `node godot/provas/mundo-malha.mjs` (um lugar só: acrescente o nome) |
 | Lugares, colunas, água, lava e `por()` | `node godot/provas/mundo-gabarito.mjs` e `vez.mjs leve provas/mundo_regras.gd` |
 | `por()`, basalto e chunks protegidos | `node godot/provas/mundo-por.mjs` e `vez.mjs leve provas/mundo_por.gd` |
+| Imagem, contra o jogo no Edge | `vez.mjs tela "node godot/mundo/lado.mjs --so-jogo"`, depois `--so-godot`, depois `node godot/mundo/lado.mjs --folha` |
+| Abrir e correr 200 blocos | `vez.mjs tela "node godot/ar/abre.mjs provas/mundo_corrida.gd --teste [semente]"` |
 | O terreno em volta do jogador | `vez.mjs leve provas/mundo_terreno.gd` |
 
 A biblioteca fica em `godot/nativo/bin/nucleo.dll`, fora do Git. Sem ela não há mundo: o Godot avisa e diz o comando.
@@ -27,6 +29,18 @@ A biblioteca fica em `godot/nativo/bin/nucleo.dll`, fora do Git. Sem ela não h�
 | Chunks protegidos (`J.protege`) | igual | Um lugar de cada frente: observatório, sino e cratera |
 | Chunk que some e volta com as trocas | igual | `mundo_terreno.gd` |
 | Malha depois de trocar um bloco | parcial | O jogo refaz no mesmo quadro; aqui aparece um quadro depois |
-| Abrir sem esperar tudo quando a carga para por 20 s | falta | Não portado |
+| Abrir sem esperar tudo quando a carga para por 20 s, se houver chão em volta | igual | `conferirCarga()` traduzida; `mundo_terreno.gd` para a carga de propósito, com e sem o chão em volta |
 
-Vista rodando: `cenas/alfa.tscn`, semente 100, qualidade Média. Falta comparar lado a lado com o Electron no mesmo lugar.
+## Custo
+
+Mundo novo da semente 4242, qualidade Média, pela cena da alfa, com a simulação ligada. Havia outras provas na fila e o computador não estava parado: **vale como ordem de grandeza, não como FPS.**
+
+| | |
+|---|---|
+| Do pedido até jogar | 0,8 a 1,2 s, com 253 chunks gerados e 177 malhas |
+| Gerar um chunk, fora do quadro | 1,2 a 1,3 ms |
+| Malhar um chunk, fora do quadro | 2,4 a 2,5 ms |
+| Acender um chunk, no quadro | 0,3 a 0,5 ms |
+| Terreno no quadro, correndo 200 blocos | mediana de 0,5 ms, P99 de 5 a 6 ms, pior de 7,8 ms |
+
+**Engasgos na corrida:** 46 de 1.773 quadros passaram de 50 ms, e nenhum por causa do terreno. Quem pesava era o mapa (`Cartografia.amostrar`, da frente tela), com 11 ms por chunk novo. Com a correção enviada à frente tela, nenhum quadro passou de 50 ms; o pior foi de 41 ms.

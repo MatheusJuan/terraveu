@@ -44,7 +44,7 @@ func _troca_mundo() -> void:
 	terreno = Terreno.new()
 	terreno.mundo = J.m
 	tela.mundo.add_child(terreno)
-	terreno.pronto.connect(func(): J.pronto = true, CONNECT_ONE_SHOT)
+	terreno.pronto.connect(func(): J.pronto = true)
 	aplicar_qualidade()
 
 func aplicar_qualidade() -> void:
@@ -55,6 +55,7 @@ func aplicar_qualidade() -> void:
 func _process(dt: float) -> void:
 	if J.epoca != _epoca: _troca_mundo()
 	Laco.quadro(dt)
+	if terreno and J.j and not J.pronto and terreno.aberto(): terreno.recarregar()
 	if terreno and J.j: terreno.atualizar(tela.camera.global_position if J.pronto else J.j.p)
 	if op.has("quadros") and (J.pronto or not op.has("direto")):
 		_n += 1

@@ -12,8 +12,10 @@ static var _amb: AudioStreamPlaybackPolyphonic
 static var _lacos := {} # nome → AudioStreamPlayer
 static var _tema: AudioStreamPlayer
 static var _feitos := {} # tons e chiados já calculados
+static var _tarefas: Array[int] = [] # cálculos em andamento: tarefa esquecida derruba o programa ao fechar
 static var _eco: AudioEffectReverb
 static var _faixa := "" # trilha no ar
+static var _entrada: AudioStreamPlayer
 static var _prox := 0.0
 static var _rel := 0.0
 static var _acc := 0.0
@@ -49,10 +51,12 @@ static func monta(pai: Node) -> void:
 		_bytes = FileAccess.get_file_as_bytes("res://gerado/som/som.gz").decompress(int(_info.bytes), FileAccess.COMPRESSION_GZIP)
 	volumes()
 static func desmonta() -> void:
+	_encerra(true)
 	no = null
 	_multi = null
 	_amb = null
 	_tema = null
+	_entrada = null
 	_eco = null
 	_lacos.clear()
 	_ondas.clear()
@@ -155,12 +159,19 @@ static func _sintese(p: Array, vol: float, atraso: float) -> void:
 	if not no: return
 	var k := str(p)
 	if _feitos.has(k): return _depois(_feitos[k], vol, atraso)
-	WorkerThreadPool.add_task(func():
+	_encerra()
+	_tarefas.append(WorkerThreadPool.add_task(func():
 		var w := _faz(p)
 		(func():
 			if _feitos.size() > 300: _feitos.clear()
 			_feitos[k] = w
-			_depois(w, vol, atraso)).call_deferred())
+			_depois(w, vol, atraso)).call_deferred()))
+# Dá baixa nas tarefas que terminaram; ao sair, espera por todas.
+static func _encerra(todas := false) -> void:
+	for i in range(_tarefas.size() - 1, -1, -1):
+		if todas or WorkerThreadPool.is_task_completed(_tarefas[i]):
+			WorkerThreadPool.wait_for_task_completion(_tarefas[i])
+			_tarefas.remove_at(i)
 static func _depois(w: AudioStreamWAV, vol: float, atraso: float) -> void:
 	if not no: return
 	if atraso > .02: no.get_tree().create_timer(atraso).timeout.connect(func(): _toca(w, vol))
@@ -282,8 +293,20 @@ static func musica(dt = null):
 	_prox -= dt
 	if _prox <= 0:
 		_prox = .5
-		_faixa = _escolher()
+		var quer := _escolher()
+		if quer.begins_with("chefe") and not _faixa.begins_with("chefe"): # o chefe tem uma entrada, que toca uma vez só
+			var w := _onda("entrada:" + quer)
+			if w:
+				if not _entrada:
+					_entrada = AudioStreamPlayer.new()
+					_entrada.bus = "Musica"
+					no.add_child(_entrada)
+				_entrada.stream = w
+				_entrada.volume_db = linear_to_db(.9)
+				_entrada.play()
+		_faixa = quer
 	for n in ["calma", "caverna", "batalha", "chefe", "chefe_furia"]:
+		if n == _faixa and _entrada and _entrada.playing: continue
 		_laco("trilha:" + n, .9 if n == _faixa else 0.0, "Musica", minf(1, dt * (8.0 if n in ["batalha", "chefe", "chefe_furia"] else 1.6)))
 	_ambiente(dt)
 

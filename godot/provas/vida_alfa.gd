@@ -27,6 +27,7 @@ func _initialize() -> void:
 	cena.set_process(false)
 	var casa: Vector3 = J.j.p
 	var lentos := {}
+	var presos := []
 	for k in Vida.MOB:
 		var D: Dictionary = Vida.MOB[k]
 		if D.get("chefe"): continue
@@ -36,6 +37,7 @@ func _initialize() -> void:
 		J.j.vida = 20.0
 		J.t = .25
 		var m := Vida.criarMob(k, casa + Vector3(3, 1, 0))
+		if k in ["vigia", "arauto"]: presos.append(m)
 		var ini := Time.get_ticks_usec()
 		await passa(1.5)
 		lentos[k] = (Time.get_ticks_usec() - ini) / 45000.0
@@ -62,6 +64,8 @@ func _initialize() -> void:
 		var ha := {}
 		for m in J.mobs: ha[m.t] = ha.get(m.t, 0) + 1
 		confere("povoa %s" % ("de dia" if hora < .5 else "à noite"), J.mobs.size() > 3, "%s, %.2f ms por povoar" % [ha, ms])
+	Vida.desata()
+	confere("quem saiu do mundo é desatado", presos.size() == 2 and presos.all(func(m): return not (m.has("mg") or m.has("fios"))) and Vida._nascidas.size() == J.mobs.size())
 	print("alfa: ", "tudo certo" if not ruins else "%d com falha" % ruins, "; faltas: ", ", ".join(Falta.vistas.keys()))
 	Frentes.lista.clear()
 	Vida.solta()

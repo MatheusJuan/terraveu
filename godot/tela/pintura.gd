@@ -485,6 +485,7 @@ static func origem(e: Elem) -> Vector2:
 	if t == "left": t = "0 50%"
 	var l := Css.separa(t, " ")
 	return Vector2(Css.medida(l[0], e.w, Tracado.fs(e)), Css.medida(l[1] if l.size() > 1 else "50%", e.h, Tracado.fs(e)))
+static var _giros := {} # transform já lido, por texto e tamanho
 # transform e opacidade podem vir de uma animação em curso.
 static func lugar(e: Elem) -> void:
 	var t: String = e.anim.get("transform", str(e.cs.get("transform", "")))
@@ -492,8 +493,12 @@ static func lugar(e: Elem) -> void:
 	if e.pag and e.pag.fixos.has(e): p = e.pag.retangulo(e).position
 	var m := Transform2D(0, p)
 	if t != "" and t != "none" or e.cs.has("translate"):
-		var o := origem(e)
-		m = m * Transform2D(0, o) * transforma(e, t) * Transform2D(0, -o)
+		var k := "%s|%s|%s|%.1f|%.1f|%.1f" % [t, e.cs.get("translate"), e.cs.get("transform-origin"), e.w, e.h, Tracado.fs(e)]
+		if not _giros.has(k):
+			if _giros.size() > 2000: _giros.clear()
+			var o := origem(e)
+			_giros[k] = Transform2D(0, o) * transforma(e, t) * Transform2D(0, -o)
+		m = m * _giros[k]
 	RS.canvas_item_set_transform(e.ci.r, m)
 	if e.pai and e.pai.cs.has("mask"): # máscara do pai: a barra recorta no desenho, o texto esmaece inteiro
 		if e.ci.has("m"): RS.material_set_param(e.ci.m, "masx", m.x.x)
@@ -517,7 +522,9 @@ static func pinta(e: Elem, no: RID, ordem: int) -> void:
 	var cs := e.cs
 	if not e.ci.has("r"):
 		e.ci.r = RS.canvas_item_create()
-	RS.canvas_item_set_parent(e.ci.r, no)
+	if e.ci.get("pai") != no: # pendurar de novo joga o item para o fim da fila
+		e.ci.pai = no
+		RS.canvas_item_set_parent(e.ci.r, no)
 	RS.canvas_item_set_draw_index(e.ci.r, ordem)
 	var corta: bool = cs.get("overflow", "visible") != "visible"
 	var redondo: bool = e.tag == "canvas" and cs.has("border-radius")

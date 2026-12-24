@@ -9,7 +9,7 @@ func confere(o_que: String, certo: bool, extra = "") -> void:
 	if not certo: ruins += 1
 
 func _initialize() -> void:
-	Salvar.pasta = "user://prova-alfa"
+	Salvar.pasta = OS.get_environment("TEMP").path_join("terraveu-prova-alfa-%d" % OS.get_process_id()) # as frentes rodam esta prova ao mesmo tempo
 	var dir := Salvar.pasta.path_join("saves")
 	if DirAccess.dir_exists_absolute(dir):
 		for f in DirAccess.get_files_at(dir): DirAccess.remove_absolute(dir.path_join(f))
@@ -124,6 +124,16 @@ func roda() -> void:
 	await espera(30)
 	if a: confere("o bloco quebrado continua quebrado", J.m.pegar(a.x, a.y, a.z) != a.id, J.m.pegar(a.x, a.y, a.z))
 	confere("não cai pelo chão", absf(J.j.p.y - p.y) < 1, J.j.p)
+	# Morrer e renascer: a tela de carga fecha e o jogo continua.
+	J.j.inv0 = 0.0
+	Jogador_.ferir(99, "caiu de muito alto", 0, 0, true)
+	confere("morre, com o motivo na tela", J.estado == "morto" and "caiu de muito alto" in Tela_.S("#morte p").texto, Tela_.S("#morte p").texto)
+	Jogador_.renascer()
+	confere("renasce e o mundo volta a ficar pronto", await pronto(), [J.estado, J.j.p])
+	var antes: Vector3 = J.j.p
+	J.j.p.y += 1
+	await espera(60)
+	confere("depois de renascer o jogo anda", J.j.p.y < antes.y + .9, J.j.p)
 	print("jogador na alfa: ", "tudo certo" if not ruins else "%d erros" % ruins, " | falta: ", ", ".join(Falta.vistas.keys()))
 	J.id = null
 	cena.sair()
