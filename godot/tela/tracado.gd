@@ -209,7 +209,7 @@ static func palavras(t: Elem) -> Array:
 	for q in l: if q[0] != "": q[1] = _med(p, q[0]).w
 	t._pal = l
 	return l
-static func _med(p: Elem, s: String) -> Dictionary: return Letra.mede(s, p.cs.get("font-weight", 400), fs(p), p.cs.get("font-style", "normal") == "italic", p.cs.get("letter-spacing", 0.0))
+static func _med(p: Elem, s: String) -> Dictionary: return Letra.mede(s, p.cs.get("font-weight", 400), fs(p), p.cs.get("font-style", "normal") == "italic", p.cs.get("letter-spacing", 0.0), p.cs.has("font-variant-numeric"))
 static func espaco(p: Elem) -> float: return _med(p, " ").w
 static func _larg_texto(t: Elem) -> Vector2:
 	var r := Vector2.ZERO

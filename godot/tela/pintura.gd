@@ -460,7 +460,7 @@ static func texto(e: Elem, t: Elem, it: RID) -> void:
 	var o := Vector2(t.x, t.y)
 	for g in t.frags:
 		var s := Tracado.transforma(e, g[0]) if g[0].length() > 0 else ""
-		var m := Letra.mede(s, cs.get("font-weight", 400), f, ital, cs.get("letter-spacing", 0.0))
+		var m := Letra.mede(s, cs.get("font-weight", 400), f, ital, cs.get("letter-spacing", 0.0), cs.has("font-variant-numeric"))
 		var p := o + Vector2(g[1], roundf(g[2] + t.y) - t.y)
 		for i in range(som.size() - 1, -1, -1):
 			var x: Array = som[i]
