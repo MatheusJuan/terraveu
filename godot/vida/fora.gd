@@ -13,7 +13,7 @@ static func efeito(nome: String, ganho := 1.0) -> void: _vai("efeito", [nome, ga
 # Som.tom, Som.sopro, Som.chiado e Som.bloco do original: tons feitos na hora. A frente do som decide como tocar.
 static func tom(a: Array) -> void: _vai("tom", ["tom", a], _som)
 static func sopro(a: Array) -> void: _vai("tom", ["sopro", a], _som)
-static func chiado(a: Array) -> void: _vai("tom", ["chiado", a], _som)
+static func chiado(a: Array) -> void: _vai("tom", ["chiado", a.slice(0, 3)], _som) # Som.chiado tem três argumentos no porte; o quarto, a ressonância, espera a frente do som
 static func bloco(id: int, forte: bool) -> void: _vai("bloco", [id, forte], Som.efeitoBloco)
 static func _som(jeito: String, a: Array) -> void:
 	Laco.tente(Som, jeito, a)

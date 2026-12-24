@@ -1,11 +1,12 @@
 extends "res://provas/vida.gd"
-# Nascimento e limites contra o jogo: mesma semente, mesmo lugar, nascimento a nascimento. Gabarito: node godot/vida/gabarito.mjs
+# Nascimento e limites contra o jogo: mesma semente, mesmo lugar, nascimento a nascimento. Gabarito: node godot/vida/gabarito.mjs (com "veu", os inimigos do Véu entram no sorteio)
 #   node godot/ferramentas/vez.mjs leve provas/vida_nasce.gd
 func _initialize() -> void:
 	var pasta := "res://gerado/provas-vida/"
 	var lugares: Dictionary = Dados.inteiros(JSON.parse_string(FileAccess.get_file_as_string(pasta + "lugares.json")))
 	var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(pasta + "nascem.json"))
 	Vida.carregar()
+	if g.veu: Inimigos.liga() # os inimigos do Véu disputam as mesmas vagas
 	VidaFora.azar = azar
 	for k in ["efeito", "soltar", "ganhar", "part", "estilhaco", "tom", "bloco", "conta", "recado"]: VidaFora.troca[k] = func(_a = null, _b = null, _c = null, _d = null, _e = null): return null
 	VidaFora.troca.registrar = func(_t): return {"vencidos": 0}

@@ -49,6 +49,6 @@ for (const [onde, L] of Object.entries(lugares)) for (const noite of [0, 1]) for
   abre(SEM); T.perto(L.x, L.z, RAIO); J.t = noite ? .75 : .25; R.dia = noite ? 0 : 1; R.noite = noite; J.dif = dif; J.criativo = false; const j = J.j; j.p = f3([L.x + .5, onde === 'mar' ? MAR + .4 : L.y + .01, L.z + .5]); j.v = f3([0, 0, 0]); j.agacha = false; j.barco = null; F_.espera = 0; semeia(4242 + onde.length * 31 + noite); const l = [];
   for (let i = 0; i < (cheio ? 120 : 50); i++) { if (!cheio) J.mobs.length = 0; const n = J.mobs.length; T.povoar(); frente.nascer(); for (const m of J.mobs.slice(cheio ? n : 0)) l.push([m.t, ...m.p.map(v => +v.toFixed(3))]); } nascem.push({ onde, noite, cheio, dif, p: [...j.p], semente: 4242 + onde.length * 31 + noite, l, tirou });
 }
-gravar('provas-vida/nascem.json', JSON.stringify({ nascem })); console.log(nascem.length, 'levas,', nascem.reduce((s, n) => s + n.l.length, 0), 'nascimentos');
+gravar('provas-vida/nascem.json', JSON.stringify({ nascem, veu: process.argv.includes('veu') })); console.log(nascem.length, 'levas,', nascem.reduce((s, n) => s + n.l.length, 0), 'nascimentos');
 gravar('provas-vida/lugares.json', JSON.stringify(lugares)); gravar('provas-vida/cenas.json', JSON.stringify(saida)); console.log(saida.length, 'cenas,', Object.keys(lugares).length, 'lugares');
 process.exit(0);
