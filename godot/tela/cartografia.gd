@@ -14,16 +14,16 @@ static var _antes := []
 static func amostrar(cx: int, cz: int) -> void:
 	var u := PackedByteArray()
 	u.resize(128)
-	var TIPOS: Array = Tela_.T.TIPOS
+	var q: Mundo.Chunk = J.m.chunk(cx, cz) # acima do topo só há ar: desce dali, lendo direto do chunk
+	var blocos := q.b
 	for a in 8:
 		for b in 8:
-			var x := cx * 16 + a * 2 + 1
-			var z := cz * 16 + b * 2 + 1
-			var y: int = Tela_.T.H - 2
+			var i := a * 2 + 1 | (b * 2 + 1) << 4
+			var y := mini(Mundo.H - 2, q.topo)
 			var id := 0
 			while y > 0:
-				id = J.m.pegar(x, y, z)
-				if id and TIPOS[id] != 2: break
+				id = blocos[i | y << 8]
+				if id and Blocos.TIPO[id] != 2: break
 				y -= 1
 			u[b * 8 + a] = id
 			u[64 + b * 8 + a] = y
