@@ -583,7 +583,8 @@ func _gui_input(ev: InputEvent) -> void:
 		var e := em(ev.position)
 		if e != alvo: _cursor_em(e)
 		if ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			if ev.pressed: rolar(e, (-1 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else 1) * 100.0 * maxf(ev.factor, 1.0))
+			if ev.pressed and Foto.ativo and not (e and e.perto(".fui")): Foto.roda(1 if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+			elif ev.pressed: rolar(e, (-1 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else 1) * 100.0 * maxf(ev.factor, 1.0))
 			return
 		var d := {"x": ev.position.x, "y": ev.position.y, "botao": {MOUSE_BUTTON_LEFT: 0, MOUSE_BUTTON_MIDDLE: 1, MOUSE_BUTTON_RIGHT: 2}.get(ev.button_index, 3), "shift": ev.shift_pressed}
 		if ev.pressed: apertar(e, d)
@@ -720,6 +721,7 @@ func _todos_foco(e: Elem, l: Array[Elem]) -> void:
 	if focavel(e): l.append(e)
 	for f in e.filhos: _todos_foco(f, l)
 func _unhandled_key_input(ev: InputEvent) -> void:
+	if Tela_.pagina == self and ev is InputEventKey and Foto.tecla(ev): return get_viewport().set_input_as_handled()
 	if J.estado == "jogo" or not ev is InputEventKey or not ev.pressed: return
 	if Tela_.pagina == self and CenaMenu.pula(): return get_viewport().set_input_as_handled()
 	if tecla(ev): get_viewport().set_input_as_handled()
