@@ -110,7 +110,7 @@ static func gravarPlaca(k: String, texto: String) -> void:
 # O que aparece escrito sobre o mundo: placas a até 12 blocos e o nome dos mercadores.
 static func letreiros() -> void:
 	var caixa := Tela_.S("#letreiros")
-	var cam := _camera()
+	var cam := Partes.camera() # a do mundo fica num SubViewport, não na raiz
 	if not caixa or not cam: return
 	var l := []
 	if J.j and J.estado == "jogo":
@@ -135,7 +135,6 @@ static func letreiros() -> void:
 			e.est("left", "%.2f%%" % r[i][1].x)
 			e.est("top", "%.2f%%" % r[i][1].y)
 		i += 1
-static func _camera() -> Camera3D: return Partes.camera() # a da Tela fica num SubViewport
 
 # ---------- clima ----------
 # 3 é a Geada e 4 os Picos (neva); 2 são as Dunas (não chove).
@@ -175,11 +174,10 @@ static func clima(dt: float) -> void:
 		Som.efeito("apaga")
 		for i in 8: Ar.part(x + Base.sorte(.3, .7), y + .4, z + Base.sorte(.3, .7), Vector3(.5, .5, .55), {"v": Vector3(0, Base.sorte(.6, 1.4), 0), "g": 0, "vida": 1.4, "tam": .14})
 
-# ---------- peixes ----------
-# A frente vida portou e desenha os peixes, o peixe-lume e as aves.
+# ---------- pássaros ----------
 static func desenharAves(t: float) -> void:
 	if J.R.dia < .35 or J.clima.get("i", 0) > .5 or not J.livre: return
-	var cam := _camera()
+	var cam := Partes.camera()
 	var onde = J.j.p if J.j else J.centro
 	if onde == null or not cam: return
 	var base := Gente.v3(onde)
@@ -201,15 +199,18 @@ static func desenharAves(t: float) -> void:
 			var x := cx + cos(yaw) * lado * atras + sin(yaw) * atras
 			var z := cz - sin(yaw) * lado * atras + cos(yaw) * atras
 			if Vector2(x - cam.global_position.x, z - cam.global_position.z).length() > 70: continue
-			Laco.tente(Vida, "desenharAve", [b, x, cy + sin(t * 1.7 + i * 2 + b) * .35, z, yaw, t, i])
+			Vida.desenharAve(b, x, cy + sin(t * 1.7 + i * 2 + b) * .35, z, yaw, t, i)
 	if J.j and J.estado == "jogo" and randf() < .002: Som.efeito("ave")
+
+# ---------- peixes ----------
+# O lume é da frente vida: BI_ondeLume(lugar) decide onde ele vive.
 static func especiePara(prof: int, lugar := {}):
 	var l := []
 	var soma := 0.0
 	for e in Dados.ler("PEIXES"):
 		if prof < e.prof[0] or prof > e.prof[1]: continue
 		if "onde" in e.get("_funcoes", []):
-			if not Laco.tente(Vida, "BI_ondeLume", [lugar.merged({"prof": prof})]): continue
+			if not Vida.BI_ondeLume(lugar.merged({"prof": prof})): continue
 		elif lugar.get("gruta"): continue
 		l.append(e)
 		soma += e.peso
@@ -219,6 +220,7 @@ static func especiePara(prof: int, lugar := {}):
 		s -= e.peso
 		if s < 0: return e
 	return l[0]
+# Peixe não vive em queda d'água: no sumidouro a única água nessa altura é a cascata.
 static func naAgua(x: float, y: float, z: float) -> bool: return Blocos.NIVEL[J.m.pegar(floori(x), floori(y), floori(z))] > 0 and not J.g.sumidouro(x, z)
 static func peixes(dt: float) -> void:
 	var p: Vector3 = J.j.p
@@ -397,7 +399,7 @@ static func pegar(p: Dictionary) -> void:
 	Construir.usarFerr()
 	Som.efeito("pescou")
 	Tela_.recado("Você pescou: " + Fazenda.item(s.k).n)
-	if p.get("e") and "pescou" in p.e.get("_funcoes", []): VidaPeixes.BI_pescouLume()
+	if p.get("e") and "pescou" in p.e.get("_funcoes", []): Vida.BI_pescouLume()
 static func desenharLinha(t: float) -> void:
 	var p = J.pesca
 	if not p: return
@@ -523,7 +525,7 @@ static func escalaDe(m: Dictionary) -> float: return .55 if _tem(m, "filhote") e
 static func rebanhoCheio() -> bool: return J.rebanho.size() + J.mobs.filter(func(m): return m.get("manso")).size() >= 30
 static func coracoes(m: Dictionary) -> void:
 	for i in 6: Ar.part(m.p.x + Base.sorte(-.4, .4), m.p.y + m.h + Base.sorte(.3), m.p.z + Base.sorte(-.4, .4), Vector3(2, .35, .6), {"v": Vector3(0, Base.sorte(.4, 1), 0), "g": 0, "vida": 1.1, "tam": .11, "brilho": 1})
-static func _come(m: Dictionary, s) -> bool: return s != null and Fazenda.baseDe(s.k) in Dados.ler("COMIDA").get(m.t, [])
+static func _come(m: Dictionary, s) -> bool: return s != null and Fazenda.baseDe(s.k) in Dados.ler("COMIDA").get(m.t, m.d.get("come", []))
 static func tratar(m: Dictionary) -> bool:
 	var s = Jogador_.mao()
 	if not s or m.d.get("mau"): return false
