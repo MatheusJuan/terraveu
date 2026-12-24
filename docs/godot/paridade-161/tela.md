@@ -9,7 +9,8 @@ Referência: Marmota 1.61.0 (`8fc1906`), a partir da 1.57.0 (`150dabf`). Branch 
 | Quanto o arco dura | igual | Com o código da frente jogador: mão 0,5 s, espada e multiferramenta 0,7 s, picareta, pá e enxada 0,9 s, machado 1,1 s, com erro de até um quadro |
 | Talento Força: "Golpes sem o traje", +6% de dano e −6% de recuperação por nível | igual | Caixa a caixa com o cartão no nível 2 |
 | Dano na ficha da mochila, 6% por nível | igual | Caixa a caixa com Força no nível 2 |
-| Atualizações com 1.57.1 a 1.61.0, e a versão no menu | igual | Caixa a caixa; a versão foi vista no jogo |
+| Atualizações e versão do menu | igual na forma, com texto próprio | Decisão de Hualter: a edição Godot tem numeração própria. O menu diz "Versão Alpha 0.2.0" e o histórico sai de `godot/CHANGELOG.md`. Caixa a caixa com a página do jogo lendo o mesmo arquivo |
+| Versão gravada nos saves | igual | `Dados.VERSAO` continua 1.61.0, do `CHANGELOG.md` da raiz |
 | `Som.golpe` | igual | Não mudou: já escolhia o som pela ferramenta, como no original |
 | Golpe toca uma vez só, na descida | igual | Sete armas, com o código da frente jogador: um toque cada, no instante certo. Mão que só balança: um toque, pelo outro caminho |
 | Ícones do trilho, do vagonete, do arenito, da ardósia e da obsidiana na mochila | igual | Tirados do próprio jogo pelo Edge, junto com os outros. O modelo na mão é da frente personagem |
