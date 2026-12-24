@@ -30,7 +30,15 @@ for (const k of [null, 'pic_ferro', 'esp_ferro', 'pa_cobre', 'mac_pedra', 'enx_f
   casos.push({ nome: `mão ${k || 'vazia'} golpe ${golpe}${comendo ? ' comendo' : ''}${tiro ? ' atirando' : ''}`, tipo: 'mao', k, golpe, comendo, tiro, peito, modo, quadros: [[0, roda(() => E('desenharMaos')(9.3, s))]] }); }
 /* ---------- mercadores ---------- */
 for (const tipo of ['fazendeiro', 'minerador']) { const m = { tipo, falando: false, semente: 2.1 }, quadros = []; for (let i = 0; i < 60; i++) { const t = 3 + i * .05; if (i === 20) m.falando = true; const l = roda(() => E('desenharMercador')(m, [5, 44, 6], .9 + (i > 30 ? 1 : 0), t, LUZ)); if (i % 12 === 11) quadros.push([i, l]); } casos.push({ nome: tipo, tipo: 'mercador', mercador: tipo, quadros }); }
+/* ---------- a prévia da tela Personagem ---------- */
+// O lugar dela é o de #girar em 1280 × 720: a prova do Godot usa o que a página de verdade mede.
+Object.assign(globalThis, { innerWidth: 1280, innerHeight: 720 }); E("$('#girar')").getBoundingClientRect = () => ({ left: 576.8, right: 1280, width: 703.2, height: 720 }); const previas = []; J.j = null;
+for (const [pessoa, muda] of [[null, null], [SK[1], { corte: 'moicano', cabelo: '#7ff0cf' }], [{ ...pad, corte: 'longo', pele: '#553526' }, { pele: '#e8b08c' }]]) {
+  T.OP.pessoa = pessoa; cam.fov = 74; Object.assign(E('PREVIA'), { a: 0, zoom: 0, campo: 0, posto: 0 }); delete E('PARADA').e; E('criadas'); E('telaPessoa')('personagem'); const quadros = []; let t = 2;
+  for (let i = 0; i < 40; i++) { t += .025; if (i === 15 && muda) E('trajar')(muda); if (i === 25) { E('PREVIA').solta = false; E('girar')(Math.PI / 12); } veste(E('PARADA'), E('rascunho')); const l = roda(() => E('desenharPrevia')(t, .025)); if ([0, 14, 16, 26, 39].includes(i)) quadros.push([i, r(cam.fov), r(E('PREVIA').a), l]); }
+  const a = E('rascunho'); E('telaPessoa')('inicio'); for (let i = 0; i < 80; i++) E('desenharPrevia')(t += .025, .025); previas.push({ pessoa, muda, quadros, rascunho: a, fim: r(cam.fov) });
+}
 const golpes = {}; for (const f of ['pic', 'esp', 'pa']) golpes[f] = Array.from({ length: 21 }, (_, i) => E('poseGolpe')(f, i / 20));
 const validas = [null, 'texto', 7, [], {}, { pele: 'red', corte: 'constructor', luz: null }, { ...pad, pele: '#ABCDEF', corte: 'longo', extra: 1 }, { pele: '#12345', cabelo: '#1234567', claro: '#12 456' }].map(v => [v, E('aparenciaValida')(v)]);
-const ruim = casos.flatMap(c => c.quadros.flatMap(([, l]) => l.filter(q => q[0] === '?').map(() => c.nome))); if (ruim.length) throw new Error('parte sem nome em ' + [...new Set(ruim)].join());
-gravar('provas/oficios/corpo.json', JSON.stringify({ luz: LUZ, casos, golpes, validas })); console.log(`gabarito do corpo: ${casos.length} casos, ${casos.reduce((s, c) => s + c.quadros.reduce((a, [, l]) => a + l.length, 0), 0)} pedidos`); process.exit(0);
+const ruim = [...casos, ...previas.map((p, i) => ({ nome: 'prévia ' + i, quadros: p.quadros.map(q => [q[0], q[3]]) }))].flatMap(c => c.quadros.flatMap(([, l]) => l.filter(q => q[0] === '?').map(() => c.nome))); if (ruim.length) throw new Error('parte sem nome em ' + [...new Set(ruim)].join());
+gravar('provas/oficios/corpo.json', JSON.stringify({ luz: LUZ, casos, golpes, validas, previas })); console.log(`gabarito do corpo: ${casos.length} casos, ${casos.reduce((s, c) => s + c.quadros.reduce((a, [, l]) => a + l.length, 0), 0)} pedidos`); process.exit(0);

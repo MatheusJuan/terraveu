@@ -15,10 +15,11 @@ func foto(nome: String, seg := .6) -> void:
 		tela.ceu.aplicar(.2, .004)
 		tela.atualizar(0, 1.05)
 		Laco.tempo += .033
-		tela.camera.position = J.j.p + Vector3(0, 1.6, 0)
-		tela.camera.rotation = Vector3(J.j.pit, J.j.yaw, 0)
+		if J.j:
+			tela.camera.position = J.j.p + Vector3(0, 1.6, 0)
+			tela.camera.rotation = Vector3(J.j.pit, J.j.yaw, 0)
 		Corpo_.desenharPecas(.033)
-		Oficios.linha(0)
+		if J.j: Oficios.linha(0)
 		Oficios.chefe()
 		Desenho.fim_do_quadro()
 		await process_frame
@@ -77,5 +78,11 @@ func _initialize() -> void:
 	await foto("construtor")
 	clica('[data-vista="clima"]')
 	await foto("construtor-clima")
+	Tela_.fecharTela()
+	J.j = null
+	Tela_.estado("menu")
+	J.OP.pessoa = Gente.aparenciaValida().merged({"corte": "moicano", "cabelo": "#7ff0cf"}, true)
+	Tela_.mostrar("personagem")
+	await foto("personagem", 1.6)
 	Partes.soltar()
 	quit()
