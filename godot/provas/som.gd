@@ -28,7 +28,7 @@ func _vai() -> void:
 		var p: Array = [f, q.p[1], q.p[2], q.p[3]] + ([q.p[5]] if f == "tom" else []) if f != "chiado" else [f, q.p[1], q.p[2], q.p[4], q.p[5]]
 		var ruido := PackedFloat64Array()
 		var s := 7
-		for i in 64000:
+		for i in Som.HZ * 2:
 			s = s * 16807 % 2147483647
 			ruido.append(s / 1073741824.0 - 1)
 		var w := Som._faz(p, q.vol, ruido)
@@ -46,4 +46,4 @@ func _vai() -> void:
 	var pt := 0
 	for i in range(0, t.data.size(), 2): pt = maxi(pt, absi(t.data.decode_s16(i)))
 	print("%d sons gravados, %d pedidos pelo código; sem gravação: %s; mudos: %s; tom %d amostras pico %.2f; chiado %d" % [Som._info.sons.size(), pedidos.size(), ruins, mudos, t.data.size() / 2, pt / 32767.0, c.data.size() / 2])
-	quit(1 if ruins or mudos or t.data.size() != int(.3 * 32000) * 2 or pt < 20000 else 0)
+	quit(1 if ruins or mudos or t.data.size() != int(.3 * Som.HZ) * 2 or pt < 20000 else 0)

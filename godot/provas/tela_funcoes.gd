@@ -38,6 +38,24 @@ var CENAS := {
 		J.mobs = [{"t": "espreita", "d": d, "p": Vector3(6.5, 42, -3.5), "vida": 9, "h": 1.6, "l": .4}, {"t": "espreita", "d": d, "p": Vector3(-4.5, 43, 8.5), "vida": 9, "h": 1.6, "l": .4}]
 		J.alvoMob = J.mobs[0]
 		_hud(),
+	"hud_chefe": func():
+		Tela_._med.clear()
+		var d: Dictionary = Dados.ler("MOB").guardiao
+		J.mobs = [{"t": "guardiao", "d": d, "p": Vector3(6.5, 42, -3.5), "vida": d.vida * .4, "h": 3.0, "l": .8}]
+		_hud()
+		Oficios.chefe(),
+	"hud_criativo": func():
+		Tela_._med.clear()
+		J.criativo = true
+		Tela_.pagina.raiz.classe("criativo", true)
+		_hud(),
+	"fogueira": func():
+		J.cont["30,60,-40"] = {"t": "forno", "fogueira": true, "slots": [null, Itens.novo("tabua", 3), Itens.novo("carne_assada", 1)], "fogo": 6.0, "total": 20.0, "prog": 0.0, "xp": 0}
+		Tela_.abrirTela("forno", "30,60,-40"),
+	"fab_refinar": func():
+		J.cont["7,1,1"] = {"t": "forno", "fab": true, "slots": [Itens.novo("ferro_bruto", 4), Itens.novo("carvao", 3), null], "fogo": 5.0, "total": 20.0, "prog": 1.0, "xp": 0}
+		Tela_.abrirTela("forno", "7,1,1"),
+	"dica_multi": func(): _dica(0, 500, 300), "dica_comida": func(): _dica(25, 1200, 700),
 	"hud_tiro": func():
 		Tela_._med.clear()
 		J.j.sel = 4
@@ -51,6 +69,10 @@ var CENAS := {
 	"pausa": func():
 		Tela_.estado("pausa")
 		Tela_.mostrar("pausa")}
+func _dica(i: int, x: float, y: float) -> void:
+	Tela_.abrirTela("mochila")
+	Tela_.pagina.atualizar()
+	Tela_.pagina.avisar("mousemove", Tela_.S("#tela .esp[data-l=inv][data-i=\"%d\"]" % i), {"x": x, "y": y, "dx": 0.0, "dy": 0.0, "botoes": 0, "shift": false})
 func _hud() -> void:
 	Tela_.estado("jogo")
 	Tela_.hud()
@@ -78,7 +100,7 @@ func _vai() -> void:
 	var tot := 0
 	for n in CENAS:
 		if args and not n in args: continue
-		var de_tela: bool = not n in ["mundos", "opcoes", "atualizacoes", "novo", "pausa", "roda", "hud", "hud_luta", "hud_tiro"]
+		var de_tela: bool = not n in ["mundos", "opcoes", "atualizacoes", "novo", "pausa", "roda", "hud", "hud_luta", "hud_tiro", "hud_chefe", "hud_criativo"]
 		for vez in 2 if de_tela else 1: # a segunda vez vem da gaveta, depois de mexer em tudo
 			if vez: _bagunca()
 			var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PASTA + n + "-1280.json"))
@@ -93,7 +115,7 @@ func _vai() -> void:
 			p.atualizar()
 			var ms := (Time.get_ticks_usec() - t0) / 1000.0
 			# Só a parte que esta cena monta: a tela, o menu ou a HUD.
-			var raiz: String = "#menu" if n in ["mundos", "opcoes", "atualizacoes", "novo", "pausa"] else "#roda" if n == "roda" else "#hud" if n.begins_with("hud") else "#tela"
+			var raiz: String = "#menu" if n in ["mundos", "opcoes", "atualizacoes", "novo", "pausa"] else "#roda" if n == "roda" else "#dica" if n.begins_with("dica") else "#hud" if n.begins_with("hud") else "#tela"
 			var meu := []
 			var o := p.retangulo(p.q(raiz)).position
 			_mede(p.q(raiz), o - Vector2(p.q(raiz).x, p.q(raiz).y), meu)
@@ -169,6 +191,10 @@ static func _estado() -> void:
 	J.mobs = []
 	J.alvoMob = null
 	J.tiro = null
+	J.criativo = false
+	Tela_.pagina.raiz.classe("criativo", false)
+	Tela_.S("#chefe").oculto = true
+	Tela_.S("#dica").oculto = true
 	J.lz = Base.novaArma()
 	Salvar.gravar("mundos", [{"id": "a", "nome": "Mundo novo", "dia": 3, "nivel": 4, "dif": 1, "em": 1766500000000}, {"id": "b", "nome": "Vale das <luzes>", "dia": 12, "nivel": 0, "criativo": true, "dif": 0, "em": 1766000000000}])
 func _parte(l: Array, raiz: String) -> Array:

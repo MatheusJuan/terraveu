@@ -59,7 +59,7 @@ const ESTADO = String.raw`(()=>{ const {J,OP,novo,itens}=PV, j=J.j; J.pronto=fal
   const vagas=(n,l)=>{ const a=Array(n).fill(null); l.forEach(([i,s])=>a[i]=s); return a; };
   J.cont.set('1,1,1',{t:'bau',slots:vagas(24,[[0,p('trigo' in itens?'trigo':'espiga',9)],[1,p('tijolo',60)],[7,p('mac_pedra',1,{d:30})],[23,p('diamante',2)]])}); J.cont.set('2,1,1',{t:'bau',slots:vagas(48,[[0,p('vidro',12)],[47,p('tijolo',3)]])});
   J.cont.set('3,1,1',{t:'forno',slots:[p('ferro_bruto',4),p('carvao',3),p('ferro',2)],fogo:12.4,total:20,prog:2.5,xp:0}); J.cont.set('4,1,1',{t:'forno',mk2:true,slots:[p('ferro_bruto',4),null,null,p('cobre_bruto',2),null],fogo:0,total:0,prog:0,prog2:0,xp:0});
-  j.sac=6; j.exa=0; j.feito={}; J.criativo=false; j.lugar=null; j.p=[.5,42.0001,.5];
+  j.sac=6; j.exa=0; j.feito={}; J.criativo=false; document.body.classList.remove('criativo'); document.querySelector('#chefe').hidden=true; document.querySelector('#dica').hidden=true; j.lugar=null; j.p=[.5,42.0001,.5];
   return {seed:J.seed,j:JSON.parse(JSON.stringify(j)),cont:[...J.cont],dia:J.dia,t:J.t}; })()`;
 const CENAS = {
   inicio: `AV("estado('menu')"); AV("mostrar('inicio')")`, mundos: `localStorage.setItem(AV('PREF')+'mundos',JSON.stringify([{id:'a',nome:'Mundo novo',dia:3,nivel:4,dif:1,em:1766500000000},{id:'b',nome:'Vale das <luzes>',dia:12,nivel:0,criativo:true,dif:0,em:1766000000000}])); AV("mostrar('mundos')")`,
@@ -69,6 +69,12 @@ const CENAS = {
   forno: `AV("abrirTela('forno','3,1,1')")`, refinador: `AV("abrirTela('forno','4,1,1')")`, fab: `AV("abrirTela('fab','5,1,1')")`, traje: `AV("abrirTela('fab','5,1,1')"); AV("aba('traje')")`,
   ger: `AV("por(3,45,3,B.ger_carvite,false)"); T.J.cont.set('3,45,3',{t:'ger',slots:[PV.novo('carvao',4),Object.assign(PV.novo('celula',1),{c:30})],fogo:7.4,total:20,en:63}); AV("abrirTela('ger','3,45,3')")`,
   hud_luta: `AV("estado('jogo')"); T.J.j.sel=0; T.J.j.fixo='las'; T.J.j.ar=5; T.J.j.vida=4; Object.assign(T.J.lz,{calor:.62,travado:.8,tot:2,tentou:false}); T.J.mobs.push({t:'espreita',d:AV('MOB').espreita,p:[6.5,42,-3.5],vida:9,h:1.6,l:.4},{t:'espreita',d:AV('MOB').espreita,p:[-4.5,43,8.5],vida:9,h:1.6,l:.4}); T.J.alvoMob=T.J.mobs[0]; AV('hud()'); AV('bussola()'); AV('perigo()')`,
+  hud_chefe: `AV("estado('jogo')"); { const d=AV('MOB').guardiao; T.J.mobs.push({t:'guardiao',d,p:[6.5,42,-3.5],vida:d.vida*.4,h:3,l:.8}); } AV('hud()'); AV('bussola()'); AV('perigo()'); AV('chefe()')`,
+  hud_criativo: `T.J.criativo=true; document.body.classList.add('criativo'); AV("estado('jogo')"); AV('hud()'); AV('bussola()'); AV('perigo()')`,
+  fogueira: `T.J.cont.set('30,60,-40',{t:'forno',fogueira:true,slots:[null,PV.novo('tabua',3),PV.novo('carne_assada',1)],fogo:6,total:20,prog:0,xp:0}); AV("abrirTela('forno','30,60,-40')")`,
+  fab_refinar: `T.J.cont.set('7,1,1',{t:'forno',fab:true,slots:[PV.novo('ferro_bruto',4),PV.novo('carvao',3),null],fogo:5,total:20,prog:1,xp:0}); AV("abrirTela('forno','7,1,1')")`,
+  dica_multi: `AV("abrirTela('mochila')"); document.querySelector('#tela .esp[data-l=inv][data-i="0"]').dispatchEvent(new MouseEvent('mousemove',{clientX:500,clientY:300,bubbles:true}))`,
+  dica_comida: `AV("abrirTela('mochila')"); document.querySelector('#tela .esp[data-l=inv][data-i="25"]').dispatchEvent(new MouseEvent('mousemove',{clientX:1200,clientY:700,bubbles:true}))`,
   hud_tiro: `AV("estado('jogo')"); T.J.j.sel=4; T.J.tiro={t:.5}; AV('hud()'); AV('bussola()')`,
   mapa: `AV("abrirTela('mapa')")`, diario: `AV("abrirTela('diario')")`, placa: `AV("abrirTela('placa','6,1,1')")`, roda: `AV("fecharTela()"); AV('abrirRoda()')`,
   pausa: `AV("estado('pausa')"); AV("mostrar('pausa')")`, morte: `AV("estado('morto')"); PV.$('#morte p').textContent='Uma espreita venceu você. Seus itens ficaram no local, e o nível caiu pela metade.'`,
@@ -89,7 +95,7 @@ try {
   for (const [L, A] of TAMANHOS) {
     await a.cmd('Emulation.setDeviceMetricsOverride', { width: L, height: A, deviceScaleFactor: 1, mobile: false });
     for (const [n, faz] of Object.entries(CENAS)) try {
-      await a.js(`(async()=>{ PV.solta(); document.querySelector('#carga').hidden=true; document.querySelector('#abertura').hidden=true; ${/^(inicio|mundos|novo|opcoes|controles|personagem|atualizacoes|hud|hud_luta|hud_tiro|roda|pausa|morte|abertura|carga)$/.test(n) ? `if(T.J.tela) AV("fecharTela()"); ` : ''} if(T.J.roda) AV("fecharRoda(false)"); if(T.J.j) ${ESTADO}; ${faz}; await PV.pausa(${FOTOS ? 700 : 120}); })()`);
+      await a.js(`(async()=>{ PV.solta(); document.querySelector('#carga').hidden=true; document.querySelector('#abertura').hidden=true; ${/^(inicio|mundos|novo|opcoes|controles|personagem|atualizacoes|hud|hud_luta|hud_tiro|hud_chefe|hud_criativo|roda|pausa|morte|abertura|carga)$/.test(n) ? `if(T.J.tela) AV("fecharTela()"); ` : ''} if(T.J.roda) AV("fecharRoda(false)"); if(T.J.j) ${ESTADO}; ${faz}; await PV.pausa(${FOTOS ? 700 : 120}); })()`);
       if (FOTOS) await a.foto(path.join(GERADO, `provas/tela/${n}-${L}.png`));
       saida[`${n}-${L}`] = await a.js(`(async()=>{ PV.congela(); await PV.pausa(60); return {L:${L},A:${A},corpo:PV.corpo(),caixas:PV.mede()}; })()`);
     } catch (e) { erros.push(n + ': ' + e.message.split('\n')[0]); }

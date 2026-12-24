@@ -173,7 +173,7 @@ static func golpe(f = null) -> void:
 
 # ---------- tons e chiados com número na mão ----------
 # As mesmas contas de Som.tom, Som.chiado e Som.sopro, amostra por amostra. Calcula fora do quadro e guarda.
-const HZ := 32000
+const HZ := 48000 # a do jogo: com menos, o mesmo ruído filtrado soa mais alto
 static func tom(f0, f1, dur, vol, tipo = "sine", atraso = 0.0) -> void: _sintese(["tom", float(f0), float(f1), float(dur), tipo], vol, atraso if atraso else 0.0)
 static func chiado(f, dur, vol, q = 1.0, tipo = "bandpass") -> void: _sintese(["chiado", snappedf(f, 50), snappedf(dur, .01), float(q), tipo], vol, 0.0)
 static func sopro(f0, f1, dur, vol) -> void: _sintese(["sopro", snappedf(f0, 50), snappedf(f1, 50), snappedf(dur, .01)], vol, 0.0)
@@ -421,5 +421,5 @@ static func chuva(forte = 0.0, corte = 9000.0) -> void:
 	_laco("laco:chuva", clampf(forte, 0, 1.4), "Chuva", .05)
 	if no and corte: _filtros.Chuva.cutoff_hz += (corte - _filtros.Chuva.cutoff_hz) * .06
 static func vento(forte = 0.0, freq = 380.0) -> void:
-	_laco("vento", clampf(forte, 0, 1.0) / 1.897, "Vento", .04, "branco") # o passa-faixa do Godot sai 1,549 vez mais forte que o do navegador, e o ruído gravado a 32 kHz, 1,225 vez mais que o de 48 kHz do jogo
+	_laco("vento", clampf(forte, 0, 1.0) / 1.549, "Vento", .04, "branco") # o passa-faixa do Godot sai mais forte que o do navegador
 	if no and freq: _filtros.Vento.cutoff_hz += (freq - _filtros.Vento.cutoff_hz) * .06
