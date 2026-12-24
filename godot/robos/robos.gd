@@ -183,11 +183,18 @@ class Busca:
 	var ey := 0
 	var ez := 0
 	var alvo: Array
-	var serve: Callable
-	func _init(r: Dictionary, a: Array, s: Callable) -> void:
+	# Onde serve parar. São dados, e não uma função guardada: função viva num robô derruba o Godot quando o jogo fecha.
+	var ponto = null # só esta célula
+	var acao := "" # o que a ação pede, em RoTarefas.serve()
+	var alc := 0.0 # ou perto do alvo: até alc, a folga ou mais, de ymin para cima
+	var folga := 0.0
+	var ymin := -999
+	var aoLado := false # nunca na coluna do alvo
+	var semDoca := false # nem na própria estação
+	func _init(r: Dictionary, a: Array, onde: Dictionary) -> void:
+		for k in onde: set(k, onde[k])
 		if Robos._tipo.is_empty(): Robos._tipos()
 		alvo = a
-		serve = s
 		voa = true if Robos.RO_TIPOS[r.t].get("voa") else false
 		sx = floori(r.p.x)
 		sy = floori(r.p.y + .15)
@@ -197,6 +204,12 @@ class Busca:
 		ez = r.e[2]
 		cel.resize(LARG * LARG * ALT)
 		_poe(sx, sy, sz, 0.0, -1)
+	func serve(x: int, y: int, z: int) -> bool:
+		if ponto: return x == ponto[0] and y == ponto[1] and z == ponto[2]
+		if semDoca and x == ex and y == ey and z == ez or aoLado and x == alvo[0] and z == alvo[2]: return false
+		if acao: return RoTarefas.serve(acao, x - alvo[0], y - alvo[1], z - alvo[2])
+		var d := Robos.RO_dist(x, y, z, alvo)
+		return d <= alc and d >= folga and y >= ymin
 	func _c(x: int, y: int, z: int) -> int:
 		var i := (x - sx + 41) + (z - sz + 41) * LARG + (y - sy + 28) * LARG * LARG
 		var f := cel[i]
@@ -262,7 +275,7 @@ class Busca:
 			var x := X[n]
 			var y := Y[n]
 			var z := Z[n]
-			if serve.call(x, y, z):
+			if serve(x, y, z):
 				fim = n
 				pronta = true
 				break
@@ -332,8 +345,8 @@ static func RO_buscar(r: Dictionary, dt: float) -> int:
 	v.busca = null
 	return -1
 # A busca inteira de uma vez. Quem pode esperar usa a Busca aos poucos, como RO_ir.
-static func RO_rota(r: Dictionary, alvo: Array, serve: Callable):
-	var b := Busca.new(r, alvo, serve)
+static func RO_rota(r: Dictionary, alvo: Array, onde: Dictionary):
+	var b := Busca.new(r, alvo, onde)
 	b.anda(RO_NOS + 1)
 	return b.caminho(r)
 # Células viram posições. Quem voa corta caminho em linha reta quando nada está no meio.
@@ -410,17 +423,15 @@ static func RO_ir(r: Dictionary, f: Dictionary, dt: float) -> String:
 		if v.get("rk") != k or not v.get("busca"):
 			var alc: float = A.get("alc", 1.5)
 			var cima: bool = A.get("cima", false) and RO_TIPOS[r.t].get("voa", false)
-			var longe := func(x, y, z) -> bool: return x != r.e[0] or z != r.e[2] or y != r.e[1] or RO_naDoca(r)
+			var longe := not RO_naDoca(r)
 			var l := []
-			if "serve" in A.get("_funcoes", []): l = [func(x, y, z): return RoTarefas.serve(f.a, x - alvo[0], y - alvo[1], z - alvo[2]) and longe.call(x, y, z)]
-			elif A.get("casa"): l = [func(x, y, z): return x == alvo[0] and y == alvo[1] and z == alvo[2]]
+			if "serve" in A.get("_funcoes", []): l = [{"acao": f.a, "semDoca": longe}]
+			elif A.get("casa"): l = [{"ponto": alvo}]
 			else:
 				# Quem voa trabalha bem em cima do alvo; se houver um teto ali, serve o lado.
-				if cima and not SOLIDO[J.m.pegar(alvo[0], alvo[1] + 1, alvo[2])]: l.append(func(x, y, z): return x == alvo[0] and z == alvo[2] and y == alvo[1] + 1)
+				if cima and not SOLIDO[J.m.pegar(alvo[0], alvo[1] + 1, alvo[2])]: l.append({"ponto": [alvo[0], alvo[1] + 1, alvo[2]]})
 				for folga in [f.folga, 0] if f.get("folga") else [0]: # distância mínima preferida, para alvo largo
-					l.append(func(x, y, z):
-						var d := RO_dist(x, y, z, alvo)
-						return d <= alc and d >= folga and y >= alvo[1] - (0 if cima else 1) and longe.call(x, y, z))
+					l.append({"alc": alc, "folga": folga, "ymin": alvo[1] - (0 if cima else 1), "semDoca": longe})
 			v.rk = k
 			v.i = 0
 			v.rota = null
