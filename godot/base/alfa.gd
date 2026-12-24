@@ -1,6 +1,6 @@
 extends Control
 # A cena do porte: junta a Tela, o terreno e o laço. As regras estão nas classes das frentes; aqui só se liga uma à outra.
-#   -- --direto[=semente]  cria um mundo e entra sem passar pelo menu    --qualidade=baixa|media    --teste  sem som    --quadros=N  sai depois de N quadros prontos e conta o que falta
+#   -- --direto[=semente]  cria um mundo e entra sem passar pelo menu    --qualidade=baixa|media    --teste  sem som    --quadros=N  sai depois de N quadros prontos e conta o que falta    --foto=<png>  guarda o último quadro
 const QUALIDADES := preload("res://nucleo/jogo.gd").QUALIDADES
 var op := {}
 var tela := Tela.new()
@@ -60,6 +60,7 @@ func _process(dt: float) -> void:
 	if op.has("quadros") and J.pronto:
 		_n += 1
 		if _n >= int(op.quadros):
+			if op.has("foto"): get_viewport().get_texture().get_image().save_png(op.foto)
 			print("quadros %d, fps %d, criaturas %d, faltas %d: %s" % [_n, Engine.get_frames_per_second(), J.mobs.size(), Falta.vistas.size(), ", ".join(Falta.vistas.keys())])
 			sair()
 
