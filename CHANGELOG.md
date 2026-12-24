@@ -16,7 +16,7 @@ Formato: `## versão | data | título`, depois as seções `### Adicionado`, `##
 - Mundo salvo com esses blocos colocados não abre corretamente em versão anterior à 1.61.0.
 
 ### Interno
-- O teste do executável espera o disco responder antes de conferir o aviso de erro, para não falhar em máquina lenta.
+- O teste do executável dá mais tempo ao disco e à abertura e fechamento do jogo, para não falhar em máquina lenta.
 
 ## 1.60.1 | 24/12/2026 | Menos engasgos e a risca na base dos blocos
 
