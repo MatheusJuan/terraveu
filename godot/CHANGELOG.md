@@ -8,10 +8,9 @@ Formato: `## versão | data | título`, depois as seções `### Adicionado`, `##
 
 ### Adicionado
 - O Terravéu inteiro rodando direto no computador, sem navegador por baixo: mundos, criaturas, chefes, magias, robôs, telas, clima e sons.
-- Tudo o que o jogo original tem até a versão 1.61.0, com golpes de peso, capim em três alturas, árvores ao vento, minérios e cristais novos, lava que escorre e cinco blocos de paisagem.
+- As novidades do jogo original até a versão 1.61.0: golpes de peso, capim em três alturas, árvores ao vento, minérios e cristais novos, lava que escorre e cinco blocos de paisagem.
 - Raios de sol que atravessam as copas e são cortados pelos troncos.
 - Importar e exportar mundos no mesmo formato do jogo original.
 
 ### Ajustado
-- Mais quadros por segundo e metade da memória do jogo original.
 - Pedaços novos do mapa entram com menos engasgos.
