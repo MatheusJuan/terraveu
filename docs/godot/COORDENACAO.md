@@ -82,5 +82,5 @@ Integração em `terraveu-godot-161`, branch `hualter/godot-1.61`: a alfa com os
 - **Chão:** `Nativo.repartir()` separa as faces por direção; `Terreno._vira()` mostra só as que podem estar de frente. Quem procurava o nó `sol` do chunk acha `sombra`, `sol0` a `sol5` e `vaz`.
 - 10h44: aviso do Godot na tela do Hualter, por prova chamada errada. `vez.mjs` recusa. Causa e evidência em `ALPHA-0.2.0.md`.
 - **Alpha 0.2.0:** executável do commit `3331975`, entregue em `terraveu-previas/godot-alpha-0.2.0`.
-- **E-mail, contagem de agora:** 21 commits com o pessoal (os 17 de antes, mais `9ec3070`, `e2ec6a0` e outros dois). Trocar a autoria antes de qualquer envio.
+- **E-mail, contagem de agora:** 21 commits com o pessoal: os 17 da madrugada e quatro da frente véu de hoje (`9ec3070`, `e2ec6a0`, `c02a037`, `cd83678`). Trocar a autoria antes de qualquer envio.
 - **Outro computador:** [INSTALAR.md](INSTALAR.md). `pipeline.mjs` vai do clone limpo ao executável; testado num clone com `APPDATA` isolado, 36 de 36.

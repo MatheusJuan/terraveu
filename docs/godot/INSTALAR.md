@@ -1,6 +1,6 @@
 # Instalar e continuar a edição Godot em outro computador
 
-Guia para um Windows limpo, do zero ao executável. Foi testado em 24/12/2026 num clone novo da branch `hualter/godot-1.61`, com `APPDATA` isolado: um comando gerou tudo, passou nas provas e exportou o jogo em cerca de quatro minutos.
+Guia para um Windows limpo, do zero ao executável. Foi testado em 24/12/2026 num clone novo da branch `hualter/godot-1.61`, com `APPDATA` isolado: um comando só gerou tudo, passou nas provas e exportou o jogo em 4min22.
 
 ## A ideia
 
@@ -55,16 +55,16 @@ O executável sai em `godot/saida/edicao/`: três arquivos que precisam ficar ju
 
 | Etapa | O que refaz | Tempo no teste |
 |---|---|---|
-| `texturas` | As 252 texturas, com relevo e altura | 34 s, com `tabelas` e o começo de `pecas` |
-| `tabelas` | Blocos, itens, criaturas, receitas, textos e números de regra | |
-| `pecas` | Geometria das peças soltas, corpo do viajante, ícones, geada da tela | |
+| `texturas` | As 252 texturas, com relevo e altura | 11 s |
+| `tabelas` | Blocos, itens, criaturas, receitas, textos e números de regra | 12 s |
+| `pecas` | Geometria das peças soltas, corpo do viajante, ícones, geada da tela | 17 s |
 | `modelos` | GLB e manifesto de cada criatura | 6 s |
-| `telas` | Página, estilo, imagens e cenários do menu | 33 s |
+| `telas` | Página, estilo, imagens e cenários do menu | 34 s |
 | `som` | 265 sons e trilhas, gravados do próprio jogo sem tocar nada | 42 s |
-| `nativo` | `nucleo.dll`, a partir de `godot/nativo/*.cpp` | 6 s |
+| `nativo` | `nucleo.dll`, a partir de `godot/nativo/*.cpp` | 7 s |
 | `importar` | A importação do Godot, com as opções certas para os modelos | 13 s |
 | `conferir` | Compilação, modelos, criaturas, chefes, robôs, telas, clima, viagem e jogador | 1min50 |
-| `exportar` | O executável | 7 s |
+| `exportar` | O executável | 8 s |
 
 **A ordem importa:** modelos, ícones e cenas do menu guardam o número da textura. Refeitos antes de `texturas`, saem com bloco trocado.
 
