@@ -47,3 +47,6 @@ Pedido de Hualter, 24/12/2026, 01h53; prazo 7h30 a 8h. Regras no [CONTRATO.md](C
 - **Medir:** `medir-alfa.mjs <exe> media|baixa <voltas>`, com `jogos/_MEDINDO.txt` criado antes e apagado depois; o original é a cópia do EXE 1.56.0 em `terraveu-poc-godot/godot/saida/exe` (`TERRAVEU_EXE`).
 - **Matriz:** `node godot/ferramentas/paridade.mjs` monta `PARIDADE.md` das fichas.
 - Quando duas frentes tiram a mesma cópia repetida, a função some das duas (peixes, 3h36). Conferir na compilação.
+- 04h35: **primeira candidata validada** (`c0435`, entregue em `terraveu-previas/godot-alfa/executavel`). 171 scripts, zero erro, nenhuma função faltando. Prova geral certa em criaturas, chefes, robôs, telas, clima e viagem, e o programa fecha com 0 em todas. `prova-alfa.mjs`, pelo teclado e mouse da janela: 28 de 28, com salvar, fechar e reabrir.
+- Defeitos que só a cena mostrou nesta hora: renascer congelava o jogo (o terreno só avisava "pronto" uma vez); duas teclas no mesmo instante chegavam em dobro e ligavam o jetpack; mochila abre em 230 a 350 ms com a máquina ocupada (com a tela).
+- `/tmp/janela.sh <candidata> <media|baixa|nada> <voltas> "<nome da foto> <opções>"...` abre a janela exclusiva (`_MEDINDO.txt`) para prova, fotos e medida.
