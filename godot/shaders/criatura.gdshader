@@ -11,6 +11,7 @@ varying vec3 vW;
 varying vec3 vN;
 varying vec4 vC;
 varying vec3 vSol;
+varying float vLonge;
 
 void vertex() { vC = CUSTOM0; vW = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; vN = MODEL_NORMAL_MATRIX * NORMAL; }
 
@@ -21,6 +22,7 @@ void fragment() {
 	iluminar(alb, normalize(vN), vW, CAMERA_POSITION_WORLD, vec4(luz_do_lugar, 1.), e, l, false, fixa, sol);
 	nevoa(vW, CAMERA_POSITION_WORLD, luz_do_lugar.x, passa, junta);
 	ALBEDO = vec3(1.); EMISSION = fixa * passa + junta; vSol = sol * passa;
+	vLonge = longe_da_sombra(vW, CAMERA_POSITION_WORLD); LIGHT_VERTEX = (VIEW_MATRIX * vec4(onde_ha_sombra(vW, normalize(vN), vLonge), 1.)).xyz;
 }
 
-void light() { DIFFUSE_LIGHT += vSol * ATTENUATION; }
+void light() { DIFFUSE_LIGHT += vSol * mix(ATTENUATION, 1., smoothstep(.85, .97, vLonge)); }

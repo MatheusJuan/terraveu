@@ -17,8 +17,7 @@ static func RO_corDe(r: Dictionary) -> Vector3:
 	if not _cores.has(c): _cores[c] = Robos.hex(c)
 	return _cores[c]
 static func camera() -> Vector3:
-	var arv := Engine.get_main_loop() as SceneTree
-	var c := arv.root.get_camera_3d() if arv else null
+	var c := Partes.camera()
 	return c.global_position if c else J.j.p + Vector3(0, 1.6, 0)
 static func juntas(modelo: String, base: Transform3D, M: Dictionary, luz: Vector3, fora := {}, cor = null) -> void:
 	for j in JUNTAS[modelo]:
@@ -114,10 +113,8 @@ static func RO_farol() -> void:
 				d = q
 				m = r
 	if m:
-		var R = Robos.doJogo("R")
-		if R is Dictionary:
-			R.uMao = maxf(R.get("uMao", 0.0), Robos.RO_T(m).get("farol", 1.0))
-			R.uMaoP = m.p + Vector3(0, .4, 0)
+		J.R.uMao = maxf(J.R.get("uMao", 0.0), Robos.RO_T(m).get("farol", 1.0))
+		J.R.uMaoP = m.p + Vector3(0, .4, 0)
 static func RO_desenharTiros() -> void:
 	for s in Robos.tiros:
 		var a: Vector3 = s.m.p + Vector3(0, s.m.h * .5, 0)

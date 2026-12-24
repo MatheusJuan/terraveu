@@ -1,6 +1,6 @@
 class_name Oficios
 # Porte de src/vida.js: construção, viagem, clima, bichos do céu e da água, pesca, barco, criação, missões e modo construtor.
-# O sorteio passa sempre por Base.sorte(). O que no original escreve HTML devolve aqui os dados prontos para a frente tela desenhar.
+# O sorteio passa sempre por Base.sorte(). As telas escrevem o HTML do jogo, que a Pagina da frente tela desenha; html*() só monta o texto.
 
 static func ehFogo(id: int) -> bool: return id == Fazenda.B("fogueira") or id == Fazenda.B("fogueira_apagada")
 static func novoClima() -> Dictionary: return {"chove": false, "i": 0.0, "n": 1, "t": Base.sorte(300, 700)}
@@ -41,17 +41,16 @@ static func fogoPerto():
 	for f in J.j.fogueiras:
 		if (Gente.v3(f.p) + Vector3(.5, 0, .5)).distance_to(J.j.p) < 4.5: return f
 	return null
-# {} quando não há botão. A tela pede dois cliques (o segundo é "Confirmar viagem") e chama viajar(p, custo).
-static func botaoViagem(p, custo: int) -> Dictionary:
+static func botaoViagem(p, custo: int) -> String:
 	if J.criativo: custo = 0
 	else:
 		var aqui = fogoPerto()
-		if not aqui or Gente.v3(aqui.p) == Gente.v3(p): return {}
-	return {"p": p, "custo": custo, "pode": J.j.pontos >= custo, "texto": "Viajar · %d ponto%s" % [custo, "s" if custo > 1 else ""] if custo else "Ir para lá"}
+		if not aqui or Gente.v3(aqui.p) == Gente.v3(p): return ""
+	ouve()
+	return '<button class="viajar" data-viajar="%d,%d,%d" data-custo="%d" %s>%s</button>' % [p[0], p[1], p[2], custo, "disabled" if J.j.pontos < custo else "", "Viajar · %d ponto%s" % [custo, "s" if custo > 1 else ""] if custo else "Ir para lá"]
 static func dicaViagem() -> String:
 	if J.criativo: return "No modo construtor, a viagem é livre."
-	return "Viajar gasta pontos de talento livres: você tem %d." % J.j.pontos if fogoPerto() else "Para viajar, abra o mapa ao lado de uma fogueira."
-# O aviso "Viajando" fica na tela enquanto J.chegada existe e J.pronto é falso.
+	return "Viajar gasta pontos de talento livres: você tem <b>%d</b>." % J.j.pontos if fogoPerto() else "Para viajar, abra o mapa ao lado de uma fogueira."
 static func viajar(p, custo: int) -> void:
 	var j: Dictionary = J.j
 	if not J.criativo and (not fogoPerto() or j.pontos < custo): return
@@ -68,6 +67,9 @@ static func viajar(p, custo: int) -> void:
 	j.pico = float(p[1])
 	j.barco = null
 	j.inv0 = 2.0
+	if Tela_.pagina:
+		Tela_.S("#carga").oculto = false
+		Tela_.S("#carga p").texto = "Viajando"
 	Som.efeito("viagem")
 static func _livre(X: int, Y: int, Z: int) -> bool:
 	return Blocos.SOLIDO[J.m.pegar(X, Y - 1, Z)] and not Blocos.NIVEL[J.m.pegar(X, Y, Z)] and Jogador_.livreEm(Vector3(X + .5, Y + .01, Z + .5), .3, 1.75)
@@ -93,34 +95,47 @@ static func chegar() -> void:
 	Salvar.salvar()
 
 # ---------- placas ----------
-# A tela mostra um campo de até 40 letras com este texto e devolve por gravarPlaca().
-static func telaPlaca(k: String) -> Dictionary: return {"k": k, "texto": J.cont[k].texto}
+static func htmlPlaca(k: String) -> String: return '<div class="painel placa"><header class="topo-tela"><h2>Placa</h2><span></span><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header><form id="escrever"><input id="textoPlaca" maxlength="40" autocomplete="off" placeholder="Ex.: Baú de minérios" value="%s" aria-label="Texto da placa"><button class="mini">Gravar</button></form></div>' % Tela_.esc(J.cont[k].texto)
+static func telaPlaca(k: String):
+	if not Tela_.pagina: return
+	Tela_.S("#tela").html = htmlPlaca(k)
+	Tela_.pagina.ouvir(Tela_.S("#escrever"), "submit", func(_ev): gravarPlaca(k, Tela_.S("#textoPlaca").valor))
+	Tela_.pagina.focar(Tela_.S("#textoPlaca"))
 static func gravarPlaca(k: String, texto: String) -> void:
-	J.cont[k].texto = texto.strip_edges().left(40)
+	J.cont[k].texto = texto.strip_edges()
 	J.mudou = true
 	Som.efeito("placa")
 	Tela_.fecharTela()
 	Tela_.travar()
-# [texto, x, y] do que aparece escrito sobre o mundo, com x e y de 0 a 100 da tela.
-static func letreiros() -> Array:
-	if not J.j or J.estado != "jogo": return []
+# O que aparece escrito sobre o mundo: placas a até 12 blocos e o nome dos mercadores.
+static func letreiros() -> void:
+	var caixa := Tela_.S("#letreiros")
 	var cam := _camera()
-	if not cam: return []
+	if not caixa or not cam: return
 	var l := []
-	for k in J.cont:
-		var c: Dictionary = J.cont[k]
-		if c.get("t") != "placa" or not c.get("texto"): continue
-		var q := Fazenda.deChave(k)
-		if Vector3(q[0] + .5, q[1], q[2] + .5).distance_to(J.j.p) <= 12: l.append([c.texto, q[0] + .5, q[1] + 1.3, q[2] + .5])
+	if J.j and J.estado == "jogo":
+		for k in J.cont:
+			var c: Dictionary = J.cont[k]
+			if c.get("t") != "placa" or not c.get("texto"): continue
+			var q := Fazenda.deChave(k)
+			if Vector3(q[0] + .5, q[1], q[2] + .5).distance_to(J.j.p) <= 12: l.append([c.texto, q[0] + .5, q[1] + 1.3, q[2] + .5])
+		l.append_array(Mercado.nomesMercadores())
 	var tam := cam.get_viewport().get_visible_rect().size
 	var r := []
-	for q in l + Mercado.nomesMercadores():
+	for q in l:
 		var p := Vector3(q[1], q[2], q[3])
-		if cam.is_position_behind(p): continue
 		var s := cam.unproject_position(p) / tam * 100
-		if s.x > 0 and s.x < 100 and s.y > 0 and s.y < 100: r.append([q[0], s.x, s.y])
-	return r
-static func _camera() -> Camera3D: return (Engine.get_main_loop() as SceneTree).root.get_camera_3d()
+		if not cam.is_position_behind(p) and s.x > 0 and s.x < 100 and s.y > 0 and s.y < 100: r.append([q[0], s])
+	while caixa.criancas.size() < r.size(): caixa.juntar("<span></span>")
+	var i := 0
+	for e in caixa.criancas:
+		e.oculto = i >= r.size()
+		if not e.oculto:
+			e.texto = r[i][0]
+			e.est("left", "%.2f%%" % r[i][1].x)
+			e.est("top", "%.2f%%" % r[i][1].y)
+		i += 1
+static func _camera() -> Camera3D: return Partes.camera() # a da Tela fica num SubViewport
 
 # ---------- clima ----------
 # 3 é a Geada e 4 os Picos (neva); 2 são as Dunas (não chove).
@@ -160,7 +175,8 @@ static func clima(dt: float) -> void:
 		Som.efeito("apaga")
 		for i in 8: Ar.part(x + Base.sorte(.3, .7), y + .4, z + Base.sorte(.3, .7), Vector3(.5, .5, .55), {"v": Vector3(0, Base.sorte(.6, 1.4), 0), "g": 0, "vida": 1.4, "tam": .14})
 
-# ---------- pássaros ----------
+# ---------- peixes ----------
+# A frente vida portou e desenha os peixes, o peixe-lume e as aves.
 static func desenharAves(t: float) -> void:
 	if J.R.dia < .35 or J.clima.get("i", 0) > .5 or not J.livre: return
 	var cam := _camera()
@@ -187,9 +203,6 @@ static func desenharAves(t: float) -> void:
 			if Vector2(x - cam.global_position.x, z - cam.global_position.z).length() > 70: continue
 			Laco.tente(Vida, "desenharAve", [b, x, cy + sin(t * 1.7 + i * 2 + b) * .35, z, yaw, t, i])
 	if J.j and J.estado == "jogo" and randf() < .002: Som.efeito("ave")
-
-# ---------- peixes ----------
-# O lume é da frente vida: BI_ondeLume(lugar) decide onde ele vive.
 static func especiePara(prof: int, lugar := {}):
 	var l := []
 	var soma := 0.0
@@ -206,7 +219,6 @@ static func especiePara(prof: int, lugar := {}):
 		s -= e.peso
 		if s < 0: return e
 	return l[0]
-# Peixe não vive em queda d'água: no sumidouro a única água nessa altura é a cascata.
 static func naAgua(x: float, y: float, z: float) -> bool: return Blocos.NIVEL[J.m.pegar(floori(x), floori(y), floori(z))] > 0 and not J.g.sumidouro(x, z)
 static func peixes(dt: float) -> void:
 	var p: Vector3 = J.j.p
@@ -298,6 +310,7 @@ static func pescar() -> void:
 	J.golpe = 1.0
 	Som.efeito("lancar")
 static func linha(dt: float) -> void:
+	_pescaria()
 	var p = J.pesca
 	if not p: return
 	var s = Jogador_.mao()
@@ -327,12 +340,17 @@ static func fisgar(p: Dictionary) -> void:
 	J.golpe = 1.0
 	J.minera = null
 	Som.efeito("cheio")
-# O que a tela mostra da briga ({} fora dela): nome, z (a barra, de altura `barra`), f (o peixe) e p (o progresso), de 0 a 1.
-static func pescaria() -> Dictionary:
-	if not J.pesca or not J.pesca.get("jogo") or J.estado != "jogo": return {}
-	var g: Dictionary = J.pesca.jogo
-	var barra: float = Dados.ler("BARRA_PESCA")
-	return {"nome": Dados.ler("BRIGAS")[g.tipo][0], "z": g.zona, "f": g.f, "p": clampf(g.prog, 0, 1), "barra": barra, "dentro": g.f >= g.zona and g.f <= g.zona + barra}
+static func _pescaria() -> void:
+	var e := Tela_.S("#pescaria")
+	if not e: return
+	var g = J.pesca.get("jogo") if J.pesca else null
+	e.oculto = not g or J.estado != "jogo"
+	if e.oculto: return
+	e.achar("b").texto = Dados.ler("BRIGAS")[g.tipo][0]
+	e.classe("dentro", g.f >= g.zona and g.f <= g.zona + Dados.ler("BARRA_PESCA"))
+	e.est("--z", g.zona)
+	e.est("--f", g.f)
+	e.est("--p", clampf(g.prog, 0, 1))
 static func brigar(p: Dictionary, dt: float) -> void:
 	var g: Dictionary = p.jogo
 	if J.estado != "jogo": return
@@ -379,7 +397,7 @@ static func pegar(p: Dictionary) -> void:
 	Construir.usarFerr()
 	Som.efeito("pescou")
 	Tela_.recado("Você pescou: " + Fazenda.item(s.k).n)
-	if p.get("e") and "pescou" in p.e.get("_funcoes", []): Laco.tente(Vida, "BI_pescouLume")
+	if p.get("e") and "pescou" in p.e.get("_funcoes", []): VidaPeixes.BI_pescouLume()
 static func desenharLinha(t: float) -> void:
 	var p = J.pesca
 	if not p: return
@@ -578,11 +596,17 @@ static func _longeAinda(r: Dictionary) -> bool:
 	return false
 
 # ---------- o chefe que estiver lutando ----------
-# { n, v } para a barra da tela, v de 0 a 1; {} sem chefe. `de`: pedaço do corpo de um chefe grande.
-static func chefe() -> Dictionary:
+# `de`: pedaço do corpo de um chefe grande.
+static func chefe() -> void:
+	var barra := Tela_.S("#chefe")
+	if not barra: return
 	for m in J.mobs:
-		if m.d.get("chefe") and not m.get("de"): return {"n": m.d.n, "v": clampf(float(m.vida) / m.d.vida, 0, 1)}
-	return {}
+		if not m.d.get("chefe") or m.get("de"): continue
+		barra.oculto = false
+		barra.achar("span").texto = m.d.n
+		barra.est("--v", clampf(float(m.vida) / m.d.vida, 0, 1))
+		return
+	barra.oculto = true
 
 # ---------- missões ----------
 static func temFerrite(j: Dictionary) -> bool: return j.get("mod", {}).values().any(func(n): return n >= 4)
@@ -616,11 +640,11 @@ static func missoes() -> void:
 		Som.efeito("missao")
 		J.mudou = true
 		return
-static func telaMissoes() -> Dictionary:
-	if J.criativo: return {}
+static func telaMissoes() -> String:
+	if J.criativo: return ""
 	var feitas: Dictionary = J.j.missoes if J.j.get("missoes") else {}
 	var l: Array = Dados.ler("MISSOES")
-	return {"feitas": feitas.size(), "total": l.size(), "missoes": l.map(func(m): return {"id": m[0], "feita": true if feitas.get(m[0]) else false, "texto": m[1], "detalhe": premio(m[3], m[4])})}
+	return '<h3>Missões <small>%d de %d</small></h3><div class="missoes">' % [feitas.size(), l.size()] + "".join(l.map(func(m): return '<div class="missao%s" data-missao="%s"><b>%s</b><span>%s<small>%s</small></span></div>' % [" feita" if feitas.get(m[0]) else "", m[0], "✓" if feitas.get(m[0]) else "", m[1], premio(m[3], m[4])])) + "</div>"
 
 # ---------- usar ----------
 # Tudo o que o botão direito faz e não é pôr bloco. Devolve true se tratou o clique.
@@ -681,12 +705,12 @@ static func usarVida() -> bool:
 
 # ---------- a cada quadro ----------
 static func viver(dt: float) -> void: Laco.viver(dt)
-# O desenhar das frentes é chamado pelo laço, não aqui.
+# A chuva e o desenhar das frentes são chamados por quem é dono.
 static func desenharVida(t: float) -> void:
+	letreiros()
 	desenharAves(t)
-	Laco.tente(Ar, "desenharChuva", [t])
 	if not J.j: return
-	Laco.tente(Vida, "desenharPeixes")
+	Vida.desenharPeixes()
 	desenharBarcos(t)
 	Mercado.desenharMercadores(t)
 	if not J.estado in ["menu", "morto"]: desenharLinha(t)
@@ -754,11 +778,17 @@ static func semAcento(t: String) -> String:
 	for q in ["aáàâãä", "eéèêë", "iíìîï", "oóòôõö", "uúùûü", "cç"]:
 		for c in q: t = t.replace(c, q[0])
 	return t
-# Os itens da aba aberta ou, com busca, de todas: [{ k, n }]. O desenho é Corpo_.icone(k).
-static func pecasCatalogo() -> Array:
+static func htmlPecas() -> String:
 	var q := semAcento(catBusca.strip_edges())
-	return ordenar(Itens.itens.values().filter(func(it): return not it.get("q") and (semAcento(it.n).contains(q) if q else categoria(it) == catAtual))).map(func(it): return {"k": it.k, "n": it.n})
-static func vagasCatalogo() -> Array: return range(Base.BARRA).map(func(i): return {"i": i, "on": i == J.j.sel, "s": J.j.inv[i]})
+	var l := ordenar(Itens.itens.values().filter(func(it): return not it.get("q") and (semAcento(it.n).contains(q) if q else categoria(it) == catAtual)))
+	return "".join(l.map(func(it): return '<button class="peca" data-dar="%s" title="%s"><img src="%s" alt="" draggable="false"><span>%s</span></button>' % [it.k, Tela_.esc(it.n), Tela_.ico(it.k), Tela_.esc(it.n)])) if l else '<p class="dica">Nada com esse nome.</p>'
+static func pecasCatalogo() -> void: if Tela_.S("#catalogo"): Tela_.S("#catalogo").html = htmlPecas()
+static func htmlVagas() -> String:
+	return "".join(range(Base.BARRA).map(func(i):
+		var s = J.j.inv[i]
+		var dentro := '<img src="%s" alt="%s" draggable="false">' % [Tela_.ico(s.k), Tela_.esc(Itens.itens[s.k].n)] + ("<b>%d</b>" % s.n if s.n > 1 else "") if s else ""
+		return '<button class="peca%s" data-vaga="%d" aria-label="Espaço %d"><kbd>%d</kbd>%s</button>' % [" on" if i == J.j.sel else "", i, i + 1, i + 1, dentro]))
+static func vagasCatalogo() -> void: if Tela_.S("#vagas"): Tela_.S("#vagas").html = htmlVagas()
 
 # ---------- movimentação ----------
 # Procura em anéis cada vez maiores o ponto mais perto do bioma, e entra um pouco nele para não parar na beirada.
@@ -788,76 +818,187 @@ static func teleportar(bio: int) -> void:
 	var longe := roundi(Vector2(p[0] - J.j.p.x, p[2] - J.j.p.z).length())
 	viajar(p, 0)
 	Tela_.recado("%s, a %d blocos" % [nome, longe])
-static func faixaCri(k: String, nome: String, a: float, b: float, passo: float, v: float, ver: Callable) -> Dictionary: return {"k": k, "nome": nome, "de": a, "ate": b, "passo": passo, "v": v, "texto": ver.call(v)}
+static func faixaCri(k: String, nome: String, a, b, passo, v, ver: Callable) -> String:
+	return '<label class="faixa"><span>%s<b>%s</b></span><input type="range" data-cri="%s" min="%s" max="%s" step="%s" value="%s"></label>' % ([nome, ver.call(v), k] + [a, b, passo, v].map(Tela_.num))
 static func vezes(v: float) -> String: return ("%.2f" % v).rstrip("0").rstrip(".").replace(".", ",") + "×"
 # A hora do mundo vai de 0 (amanhece) a 1; no relógio, o amanhecer são 6 h.
 static func relogio(t: float) -> String:
 	var m := roundi((t * 24 + 6) * 60) % 1440
 	return "%02d:%02d" % [m / 60, m % 60]
-static func opcoesCri(k: String, atual, l: Array) -> Array: return l.map(func(q): return {"acao": k, "v": q[0], "n": q[1], "on": atual != null and q[0] == atual})
-static func corpoConstrutor() -> Dictionary:
+static func opcoesCri(k: String, atual, l: Array) -> String: return '<div class="escolhas">%s</div>' % "".join(l.map(func(q): return '<button data-%s="%s" class="%s">%s</button>' % [k, Tela_.num(q[0]), "on" if Tela_.num(q[0]) == Tela_.num(atual) else "", q[1]]))
+static func htmlCorpo() -> String:
 	var c: Dictionary = J.clima
-	if vistaCri == "mov": return {"velocidade": [faixaCri("velCorre", "Corrida", 1, 3, .25, J.OP.velCorre, vezes), faixaCri("velVoo", "Voo", 1, 3, .25, J.OP.velVoo, vezes)], "destinos": Dados.ler("DESTINOS").map(func(b): return {"acao": "bioma", "v": b, "n": Dados.ler("NOME_BIOMA")[b]})}
-	if vistaCri == "clima": return {
-		"hora": opcoesCri("hora", null, [[.02, "Amanhecer"], [.1, "Manhã"], [.25, "Meio-dia"], [.38, "Tarde"], [.49, "Entardecer"], [.62, "Noite"], [.75, "Meia-noite"]]),
-		"relogio": faixaCri("relogio", "Relógio", 0, .995, .005, J.t, relogio),
-		"ritmo": opcoesCri("ritmo", c.ritmo if c.get("ritmo") != null else 1, [[0, "Parado"], [.5, "Lento"], [1, "Normal"], [4, "4×"], [20, "20×"]]),
-		"forca": opcoesCri("forca", (c.n if c.get("n") else 1) if c.chove else 0, [[0, "Limpo"], [1, "Fechando"], [2, "Tempestade"], [3, "Céu fechado"]]),
-		"queda": opcoesCri("queda", c.tipo if c.get("tipo") else "", [["", "Do bioma"], ["chuva", "Chuva"], ["neve", "Neve"], ["areia", "Areia"]]),
-		"fixo": opcoesCri("fixo", 1 if c.get("fixo") else 0, [[0, "Sim"], [1, "Não, manter assim"]])}
-	return {"busca": catBusca, "abas": Dados.ler("CATEGORIAS").map(func(n): return {"acao": "cat", "v": n, "n": n, "on": n == catAtual}), "quantos": opcoesCri("quantos", quantos, Dados.ler("QUANTIAS")), "n": mini(quantos, 60), "catalogo": pecasCatalogo()}
-static func telaConstrutor() -> Dictionary:
+	if vistaCri == "mov":
+		return "<h3>Velocidade</h3>" + faixaCri("velCorre", "Corrida", 1, 3, .25, J.OP.velCorre, vezes) + faixaCri("velVoo", "Voo", 1, 3, .25, J.OP.velVoo, vezes) + '<p class="dica">Voo: dois toques no Espaço liga e desliga, R acelera.</p><h3>Ir ao bioma mais próximo</h3><div class="escolhas destinos">' + "".join(Dados.ler("DESTINOS").map(func(b): return '<button data-bioma="%d">%s</button>' % [b, Dados.ler("NOME_BIOMA")[b]])) + "</div>"
+	if vistaCri == "clima":
+		return ("<h3>Período do dia</h3>" + opcoesCri("hora", "", [[.02, "Amanhecer"], [.1, "Manhã"], [.25, "Meio-dia"], [.38, "Tarde"], [.49, "Entardecer"], [.62, "Noite"], [.75, "Meia-noite"]]) + faixaCri("relogio", "Relógio", 0, .995, .005, snappedf(J.t, .001), relogio)
+			+ "<h3>Velocidade do dia</h3>" + opcoesCri("ritmo", c.ritmo if c.get("ritmo") != null else 1, [[0, "Parado"], [.5, "Lento"], [1, "Normal"], [4, "4×"], [20, "20×"]])
+			+ "<h3>Tempo</h3>" + opcoesCri("forca", (c.n if c.get("n") else 1) if c.chove else 0, [[0, "Limpo"], [1, "Fechando"], [2, "Tempestade"], [3, "Céu fechado"]])
+			+ "<h3>O que cai do céu</h3>" + opcoesCri("queda", c.tipo if c.get("tipo") else "", [["", "Do bioma"], ["chuva", "Chuva"], ["neve", "Neve"], ["areia", "Areia"]])
+			+ "<h3>O tempo muda sozinho?</h3>" + opcoesCri("fixo", 1 if c.get("fixo") else 0, [[0, "Sim"], [1, "Não, manter assim"]]))
+	return ('<div class="busca"><input id="buscaCat" type="search" placeholder="Buscar em tudo" autocomplete="off" aria-label="Buscar item" value="%s"></div><nav class="abas">' % Tela_.esc(catBusca) + "".join(Dados.ler("CATEGORIAS").map(func(n): return '<button data-cat="%s" class="%s">%s</button>' % [n, "on" if n == catAtual else "", n])) + "</nav>"
+		+ '<div class="quantia"><span>Quantidade</span>' + opcoesCri("quantos", quantos, Dados.ler("QUANTIAS")) + '<input type="number" data-cri="quantos" min="1" max="60" value="%d" aria-label="Quantidade"></div><div id="catalogo"></div>' % mini(quantos, 60)
+		+ '<p class="dica"><kbd>Shift</kbd> + clique pega a pilha inteira · arraste para a barra · na barra, <kbd>Shift</kbd> + clique ou arrastar para fora remove</p>')
+static func corpoConstrutor() -> void:
+	if not Tela_.S("#corpoCri"): return
+	for b in Tela_.todos("[data-vista]"): b.classe("on", b.dado("vista") == vistaCri)
+	Tela_.S("#corpoCri").html = htmlCorpo()
+	if vistaCri != "itens": return
+	Tela_.pagina.ouvir(Tela_.S("#buscaCat"), "input", func(ev):
+		catBusca = ev.alvo.valor
+		pecasCatalogo())
+	pecasCatalogo()
+const HTML_CONSTRUTOR := '<div class="painel construtor"><header class="topo-tela"><h2>Construtor</h2><span><kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa <kbd>M</kbd></button><button class="mini" data-acao="diario">Diário <kbd>J</kbd></button><button class="fechar" data-acao="fechar" aria-label="Fechar">✕</button></header><nav class="abas vistas"><button data-vista="itens">Itens</button><button data-vista="mov">Movimentação</button><button data-vista="clima">Clima</button></nav><div id="corpoCri"></div><h3 class="titulo-barra">Barra rápida <button class="mini" data-limpar>Esvaziar o espaço</button></h3><div id="vagas"></div></div>'
+static func telaConstrutor():
 	catBusca = ""
-	return {"vista": vistaCri, "corpo": corpoConstrutor(), "vagas": vagasCatalogo()}
-# Um clique no construtor, com a acao e o v da opção; mais: dar (item), vaga (número), vista ("itens", "mov", "clima") e limpar.
-static func clicarCri(acao: String, v = null, shift := false) -> void:
+	arrasto = null
+	semClique = false
+	if not Tela_.pagina: return
+	ouve()
+	Tela_.S("#tela").html = HTML_CONSTRUTOR
+	corpoConstrutor()
+	vagasCatalogo()
+
+# ---------- cliques das telas ----------
+static var arrasto = null
+static var semClique := false
+static var _pagina_ouvida = null
+# Uma vez em cada página. Chamada por quem põe botão numa tela.
+static func ouve() -> void:
+	var p := Tela_.pagina
+	if not p or is_same(_pagina_ouvida, p): return
+	_pagina_ouvida = p
+	p.ouvir(p.q("#tela"), "click", _clique)
+	p.ouvir(p.q("#tela"), "input", _faixa)
+	p.ouvir(p.q("#tela"), "mousedown", _pega)
+	p.ouvir(p.raiz, "mousemove", _leva)
+	p.ouvir(p.raiz, "mouseup", _larga)
+static func _na(t: String) -> bool: return true if J.tela and J.tela.t == t else false
+static func _clique(ev: Dictionary) -> void:
+	var a: Elem = ev.alvo
+	var b := a.perto("[data-viajar]")
+	if b:
+		if not b.tem("certeza"):
+			b.classe("certeza", true)
+			b.texto = "Confirmar viagem"
+			return
+		return viajar(Fazenda.deChave(b.dado("viajar")), int(b.dado("custo")))
+	b = a.perto("[data-favorito]")
+	if b:
+		Mercado.favoritar(b.dado("favorito"))
+		if _na("troca"): Mercado.telaTroca(J.tela.k)
+		else: Tela_.telaMapa()
+		return
+	if _na("troca"): Mercado.clique(a)
+	elif _na("criativo") and a.perto("button"): _clique_cri(a.perto("button"), ev.get("shift", false))
+static func _marca(b: Elem) -> void: for q in b.pai.criancas: if q.tag == "button": q.classe("on", q == b)
+static func _valor(e: Elem, v) -> void:
+	e.valor = Tela_.num(v)
+	if e.campo: e.campo.text = e.valor
+	e.pag.repintar(e)
+static func _clique_cri(b: Elem, shift: bool) -> void:
+	if semClique:
+		semClique = false
+		return
 	var c: Dictionary = J.clima
-	match acao:
-		"dar": return darItem(v, 999 if shift else quantos)
-		"bioma": return teleportar(v)
-		"vaga":
-			if shift: soltarCri({}, v, -1)
-			else: J.j.sel = v
-			return
-		"cat":
-			catAtual = v
-			catBusca = ""
-			return
-		"limpar":
-			J.j.inv[J.j.sel] = null
+	var tem := func(k: String) -> bool: return b.dado(k) != null
+	if tem.call("dar"):
+		darItem(b.dado("dar"), 999 if shift else quantos)
+		vagasCatalogo()
+	elif tem.call("vaga"):
+		if shift:
+			J.j.inv[int(b.dado("vaga"))] = null
 			J.mudou = true
-			return
-		"vista": vistaCri = v
-		"quantos": quantos = v
-		"hora": J.t = v
-		"ritmo": c.ritmo = v
-		"forca":
-			c.chove = v > 0
-			if v: c.n = v
+			Som.efeito("mover")
+		else: J.j.sel = int(b.dado("vaga"))
+		vagasCatalogo()
+	elif tem.call("limpar"):
+		J.j.inv[J.j.sel] = null
+		J.mudou = true
+		vagasCatalogo()
+	elif tem.call("cat"):
+		catAtual = b.dado("cat")
+		catBusca = ""
+		_valor(Tela_.S("#buscaCat"), "")
+		_marca(b)
+		pecasCatalogo()
+	elif tem.call("bioma"): teleportar(int(b.dado("bioma")))
+	elif tem.call("vista"):
+		vistaCri = b.dado("vista")
+		corpoConstrutor()
+		Som.efeito("opcao")
+	elif tem.call("quantos"):
+		quantos = int(b.dado("quantos"))
+		_valor(Tela_.S('#tela [data-cri="quantos"]'), mini(quantos, 60))
+		_marca(b)
+		Som.efeito("opcao")
+	else:
+		if tem.call("hora"):
+			J.t = float(b.dado("hora"))
+			var r := Tela_.S('#tela [data-cri="relogio"]')
+			_valor(r, J.t)
+			r.pai.achar("b").texto = relogio(J.t)
+		elif tem.call("ritmo"): c.ritmo = float(b.dado("ritmo"))
+		elif tem.call("forca"):
+			var n := int(b.dado("forca"))
+			c.chove = n > 0
+			if n: c.n = n
 			c.t = 600.0
-		"queda":
-			c.tipo = v if v else null
-			Laco.tente(Ar, "CL_refazer")
-		"fixo": c.fixo = v != 0
-	if not acao in ["vista", "quantos"]: J.mudou = true
-	Som.efeito("opcao")
-# Arrastar uma faixa, ou digitar a quantidade.
-static func mudarCri(k: String, v: float) -> void:
-	if k == "quantos": quantos = clampi(roundi(v), 1, 60)
-	elif k == "relogio":
+		elif tem.call("queda"):
+			c.tipo = b.dado("queda") if b.dado("queda") else null
+			Clima.refazer()
+		elif tem.call("fixo"): c.fixo = b.dado("fixo") == "1"
+		else: return
+		if not tem.call("hora"): _marca(b)
+		J.mudou = true
+		Som.efeito("opcao")
+static func _faixa(ev: Dictionary) -> void:
+	var k = ev.alvo.dado("cri")
+	if not _na("criativo") or not k: return
+	var v := float(ev.alvo.valor)
+	if k == "quantos":
+		quantos = clampi(roundi(v), 1, 60)
+		for q in Tela_.todos("[data-quantos]"): q.classe("on", int(q.dado("quantos")) == quantos)
+		return
+	if k == "relogio":
 		J.t = v
 		J.mudou = true
-	else:
-		J.OP[k] = v
-		Salvar.gravar("opcoes", J.OP)
-# Fim do arrasto: s é a pilha, de é a vaga de onde saiu (-1: do catálogo), para é a vaga onde caiu (-1: fora da barra).
-static func soltarCri(s: Dictionary, de: int, para: int) -> void:
+		ev.alvo.pai.achar("b").texto = relogio(v)
+		return
+	J.OP[k] = v
+	ev.alvo.pai.achar("b").texto = vezes(v)
+	Salvar.gravar("opcoes", J.OP)
+# Arrastar do catálogo para a barra, trocar de lugar nela, ou tirar arrastando para fora.
+static func _pega(ev: Dictionary) -> void:
+	if not _na("criativo") or ev.botao != 0: return
+	semClique = false
+	var b: Elem = ev.alvo.perto("[data-dar],[data-vaga]")
+	if not b: return
+	var vaga := int(b.dado("vaga")) if b.dado("vaga") != null else -1
+	var s = J.j.inv[vaga] if vaga >= 0 else pilhaDe(b.dado("dar"), 999 if ev.shift else quantos)
+	if s: arrasto = {"s": s, "vaga": vaga, "p": Vector2(ev.x, ev.y), "andou": false}
+static func _leva(ev: Dictionary) -> void:
+	if not arrasto or arrasto.andou or arrasto.p.distance_to(Vector2(ev.x, ev.y)) < 6: return
+	arrasto.andou = true
+	Tela_.pintarEspaco(Tela_.S("#cursor"), arrasto.s)
+static func _larga(ev: Dictionary) -> void:
+	var a = arrasto
+	arrasto = null
+	if not a or not a.andou: return
+	Tela_.pintarEspaco(Tela_.S("#cursor"), null)
+	if not _na("criativo"): return
+	semClique = true # o clique que vem junto com o soltar não conta
+	var alvo: Elem = ev.alvo.perto("[data-vaga]")
 	var inv: Array = J.j.inv
-	if para >= 0:
-		var q = inv[para]
-		inv[para] = s if de < 0 else inv[de]
-		if de >= 0: inv[de] = q
-		J.j.sel = para
-	elif de >= 0: inv[de] = null
-	if para >= 0 or de >= 0: Som.efeito("mover")
+	if alvo:
+		var i := int(alvo.dado("vaga"))
+		var era = inv[i]
+		inv[i] = a.s
+		if a.vaga >= 0: inv[a.vaga] = era
+		J.j.sel = i
+		Som.efeito("mover")
+	elif a.vaga >= 0:
+		inv[a.vaga] = null
+		Som.efeito("mover")
 	J.mudou = true
+	vagasCatalogo()

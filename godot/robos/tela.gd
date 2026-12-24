@@ -3,10 +3,18 @@ class_name RoTela
 static var _ligou = null
 
 # ---------- a página ----------
-static func pagina(): return (load("res://tela/tela.gd") as Script).get("pagina")
+static func pagina(): return Tela_.pagina
+# Procura só dentro de #tela e guarda o achado enquanto ele estiver na página: varrer a página toda a cada quadro custa caro.
+static var _achados := {}
 static func q(s: String):
-	var p = pagina()
-	return p.q(s) if p else null
+	if not Tela_.pagina: return null
+	if s.begins_with("#"): return Tela_.pagina.q(s)
+	var e = _achados.get(s)
+	if e == null or not e.pag:
+		e = Tela_.pagina.q("#tela").achar(s)
+		_achados[s] = e
+	return e
+static func todos(s: String) -> Array: return Tela_.pagina.q("#tela").achar_todos(s) if Tela_.pagina else []
 static func esc(t) -> String: return str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 static func icone(k: String) -> String: return "icone:" + k
 # Liga os cliques das três telas uma vez em cada página.
@@ -19,10 +27,8 @@ static func liga() -> void:
 	# Antes do tratamento comum: o que não pode entrar no robô e o Shift + clique da mochila para ele.
 	if not t.ouvidos.has("mousedown"): t.ouvidos["mousedown"] = []
 	t.ouvidos["mousedown"].push_front(_aperta)
-	var L = (load("res://tela/tela.gd") as Script).get("LISTAS")
-	if L is Dictionary:
-		L["robo"] = func(): return _aberto().slots if _aberto() else []
-		L["robocel"] = func(): return _aberto().cel if _aberto() else [null]
+	Tela_.LISTAS["robo"] = func(): return _aberto().slots if _aberto() else []
+	Tela_.LISTAS["robocel"] = func(): return _aberto().cel if _aberto() else [null]
 static func poe(e, h: String) -> void: # só toca no que mudou
 	if e != null and e.dado("h") != h:
 		e.dado("h", h)
@@ -138,7 +144,7 @@ static func RO_atualizar() -> void:
 		var b = Robos.RO_bau(r)
 		var e := Robos.deChave(r.bau) if b != null else []
 		poe(q("[data-linha=bau] span"), "Baú a %d blocos<small>%d de %d espaços livres</small>" % [roundi(Robos.RO_dist(e[0], e[1], e[2], r.e)), b.count(null), b.size()] if b != null else "Sem baú<small>Ele para quando a bagagem enche</small>")
-	for g in pagina().todos("[data-op-robo]"):
+	for g in todos("[data-op-robo]"):
 		var op = r.op.get(g.dado("op-robo"), "")
 		for x in g.criancas:
 			var v: String = str(x.dado("v"))
@@ -178,18 +184,26 @@ static func _aperta(ev: Dictionary) -> void:
 	var b = item(ev, ".esp")
 	if not r or b == null or not b.dado("l"): return
 	var l: String = b.dado("l")
-	var c = Robos.doJogo("cursor")
-	if c and (l == "robocel" and c.k != "celula" or l == "robo" and c.k == "multi"):
-		ev.para = true
-		return
+	var c = J.cursor
 	var i := int(b.dado("i"))
-	var s = J.j.inv[i] if l == "inv" else null
-	if not ev.get("shift") or c or not s or s.k == "multi": return
-	ev.para = true
-	var n: int = Itens.guardar(r.cel if s.k == "celula" and not r.cel[0] else r.slots, s)
-	if n: s.n = n
-	else: J.j.inv[i] = null
-	RoSom.tom(380, 460, .04, .1)
+	if l in ["robo", "robocel"]: # o trato comum da página só cuida das listas do jogador e do recipiente aberto
+		ev.para = true
+		var L: Array = r.slots if l == "robo" else r.cel
+		if c and (l == "robocel" and c.k != "celula" or c.k == "multi"): return
+		if ev.get("shift") and L[i] and not c:
+			var sobra: int = Itens.guardar(J.j.inv, L[i])
+			if sobra: L[i].n = sobra
+			else: L[i] = null
+		else: J.cursor = Itens.clicar(L, i, c, ev.get("botao") == 2, func(k): return k == "celula" if l == "robocel" else k != "multi")
+		Som.efeito("mover")
+	else:
+		var s = J.j.inv[i] if l == "inv" else null
+		if not ev.get("shift") or c or not s or s.k == "multi": return
+		ev.para = true
+		var n: int = Itens.guardar(r.cel if s.k == "celula" and not r.cel[0] else r.slots, s)
+		if n: s.n = n
+		else: J.j.inv[i] = null
+		RoSom.tom(380, 460, .04, .1)
 	J.mudou = true
 	Tela_.atualizarTela()
 	RO_atualizar()
