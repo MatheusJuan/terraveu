@@ -174,11 +174,105 @@ static func clima(dt: float) -> void:
 		Som.efeito("apaga")
 		for i in 8: Ar.part(x + Base.sorte(.3, .7), y + .4, z + Base.sorte(.3, .7), Vector3(.5, .5, .55), {"v": Vector3(0, Base.sorte(.6, 1.4), 0), "g": 0, "vida": 1.4, "tam": .14})
 
+# ---------- pássaros ----------
+static func desenharAves(t: float) -> void:
+	if J.R.dia < .35 or J.clima.get("i", 0) > .5 or not J.livre: return
+	var cam := Partes.camera()
+	var onde = J.j.p if J.j else J.centro
+	if onde == null or not cam: return
+	var base := Gente.v3(onde)
+	var c: Vector3 = J.aveC if J.aveC != null else base
+	if Vector2(base.x - c.x, base.z - c.z).length() > 80: c = base
+	c += (base - c) * .002
+	J.aveC = c
+	for b in 3:
+		var gira := -1 if b % 2 else 1
+		var a := gira * t * (.11 + b * .02) + b * 2.2
+		var raio := 18 + b * 9
+		var cx := c.x + cos(a) * raio
+		var cz := c.z + sin(a) * raio
+		var cy := maxf(c.y, Dados.ler("MAR")) + 24 + b * 5 + sin(t * .3 + b) * 2
+		var yaw := atan2(sin(a) * gira, -cos(a) * gira)
+		for i in 3 + b % 2:
+			var lado := 1 if i % 2 else -1
+			var atras := ceilf(i / 2.0) * 1.3
+			var x := cx + cos(yaw) * lado * atras + sin(yaw) * atras
+			var z := cz - sin(yaw) * lado * atras + cos(yaw) * atras
+			if Vector2(x - cam.global_position.x, z - cam.global_position.z).length() > 70: continue
+			Vida.desenharAve(b, x, cy + sin(t * 1.7 + i * 2 + b) * .35, z, yaw, t, i)
+	if J.j and J.estado == "jogo" and randf() < .002: Som.efeito("ave")
+
 # ---------- peixes ----------
-# A frente vida portou e desenha os peixes, o peixe-lume e as aves.
-static func especiePara(prof: int, lugar := {}): return VidaPeixes.especiePara(prof, lugar)
-static func naAgua(x: float, y: float, z: float) -> bool: return VidaPeixes.naAgua(x, y, z)
-static func peixes(dt: float) -> void: VidaPeixes.peixes(dt)
+# O lume é da frente vida: BI_ondeLume(lugar) decide onde ele vive.
+static func especiePara(prof: int, lugar := {}):
+	var l := []
+	var soma := 0.0
+	for e in Dados.ler("PEIXES"):
+		if prof < e.prof[0] or prof > e.prof[1]: continue
+		if "onde" in e.get("_funcoes", []):
+			if not Vida.BI_ondeLume(lugar.merged({"prof": prof})): continue
+		elif lugar.get("gruta"): continue
+		l.append(e)
+		soma += e.peso
+	if not l: return null
+	var s := Base.sorte(soma)
+	for e in l:
+		s -= e.peso
+		if s < 0: return e
+	return l[0]
+# Peixe não vive em queda d'água: no sumidouro a única água nessa altura é a cascata.
+static func naAgua(x: float, y: float, z: float) -> bool: return Blocos.NIVEL[J.m.pegar(floori(x), floori(y), floori(z))] > 0 and not J.g.sumidouro(x, z)
+static func peixes(dt: float) -> void:
+	var p: Vector3 = J.j.p
+	var MAR: int = Dados.ler("MAR")
+	var gruta: bool = p.y < MAR - 12 and not J.livre # no fundo da terra a água procurada é a dos lagos dali
+	var alto := floori(p.y) + 4 if gruta else MAR + 2
+	var baixo := alto - 16 if gruta else MAR - 6
+	if J.peixes.size() < 34:
+		for i in 6:
+			var a := Base.sorte(6.28)
+			var d := Base.sorte(5, 34)
+			var x := p.x + cos(a) * d
+			var z := p.z + sin(a) * d
+			var y := alto
+			while y > baixo and not naAgua(x, y, z): y -= 1
+			if not naAgua(x, y, z) or not naAgua(x, y - 1, z): continue
+			var prof := 1
+			while prof < 24 and naAgua(x, y - prof, z): prof += 1
+			var e = especiePara(prof, {"x": floori(x), "z": floori(z), "gruta": gruta})
+			if not e: continue
+			var nado: float = y - prof + 1.25 if e.get("chao") else y - Base.sorte(.2, maxf(.4, minf(prof - .6, 6)))
+			var yaw := Base.sorte(6.28)
+			for k: int in e.n:
+				var q := [x, 0.0, z]
+				if k: q[0] += Base.sorte(-1.2, 1.2)
+				q[1] = minf(y - .1, nado + (Base.sorte(-.4, .4) if k else 0.0))
+				if k: q[2] += Base.sorte(-1.2, 1.2)
+				if naAgua(q[0], q[1], q[2]): J.peixes.append({"p": Vector3(q[0], q[1], q[2]), "e": e, "yaw": yaw + Base.sorte(-.3, .3), "fase": Base.sorte(9), "tam": Base.sorte(.8, 1.2), "vira": Base.sorte(1, 3)})
+			break
+	J.peixes = J.peixes.filter(_nada.bind(dt))
+static func _nada(f: Dictionary, dt: float) -> bool:
+	var j: Vector3 = J.j.p
+	var q: Vector3 = f.p
+	if Vector2(q.x - j.x, q.z - j.z).length() > 42 or not naAgua(q.x, q.y, q.z): return false
+	f.vira -= dt
+	if f.vira <= 0:
+		f.vira = Base.sorte(1.5, 4)
+		f.alvo = f.yaw + Base.sorte(-1.6, 1.6)
+	var susto := q.distance_to(j) < 2.5
+	var vel: float = f.e.v * (2.8 if susto else 1.0)
+	if susto: f.alvo = atan2(j.x - q.x, j.z - q.z)
+	f.yaw += Corpo_.voltas((f.alvo if f.get("alvo") != null else f.yaw) - f.yaw) * minf(1, dt * 4)
+	var sx := sin(f.yaw)
+	var sz := cos(f.yaw)
+	var nx := q.x - sx * vel * dt
+	var nz := q.z - sz * vel * dt
+	if naAgua(nx - sx * .4, q.y, nz - sz * .4): f.p = Vector3(nx, q.y, nz)
+	else:
+		f.alvo = f.yaw + PI + Base.sorte(-.6, .6)
+		f.vira = 1.5
+	f.fase += dt * (3 + vel * 3)
+	return true
 
 # ---------- pesca ----------
 # Primeira água na linha da mira, sem atravessar paredes: [x, y, z] ou null.
@@ -305,7 +399,7 @@ static func pegar(p: Dictionary) -> void:
 	Construir.usarFerr()
 	Som.efeito("pescou")
 	Tela_.recado("Você pescou: " + Fazenda.item(s.k).n)
-	if p.get("e") and "pescou" in p.e.get("_funcoes", []): VidaPeixes.BI_pescouLume()
+	if p.get("e") and "pescou" in p.e.get("_funcoes", []): Vida.BI_pescouLume()
 static func desenharLinha(t: float) -> void:
 	var p = J.pesca
 	if not p: return
@@ -431,7 +525,7 @@ static func escalaDe(m: Dictionary) -> float: return .55 if _tem(m, "filhote") e
 static func rebanhoCheio() -> bool: return J.rebanho.size() + J.mobs.filter(func(m): return m.get("manso")).size() >= 30
 static func coracoes(m: Dictionary) -> void:
 	for i in 6: Ar.part(m.p.x + Base.sorte(-.4, .4), m.p.y + m.h + Base.sorte(.3), m.p.z + Base.sorte(-.4, .4), Vector3(2, .35, .6), {"v": Vector3(0, Base.sorte(.4, 1), 0), "g": 0, "vida": 1.1, "tam": .11, "brilho": 1})
-static func _come(m: Dictionary, s) -> bool: return s != null and Fazenda.baseDe(s.k) in VidaCriacao.comida(m.t)
+static func _come(m: Dictionary, s) -> bool: return s != null and Fazenda.baseDe(s.k) in Dados.ler("COMIDA").get(m.t, m.d.get("come", []))
 static func tratar(m: Dictionary) -> bool:
 	var s = Jogador_.mao()
 	if not s or m.d.get("mau"): return false
@@ -613,10 +707,12 @@ static func usarVida() -> bool:
 
 # ---------- a cada quadro ----------
 static func viver(dt: float) -> void: Laco.viver(dt)
-# Peixes, aves, chuva e o desenhar das frentes são chamados por quem é dono.
+# A chuva e o desenhar das frentes são chamados por quem é dono.
 static func desenharVida(t: float) -> void:
 	letreiros()
+	desenharAves(t)
 	if not J.j: return
+	Vida.desenharPeixes()
 	desenharBarcos(t)
 	Mercado.desenharMercadores(t)
 	if not J.estado in ["menu", "morto"]: desenharLinha(t)
