@@ -38,7 +38,7 @@ O gabarito roda o jogo original no Node, com sorteio de semente fixa e as contas
 | Pose misturada e encolher de dor | parcial | Um clipe por estado, com transição de 0,16 s. O vermelho de quem apanha está lá; o encolher, não |
 | Chicote do cipó no alcance da presa | parcial | Três alcances gravados (2,2, 3,2 e 4,2 blocos), e não o exato |
 | Bolim tosado e os três cogumelos do fujão | parcial | Juntas ligadas pelo código, sem comparação de imagem |
-| As 30 criaturas vivas na alfa | igual * | `provas/vida_alfa.gd`: nascem, andam, são feridas, morrem e soltam itens no mundo de verdade, sem erro de script. O asterisco: comparação de imagem ainda por fazer |
+| As 30 criaturas vivas na alfa | igual * | `provas/vida_alfa.gd`: nascem, andam, são feridas, morrem e soltam itens no mundo de verdade, sem erro de script. As 26 fotografadas no terreno e conferidas a olho (`provas/vida_foto.gd`). O asterisco: falta a foto lado a lado com o jogo |
 | Sons das criaturas | depende do som | Pedidos com os números do original |
 
 ## Custo

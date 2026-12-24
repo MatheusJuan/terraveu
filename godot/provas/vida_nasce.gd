@@ -61,6 +61,7 @@ func _initialize() -> void:
 		print("%s fujões, %s: %d no jogo, %d no Godot" % ["ok    " if certo else "FALHOU", onde, g.fujoes[onde].size(), achados.size()])
 	print("censo: ", ", ".join(censo.keys().map(func(k): return "%s %d" % [k, censo[k]])))
 	print("nascimento: ", "tudo certo" if not ruins else "%d com diferença" % ruins)
+	Vida.solta()
 	quit(1 if ruins else 0)
 func _abre(w: Array, c: Dictionary) -> void:
 	J.m = w[0]

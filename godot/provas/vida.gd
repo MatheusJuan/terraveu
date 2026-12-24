@@ -59,6 +59,7 @@ func _initialize() -> void: # e não _init: a prova que estende esta não quer r
 		else: mal += 1
 	for k in por: print("%s %s: %d de %d cenas iguais, maior desvio %.4f%s" % ["ok    " if por[k][1] == 0 else "FALHOU", k, por[k][0], por[k][0] + por[k][1], por[k][2], por[k][3]])
 	print("vida: %d iguais, %d com diferença" % [bem, mal])
+	Vida.solta()
 	quit(1 if mal else 0)
 
 func _mundo(pasta: String, nome: String, l: Dictionary) -> Array:

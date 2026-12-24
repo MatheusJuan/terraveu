@@ -57,5 +57,6 @@ func _initialize() -> void:
 		root.get_texture().get_image().save_png("res://saida/vida/%s.png" % (q[5] if q.size() > 5 else q[0]))
 		print("foto ", q[0])
 	Frentes.lista.clear()
+	Vida.solta()
 	J.mobs = []
 	quit()

@@ -62,4 +62,5 @@ func _initialize() -> void:
 	for q in 120: VidaDesenho.desenhar(t + 1 + q * .016)
 	print("       desenho de 24 criaturas: %.2f ms por quadro, sem janela" % ((Time.get_ticks_usec() - ini) / 120000.0))
 	print("boneco: ", "tudo certo" if not ruins else "%d com falha" % ruins)
+	Vida.solta()
 	quit(1 if ruins else 0)

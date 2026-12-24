@@ -51,6 +51,18 @@ static func liga() -> void:
 	Frentes.nova({"nome": "biomas", "tick": VidaBiomas.tick})
 	VidaDesenho.liga()
 
+# Ao sair do programa: função guardada em tabela viva mais que a linguagem, e o Godot cai depois de fechar. Chame antes de quit(); depois disto não há mais criatura.
+static func solta() -> void:
+	J.mobs = []
+	for k in MOB:
+		for d in [MOB[k]] + MOB[k].get("golpes", {}).values():
+			for q in d.keys():
+				if d[q] is Callable: d.erase(q)
+	MOB = {}
+	VidaBiomas.NASCEM = []
+	VidaFora.troca = {}
+	VidaFora.azar = Callable()
+
 static func criarMob(t: String, p: Vector3) -> Dictionary:
 	carregar()
 	var d: Dictionary = MOB[t]

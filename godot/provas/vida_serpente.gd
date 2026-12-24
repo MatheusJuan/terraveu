@@ -31,4 +31,5 @@ func _initialize() -> void:
 				pior = d
 				onde = "%s no quadro %d" % [nome, q.n]
 	print("%s serpente: maior desvio de gomo %.1f mm (%s)" % ["ok    " if pior < .02 else "FALHOU", pior * 1000, onde])
+	Vida.solta()
 	quit(0 if pior < .02 else 1)

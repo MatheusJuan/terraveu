@@ -64,5 +64,6 @@ func _initialize() -> void:
 		confere("povoa %s" % ("de dia" if hora < .5 else "à noite"), J.mobs.size() > 3, "%s, %.2f ms por povoar" % [ha, ms])
 	print("alfa: ", "tudo certo" if not ruins else "%d com falha" % ruins, "; faltas: ", ", ".join(Falta.vistas.keys()))
 	Frentes.lista.clear()
+	Vida.solta()
 	J.mobs = []
 	quit(1 if ruins else 0)

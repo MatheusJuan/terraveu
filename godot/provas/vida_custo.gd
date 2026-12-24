@@ -31,4 +31,5 @@ func _initialize() -> void:
 			tempos.append((Time.get_ticks_usec() - a) / 1000.0)
 		tempos.sort()
 		print("%s: %d criaturas no começo e %d no fim; IA %.2f ms por passo no meio, %.2f no P95, %.2f no pior" % [onde, n, J.mobs.size(), tempos[300], tempos[570], tempos[599]])
+	Vida.solta()
 	quit()
