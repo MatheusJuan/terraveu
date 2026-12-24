@@ -637,12 +637,16 @@ static func RO_ferir(r: Dictionary, d: float) -> void:
 	Tela_.recado("A Sentinela caiu e voltou para a estação")
 static func RO_recuar(r: Dictionary, dt: float) -> bool:
 	var v: Dictionary = r._
+	Robos.RO_estado(r, "voltando" if r.lig else "desligado")
 	if not v.get("aRota") or v.get("rk") != "casa":
 		v.rk = "casa"
 		v.i = 0
 		v.aRota = true
-		v.rota = Robos.RO_rota(r, r.e, func(x, y, z): return x == r.e[0] and y == r.e[1] and z == r.e[2]) if Robos.RO_chunk(r.e[0], r.e[2]) and Robos.RO_dist(r.p.x, r.p.y, r.p.z, r.e) < 20 else null
-	Robos.RO_estado(r, "voltando" if r.lig else "desligado")
+		v.rota = null
+		v.busca = [Robos.Busca.new(r, r.e, func(x, y, z): return x == r.e[0] and y == r.e[1] and z == r.e[2])] if Robos.RO_chunk(r.e[0], r.e[2]) and Robos.RO_dist(r.p.x, r.p.y, r.p.z, r.e) < 20 else []
+	if v.rota == null and v.busca != null:
+		r.anda = 0.0
+		if Robos.RO_buscar(r, dt) == 0: return true
 	if v.rota == null:
 		v.aRota = false
 		v.rk = null
@@ -652,35 +656,40 @@ static func RO_recuar(r: Dictionary, dt: float) -> bool:
 		v.aRota = false
 		v.rk = null
 	return true
-# Chega perto de um ponto que se move. longe: até onde basta chegar.
+# Chega perto de um ponto que se move. longe: até onde basta chegar. Enquanto procura o caminho novo, segue pelo antigo.
 static func RO_seguir(r: Dictionary, p: Vector3, longe: float, dt: float, luta := false) -> void:
 	var v: Dictionary = r._
 	var d: float = (p - r.p).length()
 	if v.get("rk") != "segue":
 		v.rk = "segue"
 		v.rota = null
+		v.busca = null
 	if d <= maxf(longe, .15) or not luta and longe and d < longe + 1.4 and v.rota == null:
 		v.rota = null
+		v.busca = null
 		r.anda = 0.0
 		if d < longe: Robos.RO_virar(r, p.x, p.z, dt * .4)
 		return
-	if (v.rota == null or (p - v.ate).length() > 1.8) and v.get("rotaT", 0.0) < Robos.t:
+	if v.busca == null and (v.rota == null or (p - v.ate).length() > 1.8) and v.get("rotaT", 0.0) < Robos.t:
 		v.rotaT = Robos.t + .5
 		v.ate = p
-		v.i = 0
 		var a := [floori(p.x), floori(p.y + .1), floori(p.z)]
-		v.rota = null
-		if d < 16:
-			if longe: v.rota = Robos.RO_rota(r, a, func(x, y, z): return Robos.RO_dist(x, y, z, a) <= longe and (x != a[0] or z != a[2]))
-			else: v.rota = Robos.RO_rota(r, a, func(x, y, z): return x == a[0] and y == a[1] and z == a[2])
-		if v.rota == null and not luta:
-			v.semCaminho = v.get("semCaminho", 0) + 1
-			if d > 5 and v.semCaminho > 1:
-				var q = RO_pouso(p)
-				if q != null:
-					v.semCaminho = 0
-					return Robos.RO_saltar(r, q)
-		else: v.semCaminho = 0
+		v.busca = []
+		if d < 16: v.busca = [Robos.Busca.new(r, a, func(x, y, z): return Robos.RO_dist(x, y, z, a) <= longe and (x != a[0] or z != a[2])) if longe else Robos.Busca.new(r, a, func(x, y, z): return x == a[0] and y == a[1] and z == a[2])]
+	if v.busca != null:
+		var deu := Robos.RO_buscar(r, dt)
+		if deu < 0:
+			v.rota = null
+			if not luta:
+				v.semCaminho = v.get("semCaminho", 0) + 1
+				if d > 5 and v.semCaminho > 1:
+					var q = RO_pouso(p)
+					if q != null:
+						v.semCaminho = 0
+						return Robos.RO_saltar(r, q)
+		elif deu > 0:
+			v.semCaminho = 0
+			while v.i < v.rota.size() - 1 and (v.rota[v.i] - r.p).length() > (v.rota[v.i + 1] - r.p).length(): v.i += 1 # andou enquanto procurava: não volta atrás
 	if v.rota != null: Robos.RO_andar(r, dt, Robos.RO_TIPOS[r.t].vel * (1.45 if d > 3.5 else 1.0))
 	else: r.anda = 0.0
 # Lugar ao lado do dono, pelo rumo em que ele anda: [ponto, até onde basta].
