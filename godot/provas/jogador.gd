@@ -188,6 +188,13 @@ func dano() -> void:
 		igual("ferir %s" % str(q[1]), [j.vida] + v(j.v) + [j.inv0, j.nivel, j.pontos, j.xp, J.solto.size()], q[2])
 		igual("armadura %s" % str(q[1]), j.veste, q[3])
 		igual("morreu %s" % str(q[1]), J.estado == "morto", q[4])
+	# Pluma da Fênix acesa: fogo e lava não ferem, o resto sim.
+	for q in G.pluma:
+		var j := lugar()
+		Fenix.FX.pluma = q[0]
+		Jogador_.ferir(5, q[1])
+		igual("pluma %s, %s" % [q[0], q[1]], [j.vida, j.inv0 if j.has("inv0") else 0], q[2])
+	Fenix.FX.pluma = 0.0
 	lugar()
 	for q in G.ganhar:
 		Jogador_.ganhar(q[0])

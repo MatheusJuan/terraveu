@@ -84,6 +84,7 @@ saida.quebra = maos.map(([k, o]) => { lugar(); J.j.inv[0] = k && N.novo(k); Obje
 
 /* ---------- 7. dano, morte e nível ---------- */
 saida.dano = Array.from({ length: 80 }, () => { const o = { dif: i(0, 2), j: { vida: r(4, 26), veste: [0, 1, 2].map(n => sorteio() < .6 ? { k: pega(['elmo', 'peito', 'bota'].slice(n, n + 1)) + '_' + pega(['couro', 'cobre', 'ferro', 'prisma']), n: 1, d: i(1, 3), mk: i(1, 4) } : null), nivel: i(0, 9), pontos: i(0, 9), xp: 3 } }, a = [r(.1, 14), pega(['foi mordido', 'queimou']), r(-6, 6), sorteio() < .3 ? 0 : r(-6, 6), sorteio() < .3]; lugar(undefined, o); T.ferir(...a); const j = J.j; return [o, a, [j.vida, ...j.v, j.inv0, j.nivel, j.pontos, j.xp, J.solto.length], copia(j.veste), J.estado === 'morto']; });
+saida.pluma = [20, 0, -5].flatMap(q => ['queimou', 'virou brasa na lava', 'caiu de muito alto', 'foi mordido'].map(m => { lugar(); A('FX').pluma = q; A('ferir')(5, m); return [q, m, [J.j.vida, J.j.inv0 || 0]]; })); A('FX').pluma = 0;
 saida.ganhar = (() => { lugar(); const l = []; for (const n of [1, 5, 9, 30, 100, 2]) { A('ganhar')(n); l.push([n, J.j.xp, J.j.nivel, J.j.pontos]); } return l; })();
 
 /* ---------- 8. árvores e peças de dois blocos ---------- */

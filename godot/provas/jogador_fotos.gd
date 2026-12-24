@@ -1,6 +1,6 @@
 extends SceneTree
 # Fotos da jogada pela cena da alfa, com placa de vídeo e fora da tela de quem usa o computador:
-#   node godot/ferramentas/vez.mjs tela "node godot/ferramentas/na-mesa.mjs <godot_console.exe> --path <pasta godot> -s res://provas/jogador_fotos.gd -- <pasta das fotos>"
+#   node godot/ferramentas/vez.mjs tela "node godot/ferramentas/na-mesa.mjs <godot_console.exe> --path <pasta godot> -s res://provas/jogador_fotos.gd -- <pasta das fotos> --direto=100"
 var pasta := ""
 var n := 0
 
@@ -42,12 +42,12 @@ func roda() -> void:
 	var cena = load("res://cenas/alfa.tscn").instantiate()
 	root.add_child(cena)
 	await process_frame
-	Salvar.criarMundo("Fotos", "100", 0)
 	for i in 4000:
 		if J.pronto: break
 		await process_frame
 	if J.estado != "jogo": Tela_.estado("jogo")
 	J.t = .2
+	J.dif = 0
 	for k in J.j.mod: J.j.mod[k] = 5
 	J.j.fab = 3
 	await seg(3)
