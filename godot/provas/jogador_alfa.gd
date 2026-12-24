@@ -9,7 +9,7 @@ func confere(o_que: String, certo: bool, extra = "") -> void:
 	if not certo: ruins += 1
 
 func _initialize() -> void:
-	Salvar.pasta = "user://prova-alfa"
+	Salvar.pasta = OS.get_environment("TEMP").path_join("terraveu-prova-alfa-%d" % OS.get_process_id()) # as frentes rodam esta prova ao mesmo tempo
 	var dir := Salvar.pasta.path_join("saves")
 	if DirAccess.dir_exists_absolute(dir):
 		for f in DirAccess.get_files_at(dir): DirAccess.remove_absolute(dir.path_join(f))
