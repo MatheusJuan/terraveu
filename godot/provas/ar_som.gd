@@ -62,11 +62,11 @@ func _roda() -> void:
 		Som.chuva(1.0, 620.0)
 		Som.vento(.4, 500.0)
 		await process_frame
-		if absf(filtro("Chuva").cutoff_hz - 620) < 5 and absf(filtro("Ventania").cutoff_hz - 500) < 2: break
-	ve("Som leva o corte aonde se pede", absf(filtro("Chuva").cutoff_hz - 620) < 5 and absf(filtro("Ventania").cutoff_hz - 500) < 2, "%.0f e %.0f Hz" % [filtro("Chuva").cutoff_hz, filtro("Ventania").cutoff_hz])
-	ve("cada um no seu barramento, e os dois nos efeitos", Som._lacos["laco:chuva"].bus == "Chuva" and Som._lacos["tempestade"].bus == "Ventania" and AudioServer.get_bus_send(AudioServer.get_bus_index("Chuva")) == "Efeitos" and AudioServer.get_bus_send(AudioServer.get_bus_index("Ventania")) == "Efeitos")
+		if absf(filtro("Chuva").cutoff_hz - 620) < 5 and absf(filtro("Vento").cutoff_hz - 500) < 2: break
+	ve("Som leva o corte aonde se pede", absf(filtro("Chuva").cutoff_hz - 620) < 5 and absf(filtro("Vento").cutoff_hz - 500) < 2, "%.0f e %.0f Hz" % [filtro("Chuva").cutoff_hz, filtro("Vento").cutoff_hz])
+	ve("cada um no seu barramento, e os dois nos efeitos", Som._lacos["laco:chuva"].bus == "Chuva" and Som._lacos["vento"].bus == "Vento" and AudioServer.get_bus_send(AudioServer.get_bus_index("Chuva")) == "Efeitos" and AudioServer.get_bus_send(AudioServer.get_bus_index("Vento")) == "Efeitos")
 	Som._lacos["laco:chuva"].volume_db = -6
-	Som._lacos["tempestade"].volume_db = linear_to_db(.4 / sqrt(2.4))
+	Som._lacos["vento"].volume_db = linear_to_db(.4 / sqrt(2.4))
 	for c in [["debaixo do teto", 620.0], ["beira do teto", 2361.0], ["céu aberto", 8990.0]]:
 		var r := await grava("Chuva", func(): return c[1])
 		var pior := 0.0
@@ -78,7 +78,7 @@ func _roda() -> void:
 			diz.append("%.0f Hz %.1f (%.1f)" % [f, tem, quer])
 		ve("chuva, %s, corte %.0f" % c, r[0].size() > 20000 and pior < 1.5, "dB medido (navegador): " + ", ".join(diz))
 	for f0 in [380.0, 700.0]:
-		var r := await grava("Ventania", func(): return f0)
+		var r := await grava("Vento", func(): return f0)
 		var pior := 0.0
 		var diz := []
 		for f in [120.0, 250.0, 380.0, 700.0, 1500.0]:
@@ -94,12 +94,12 @@ func _roda() -> void:
 		var forca := 10 * log((soma / r[1].size()) / (.16 / 3 * h / 2000)) / log(10)
 		ve("vento em %.0f Hz" % f0, r[0].size() > 20000 and pior < 1.5 and absf(forca) < 1.5, "força %+.1f dB; dB medido (navegador): " % forca + ", ".join(diz))
 	var i := 0
-	while i < 1500 and (Som._lacos["laco:chuva"].playing or Som._lacos["tempestade"].playing):
+	while i < 1500 and (Som._lacos["laco:chuva"].playing or Som._lacos["vento"].playing):
 		Som.chuva(0.0)
 		Som.vento(0.0)
 		await process_frame
 		i += 1
-	ve("sem tempestade os dois param", not Som._lacos["laco:chuva"].playing and not Som._lacos["tempestade"].playing)
+	ve("sem tempestade os dois param", not Som._lacos["laco:chuva"].playing and not Som._lacos["vento"].playing)
 	print("%d falhas" % ruins)
 	Som.desmonta()
 	Fecho.soltar()
