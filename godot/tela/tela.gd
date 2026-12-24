@@ -24,6 +24,14 @@ const SEM_ATUALIZAR := ["diario", "mapa", "placa", "criativo", "troca"]
 static func S(s: String) -> Elem: return pagina.q(s) if pagina else null
 static func todos(s: String) -> Array[Elem]: # os de dentro de #tela, que é onde as telas moram
 	return S("#tela").achar_todos(s)
+# Espaços e receitas, procurados uma vez por tela montada: atualizarTela() passa por eles quatro vezes por segundo.
+static var _achados := {}
+static func _guardados(s: String) -> Array:
+	var l: Array = _achados.get(s, [])
+	if l.is_empty() or not l[0].pag or not l[-1].pag:
+		l = todos(s)
+		_achados[s] = l
+	return l
 static func esc(t) -> String: return Elem.esc(t)
 static func num(v) -> String: # número como o JavaScript escreve
 	if v is float: return str(int(v)) if v == floorf(v) and absf(v) < 1e15 else String.num(v)
@@ -193,8 +201,12 @@ static func abrirTela(t = null, k = null):
 			if t == "bancada": titulo = "Bancada de criação"
 			lado = '<nav class="abas"><button data-aba="criar" class="on">%s</button><button data-aba="talentos">Talentos<sup hidden></sup></button></nav><div id="aba"></div>' % ("Fabricar" if t == "bancada" else "Criar")
 	S("#tela").html = '<div class="painel%s"><header class="topo-tela"><h2><svg viewBox="0 0 24 24"><path d="M9 5a3 3 0 0 1 6 0M6 21V10a6 6 0 0 1 12 0v11zM9 14h6v4H9zM6 12H4v6h2M18 12h2v6h-2"/></svg>' % (" largo" if vagas > 24 else "") + titulo + '</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar">✕</button></header><section class="mochila"><div class="perfil"><div class="equip">' + espacos("veste", 0, 3, "contents") + espacos("mao2", 0, 1, "contents") + '</div><div class="ficha"></div></div><h3>Itens <small id="ocupado"></small><button class="mini" data-acao="organizar">Organizar</button></h3>' + espacos("inv", BARRA, ESPACOS) + "<h3>Barra rápida</h3>" + espacos("inv", 0, BARRA, "barra") + '</section><section class="lado">' + lado + "</section></div>"
+	_achados.clear()
+	_montando = true # aba() e listarReceitas() também atualizam: aqui basta uma vez, no fim
 	if S("#aba"): aba("traje" if t == "fab" and not Base.estagio() else "criar")
+	_montando = false
 	atualizarTela()
+static var _montando := false
 
 static func svgIcone(i = 0) -> String: return '<svg viewBox="0 0 24 24"><path d="%s" fill="currentColor"/></svg>' % (i if i is String else T.ICONES[i] if i != null and i < T.ICONES.size() else T.ICONES[0])
 static func telaForno(marca = null, mk2 = null) -> String:
@@ -327,6 +339,7 @@ static func aba(n = null):
 	var a := S("#aba")
 	if not a: return
 	J.tela.aba = n
+	_achados.clear()
 	match n:
 		"refinar": a.html = '<p class="dica">Religue a refinaria na aba Traje (reparo 2) para fundir minérios.</p>'
 		"traje": a.html = htmlTraje()
@@ -362,6 +375,7 @@ static func listarReceitas():
 		if not (semAcento(itens[r.k].n).contains(b) if b else r.grupo == grupo): continue
 		h += '<button class="rec" data-r="%d"><img src="%s" alt=""><span><strong>%s%s</strong><span class="usa">%s</span></span><i>Criar</i></button>' % [i, ico(r.k), itens[r.k].n, " <small>× %s</small>" % num(r.n) if r.n > 1 else "", usaHtml(r.usa)]
 	var n := baus.size()
+	_achados.erase(".rec")
 	S("#tela .receitas").html = ('<p class="dica estoque">Contando %d baú%s por perto.</p>' % [n, "s" if n > 1 else ""] if n else "") + (h if h else '<p class="dica">Nenhuma receita com esse nome.</p>')
 	atualizarTela()
 
@@ -381,20 +395,29 @@ static func acaoTela(a = null):
 			soPosso = not soPosso
 			Som.efeito("mover")
 			atualizarTela()
-static func _conta(e: Elem, baus: Array) -> bool: # escreve quanto há de cada material; devolve se dá
+static func _estoque() -> Dictionary: # quanto há de cada item, na mochila e nos baús por perto
+	var d := {}
+	for l in [J.j.inv] + Receitas.bausPerto(): for s in l: if s: d[s.k] = d.get(s.k, 0) + int(s.n)
+	return d
+static func _conta(e: Elem, ha: Dictionary) -> bool: # escreve quanto há de cada material; devolve se dá
 	var ok := true
-	for q in e.achar_todos("[data-k]"):
-		var pede := int(q.dado("q"))
-		var n := Receitas.emEstoque(q.dado("k"), baus)
+	var g = e.guarda # [elemento, item, quanto pede, onde escrever]
+	if g == null:
+		g = e.achar_todos("[data-k]").map(func(q): return [q, q.dado("k"), int(q.dado("q")), q.achar("b")])
+		e.guarda = g
+	for x in g:
+		var q: Elem = x[0]
+		var pede: int = x[2]
+		var n: int = ha.get(x[1], 0)
 		q.classe("falta", n < pede)
 		if n < pede: ok = false
-		q.achar("b").texto = "%d/%d" % [mini(n, 999), pede]
+		x[3].texto = "%d/%d" % [mini(n, 999), pede]
 	return ok
 static func atualizarTela():
-	if not J.tela or J.tela.t in SEM_ATUALIZAR or not J.j: return
+	if not J.tela or J.tela.t in SEM_ATUALIZAR or not J.j or _montando: return
 	var j: Dictionary = J.j
 	var t: String = J.tela.t
-	for e in todos(".esp"):
+	for e: Elem in _guardados(".esp"):
 		var l = e.dado("l")
 		if l == null or not LISTAS.has(l): continue
 		var i := int(e.dado("i"))
@@ -415,17 +438,17 @@ static func atualizarTela():
 			return '<span><i style="color:%s">%s</i>%s<b>%s</b></span>' % [q[1], q[0], n, v]
 		_poe(f, '<span class="nivel" style="--v:%.2f">Nível %d<b>%d de %d XP</b></span>' % [float(j.xp) / Base.xpPara(j.nivel), j.nivel, floori(j.xp), Base.xpPara(j.nivel)] + linha.call("Vida", "%d/%d" % [ceili(j.vida), Base.vidaMax()]) + linha.call("Fome", "%d/20" % ceili(j.fome)) + linha.call("Proteção", "%d%%" % roundi(minf(.75, def * .055) * 100)) + linha.call("Dano", num(snappedf(dano, .1))) + linha.call("Vencidas", num(j.abates)) + linha.call("Talentos", "<mark>%d livre%s</mark>" % [j.pontos, "s" if j.pontos > 1 else ""] if j.pontos else "em dia"))
 		S("#ocupado").texto = "%d de %d" % [j.inv.slice(BARRA).filter(func(s): return s != null).size(), ESPACOS - BARRA]
-	var recs := todos(".rec")
+	var recs := _guardados(".rec")
 	var tr := S("#tela .traje")
 	if recs or tr:
-		var baus := Receitas.bausPerto()
-		for e in recs:
-			var ok := _conta(e, baus)
+		var ha := _estoque()
+		for e: Elem in recs:
+			var ok := _conta(e, ha)
 			e.atributo("disabled", not ok)
 			e.oculto = soPosso and not ok
 		if tr:
 			for e in tr.achar_todos(".obra, .modulo"):
-				var ok := _conta(e, baus)
+				var ok := _conta(e, ha)
 				var b := e.achar("button")
 				if b: b.atributo("disabled", not ok or b.dado("preso") != null)
 	var fi := S("#tela [data-acao=filtro]")

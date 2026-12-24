@@ -39,6 +39,10 @@ var _min := -1.0
 var _ew := NAN
 var _eh := NAN
 var _barra := false
+var _feito := false # o traçado guardado vale para o pedido (_pw_, _ph_)
+var _pw_ := NAN
+var _ph_ := NAN
+var _pct := false # algum filho tem altura em %
 var _mt := 0.0
 var _mb := 0.0
 var _ant := Vector2(-1, -1) # larguras próprias antes da última mudança
@@ -54,6 +58,7 @@ var regras := [[], ""] # do CSS, da última vez que o elemento foi casado
 var ouvidos := {} # {"click": [Callable]}
 var ci := {} # itens de desenho
 var anim := {}
+var guarda = null # de quem montou a tela, para não procurar de novo
 var campo: Control # LineEdit de um input de texto
 
 func irmao(d: int) -> Elem:

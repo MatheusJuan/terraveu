@@ -70,7 +70,16 @@ func solta_ci(e: Elem) -> void:
 	if _apertado == e: _apertado = null
 	if _arrasta == e: _arrasta = null
 	if e.ci: Pintura.solta(e)
-func _exit_tree() -> void: if raiz: raiz.soltar()
+# As variáveis estáticas vivem mais que o servidor de vídeo e o de som: o que é deles sai antes.
+func _exit_tree() -> void:
+	if raiz: raiz.soltar()
+	raiz = null
+	Pintura.larga()
+	if Tela_.pagina == self:
+		Tela_.pagina = null
+		Tela_.marcas.clear()
+		Cartografia._tex = null
+		Som.desmonta()
 
 # ---------- estilo ----------
 # 0 igual, 1 pintar, 2 mudar de lugar, 3 traçar
@@ -102,7 +111,7 @@ func _estilo(e: Elem, pai: Dictionary, casar: bool) -> void:
 		else: _marca(e)
 		if antes and not parado: _transita(e, antes, cs)
 	if cs.get("display", "inline") == "none": return
-	if casar and not e.pseudo and e.tag != "input": _pseudos(e, cs)
+	if casar and not e.pseudo and e.tag != "input" and css.tem_pseudo(e): _pseudos(e, cs)
 	if not herda: return
 	var fechado: bool = e.tag == "details" and not e.atr.has("open")
 	for f in e.filhos:
@@ -187,6 +196,7 @@ func atualizar() -> void:
 			_estilo(e, e.pai.cs if e.pai else {}, true)
 	medido.estilo = Time.get_ticks_usec() - t0
 	if _tracar: _retraca()
+	if medido.has("so_traca"): medido.pinta = Time.get_ticks_usec() - medido.so_traca
 	medido.traca = Time.get_ticks_usec() - t0 - medido.estilo
 	if _repinta:
 		var l := _repinta
@@ -200,6 +210,7 @@ static func _some(e: Elem) -> bool:
 	return false
 func _limpa_larguras(e: Elem) -> void:
 	e._max = -1
+	e._feito = false
 	for f in e.filhos: _limpa_larguras(f)
 func _retraca() -> void:
 	var l := _tracar
@@ -217,6 +228,7 @@ func _retraca() -> void:
 			continue
 		var p := e
 		while p: # daqui para cima as larguras próprias podem ter mudado
+			p._feito = false
 			if p._max >= 0:
 				p._ant = Vector2(p._min, p._max)
 				p._max = -1
@@ -237,6 +249,7 @@ func _retraca() -> void:
 				p = p.pai
 				continue
 			var antes := [p.w, p.h, p.base, p.cheio]
+			p._feito = false
 			Tracado.traca(p, p._ew, p._eh)
 			# O pai só precisa saber se algo que ele usa mudou: o tamanho, as larguras próprias e, quando foi ele quem esticou, a altura do conteúdo.
 			var igual: bool = absf(p.w - antes[0]) < .01 and absf(p.h - antes[1]) < .01 and absf(p.base - antes[2]) < .01 and p._ant.x >= 0 and Tracado.larguras(p).is_equal_approx(p._ant)
@@ -245,6 +258,7 @@ func _retraca() -> void:
 			p = p.pai
 		if not p.pai: Tracado.traca(p, Css.vw, Css.vh)
 		feitos[p] = true
+	medido.so_traca = Time.get_ticks_usec()
 	for p: Elem in feitos:
 		if _dentro_de(p, feitos): continue
 		_absolutos(p)
