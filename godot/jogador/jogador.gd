@@ -296,7 +296,7 @@ static func ferir(d: float, motivo: String, kx := 0.0, kz := 0.0, direto := fals
 	j.v.z += kz
 	if kx or kz: j.v.y = maxf(j.v.y, 4.4)
 	if not motivo in DANO_DO_LUGAR: brigaAte = agora() + 9000 # a música de combate só entra quando um inimigo acerta
-	J.R.dano = 1.0
+	Corpo_.dano = 1.0
 	Som.efeito("dano")
 	if j.vida <= 0: morrer(motivo)
 
@@ -892,12 +892,16 @@ static func _solto(o: Dictionary, dt: float, alvo: Vector3) -> bool:
 			return true
 	var na := _em(p)
 	if Blocos.LAVA[na]: return false
+	# Deitado num cubo inteiro, sem encostar em célula vizinha e sem nada por cima: a conta de baixo daria o mesmo lugar.
+	if o.get("chao") and not o.v.x and not o.v.z and absf(p.y - roundf(p.y)) < 2e-4 and not Blocos.SOLIDO[na] and not Blocos.NIVEL[na] \
+		and floori(p.x - o.l) == floori(p.x + o.l) and floori(p.z - o.l) == floori(p.z + o.l) and Blocos.TIPO[J.m.pegar(floori(p.x), roundi(p.y) - 1, floori(p.z))] == 1: return o.id < 300
 	o.v.y = minf(1.2, o.v.y + 9 * dt) if Blocos.NIVEL[na] else maxf(-30, o.v.y - 20 * dt)
 	var f := 1 - minf(1, dt * (9.0 if o.get("chao") else .8))
 	o.v.x *= f
 	o.v.z *= f
 	for a in [0, 2]:
-		if Fisica.eixo(J.m, o, a, o.v[a] * dt): o.v[a] = 0
+		if absf(o.v[a]) < 1e-3: o.v[a] = 0 # parado: só falta ver se o chão continua embaixo. Desvia no máximo 0,1 mm do original
+		elif Fisica.eixo(J.m, o, a, o.v[a] * dt): o.v[a] = 0
 	o.chao = false
 	if Fisica.eixo(J.m, o, 1, o.v.y * dt):
 		o.chao = o.v.y < 0

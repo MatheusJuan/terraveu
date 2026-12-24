@@ -7,7 +7,17 @@ const G = 26, fica = (f, dur = 8) => ({ dur, volta: true, passo: (m, c) => { m.c
 const solto = (v, f, dur = 6) => ({ dur, volta: true, passo: (m, c) => { f?.(m, c); return v; } });
 const golpe = (k, nome, f) => { const g = MOB[k].golpes[nome]; return { dur: g.arma + g.volta, passo: (m, c) => { m.golpe = c >= 0 ? nome : null; m.golpeT = Math.max(0, c); m.acertou = c >= g.arma; m.bote = c >= g.arma ? Math.max(0, 1 - (c - g.arma) * 4) : 0; m.chao = true; m.v[1] = 0; return f?.(m, c, g) || 0; } }; };
 const noAr = (m, q, v) => { if (q > 0 && q < 2 * v / G) { m.chao = false; m.v[1] = v - G * q; } }, mob = o => () => ({ ...o });
-const ficha = (k, nome, fonte, clipes, o = {}) => ({ nome, altura: MOB[k].h, fonte, clipes, ...o });
+const ficha = (k, nome, fonte, clipes, o = {}) => ({ nome, altura: MOB[k].h, fonte, clipes, abre: abre(k), ...o });
+// O que a pose do jogo faz e o Godot não aceita:
+// - junta chamada 'raiz' (aranha e morcego): é o nome do osso que o exportador já cria, que viraria pai de si mesmo, e a importação nunca terminaria;
+// - lado esquerdo feito com escala -1: o Godot troca o sinal dos três eixos ao ler o repouso, e a peça sai virada. O espelho passa para a malha, e o osso fica direito.
+const abre = k => T => {
+  const O = T.prepararModelo(T.ESCULPIDOS[k]), n = j => j === 'raiz' ? 'eixo' : j, M = new Proxy(O.M, { get: (o, j) => o[n(j)] }), F = { ...O, juntas: { ...O.juntas }, partes: { ...O.partes } }, D = new T.THREE.Matrix4().makeScale(-1, 1, 1), viradas = new Set();
+  const posa = (m, t, dt, por) => O.pose(T.estadoVisual(m, dt, O.ritmo), m, t, (j, pai, ...a) => por(n(j), n(pai), ...a), M);
+  posa({ t: k, d: T.MOB[k], p: [0, 0, 0], v: [0, 0, 0], l: .5, h: 1, yaw: 0, fase: 1.3, anda: 0, chao: true, bote: 0, espera: 0, dor: 0, medo: 0, solta: true }, 0, 0, O.por); for (const j in O.M) if (O.M[j].determinant() < 0) viradas.add(j);
+  for (const j of viradas) { const p = O.juntas[j]; if (!p) continue; F.partes[p + '~'] ||= T.avalia('novaParte')(T.avalia('espelha')(O.partes[p].tris), 1); F.juntas[j] = p + '~'; }
+  return { F, pose: (m, t, dt) => { const fora = posa(m, t, dt, F.por); for (const j of viradas) F.M[j].multiply(D); return fora; } };
+};
 const FA = 'src/frentes/10-fauna-', BI = 'src/frentes/50-biomas-';
 
 // O Bolim tosado é outra junta: um clipe em que ela aparece basta para ela ir no GLB. Quem mostra uma ou outra é o Boneco.
@@ -28,7 +38,7 @@ export const FICHAS = {
   mariposa: ficha('mariposa', 'Mariposa luminosa', FA + 'i-voadores.js', { voa: solto(.8, m => { m.pousada = 0; m.chao = false; }, 4), foge: solto(3, m => { m.pousada = 0; m.chao = false; }, 4), pousada: fica(m => { m.pousada = 1; }, 6) }),
   coruja: ficha('coruja', 'Coruja das neves', FA + 'i-voadores.js', { parado: fica(m => { m.alerta = 1; m.olhar = 0; }), sono: fica(m => { m.sono = true; m.alerta = 0; }), voa: solto(4, m => { m.voando = true; m.chao = false; m.sono = false; }, 4) }),
   lobo: ficha('lobo', 'Lobo da geada', FA + 'j-lobo.js', { parado: fica(), anda: vai(2.2, m => { m.raiva = 0; }), cerca: vai(2.4, m => { m.raiva = 1; }), corre: vai(4.3, m => { m.raiva = 1; }, 5), uiva: { dur: 1.7, passo: (m, c) => { m.uiva = c >= 0 ? 1.7 - c : 0; return 0; } }, bote: golpe('lobo', 'bote', (m, c, g) => noAr(m, c - g.arma, 6.2)), mordida: golpe('lobo', 'mordida') }),
-  cipo: ficha('cipo', 'Cipó vivo', FA + 'k-cipo.js', { disfarce: fica(m => { m.desperto = 0; }), perto: fica(m => { m.desperto = 0; m.perto = true; }), desperta: { dur: .75, passo: (m, c) => { m.desperto = c >= 0 ? 1 : 0; return 0; } }, parado: fica(m => { m.desperto = 1; }), chicote: golpe('cipo', 'chicote', m => { m.desperto = 1; m.longe = 3.2; }), bocada: golpe('cipo', 'bocada', m => { m.desperto = 1; }) }),
+  cipo: ficha('cipo', 'Cipó vivo', FA + 'k-cipo.js', { disfarce: fica(m => { m.desperto = 0; }), perto: fica(m => { m.desperto = 0; m.perto = true; }), desperta: { dur: .75, passo: (m, c) => { m.desperto = c >= 0 ? 1 : 0; return 0; } }, parado: fica(m => { m.desperto = 1; }), chicote: golpe('cipo', 'chicote', m => { m.desperto = 1; m.longe = 3.2; }), chicote_perto: golpe('cipo', 'chicote', m => { m.desperto = 1; m.longe = 2.2; }), chicote_longe: golpe('cipo', 'chicote', m => { m.desperto = 1; m.longe = 4.2; }), bocada: golpe('cipo', 'bocada', m => { m.desperto = 1; }) }),
   ra: ficha('ra', 'Rã-lanterna', BI + 'b-ra.js', { parado: fica(), canta: fica(m => { m.canta = 1; }, 3), prepara: { dur: .2, passo: (m, c) => { m.prepara = c >= 0 ? 1 : 0; return 0; } }, ar: { dur: .5, passo: (m, c) => { m.chao = c < 0; m.v[1] = c < 0 ? 0 : 6.4 - G * c; return c < 0 ? 0 : 3; } }, nada: solto(1.3, m => { m.boia = true; m.chao = true; }, 4) }),
   salamandra: ficha('salamandra', 'Salamandra de brasa', BI + 'c-salamandra.js', { parado: fica(), anda: vai(1.1), foge: vai(3.4, null, 6), chapa: { dur: .5, passo: (m, c) => { m.achata = c >= 0 ? 1 : 0; return 0; } }, banho: solto(.4, m => { m.boia = true; m.chao = true; }, 5), fria: vai(1.1, m => { m.apaga = 9; }), fria_parada: fica(m => { m.apaga = 9; }, 4) }),
   eremita: ficha('eremita', 'Eremita de cristal', BI + 'd-eremita.js', { parado: fica(), anda: vai(.7), esconde: { dur: 1, passo: (m, c) => { m.fecha = c >= 0 ? 1 : 0; return 0; } }, fechado: fica(m => { m.fecha = 1; }, 4), espia: fica(m => { m.fecha = 1; m.espia = 1; }, 4) }),

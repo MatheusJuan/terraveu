@@ -13,11 +13,11 @@ Original: `src/jogo.js` e a parte de itens de `src/nucleo.js`, na 1.57.0. Porte:
 
 Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, escada, torre, água, lava, corda, espinheiro, árvores, porta, cama, baús e máquinas, e um pedaço em x = 5000.
 
-**`Blocar.por`:** até a frente mundo entregar o dela, a prova roda com uma versão de ensaio, fora do Git. Os itens com * dependem dela e precisam ser repetidos com a verdadeira.
+**Resultado:** zero diferenças no projeto inteiro, com `Blocar`, `J.g` do recorte, vida, aparência e telas das outras frentes, sem substituto nenhum. A prova não monta a página da tela, então `Tela_` avisa de página nula no caminho. Quatro números alterados de propósito foram todos percebidos.
 
 ## Pela cena da alfa
 
-`provas/jogador_alfa.gd` abre a cena principal sem janela e joga por tecla e botão: criar, andar, pular, quebrar, recolher, colocar, salvar e reabrir. Falta uma coisa: ao reabrir, `J.ed` volta certo, mas ainda não é aplicado ao terreno, e o bloco quebrado reaparece. Nada foi visto com imagem.
+`provas/jogador_alfa.gd` abre a cena principal sem janela e joga por tecla e botão: criar, andar, pular, quebrar, recolher, colocar, ir a 200 blocos e voltar, salvar e reabrir. Tudo certo. Ao fechar, o Godot cai (código 139), por isso vale a última linha, não o código de saída. Nada foi visto com imagem.
 
 ## Itens
 
@@ -30,25 +30,25 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 | `renascer` | igual | Lugar, vida, fome, ar, fogo e veneno depois de renascer |
 | `mirar`, `raioCaixa` | igual | 400 raios |
 | `tempoDe`, `colhe`, `faltaPara` | igual | 255 blocos com 14 ferramentas, módulos e talentos |
-| `quebrar`, `derrubar`, `quedas`, árvore do Véu, `parDe` | parcial * | Blocos trocados e itens que caem, com o sorteio fixo em dois valores |
-| `usar`, colocar bloco, porta, cama, baú, placa, lanterna de parede | parcial * | 22 usos |
-| `minerar`, `atacar` | igual | 1.650 quadros de broca, picareta, lâmina, laser, arador e construtor; 48 ataques, conferindo o dano entregue a `Vida.ferirMob` |
+| `quebrar`, `derrubar`, `quedas`, árvore do Véu, `parDe` | igual | Blocos trocados e itens que caem, com o sorteio fixo em dois valores |
+| `usar`, colocar bloco, porta, cama, baú, placa, lanterna de parede | igual | 22 usos |
+| `minerar`, `atacar` | igual | 1.650 quadros de broca, picareta, lâmina, laser, arador e construtor; 48 ataques, conferindo o dano que chega a `Vida.ferirMob` |
 | Itens e mochila: `novo`, `contar`, `guardar`, `tirar`, `clicar`, `converter`, `defesaDe`, `saque` | igual | 1.500 operações em sequência, 60 baús sorteados |
 | Cliques na mochila, baú, forno, refinador e gerador | igual | 2.400 cliques, com botão direito e Shift |
 | Fornalha, fogueira, refinador, geradores | igual | 480 e 400 tiques por caso |
-| `Receitas.maquinas`: fornos, geradores e arbusto | igual * | 200 tiques, com máquina fora do mundo carregado |
-| Muda, plantação e folha de fruta que crescem | falta provar | Chama a frente oficios |
+| `Receitas.maquinas`: fornos, geradores e arbusto | igual | 200 tiques, com máquina fora do mundo carregado |
+| Muda, plantação e folha de fruta que crescem | parcial | `Receitas.maquinas` conta o tempo e chama a frente oficios, que prova o resto |
 | Receitas, baús por perto, `organizar`, reparos, módulos, armadura, talentos | igual | 40 mochilas sorteadas e 19 obras |
 | Bateria, laser, estilingue, comer, itens no chão, `largar`, mão esquerda | igual | Quadro a quadro |
-| `abrigo` | igual * | Quatro casos |
+| `abrigo` | igual | Quatro casos |
 | `dormir`, `adormecer`, amanhecer | igual | Seis noites: de dia, livre, hostil perto e longe, manso perto e madrugada. O gerador é falso e devolve as alturas do original |
 | `tingir` | igual | Em pé e agachado, com a aparência da frente oficios |
-| `salvar`, `carregar`, importar, exportar | igual | Três mundos exportados pelo original, abertos, regravados e comparados. Aceita `edAlto` e mundo antigo |
+| `salvar`, `carregar`, importar, exportar | igual | Quatro mundos exportados pelo original, abertos e regravados aqui e abertos de novo no original, sem diferença. Um deles leva oito robôs, oficina, chefes e Fênix, com as frentes ligadas. Aceita `edAlto` e mundo antigo |
 | Salvar sem parar o quadro, `Salvar.salvar(true)` | igual | Grava o mesmo arquivo. Num mundo com 300 chunks mexidos, segurou o quadro por 15 a 21 ms, contra 157 a 196 ms esperando o disco, na mesma volta e com a máquina ocupada |
 | Recusa de arquivo quebrado, incompleto ou de versão mais nova | igual | Mesmas mensagens de `desktop/mundos.cjs`. Nada é gravado |
 | Arquivo estragado no disco | igual | A cópia `.bak` assume, e o estragado fica guardado ao lado |
-| `criarMundo` | parcial | Escrito, sem prova: depende do gerador |
-| Mundo antigo sem `cama` | falta | O original calcula a cama pelo lugar de nascer, que depende do gerador |
+| `criarMundo` | parcial | Cria, salva e reabre pela cena da alfa. `Blocar.gerador` ainda devolve o recorte da POC, então só a semente 100 tem terreno |
+| Mundo antigo: módulos, fabricador, nono espaço da barra e cama | igual | Um mundo sem esses campos, conferido no original |
 
 ## Diferenças de propósito
 

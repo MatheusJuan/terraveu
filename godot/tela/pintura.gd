@@ -80,6 +80,14 @@ static func svg(e: Elem, w: float, h: float) -> Texture2D:
 		_svgs[k] = ImageTexture.create_from_image(i) if i.load_svg_from_string(texto.replace("currentColor", hex(tom)), 1.0) == OK and not i.is_empty() else null
 	return _svgs[k]
 
+static func svg_solto(texto: String, tom: Color, px: int) -> Texture2D: # sem elemento: ícones do mapa
+	var k := "%s|%s|%d" % [texto, tom, px]
+	if not _svgs.has(k):
+		var i := Image.new()
+		var f := texto.replace("<svg ", "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\" " % [px, px]).replace("currentColor", hex(tom))
+		_svgs[k] = ImageTexture.create_from_image(i) if i.load_svg_from_string(f, 1.0) == OK and not i.is_empty() else null
+	return _svgs[k]
+
 # ---------- fundo ----------
 static var _camadas := {}
 # Cada camada: {t: tipo, a: ângulo, c: centro, r: raios, s: [[cor, posição em texto]], rep, pos, tam, nr}
@@ -457,6 +465,7 @@ static func origem(e: Elem) -> Vector2:
 static func lugar(e: Elem) -> void:
 	var t: String = e.anim.get("transform", str(e.cs.get("transform", "")))
 	var p := Vector2(e.x, e.y)
+	if e.pag and e.pag.fixos.has(e): p = e.pag.retangulo(e).position
 	var m := Transform2D(0, p)
 	if t != "" and t != "none" or e.cs.has("translate"):
 		var o := origem(e)

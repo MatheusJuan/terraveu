@@ -20,9 +20,9 @@ func _ready() -> void:
 	if J.OP.qual == null or not Tela.QUAL.has(J.OP.qual): J.OP.qual = "media"
 	Malhas.preparar(Tela.QUAL[J.OP.qual].relevo)
 	Partes.cam = tela.camera
+	Boneco.raiz = tela.mundo
 	Laco.liga()
 	tela.mundo.add_child(MagiasDesenho.new())
-	Laco.tente(Desenho, "monta", [tela.mundo])
 	Laco.tente(Tela_, "monta", [self])
 	if op.has("direto"): Salvar.criarMundo("Alfa", "100" if op.direto == "1" else op.direto, 1)
 	else: Tela_.menuInicial()
@@ -46,15 +46,26 @@ func aplicar_qualidade() -> void:
 
 func _process(dt: float) -> void:
 	if J.epoca != _epoca: _troca_mundo()
-	if op.has("direto") and J.j and J.estado == "menu": J.estado = "jogo" # enquanto a frente tela não entrega entrarJogo()
 	Laco.quadro(dt)
 	if terreno and J.j: terreno.atualizar(tela.camera.global_position if J.pronto else J.j.p)
-	if op.has("quadros") and J.pronto:
+	if op.has("quadros") and (J.pronto or not op.has("direto")):
 		_n += 1
+		if _n == 2: _arruma()
 		if _n >= int(op.quadros):
 			if op.has("foto"): get_viewport().get_texture().get_image().save_png(op.foto)
 			print("quadros %d, fps %d, criaturas %d, faltas %d: %s" % [_n, Engine.get_frames_per_second(), J.mobs.size(), Falta.vistas.size(), ", ".join(Falta.vistas.keys())])
 			sair()
+
+# Situação para foto: --hora=0.8 (0 a 1)  --chuva=1|2|3  --mostra=lobo,golem (em fila, à frente)  --tela=mochila
+func _arruma() -> void:
+	if op.has("hora"): J.t = float(op.hora)
+	if op.has("chuva"): J.clima = {"chove": true, "i": 1.0, "n": int(op.chuva), "t": 1e9}
+	if op.has("tela"): Tela_.abrirTela(op.tela)
+	if op.has("mostra"):
+		var q: PackedStringArray = op.mostra.split(",")
+		for i in q.size():
+			var f := Vector3(-sin(J.j.yaw), 0, -cos(J.j.yaw))
+			Vida.criarMob(q[i], J.j.p + f * 6 + f.cross(Vector3.UP) * (i - (q.size() - 1) / 2.0) * 2.5 + Vector3.UP)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if Entrada.evento(e): get_viewport().set_input_as_handled()

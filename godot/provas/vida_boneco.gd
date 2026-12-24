@@ -48,6 +48,21 @@ func _initialize() -> void:
 			if b.clipe != e[1] or torta: certo.append("%s: tocou %s%s" % [e[1], b.clipe, ", junta sem número" if torta else ""])
 		if certo: ruins += 1
 		print("%s %s: %d estados%s" % ["FALHOU" if certo else "ok    ", k, ESTADOS[k].size(), " " + "; ".join(certo) if certo else ""])
+	# Dor: a cabeça do Bolim desce o que a pose do jogo manda, e volta.
+	J.mobs = []
+	var m := Vida.criarMob("bolim", Vector3.ZERO)
+	m.chao = true
+	var alturas := []
+	for passo in [0.0, .3, 0.0]:
+		for q in 24:
+			t += 1 / 60.0
+			m.dor = passo
+			VidaDesenho.desenhar(t)
+		alturas.append(m.boneco.junta("cabeca").basis.z.normalized().y)
+	var encolhe := absf(asin(alturas[1]) - asin(alturas[0]))
+	var bom: bool = encolhe > .25 and encolhe < .55 and absf(asin(alturas[2]) - asin(alturas[0])) < .15
+	print("%s a dor inclina a cabeça do Bolim %.2f rad e passa" % ["ok    " if bom else "FALHOU", encolhe])
+	if not bom: ruins += 1
 	J.mobs = []
 	for q in 3:
 		t += .02
@@ -62,4 +77,5 @@ func _initialize() -> void:
 	for q in 120: VidaDesenho.desenhar(t + 1 + q * .016)
 	print("       desenho de 24 criaturas: %.2f ms por quadro, sem janela" % ((Time.get_ticks_usec() - ini) / 120000.0))
 	print("boneco: ", "tudo certo" if not ruins else "%d com falha" % ruins)
+	Vida.solta()
 	quit(1 if ruins else 0)

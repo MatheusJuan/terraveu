@@ -12,6 +12,44 @@ func _md5(b: PackedByteArray) -> String:
 	h.update(b)
 	return h.finish().hex_encode()
 
+# Tudo o que o jogo diz tem de estar aqui, com o mesmo valor. O que é undefined lá nem aparece no gabarito.
+func igual(a, b, onde: String) -> String:
+	if b is Dictionary:
+		if not a is Dictionary: return "%s: %s" % [onde, a]
+		for k in b:
+			var e := igual(a.get(k), b[k], onde + "." + k)
+			if e: return e
+		return ""
+	if b is Array:
+		if not a is Array or a.size() != b.size(): return "%s: %s em vez de %s" % [onde, a, b]
+		for i in b.size():
+			var e := igual(a[i], b[i], "%s[%d]" % [onde, i])
+			if e: return e
+		return ""
+	if b is float and (a is int or a is float) and absf(a - b) < 1e-9: return ""
+	return "" if typeof(a) == typeof(b) and a == b else "%s: %s em vez de %s" % [onde, a, b]
+
+func _gerador(w: Dictionary) -> void:
+	var g := Blocar.gerador(int(w.semente), int(w.geracao), {})
+	var e := igual(g.nascer(), w.nascer, "nascer")
+	if not e: e = igual(g.acharSumidouro(0, 0), w.sumidouro, "acharSumidouro")
+	if not e: e = igual(g.arvoresDe(3, -5), w.arvores, "arvoresDe")
+	if not e: e = igual(g.crateraEm(640, 360), w.crateraEm, "crateraEm")
+	if not e: e = igual(g.tocaDaRegiao(500, -500), w.tocaDaRegiao, "tocaDaRegiao")
+	for q in w.colunas:
+		if e: break
+		e = igual(g.coluna(q.x, q.z), q.c, "coluna %d,%d" % [q.x, q.z])
+		if not e and g.cavado(q.x, 20, q.z) != q.oco: e = "cavado em %d,%d" % [q.x, q.z]
+		if not e: e = igual(g.sumidouro(q.x, q.z), q.sum, "sumidouro")
+	var n := 0
+	for q in w.lugares:
+		for k: String in q:
+			if e or k in ["x", "z"]: continue
+			e = igual(g.call(k, q.x, q.z), q[k], "%s %d,%d" % [k, q.x, q.z])
+			n += q[k].size()
+	diz(not e, "gerador da semente %d, geração %d: %d colunas e %d lugares" % [w.semente, w.geracao, w.colunas.size(), n], e)
+	if n: diz(is_same(g.minasPerto(0, 0)[0], g.minasPerto(20, 20)[0]), "o mesmo lugar é o mesmo objeto")
+
 func _luz(m: Mundo, r: Dictionary) -> Array: return r.ordem.map(func(o): return m.chunk(int(o[0]), int(o[1])).l.map(_md5))
 
 func _init() -> void:
@@ -41,13 +79,11 @@ func _init() -> void:
 				if n >= 0: poe.call(c.x, c.y, c.z, n)
 		diz(str(trocas) == str(p.trocas.map(func(q): return q.map(func(w): return int(w)))), "%s escorre igual, %d trocas" % [p.nome, trocas.size()], "aqui %d, no jogo %d" % [trocas.size(), p.trocas.size()])
 		diz(_luz(m, r) == p.luz, "luz depois de a %s escorrer" % p.nome)
+	for w in r.mundos: _gerador(w)
 	# As portas que as outras frentes chamam.
 	J.m = m
 	J.seed = 100
 	J.g = Blocar.gerador(100, 4, {})
-	var n = J.g.nascer()
-	diz(J.g.coluna(floori(n[0]), floori(n[2])).bio == 0, "nasce na campina", J.g.coluna(floori(n[0]), floori(n[2])))
-	diz(J.g.cavernasPerto(640, 304).size() > 0 and J.g.minasPerto(640, 304).size() > 0 and J.g.sumidouro(519, 206) != null and J.g.sumidouro(640, 304) == null, "cavernas, minas e sumidouro")
 	var vistos := [0]
 	Frentes.nova({"nome": "prova", "aoMudar": func(_x, _y, _z, _era, _id): vistos[0] += 1})
 	var x := 520 # no ar, sobre o mar: longe da lava, que faria basalto

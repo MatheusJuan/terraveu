@@ -70,7 +70,7 @@ static func camera() -> Vector3:
 const BONECO := "res://vida/boneco.gd"
 static func boneco_existe(t: String) -> bool: return ResourceLoader.exists(BONECO) and load(BONECO).existe(t)
 static func boneco(t: String) -> Node3D: return load(BONECO).novo(t)
-static func nev() -> float: return troca.nev if troca.has("nev") else RenderingServer.global_shader_parameter_get("uNev")
+static func nev() -> float: return troca.nev if troca.has("nev") else Tela.atual.ceu.u.uNev if Tela.atual else 0.0
 static func longe() -> float: # R.q.longe: até onde vai o relevo distante
 	var R = (J as Script).get("R")
 	return R.get("longe", 304.0) if R is Dictionary else 304.0
@@ -86,9 +86,10 @@ static func ch(nome: String, a := []): return troca[nome].callv(a) if troca.has(
 static func ch_som(nome: String, a := []) -> void: # CH_som.baque(v) e os outros
 	if troca.has("CH_som"): troca.CH_som.call(nome, a)
 	else: _chefes().get_script_constant_map().CH_som.callv(nome, a)
+static func parado(_m = null, _dt = null, _c = null) -> bool: return true # a ia de quem a própria frente move
 # Põe um chefe no sistema da frente veu: CH_LUTA[t] = luta; aoFerir e ia na ficha dele em MOB; e a arena dele, que os robôs não mineram, em CH_arenas.
 static func junta_chefe(t: String, luta: Dictionary, fere: Callable, arena: Callable) -> void:
-	MOB(t).merge({"desenha": true, "ia": func(_m = null, _dt = null, _c = null): return true, "aoFerir": fere}, true) # desenha: o corpo é da frente dele, e a vida pula
+	MOB(t).merge({"desenha": true, "ia": parado, "aoFerir": fere}, true) # desenha: o corpo é da frente dele, e a vida pula
 	if _chefes() == null: return
 	_chefes().get("CH_LUTA")[t] = luta
 	var A = _chefes().get("CH_arenas")

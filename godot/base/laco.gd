@@ -4,7 +4,7 @@ const DIA := 840.0
 static var _r := {"agua": 0.0, "lava": 0.0, "forno": 0.0, "povo": 0.0, "salva": 0.0, "hud": 0.0, "ver": 0.0}
 static var tempo := 0.0 # U.uTempo
 # Magias primeiro: o desenhar dela limpa as listas do quadro, que as outras enchem.
-static var frentes := ["Magias", "Vida", "Inimigos", "Chefes", "Guardiao", "Fenix", "Robos", "Oficina", "Ar", "Oficios", "Fazenda", "Mercado"]
+static var frentes := ["Magias", "Vida", "Inimigos", "Chefes", "Guardiao", "Fenix", "Robos", "Oficina", "Ar"]
 
 # Liga as frentes que já existem: cada classe com liga() se registra em Frentes.
 static func liga() -> void:
@@ -43,6 +43,7 @@ static func simular(dt: float) -> void:
 	J.recarga = maxf(0, J.recarga - dt)
 	J.golpe = maxf(0, J.golpe - dt * 3.3)
 	J.solta = maxf(0, J.solta - dt * 3.5)
+	Corpo_.dano = maxf(.35 + .15 * sin(tempo * 5) if j.vida <= 5 and J.estado != "morto" else 0.0, Corpo_.dano - dt * 2.2)
 	if J.estado == "jogo":
 		var o = Jogador_.olho()
 		var f = Jogador_.frente()
@@ -117,7 +118,7 @@ static func passoQuadro(dt: float) -> void:
 	Ar.arTempo()
 	Ar.arAmbiente()
 	for f in Frentes.lista:
-		if f.has("desenhar"): f.desenhar.call(tempo)
+		if f.has("desenhar") and (J.j or f.nome in ["magias", "vida_desenho"]): f.desenhar.call(tempo) # sem jogador, só quem precisa limpar o que mostrava
 	Corpo_.desenharPecas(dt)
 	Desenho.fim_do_quadro()
 	tente(Ar, "fecha", [dt]) # luzes, névoa e exposição na Tela

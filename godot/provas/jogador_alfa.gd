@@ -44,7 +44,9 @@ func roda() -> void:
 	Salvar.criarMundo("Prova", "100", 1)
 	confere("o mundo abre", await pronto())
 	J.estado = "jogo"
-	await espera(40)
+	for i in 600: # sem janela os quadros são curtos: espera encostar
+		await process_frame
+		if J.j.chao: break
 	var de: Vector3 = J.j.p
 	confere("fica em pé no chão", J.j.chao, J.j.p)
 	tecla(KEY_W, true)
@@ -90,6 +92,18 @@ func roda() -> void:
 	await espera(2)
 	botao(MOUSE_BUTTON_RIGHT, false)
 	confere("coloca bloco com o botão direito", J.j.inv[1] == null or J.j.inv[1].n == n - 1, J.j.inv[1])
+	# Vai a 200 blocos e volta: a troca tem de continuar lá, como em chunks() do original. Hoje o Terreno prende na memória o chunk mexido.
+	var casa: Vector3 = J.j.p
+	for lugar in [Vector3(casa.x + 200, 100, casa.z), casa]:
+		for i in 400:
+			J.j.p = lugar
+			J.j.v = Vector3.ZERO
+			J.j.pico = lugar.y
+			await process_frame
+			if i > 60 and J.m.chunk(floori(lugar.x) >> 4, floori(lugar.z) >> 4) != null and (lugar == casa or J.m.chunk(a.x >> 4, a.z >> 4) == null): break
+		if lugar != casa: print("  longe, o chunk mexido ", "saiu da memória" if J.m.chunk(a.x >> 4, a.z >> 4) == null else "ficou na memória")
+	confere("de volta, o bloco quebrado continua quebrado", J.m.pegar(a.x, a.y, a.z) != a.id, J.m.pegar(a.x, a.y, a.z))
+	await espera(20)
 	confere("salva", Salvar.salvar())
 	var id: String = J.id
 	var p: Vector3 = J.j.p
@@ -107,6 +121,5 @@ func roda() -> void:
 	confere("não cai pelo chão", absf(J.j.p.y - p.y) < 1, J.j.p)
 	print("jogador na alfa: ", "tudo certo" if not ruins else "%d erros" % ruins, " | falta: ", ", ".join(Falta.vistas.keys()))
 	J.id = null
-	cena.queue_free()
-	await process_frame
+	cena.sair()
 	quit(1 if ruins else 0)

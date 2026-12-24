@@ -33,7 +33,7 @@ if (process.argv[2] === 'tabelas') process.exit(0);
 /* ---------- interface do Godot e compilação ---------- */
 const { EXE } = await import('./comum.mjs').catch(() => ({ EXE: process.env.GODOT }));
 if (!fs.existsSync(path.join(NAT, 'gdextension_interface.h'))) spawnSync(EXE, ['--headless', '--dump-gdextension-interface'], { cwd: NAT, windowsHide: true });
-const obra = path.join(NAT, 'obra'); fs.mkdirSync(obra, { recursive: true });
+const obra = path.join(NAT, 'obra'); fs.mkdirSync(obra, { recursive: true }); fs.writeFileSync(path.join(obra, '.gdignore'), '');
 const compila = (fonte, saida, extra) => { const bat = path.join(obra, saida + '.bat'); fs.writeFileSync(bat, `@echo off\r\ncall "${VCVARS}" >nul\r\ncd /d "${obra}"\r\ncl /nologo /utf-8 /O2 /std:c++17 /EHsc /fp:precise /W1 ${extra} "..\\${fonte}" /Fe:${saida}\r\n`); const r = spawnSync('cmd', ['/c', bat], { encoding: 'latin1', windowsHide: true }); if (r.status) { console.error((r.stdout + r.stderr).split(/\r?\n/).filter(l => /error|fatal/i.test(l)).slice(0, 25).join('\n') || r.stdout + r.stderr); process.exit(1); } };
 if (process.argv[2] === 'prova') { compila('prova.cpp', 'prova.exe', ''); process.exit(0); }
 const t = performance.now(); compila('extensao.cpp', 'nucleo.dll', '/LD'); fs.mkdirSync(path.join(NAT, 'bin'), { recursive: true }); fs.copyFileSync(path.join(obra, 'nucleo.dll'), path.join(NAT, 'bin/nucleo.dll'));
