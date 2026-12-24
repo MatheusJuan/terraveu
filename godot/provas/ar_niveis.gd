@@ -66,6 +66,18 @@ func _roda() -> void:
 		antes = t
 	l.sort()
 	print("nível %s em jogo, 1280 × 720: mediana %.1f ms, 5%% piores %.1f ms; %.0f MB de vídeo; faltas: %s" % [J.OP.qual, l[l.size() / 2], l[int(l.size() * .95)], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0, Falta.vistas.keys()])
+	if op.has("custo"):
+		var t2 := {true: [], false: []}
+		for volta in 8:
+			var liga := volta % 2 == 0
+			for q in alfa.terreno.mundo.c.values(): if q.no: for n in ["planta", "arv", "arvL"]: q.no.get_node(n).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if liga else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for i in 70:
+				await process_frame
+				var t := Time.get_ticks_usec()
+				if i > 15: t2[liga].append((t - antes) / 1000.0)
+				antes = t
+		for k in t2: t2[k].sort()
+		print("custo da sombra das plantas na %s: com %.2f ms, sem %.2f ms (medianas de %d quadros)" % [J.OP.qual, t2[true][t2[true].size() / 2], t2[false][t2[false].size() / 2], t2[true].size()])
 	alfa.queue_free()
 	await process_frame
 	await process_frame

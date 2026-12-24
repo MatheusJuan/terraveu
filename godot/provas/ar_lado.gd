@@ -88,8 +88,6 @@ func _no_mundo(c: Dictionary) -> void:
 		terreno.atualizar(_v(c.pe))
 		await process_frame
 		if terreno.cheio and i > 12: break
-	for n in terreno.find_children("*", "MeshInstance3D", true, false): # planta e árvore fazem sombra na Alta e na Ultra (tapas acima de 6)
-		if str(n.name) in ["planta", "arv", "arvL"]: n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Tela.QUAL[_nivel].tapas > 6 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	J.clima = {"chove": true, "i": 1.0, "n": int(c.clima[1]), "t": 1e9, "tipo": c.clima[0]} if c.clima else {"chove": false, "i": 0.0, "n": 1, "t": 1e9}
 	Laco.tempo = c.tempo - 6
 	Clima.refazer()

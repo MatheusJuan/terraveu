@@ -33,6 +33,6 @@ if (!a.includes('--so-godot')) {
   } finally { await e.fechar(); }
 }
 const abreGodot = (prova, args) => new Promise(f => { const p = naMesa(EXE, ['--path', GODOT, '--resolution', `${L}x${A}`, '--disable-vsync', '-s', 'res://provas/' + prova, '--', '--roteiro=' + rot, ...args]); for (const c of [p.stdout, p.stderr]) c.on('data', d => process.stdout.write(d)); p.on('close', c => { console.log(prova, args.join(' '), 'saiu com', c); f(); }); });
-if (!a.includes('--so-jogo')) { if (lista.some(c => !c.alfa)) await abreGodot('ar_lado.gd', []); for (const q of new Set(lista.filter(c => c.alfa).map(c => c.qual))) await abreGodot('ar_niveis.gd', ['--direto=100', '--teste', '--qualidade=' + q]); }
+if (!a.includes('--so-jogo')) { if (lista.some(c => !c.alfa)) await abreGodot('ar_lado.gd', []); for (const q of new Set(lista.filter(c => c.alfa).map(c => c.qual))) await abreGodot('ar_niveis.gd', ['--direto=100', '--teste', '--qualidade=' + q, ...(a.includes('--custo') ? ['--custo'] : [])]); }
 if (!a.includes('--so-jogo')) { const f = lista.flatMap(c => ['jogo', 'godot'].map(d => `${S}/${d}/${c.nome}.png::${c.nome} · ${d}`)); spawnSync('python', [path.join(AQUI, 'folha.py'), path.join(S, 'lado.jpg'), '2', '960', ...f], { stdio: 'inherit' }); spawnSync('python', [path.join(AQUI, 'diferenca.py'), path.join(S, 'jogo'), path.join(S, 'godot'), path.join(S, 'diferenca.json')], { stdio: 'inherit' }); }
 process.exit(0);
