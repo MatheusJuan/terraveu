@@ -52,7 +52,7 @@ static func marcaDe(p) -> Dictionary:
 	Partes.carregar()
 	l.append({"p": p, "nome": "Fogueira %d" % n, "cor": (n - 1) % Partes.info.CORES.size(), "icone": 0})
 	return l[-1]
-static func animarBau(dt: float) -> void:
+static func animarBau(dt: float):
 	var b = J.bau
 	if not b: return
 	if J.estado == "morto":
@@ -66,7 +66,7 @@ static func animarBau(dt: float) -> void:
 	if not b.alvo and b.t <= 0:
 		Construir.fimDoBau()
 		Som.efeito("bauFecha")
-static func desenharBau() -> void:
+static func desenharBau():
 	var b = J.bau
 	if not b: return
 	if bl(b.ids[0]).get("vira"):
@@ -95,7 +95,7 @@ static func desenharTampa(b: Dictionary) -> void:
 	var m := Mat.monta(c.x + .5, c.y + .5, c.z + .5, 0, b.yaw)
 	pecaObjeto(Partes.info.TAMPA, m * Mat.monta(0, ey / 16 - .5, ez / 16 - .5, -ang) * Mat.monta(0, .5 - ey / 16, .5 - ez / 16), 1 / 16.0, l)
 	Partes.peca(m * Mat.monta(0, -.17, 0, 0, 0, 0, .68, .03, .62), Vector3(.62, .3, .07), l, {"brilho": k * .16, "redondo": .1}) # luz âmbar do conteúdo
-static func desenharQuedas() -> void:
+static func desenharQuedas():
 	for q in J.quedas:
 		var a = Construir.anguloQueda(q)
 		if a == null: return
@@ -110,7 +110,7 @@ static func desenharQuedas() -> void:
 			var p := Gente.v3(Construir.tombado(q, r[0], r[1], r[2]))
 			var tx: Array = bl(r[3]).tex
 			Partes.peca(Mat.monta(p.x, p.y, p.z, rx, 0, rz), Vector3.ONE, l, {"lado": tx[1], "topo": tx[0], "redondo": 0.0})
-static func labaredas(p, l: float, h: float, tempo: float) -> void:
+static func labaredas(p, l: float, h: float, tempo: float):
 	for i in 7:
 		var a := i * 2.4 + tempo * .7
 		var k := fmod(tempo * 1.6 + i * .37, 1)
@@ -136,7 +136,7 @@ static func corModo() -> Vector3:
 	var n = mod.get(J.modo if J.modo else "pic") if mod else null
 	return Gente.v3(Partes.info.COR_MK[n if n else 1])
 # alvo: para onde vai o fio da vara ou a bolsa do estilingue, em pontos do mundo.
-static func pecaItem(k: String, base: Transform3D, l: Vector3, naMao := false, alvo = null) -> void:
+static func pecaItem(k: String, base: Transform3D, l: Vector3, naMao := false, alvo = null):
 	Partes.carregar()
 	var P := Partes.info
 	var it: Dictionary = Dados.ler("itens")[k]
@@ -201,7 +201,7 @@ static func pecaItem(k: String, base: Transform3D, l: Vector3, naMao := false, a
 			p.call(-.08, -.04, 0, .42, .36, .36, 0, c, {"redondo": .9, "brilho": 1.0 if chave == "essencia" else 0.0})
 			p.call(.14, .08, .04, .28, .26, .26, 0, (c * 1.35).min(Vector3.ONE), {"redondo": .9})
 # Corpo do aparelho e a cabeça do módulo em uso. A frente é -z; a cor acesa é o Mk.
-static func multiferramenta(p: Callable, base: Transform3D, l: Vector3, naMao: bool) -> void:
+static func multiferramenta(p: Callable, base: Transform3D, l: Vector3, naMao: bool):
 	var modo: String = J.modo if J.modo else "pic"
 	var c := corModo()
 	var gira := t() * 22 if J.golpe > 0 or J.minera else 0.0
@@ -219,7 +219,7 @@ static func multiferramenta(p: Callable, base: Transform3D, l: Vector3, naMao: b
 		"esp": p.call(0, 0, -.53, .035, .1, .52, 0, c, {"redondo": .5, "brilho": 1.6})
 		_: for x in [-.08, 0, .08]: p.call(x, -.07, -.39, .026, .1, .026, 0, c, {"brilho": .7})
 # Elástico: duas tiras das pontas até a bolsa, que recua ao carregar e passa do ponto ao soltar. maoE: em terceira pessoa a bolsa vai até a outra mão.
-static func elastico(base: Transform3D, l: Vector3, maoE = null) -> void:
+static func elastico(base: Transform3D, l: Vector3, maoE = null):
 	var f := num(Jogador_.forcaTiro())
 	var s: float = J.solta
 	var naMao := maoE == null
@@ -231,7 +231,7 @@ static func elastico(base: Transform3D, l: Vector3, maoE = null) -> void:
 # ---------- câmera ----------
 # 0 = primeira pessoa, 1 = de costas, 2 = de frente. A conversa e a morte são sempre em primeira.
 static func vistaAtual() -> int: return 0 if not J.j or J.estado == "morto" or J.tela and J.tela.t == "troca" else J.vista if J.vista else 0
-static func trocarVista() -> void:
+static func trocarVista():
 	J.vista = ((J.vista if J.vista else 0) + 1) % 3
 	Tela_.recado(["Primeira pessoa", "Terceira pessoa", "Vendo de frente"][J.vista])
 # Recua a câmera a partir dos olhos, parando antes da parede.
@@ -243,7 +243,7 @@ static func recuo(o: Vector3, d: Vector3, maximo: float) -> float:
 			if Blocos.SOLIDO[J.m.pegar(int(q.x), int(q.y), int(q.z))]: return s - .1
 		s += .1
 	return maximo
-static func cameraTerceira(c: Camera3D, vista: int) -> void:
+static func cameraTerceira(c: Camera3D, vista: int):
 	var o := Gente.v3(Jogador_.olho())
 	var f := Gente.v3(Jogador_.frente())
 	var d := f * (-1 if vista == 1 else 1) * 4 + Vector3(0, .5, 0)
@@ -273,7 +273,7 @@ static func cameraSono(c: Camera3D) -> bool:
 	J.caverna = false
 	dano = 0.0
 	return true
-static func camera(dt: float) -> void:
+static func camera(dt: float):
 	var c := Partes.camera()
 	if c == null: return
 	var j = J.j
@@ -304,8 +304,9 @@ static func camera(dt: float) -> void:
 	Som.efeito("jato") if ligado else null
 
 # ---------- cada quadro ----------
-static func desenharPecas(dt: float) -> void:
+static func desenharPecas(dt: float):
 	Partes.carregar()
+	Partes.novo_quadro = true
 	var tempo := t()
 	var j = J.j
 	for m in J.mobs: # o corpo das criaturas é da frente vida (Boneco); aqui, só o fogo em volta de quem queima

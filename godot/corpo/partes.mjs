@@ -1,4 +1,5 @@
-// As esculturas de gente, itens, multiferramenta, armaduras e mercadores, parte por parte, como o jogo as manda para a placa. Nada é redesenhado.
+// As esculturas do viajante, parte por parte, como o jogo as manda para a placa, e as tabelas do corpo. Nada é redesenhado.
+// Itens, multiferramenta, armaduras e mercadores já saem de godot/ar/partes.mjs: aqui entra só a lista de quais existem.
 //   node godot/corpo/partes.mjs    sai em godot/gerado/corpo.gz (números de 32 bits) e corpo.json (onde está cada parte e as tabelas de src/jogo.js, gente.js e maos.js)
 // Cada parte: posição (3), normal (3), uv (2), camada da textura e papel (2), cor e luz própria (4), nesta ordem, por vértice.
 // Papel: 0 a cor é a que está ali; de 1 a 7 ela multiplica a cor da aparência (PAPEIS). Assim, trocar de cor não refaz malha.
@@ -20,12 +21,13 @@ for (const corte of Object.keys(CORTES)) {
     for (let i = 0; i < w.length / 4; i++) { const tem = c => c[i * 4] + c[i * 4 + 1] + c[i * 4 + 2] > 0; papel[i] = tem(zero) ? 0 : um.findIndex(tem) + 1; if (!papel[i] && !tem(zero)) throw new Error('vértice sem papel em ' + k); }
     parte(cab ? `gente/${k}/${corte}` : `gente/${k}`, g, papel); }
 }
-/* ---------- itens, multiferramenta, armaduras, mercadores ---------- */
+/* ---------- o que é de godot/ar/partes.mjs ---------- */
+const existe = nome => { lista[nome] = [-1, 0]; };
 const itens = T.avalia('itens'), itemDe = J('itemDe'), baseDe = J('baseDe');
-for (const k in itens) if (!itens[k].base && k !== 'multi') { const p = itemDe(k); if (p) parte('item/' + k, p.g); }
-for (const [k, f] of Object.entries(J('MULTI'))) parte('multi/' + k, J('esculturaDe')('multi_' + k, f).g);
-for (const k in itens) if (itens[k].veste !== undefined && !itens[k].base) for (const [j, p] of Object.entries(J('armaduraDe')(k))) parte(`armadura/${k}/${j}`, p.g);
-const posto = J('NO_POSTO'); for (const t in posto) for (const [k, p] of Object.entries(T.prepararModelo(posto[t]).partes)) parte(`posto/${t}/${k}`, p.g);
+for (const k in itens) if (!itens[k].base && k !== 'multi') { const p = itemDe(k); if (p) existe('item/' + k); }
+for (const k in J('MULTI')) existe('multi/' + k);
+for (const k in itens) if (itens[k].veste !== undefined && !itens[k].base) for (const j in J('armaduraDe')(k)) existe(`armadura/${k}/${j}`);
+const posto = J('NO_POSTO'); for (const t in posto) for (const k in T.prepararModelo(posto[t]).partes) existe(`posto/${t}/${k}`);
 /* ---------- tabelas ---------- */
 const segura = {}; for (const k in itens) segura[k] = J('seguraDe')(k);
 const B = J('B'), blocosJ = J('blocos'), Objetos = J('Objetos'), naMao = {}; for (const k in itens) if (itens[k].bloco && blocosJ[itens[k].bloco].vira) naMao[k] = B[Objetos.nome(k, 1)];

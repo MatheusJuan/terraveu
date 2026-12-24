@@ -1,0 +1,5 @@
+// Fotos do corpo no Godot, numa área de trabalho à parte: node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs [parte do nome da foto]"
+import fs from 'node:fs'; import path from 'node:path'; import { EXE, GODOT } from '../ferramentas/comum-caminhos.mjs'; import { naMesa } from '../ferramentas/abrir-godot.mjs';
+const [so = '', prova = 'oficios_foto'] = process.argv.slice(2), saida = path.join(GODOT, 'saida/oficios'); fs.mkdirSync(saida, { recursive: true });
+const p = naMesa(EXE, ['--path', GODOT, '--resolution', '1280x720', '-s', `res://provas/${prova}.gd`, '--', '--saida=' + saida.replaceAll('\\', '/'), ...(so ? ['--so=' + so] : [])]); let pid; for (const c of [p.stdout, p.stderr]) c.on('data', d => { pid ??= +/mesa: processo (\d+)/.exec(d)?.[1] || undefined; process.stdout.write(String(d)); });
+const fim = setTimeout(() => { console.log('passou do tempo'); if (pid) try { process.kill(pid); } catch {} p.kill(); }, 100000); p.on('close', c => { clearTimeout(fim); process.exit(c ?? 1); });
