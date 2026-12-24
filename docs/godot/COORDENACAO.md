@@ -30,3 +30,4 @@ Pedido de Hualter, 24/12/2026, 01h53; prazo 7h30 a 8h. Regras no [CONTRATO.md](C
 ## Diário
 - 01h54 a 02h20: base, contrato, 347 funções mapeadas, nove frentes acionadas em `e57804a`.
 - 02h40: laço (`simular`, `passoQuadro`, `viver`) e entrada portados, rodando com as frentes vazias (`provas/base.gd`). Falta a cena `base/alfa.gd`, que junta Tela, Terreno e o laço, e troca o `nucleo/jogo.gd`.
+- 02h25: o Dead Coil (sessão `local_c317d6c9-c6fb-4fa7-b8f4-afb9d77d311c`) usa a mesma trava de tela, `%TEMP%/terraveu-navegador.trava`. `jogos/_MEDINDO.txt`: com ele, ninguém roda nada. Criar antes de medir e apagar depois.
