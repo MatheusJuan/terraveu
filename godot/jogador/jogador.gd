@@ -315,6 +315,8 @@ static func morrer(motivo: String) -> void:
 	J.pesca = null
 	motivoMorte = "Você %s. Seus itens ficam no local por 5 minutos, e o nível caiu pela metade." % motivo
 	Tela_.estado("morto")
+	var frase = Tela_.S("#morte p")
+	if frase: frase.texto = motivoMorte
 	j.xp = 0
 	j.nivel = floori(j.nivel / 2.0)
 	j.pontos = mini(j.pontos, j.nivel)

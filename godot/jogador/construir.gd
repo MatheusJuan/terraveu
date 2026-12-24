@@ -257,7 +257,6 @@ static func presentes(tipo: String, p: Vector3) -> void:
 static func _paraLonge(dx: float, dz: float) -> Array: return [-1 if dx < 0 else 1, 0] if absf(dx) > absf(dz) else [0, -1 if dz < 0 else 1]
 
 # Tira a árvore inteira e faz a cena da queda para longe de quem corta. Com madeira 0 é só a cena: nada cai no chão.
-# A malha que tomba é de quem desenha (Corpo_.desenharQuedas): Nucleo.malharArvore(tipo, bx, bz, luz), guardada em q.malha.
 static func tombarDoVeu(celulas: Array, de: Vector3, madeira: int) -> void:
 	var b: Array = celulas[0]
 	var id: int = J.m.pegar(b[0], b[1], b[2])
@@ -270,7 +269,14 @@ static func tombarDoVeu(celulas: Array, de: Vector3, madeira: int) -> void:
 	remalhar(chaves)
 	var pecas := []
 	for i in celulas.size(): pecas.append([0, i, 0, id])
-	J.quedas.append({"o": Vector3(b[0] + .5, b[1], b[2] + .5), "dir": _paraLonge(b[0] + .5 - de.x, b[2] + .5 - de.z), "pecas": pecas, "t": 0.0, "madeira": madeira, "tronco": B[blocos[id].drop], "folhas": 0, "malha": null, "tipo": blocos[id].arvore, "luz": luz})
+	var o := Vector3(b[0] + .5, b[1], b[2] + .5)
+	var malha: MeshInstance3D = null
+	if Partes.cam and luz != null: # sem câmera não há cena: é prova de conta
+		malha = MeshInstance3D.new()
+		malha.mesh = Terreno.arvore(id, b[0], b[2], [luz[0], luz[1], luz[2]])
+		malha.position = o
+		Partes.cam.get_parent().add_child(malha)
+	J.quedas.append({"o": o, "dir": _paraLonge(b[0] + .5 - de.x, b[2] + .5 - de.z), "pecas": pecas, "t": 0.0, "madeira": madeira, "tronco": B[blocos[id].drop], "folhas": 0, "malha": malha, "tipo": blocos[id].arvore})
 
 static func derrubarDoVeu(x: int, y: int, z: int) -> bool:
 	var celulas = arvoreDoVeu(x, y, z)
