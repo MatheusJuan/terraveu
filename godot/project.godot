@@ -1,14 +1,14 @@
-; Prova de conceito do Terravéu no Godot. Não é o jogo nem uma alfa: ver docs/MIGRACAO-GODOT.md
+; Porte experimental do Terravéu para o Godot. Ver docs/godot/CONTRATO.md
 config_version=5
 
 [application]
 
-config/name="Terravéu POC Godot"
-config/description="Prova de conceito: o mundo e os modelos do Terravéu rodando no Godot"
-config/version="0.1.0"
+config/name="Terravéu Godot (experimental)"
+config/description="Porte experimental da alfa do Terravéu para o Godot"
+config/version="0.2.0"
 config/use_custom_user_dir=true
-config/custom_user_dir_name="Terraveu-POC-Godot"
-run/main_scene="res://cenas/jogo.tscn"
+config/custom_user_dir_name="Terraveu-Godot-Alfa"
+run/main_scene="res://cenas/alfa.tscn"
 config/features=PackedStringArray("4.6")
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.1, 0.14, 0.19, 1)
