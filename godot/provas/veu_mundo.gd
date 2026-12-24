@@ -8,7 +8,7 @@ func _init() -> void:
 	Inimigos.liga()
 	var ruins := 0
 	var quais := OS.get_cmdline_user_args()
-	for nome in quais if quais else PackedStringArray(["toca_real", "sino_real", "derruba"]):
+	for nome in quais if quais else PackedStringArray(["toca_real", "sino_real", "sino_fronteira", "derruba"]):
 		if nome == "derruba":
 			ruins += _derruba()
 			continue
@@ -55,7 +55,7 @@ func _terreno(g: Dictionary) -> void:
 	var cz := int(g.centro[1]) >> 4
 	for a in range(-int(g.raio), int(g.raio) + 1):
 		for b in range(-int(g.raio), int(g.raio) + 1):
-			var u: PackedByteArray = J.g._n.gerar(cx + a, cz + b)
+			var u: PackedInt32Array = J.g._n.gerar(cx + a, cz + b)
 			J.m.entrar(cx + a, cz + b, u.slice(0, 36864), u[36864])
 func _poe(anda: Array, i: int) -> void:
 	var a: Array = anda[i]

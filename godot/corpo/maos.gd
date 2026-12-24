@@ -69,7 +69,8 @@ static func desenharMaos(t: float, s) -> void:
 		Corpo_.pecaItem("lanterna", m, luz, true)
 		segurar("lanterna", m, -1, luz)
 	if not dir: # vazia: polegar para dentro, dorso para cima, na linha do antebraço
-		bracoNaTela(naTela(lado * .62 + bx - g * .2, -.31 + by - desce - g * .02, -.62 - g * .2, 0, 0, 0, 1).origin, c.global_basis * Vector3(-1, 0, 0), 1, luz)
+		var soco: Dictionary = Corpo_.poseAtaque(J.atq, J.atq.p) if J.atq else {"x": -g * .2, "y": -g * .02, "z": -g * .2}
+		bracoNaTela(naTela(lado * .62 + bx + soco.x, -.31 + by - desce + soco.y, -.62 + soco.z, 0, 0, 0, 1).origin, c.global_basis * Vector3(-1, 0, 0), 1, luz)
 		return
 	var k: String = dir.k
 	var it: Dictionary = Dados.ler("itens")[k]
@@ -83,14 +84,17 @@ static func desenharMaos(t: float, s) -> void:
 	var gp: float = 1 - J.golpe if J.golpe > 0 else 0.0
 	if it.get("ferr"):
 		# O golpe das ferramentas tem pose própria, sem o balanço genérico da mão.
+		var atq = J.atq
+		if atq: gp = atq.p
 		var pose := func(x: float) -> Transform3D:
-			var o := Corpo_.poseGolpe(it.ferr, x)
-			return naTela(lado * p[0] + o.x + bx - co * .22, p[1] + o.y + by - desce, p[2] + o.z, r[0] + o.rx, r[1], r[2] + o.rz, e)
+			var o := Corpo_.poseAtaque(atq, x) if atq else Corpo_.poseGolpe(it.ferr, x)
+			return naTela(lado * p[0] + o.x + bx - co * .22, p[1] + o.y + by - desce, p[2] + o.z, r[0] + o.rx, r[1] + o.get("ry", 0.0), r[2] + o.rz, e)
 		var agora: Transform3D = pose.call(gp)
 		Corpo_.pecaItem(k, agora, luz, true)
 		segurar(k, agora, 1, luz)
 		# Rastro: liga as posições anteriores da ponta, afinando.
-		if gp > .28 and gp < .8:
+		var de0: float = atq.antes if atq else .22
+		if gp > de0 + .06 and gp < (atq.fim + .2 if atq else .8):
 			var cor := (Corpo_.cor(it.mat) * .8 + Vector3.ONE * .25).min(Vector3.ONE)
 			var p0 := Gente.v3(P.PONTA[it.ferr][0])
 			var p1 := Gente.v3(P.PONTA[it.ferr][1])
@@ -98,7 +102,7 @@ static func desenharMaos(t: float, s) -> void:
 				var ponto := p0 + (p1 - p0) * n / 4.0
 				var de := agora * ponto
 				for i in range(1, 10):
-					if gp - i * .03 <= .22: break
+					if gp - i * .03 <= de0: break
 					var ate: Vector3 = pose.call(gp - i * .03) * ponto
 					if de.distance_to(ate) > .001: Partes.peca(Corpo_.entre(de, ate, (.034 - n * .006) * (1 - i / 10.0), 1.1), cor, luz, {"mao": true, "redondo": .6, "brilho": (1 - i / 10.0) * .5})
 					de = ate
@@ -124,6 +128,12 @@ static func multiNaTela(t: float, lado: float, bx: float, by: float, co: float, 
 	var a = J.alvo
 	var modo: String = J.modo if J.modo else "pic"
 	var feixe: bool = J.minera and a and not modo in ["esp", "las"]
+	if J.atq and not feixe:
+		var o := Corpo_.poseAtaque(J.atq, J.atq.p)
+		var m := naTela(lado * q.p[0] + bx - co * .22 + o.x, q.p[1] + by + o.y, q.p[2] + o.z, q.r[0] + o.rx * .7, q.r[1] + o.ry, q.r[2] + o.rz * .7, q.e)
+		Corpo_.pecaItem("multi", m, luz, true)
+		segurar("multi", m, 1, luz)
+		return
 	var tr := sin(t * 61) * .005 if feixe else 0.0
 	var corte := g if modo == "esp" else 0.0
 	var pose := naTela(lado * q.p[0] + bx - co * .22 + tr - corte * .18, q.p[1] + by + tr, q.p[2] - g * .05, q.r[0] - corte * .7, q.r[1] + corte * 1.1, q.r[2] - corte * .5, q.e)

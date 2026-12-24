@@ -21,20 +21,23 @@ static const int CANTO[4][2] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
 
 /* ---------- árvores ---------- */
 struct Arvore {
-	Saida &pla; double x, y, z, X, Z, s, q, f; bool leve; double gira, esc, cg, sg;
+	Saida &pla; double x, y, z, X, Z, s, q, f; bool leve, solida = false; double gira, esc, cg, sg;
 	double sorte(int k) const { return acaso(k, (i64)X, (i64)Z); }
 	Arvore(Saida &o, double x_, double y_, double z_, double X_, double Z_, double s_, double q_, double f_, bool l_) : pla(o), x(x_), y(y_), z(z_), X(X_), Z(Z_), s(s_), q(q_), f(f_), leve(l_) { gira = sorte(901) * 6.2832; esc = .86 + sorte(902) * .28; cg = std::cos(gira); sg = std::sin(gira); }
 	P3 P(const P3 &p) const { return { x + .5 + (p[0] * cg - p[2] * sg) * esc, y + p[1] * esc, z + .5 + (p[0] * sg + p[2] * cg) * esc }; }
-	void tri(const P3 &a, const P3 &b, const P3 &c, int t, const P3 &centro) {
+	struct Uv { int a, b, c, d, e, f; };
+	void tri(const P3 &a, const P3 &b, const P3 &c, int t, const P3 &centro, const Uv &uv = { 0, 0, 16, 0, 8, 16 }) {
 		P3 A_ = P(a), B_ = P(b), C = P(c), O = P(centro), u = { B_[0] - A_[0], B_[1] - A_[1], B_[2] - A_[2] }, v = { C[0] - A_[0], C[1] - A_[1], C[2] - A_[2] };
 		double nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0], m = hipot({ nx, ny, nz }); if (!m) m = 1;
 		if (nx * ((A_[0] + B_[0] + C[0]) / 3 - O[0]) + ny * ((A_[1] + B_[1] + C[1]) / 3 - O[1]) + nz * ((A_[2] + B_[2] + C[2]) / 3 - O[2]) < 0) { nx = -nx; ny = -ny; nz = -nz; }
-		int luz = inteiro(std::max(95.0, std::min(255.0, 185 + 75 * (nx * .45 + ny * .8 + nz * .35) / m))); auto V = [&](const P3 &p, int tu, int tv) { pla.v(p[0], p[1], p[2], t, 6, tu, tv, s, q, f, luz); }; V(A_, 0, 0); V(B_, 16, 0); V(C, 8, 16); V(C, 8, 16);
+		int luz = solida ? 235 : inteiro(std::max(95.0, std::min(255.0, 185 + 75 * (nx * .45 + ny * .8 + nz * .35) / m)));
+		// O byte da face leva o quanto o ponto balança (8 a 23), pela altura acima da base: o pé fica preso e a copa é o que mais se move. Peça sólida é 3.
+		auto V = [&](const P3 &p, int tu, int tv) { pla.v(p[0], p[1], p[2], t, 6 | (solida ? 3 : 8 + (int)arred(std::max(0.0, std::min(1.0, ((p[1] - y) / esc - 1) / 7)) * 15)) << 3, tu, tv, s, q, f, luz); }; V(A_, uv.a, uv.b); V(B_, uv.c, uv.d); V(C, uv.e, uv.f); V(C, uv.e, uv.f);
 	}
 	static std::vector<P3> anel(const P3 &c, double r, int n, double giro) { std::vector<P3> l(n); for (int k = 0; k < n; k++) l[k] = { c[0] + std::cos((double)k / n * 6.2832 + giro) * r, c[1], c[2] + std::sin((double)k / n * 6.2832 + giro) * r }; return l; }
-	void tubo(const std::vector<P3> &pts, const std::vector<double> &raios, int tex, int n = 6) {
-		if (leve) { if (raios[0] < .05) return; n = 3; }
-		for (size_t i = 0; i + 1 < pts.size(); i++) { auto a = anel(pts[i], raios[i], n, i * .25), b = anel(pts[i + 1], raios[i + 1], n, (i + 1) * .25); P3 meio; for (int j = 0; j < 3; j++) meio[j] = (pts[i][j] + pts[i + 1][j]) / 2; for (int k = 0; k < n; k++) { int l = (k + 1) % n; tri(a[k], a[l], b[k], tex, meio); tri(b[k], a[l], b[l], tex, meio); } }
+	void tubo(const std::vector<P3> &pts, const std::vector<double> &raios, int tex, int n = 6, bool inteiro_ = false) {
+		if (leve) { if (raios[0] < .05) return; n = 3; } const Uv U1 = inteiro_ ? Uv{ 0, 0, 16, 0, 0, 16 } : Uv{ 0, 0, 16, 0, 8, 16 }, U2 = inteiro_ ? Uv{ 0, 16, 16, 0, 16, 16 } : U1;
+		for (size_t i = 0; i + 1 < pts.size(); i++) { auto a = anel(pts[i], raios[i], n, i * .25), b = anel(pts[i + 1], raios[i + 1], n, (i + 1) * .25); P3 meio; for (int j = 0; j < 3; j++) meio[j] = (pts[i][j] + pts[i + 1][j]) / 2; for (int k = 0; k < n; k++) { int l = (k + 1) % n; tri(a[k], a[l], b[k], tex, meio, U1); tri(b[k], a[l], b[l], tex, meio, U2); } }
 	}
 	static P3 un(const P3 &v) { double m = hipot({ v[0], v[1], v[2] }); return { v[0] / m, v[1] / m, v[2] / m }; }
 	void bola(const P3 &c, double rx, double ry, double rz, int tex, int semente, bool fino = true) {
@@ -57,18 +60,46 @@ struct Arvore {
 	}
 	void agulha(const P3 &base, const P3 &ponta, double r) { P3 meio; for (int j = 0; j < 3; j++) meio[j] = base[j] + (ponta[j] - base[j]) * .3; tubo({ base, meio, ponta }, { r * .4, r, .01 }, T::av_lume, 5); }
 	void faz(int tipo) {
-		using std::cos; using std::sin;
+		using std::cos; using std::sin; solida = tipo >= A::cristal_c && tipo <= A::vagonete_z; // cristal, trilho e vagonete ficam parados
 		if (tipo >= A::cristal_c && tipo <= A::teto_a) {
-			static_assert(A::cristal_a == A::cristal_c + 2 && A::teto_c == A::cristal_c + 3 && A::teto_a == A::teto_c + 2, "ordem das árvores"); const bool teto = tipo >= A::teto_c; const int cor = (tipo - A::cristal_c) % 3, tex = cor == 0 ? T::cx_ciano : cor == 1 ? T::cx_violeta : T::cx_ambar; auto V = [&](const P3 &p) -> P3 { return { p[0], teto ? 1 - p[1] : p[1], p[2] }; };
-			for (int k = 0; k < (leve ? 2 : 6); k++) { double a = k * 1.25 + sorte(k + 3) * 2, incl = k ? .35 + sorte(k + 11) * .5 : .08, alto = k ? 1 + sorte(k + 19) * 1.7 : 3 + sorte(5) * 2.2, r = k ? .16 + sorte(k + 27) * .14 : .42, dx = cos(a) * incl, dz = sin(a) * incl, o = k ? .28 : 0; P3 de = { cos(a) * o, 0, sin(a) * o }, meio = { de[0] + dx * alto * .75, alto * .78, de[2] + dz * alto * .75 }, ponta = { de[0] + dx * alto, alto, de[2] + dz * alto }; tubo({ V(de), V(meio), V(ponta) }, { r * .8, r, .02 }, tex, 6); }
-		} else if (tipo == A::trilho_x || tipo == A::trilho_z) {
-			const bool g = tipo == A::trilho_x; auto p = [&](double l, double t0, double t1) -> P3 { return g ? P3{ l, t1, t0 } : P3{ t0, t1, l }; }; const double ang = std::atan2(sg, cg); auto F = [&](const P3 &q_) -> P3 { return { (q_[0] * cos(ang) + q_[2] * sin(ang)) / esc, q_[1] / esc, (-q_[0] * sin(ang) + q_[2] * cos(ang)) / esc }; };
-			for (double l : { -.33, 0., .33 }) tubo({ F(p(l, -.42, .05)), F(p(l, .42, .05)) }, { .07, .07 }, T::cx_madeira, 4); for (double t : { -.27, .27 }) tubo({ F(p(-.5, t, .14)), F(p(.5, t, .14)) }, { .045, .045 }, T::cx_ferro, 4);
-		} else if (tipo == A::vagonete) {
-			const P3 cx_[4] = { { -.45, .35, -.32 }, { .45, .35, -.32 }, { .45, .35, .32 }, { -.45, .35, .32 } }; P3 cima[4]; for (int i = 0; i < 4; i++) cima[i] = { cx_[i][0] * 1.25, .95, cx_[i][2] * 1.25 };
-			for (int i = 0; i < 4; i++) { int j = (i + 1) % 4; tri(cx_[i], cx_[j], cima[j], T::cx_ferro, { 0, .6, 0 }); tri(cx_[i], cima[j], cima[i], T::cx_ferro, { 0, .6, 0 }); tubo({ cima[i], cima[j] }, { .05, .05 }, T::cx_madeira, 4); }
-			tri(cx_[0], cx_[1], cx_[2], T::cx_ferro, { 0, 1, 0 }); tri(cx_[0], cx_[2], cx_[3], T::cx_ferro, { 0, 1, 0 }); for (double a : { -.3, .3 }) for (double c : { -.36, .36 }) bola({ a, .2, c }, .16, .16, .07, T::cx_madeira, 2, false);
-			for (int k = 0; k < 6; k++) bola({ (sorte(k) - .5) * .7, .9 + sorte(k + 4) * .1, (sorte(k + 8) - .5) * .45 }, .17, .14, .17, sorte(903) < .5 ? T::cx_ambar : T::cx_ciano, 7 + k, false);
+			static_assert(A::cristal_a == A::cristal_c + 2 && A::teto_c == A::cristal_c + 3 && A::teto_a == A::teto_c + 2, "ordem das árvores"); const bool teto = tipo >= A::teto_c; const int cor = (tipo - A::cristal_c) % 3, tex = cor == 0 ? T::cx_ciano : cor == 1 ? T::cx_violeta : T::cx_ambar, tex2 = cor == 0 ? T::cx_ciano2 : cor == 1 ? T::cx_violeta2 : T::cx_ambar2; auto V = [&](const P3 &p) -> P3 { return { p[0], teto ? 1 - p[1] : p[1], p[2] }; };
+			for (int k = 0; k < (leve ? 2 : 6); k++) { double a = k * 1.25 + sorte(k + 3) * 2, incl = k ? .35 + sorte(k + 11) * .5 : .08, alto = k ? 1 + sorte(k + 19) * 1.7 : 3 + sorte(5) * 2.2, r = k ? .16 + sorte(k + 27) * .14 : .42, dx = cos(a) * incl, dz = sin(a) * incl, o = k ? .28 : 0; P3 de = { cos(a) * o, 0, sin(a) * o }, meio = { de[0] + dx * alto * .75, alto * .78, de[2] + dz * alto * .75 }, ponta = { de[0] + dx * alto, alto, de[2] + dz * alto }; tubo({ V(de), V(meio), V(ponta) }, { r * .8, r, .02 }, k % 2 ? tex2 : tex, 6, true); }
+		} else if (tipo >= A::trilho_x && tipo <= A::vagonete_z) {
+			// Peças retas não giram nem crescem com o sorteio: desfaz o giro e a escala. l corre ao longo do trilho, t atravessa.
+			const bool carro = tipo >= A::vagonete, noZ = tipo == A::trilho_z || tipo == A::vagonete_z || (tipo == A::vagonete && sorte(905) < .5); typedef std::array<std::array<double, 2>, 4> Secao;
+			auto F = [&](double l, double h, double t) -> P3 { double X_ = noZ ? t : l, Z_ = noZ ? l : t; return { (X_ * cg + Z_ * sg) / esc, h / esc, (-X_ * sg + Z_ * cg) / esc }; };
+			auto quad = [&](const P3 &a, const P3 &b_, const P3 &c, const P3 &d, int tex, const P3 &centro) { tri(a, b_, c, tex, centro, { 0, 0, 16, 0, 16, 16 }); tri(a, c, d, tex, centro, { 0, 0, 16, 16, 0, 16 }); };
+			auto bloco_ = [&](double l0, double l1, const Secao &s0, const Secao &s1, int tex) { // sólido entre duas seções de quatro cantos
+				P3 A_[4], B_[4], meio; for (int k = 0; k < 4; k++) { A_[k] = F(l0, s0[k][1], s0[k][0]); B_[k] = F(l1, s1[k][1], s1[k][0]); } for (int e = 0; e < 3; e++) { double a = 0, b_ = 0; for (int k = 0; k < 4; k++) { a += A_[k][e]; b_ += B_[k][e]; } meio[e] = (a + b_) / 8; }
+				for (int k = 0; k < 4; k++) { int n_ = (k + 1) % 4; quad(A_[k], B_[k], B_[n_], A_[n_], tex, meio); } quad(A_[0], A_[1], A_[2], A_[3], tex, meio); quad(B_[0], B_[1], B_[2], B_[3], tex, meio);
+			};
+			auto sec = [](double t0, double h0, double t1, double h1, double t2, double h2, double t3, double h3) { Secao q; q[0] = { t0, h0 }; q[1] = { t1, h1 }; q[2] = { t2, h2 }; q[3] = { t3, h3 }; return q; }; auto ret = [&](double t0, double t1, double h0, double h1) { return sec(t0, h0, t1, h0, t1, h1, t0, h1); };
+			auto caixa_ = [&](double l0, double l1, double t0, double t1, double h0, double h1, int tex) { bloco_(l0, l1, ret(t0, t1, h0, h1), ret(t0, t1, h0, h1), tex); };
+			const int MD = T::mina_madeira, FE = T::mina_ferro, CO = T::mina_cobre;
+			if (tipo != A::vagonete) { // dormentes de tábua, dois trilhos de ferro e os pregos que os prendem
+				for (double l : { -.34, 0., .34 }) { caixa_(l - .09, l + .09, -.43, .43, 0, .07, MD); for (double t : { -.27, .27 }) { caixa_(l - .1, l + .1, t - .085, t + .085, .068, .082, FE); for (double o : { -.062, .062 }) caixa_(l - .022, l + .022, t + o - .016, t + o + .016, .082, .104, CO); } }
+				for (double t : { -.27, .27 }) { caixa_(-.5, .5, t - .022, t + .022, .07, .125, FE); caixa_(-.5, .5, t - .048, t + .048, .125, .17, FE); }
+			}
+			if (carro) { // caçamba aberta de tábuas, cintas e aro de ferro, rodas de ferro e minério dentro
+				static const double TAB[3][2] = { { .3, .46 }, { .465, .625 }, { .63, .78 } }; auto meia = [](double h) { return .24 + (h - .3) / .48 * .16; };
+				for (auto &q_ : TAB) {
+					const double h0 = q_[0], h1 = q_[1]; for (int s_ : { -1, 1 }) { const Secao tab = sec(s_ * (meia(h0) - .04), h0, s_ * meia(h0), h0, s_ * meia(h1), h1, s_ * (meia(h1) - .04), h1); bloco_(-.38, .38, tab, tab, MD); }
+					const Secao tampa = sec(-meia(h0), h0, meia(h0), h0, meia(h1), h1, -meia(h1), h1); bloco_(-.4, -.36, tampa, tampa, MD); bloco_(.36, .4, tampa, tampa, MD);
+				}
+				caixa_(-.38, .38, -.22, .22, .28, .33, MD); caixa_(-.34, .34, -.17, .17, .22, .28, FE);
+				for (double l : { -.33, .33 }) for (int s_ : { -1, 1 }) { const Secao cinta = sec(s_ * .238, .29, s_ * .258, .29, s_ * .418, .78, s_ * .398, .78); bloco_(l - .035, l + .035, cinta, cinta, FE); }
+				for (int s_ : { -1, 1 }) caixa_(-.42, .42, std::min(s_ * .36, s_ * .43), std::max(s_ * .36, s_ * .43), .77, .83, FE); for (double l : { -.39, .39 }) caixa_(l - .035, l + .035, -.43, .43, .77, .83, FE);
+				for (double l : { -.33, .33 }) for (int s_ : { -1, 1 }) for (double h : { .38, .54, .7 }) { const double t = s_ * (.248 + (h - .29) / .49 * .16); caixa_(l - .018, l + .018, t - .016, t + .016, h - .018, h + .018, CO); }
+				for (double l : { -.39, .39 }) for (double t : { -.395, .395 }) caixa_(l - .022, l + .022, t - .022, t + .022, .825, .852, CO); for (double l : { -.26, .26 }) caixa_(l - .025, l + .025, -.33, .33, .265, .305, FE);
+				for (double l : { -.26, .26 }) for (double t : { -.3, .3 }) {
+					double roda[8][2]; for (int k = 0; k < 8; k++) { roda[k][0] = l + cos(k * .7854) * .125; roda[k][1] = .29 + sin(k * .7854) * .125; } const double f_ = t + (t < 0 ? -1 : 1) * .045; const P3 eixo = F(l, .29, t);
+					for (int k = 0; k < 8; k++) { const double *p0 = roda[k], *p1 = roda[(k + 1) % 8]; quad(F(p0[0], p0[1], t - .04), F(p1[0], p1[1], t - .04), F(p1[0], p1[1], t + .04), F(p0[0], p0[1], t + .04), FE, eixo); tri(F(p0[0], p0[1], f_), F(p1[0], p1[1], f_), F(l, .29, f_), FE, eixo); } caixa_(l - .03, l + .03, f_ - .014, f_ + .014, .26, .32, CO);
+				}
+				for (int k = 0; k < 12; k++) { // montinho de minério
+					const double l = (sorte(k) - .5) * .56, t = (sorte(k + 12) - .5) * .44, r = .08 + sorte(k + 20) * .07, alto = .68 + sorte(k + 4) * .2; const P3 base[4] = { F(l - r, .5, t), F(l, .5, t + r), F(l + r, .5, t), F(l, .5, t - r) }, ponta = F(l + (sorte(k + 30) - .5) * .1, alto, t), meio = F(l, .56, t); const int tex_ = k == 4 ? T::cx_ambar : k == 9 ? T::cx_ciano : T::pl_ferro;
+					for (int j = 0; j < 4; j++) tri(base[j], base[(j + 1) % 4], ponta, tex_, meio);
+				}
+			}
 		} else if (tipo == A::olho) {
 			bola({ 0, .25, 0 }, .42, .32, .42, T::av_casca_duna, 41, false); tubo({ { 0, .2, 0 }, { .04, .9, 0 }, { .08, 1.45, 0 } }, { .2, .15, .2 }, T::tox_amarelo, 7);
 			for (int k = 0; k < 6; k++) { double a = k * 1.047 + sorte(k), c = cos(a), s_ = sin(a); tubo({ { .05, 1.15, 0 }, { c * .65, 1.3, s_ * .65 }, { c * 1.05, .9, s_ * 1.05 }, { c * 1.0, .55, s_ * 1.0 }, { c * .78, .66, s_ * .78 } }, { .11, .09, .07, .045, .02 }, T::tox_amarelo, 5); }
@@ -112,13 +143,18 @@ struct Arvore {
 };
 
 /* ---------- chunk ---------- */
+// Capim em três alturas, sem gastar número de bloco: a posição decide. O alto nasce em touceiras, o resto se divide entre baixo e médio.
+static inline int alturaCapim(int X, int Z) {
+	const double x = X / 6., z = Z / 6., x0 = std::floor(x), z0 = std::floor(z), tx = sob(x - x0), tz = sob(z - z0); auto n = [](double a, double b) { return acaso(911, (i64)a, (i64)b); };
+	const double mancha = lerp_(lerp_(n(x0, z0), n(x0 + 1, z0), tx), lerp_(n(x0, z0 + 1), n(x0 + 1, z0 + 1), tx), tz), s = acaso(913, X, Z); return mancha > .66 && s < .8 ? 2 : s < .6 ? 0 : 1;
+}
 struct Malhas { Saida sol, pla, arv, arvL, agu, vid; };
 struct Malhador {
-	std::vector<uint8_t> b, LS, LQ, LF; int maxY, X0, Z0; Malhas M;
+	std::vector<Bl> b; std::vector<uint8_t> LS, LQ, LF; int maxY, X0, Z0; Malhas M;
 	// recorte(): o chunk do meio com uma borda de 1. Vizinho que falta vira rocha-mãe escura.
 	Malhador(const Volta &V, int cx, int cz) : X0(cx * 16), Z0(cz * 16) {
-		maxY = std::min(H - 1, V.topo[4] + 1); const int n = 324 * (maxY + 3); b.assign(n, 0); LS.assign(n, 0); LQ.assign(n, 0); LF.assign(n, 0); std::memset(b.data(), B::matriz, 324); std::memset(LS.data() + 324 * (maxY + 2), 15, 324); std::vector<uint8_t> *L[3] = { &LS, &LQ, &LF };
-		for (int y = 0, ate = std::min(H - 1, maxY + 1); y <= ate; y++) for (int z = -1; z < 17; z++) for (int x = -1; x < 17; x++) { const int c = Volta::qual(x, z), i = Volta::cel(x, y, z), q = x + 1 + (z + 1) * 18 + (y + 1) * 324; if (!V.tem(c)) { b[q] = B::matriz; LS[q] = 0; continue; } b[q] = V.b[c][i]; for (int k = 0; k < 3; k++) (*L[k])[q] = V.l[c][k][i]; }
+		maxY = std::min(H - 1, V.topo[4] + 1); const int n = 324 * (maxY + 3); b.assign(n, 0); LS.assign(n, 0); LQ.assign(n, 0); LF.assign(n, 0); std::fill(b.begin(), b.begin() + 324, (Bl)B::matriz); std::memset(LS.data() + 324 * (maxY + 2), 15, 324); std::vector<uint8_t> *L[3] = { &LS, &LQ, &LF };
+		for (int y = 0, ate = std::min(H - 1, maxY + 1); y <= ate; y++) for (int z = -1; z < 17; z++) for (int x = -1; x < 17; x++) { const int c = Volta::qual(x, z), i = Volta::cel(x, y, z), q = x + 1 + (z + 1) * 18 + (y + 1) * 324; if (!V.tem(c)) { b[q] = B::matriz; LS[q] = 0; continue; } b[q] = (Bl)V.b[c][i]; for (int k = 0; k < 3; k++) (*L[k])[q] = V.l[c][k][i]; }
 	}
 	void cruz(double x, double y, double z, int tex, int i, double larg, double alt, double gira, int bal) {
 		int s = LS[i] * 17, q = LQ[i] * 17, f = LF[i] * 17; double cx = x + .5, cz = z + .5;
@@ -133,7 +169,9 @@ struct Malhador {
 	void malhar(bool mato) {
 		for (int y = 0; y <= maxY; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
 			const int i = x + 1 + (z + 1) * 18 + (y + 1) * 324, id = b[i]; if (!id || OCA[id]) continue; const int tipo = TIPOS[id], wx = X0 + x, wz = Z0 + z;
-			if (ARVORE[id]) { double s = (LS[i] ? LS[i] : LS[i + 324]) * 17, q = LQ[i] * 17, f = LF[i] * 17; Arvore(TRONCO[id] ? M.arv : M.pla, x, y, z, wx, wz, s, q, f, false).faz(ARVORE[id]); if (TRONCO[id]) Arvore(M.arvL, x, y, z, wx, wz, s, q, f, true).faz(ARVORE[id]); continue; }
+			if (ARVORE[id]) { double s = (LS[i] ? LS[i] : LS[i + 324]) * 17, q = LQ[i] * 17, f = LF[i] * 17; int forma = ARVORE[id];
+				if (forma == A::vagonete) { auto viz = [&](int k) { return ARVORE[b[i + k]]; }; forma = viz(1) == A::trilho_x || viz(-1) == A::trilho_x ? A::vagonete_x : viz(18) == A::trilho_z || viz(-18) == A::trilho_z ? A::vagonete_z : A::vagonete; } // alinha-se ao trilho vizinho e ganha o pedaço de trilho por baixo
+				Arvore(TRONCO[id] ? M.arv : M.pla, x, y, z, wx, wz, s, q, f, false).faz(forma); if (TRONCO[id]) Arvore(M.arvL, x, y, z, wx, wz, s, q, f, true).faz(forma); continue; }
 			if (tipo == 1) {
 				bool exposta = false;
 				for (int d = 0; d < 6; d++) {
@@ -154,7 +192,13 @@ struct Malhador {
 			else if (tipo == 2) {
 				const double a = acaso(3, wx, wz); const bool corda = id == B::corda; const Trecho &fr = FRUTOS[id]; for (int k = 0; k < fr.n; k++) caixinha(x, y, z, CXS[fr.de + k], i, -1, true);
 				if (TAPETE[id]) { int s = LS[i] * 17, q = LQ[i] * 17, f = LF[i] * 17, t = TEXB[id][0]; double h = y + .035; M.pla.v(x, h, z + 1, t, 6, 0, 0, s, q, f, 255); M.pla.v(x + 1, h, z + 1, t, 6, 16, 0, s, q, f, 255); M.pla.v(x + 1, h, z, t, 6, 16, 16, s, q, f, 255); M.pla.v(x, h, z, t, 6, 0, 16, s, q, f, 255); if (LADO[id] >= 0) cruz(x, y, z, LADO[id], i, 1, .46 + a * .1, a * 6, 2); }
-				else cruz(x, y, z, id == B::capim && b[i - 324] == B::relva_ouro ? T::capim_ouro : fr.n ? T::arbusto_vazio : TEXB[id][0], i, corda ? 1 : 1.1, id == B::capim ? .7 + a * .35 : 1, corda ? .785 : .5 + a * .6, corda || id == B::cristal ? 0 : 2);
+				else {
+					int tex = fr.n ? T::arbusto_vazio : TEXB[id][0]; double alt = 1;
+					if (id == B::capim) { // o alto vira médio se houver teto logo acima
+						int v = alturaCapim(wx, wz); if (v == 2 && VEDA[b[i + 324]]) v = 1; static const int TX[2][3] = { { T::capim_baixo, T::capim, T::capim_alto }, { T::capim_ouro_baixo, T::capim_ouro, T::capim_ouro_alto } }; static const double AL[3] = { .45, .9, 1.6 }; tex = TX[b[i - 324] == B::relva_ouro][v]; alt = AL[v] * (.85 + a * .3);
+					}
+					cruz(x, y, z, tex, i, corda ? 1 : 1.1, alt, corda ? .785 : .5 + a * .6, corda || id == B::cristal ? 0 : 2);
+				}
 			} else if (tipo == 3) {
 				const bool lv = LAVA[id] > 0; const uint8_t *NIV = lv ? LAVA : NIVEL; Saida &o = lv ? M.sol : M.agu; const int s = std::max(LS[i], LS[i + 324]) * 17, q = LQ[i] * 17, f = LF[i] * 17, cima = NIV[b[i + 324]]; double hs[4] = { 1, 1, 1, 1 }; if (!cima) { hs[0] = alturaAgua(i, -1, -1, NIV); hs[1] = alturaAgua(i, 1, -1, NIV); hs[2] = alturaAgua(i, 1, 1, NIV); hs[3] = alturaAgua(i, -1, 1, NIV); }
 				for (int d = 0; d < 6; d++) { const Face &F = FACES[d]; const int nb = b[i + F.pn]; if (NIV[nb] || (d != 2 && VEDA[nb]) || (d == 2 && cima)) continue; for (auto &C : CANTO) { int px = F.o[0] + F.u[0] * C[0] + F.v[0] * C[1], py = F.o[1] + F.u[1] * C[0] + F.v[1] * C[1], pz = F.o[2] + F.u[2] * C[0] + F.v[2] * C[1]; o.v(x + px, y + (py ? hs[px ? (pz ? 2 : 1) : pz ? 3 : 0] : 0), z + pz, TEXB[id][0], d, C[0] * 16, C[1] * 16, s, q, f, 255); } }
@@ -190,6 +234,7 @@ struct Longe {
 			else if (bio == 3) { tronco(3, .45, T::av_casca_gelo); gomo(3.4, 2.3, 6.2, 2.4, 5, T::av_gelo2); gomo(5.6, 1.6, 8.4, 4.9, 5, T::av_gelo, .6); } else { gomo(1.4, 1.1, 3.4, -.4, 5, T::av_casca_duna); gomo(4, 2.1, 5, 3.5, 5, T::av_oliva, .4); }
 		}
 	};
+	static int texSolo(int id) { return id == B::rocha ? T::rocha : id == B::barro ? T::barro : id == B::cinza ? T::cinza : id == B::terra ? T::terra : id == B::cascalho ? T::cascalho : id == B::areia ? T::areia : T::escoria; } // T[c.solo]
 	struct Cel { bool tem = false; double y = 0; int tex = 0, bio = 0; bool agua = false; };
 	void face(int d, double x, double y0, double z, double l, double y1, int tex, int a) { const Face &F = FACES[d]; for (auto &C : CANTO) { int p[3]; for (int e = 0; e < 3; e++) p[e] = F.o[e] + F.u[e] * C[0] + F.v[e] * C[1]; sol.v(x + p[0] * l, p[1] ? y1 : y0, z + p[2] * l, tex, d, C[0] * 64, C[1] * 64, 255, 0, 0, a); } }
 	void faz(double px, double pz, double raio, double furo) {
@@ -198,7 +243,7 @@ struct Longe {
 		auto pega = [&](int i, int j) -> Cel {
 			if (i < -n - 1 || j < -n - 1 || i > n || j > n) return {}; int k = (i + n + 1) * L + j + n + 1; if (feita[k]) return cel[k]; feita[k] = 1; double d = hipot((i + .5) * S + ox - px, (j + .5) * S + oz - pz); if (d < furo || d > raio) return cel[k];
 			const Col c0 = canto(i, j); double h = arred((c0.h + canto(i + 1, j).h + canto(i, j + 1).h + canto(i + 1, j + 1).h) / 4); int bio = c0.bio; bool agua = h < MAR && c0.sumi < 0, neve = c0.neve >= 0 ? c0.neve != 0 : h > MAR + 36;
-			int tex = agua ? T::agua : bio == 6 ? T::limo : bio == 7 ? (c0.brasa ? T::magma : T::escoria) : bio == 2 || bio == 5 ? T::areia : bio == 3 ? T::neve : bio == 4 ? (neve ? T::neve : T::rocha) : bio == 1 ? T::ouro_topo : T::relva_topo; return cel[k] = { true, agua ? MAR + .85 : h + 1, tex, bio, agua };
+			int tex = agua ? T::agua : bio == 6 ? T::limo : bio == 7 ? (c0.brasa ? T::magma : texSolo(c0.solo)) : bio == 2 || bio == 5 ? T::areia : bio == 3 ? T::neve : bio == 4 ? (neve ? T::neve : T::rocha) : bio == 1 ? T::ouro_topo : T::relva_topo; return cel[k] = { true, agua ? MAR + .85 : h + 1, tex, bio, agua };
 		};
 		static const int V[4][3] = { { 0, 1, 0 }, { 1, -1, 0 }, { 4, 0, 1 }, { 5, 0, -1 } };
 		for (int i = -n; i < n; i++) for (int j = -n; j < n; j++) {

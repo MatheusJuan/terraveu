@@ -12,7 +12,10 @@ static func _p(l: Array, q: float) -> float:
 
 func _roda() -> void:
 	var semente := "4242"
-	for a in OS.get_cmdline_user_args(): if a.is_valid_int(): semente = a
+	var folga := 0
+	for a in OS.get_cmdline_user_args():
+		if a.is_valid_int(): semente = a
+		elif a.begins_with("--folga="): folga = int(a.trim_prefix("--folga=")) # µs por quadro para receber chunks: para comparar
 	Salvar.pasta = "user://prova-corrida"
 	alfa = load("res://cenas/alfa.tscn").instantiate()
 	root.add_child(alfa)
@@ -21,6 +24,8 @@ func _roda() -> void:
 	Salvar.criarMundo("Corrida", semente, 1)
 	while not J.pronto and Time.get_ticks_msec() - ini < 60000: await process_frame
 	var m: Dictionary = alfa.terreno.medidas
+	if folga: alfa.terreno.folga = folga
+	print("folga por quadro: %d µs" % alfa.terreno.folga)
 	print("abrir: %d ms até jogar; %d chunks gerados, %d malhas" % [Time.get_ticks_msec() - ini, m.lidos, m.malhados])
 	_custo(m)
 	J.estado = "jogo"

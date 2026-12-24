@@ -55,7 +55,7 @@ func _luz(m: Mundo, r: Dictionary) -> Array: return r.ordem.map(func(o): return 
 func _init() -> void:
 	Blocos.carregar()
 	var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/provas/mundo/regras.json"))
-	var b := FileAccess.get_file_as_bytes("res://gerado/provas/mundo/chunks.gz").decompress(36864 * r.ordem.size(), FileAccess.COMPRESSION_GZIP)
+	var b := FileAccess.get_file_as_bytes("res://gerado/provas/mundo/chunks.gz").decompress(36864 * 4 * r.ordem.size(), FileAccess.COMPRESSION_GZIP).to_int32_array()
 	var m := Mundo.new()
 	var t := Time.get_ticks_msec()
 	for i in r.ordem.size(): m.entrar(int(r.ordem[i][0]), int(r.ordem[i][1]), b.slice(i * 36864, i * 36864 + 36864), int(r.ordem[i][2]))

@@ -61,6 +61,7 @@ func _initialize() -> void:
 	await process_frame # só depois do primeiro quadro a câmera está numa janela
 	var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/provas/oficios/corpo.json"))
 	var luz := Vector3(g.luz[0], g.luz[1], g.luz[2])
+	Blocos.carregar()
 	Partes.carregar()
 	Gente.usarAparencia()
 	var cam := Camera3D.new()
@@ -111,15 +112,39 @@ func _initialize() -> void:
 		elif c.tipo == "mao":
 			laco.set("tempo", 9.3)
 			var s = {"k": c.k, "n": 1} if c.k else null
-			J.j = jogador([s, {"k": "lasca", "n": 1}], {"k": "peito_cobre", "n": 1, "mk": 2} if c.peito else null)
+			J.j = jogador([s, {"k": "lasca", "n": 1}], {"k": "peito_cobre", "n": 1, "mk": 2} if c.get("peito") else null)
 			J.golpe = c.golpe
-			J.comendo = 1.0 if c.comendo else null
-			J.tiro = {"t": c.tiro} if c.tiro else null
+			J.comendo = 1.0 if c.get("comendo") else null
+			J.tiro = {"t": c.tiro} if c.get("tiro") else null
 			J.troca = .9
 			J.modo = c.modo
-			J.alvo = null
+			J.atq = c.get("atq")
+			J.minera = {"p": 0.0} if c.get("minera") else null
+			J.alvo = {"x": 2, "y": 50, "z": 1, "n": [0, 1, 0]} if c.get("minera") else null
 			J.pesca = null
 			compara(c.nome, 0, c.quadros[0][1], roda(func(): Maos.desenharMaos(9.3, s)))
+			J.atq = null
+		elif c.tipo == "viajante":
+			var s = {"k": c.k, "n": 1} if c.k else null
+			J.j = jogador([s, {"k": "lasca", "n": 1}], null)
+			J.j.merge({"chao": true, "v": Vector3.ZERO, "barco": null}, true)
+			J.modo = c.modo
+			J.atq = c.atq
+			J.golpe = 1.0
+			J.recuo = 4.0
+			J.tiro = null
+			Gente.EU.erase("_e")
+			var esperados := {}
+			for q in c.quadros: esperados[int(q[0])] = q[1]
+			var t := 6.0
+			for i in 28:
+				t += .025
+				J.atq.p = i / 27.0
+				J.golpe = maxf(.02, J.golpe - .025 * 3.3)
+				laco.set("tempo", t)
+				var l := roda(func(): Corpo_.desenharViajante(t, s, .025))
+				if esperados.has(i): compara(c.nome, i, esperados[i], l)
+			J.atq = null
 		elif c.tipo == "mercador":
 			var m := {"tipo": c.mercador, "falando": false, "semente": 2.1}
 			var esperados := {}
@@ -133,6 +158,14 @@ func _initialize() -> void:
 			var o := Corpo_.poseGolpe(f, i / 20.0)
 			for e in o:
 				if absf(o[e] - g.golpes[f][i][e]) > 1e-5: erra("poseGolpe " + f, "%s em %d" % [e, i])
+	for f in g.ataques:
+		for q in g.ataques[f]:
+			for i in 41:
+				var o := Corpo_.poseAtaque({"tipo": f, "antes": q[0], "fim": q[0] + .2}, i / 40.0)
+				for e in o:
+					if absf(o[e] - q[1][i][e]) > 1e-5: erra("poseAtaque " + f, "%s em %d" % [e, i])
+	for k in Dados.ler("itens"): # todo item tem ícone; o de criatura é o retrato
+		if not Partes.icone("retrato/" + k.substr(4) if k.begins_with("ovo_") else k): erra("ícone", k)
 	for v in g.validas:
 		if JSON.stringify(Gente.aparenciaValida(v[0]), "", true) != JSON.stringify(v[1], "", true): erra("aparenciaValida", str(v[0]))
 	for k in ruins: print("FALHOU ", k, ": ", ruins[k])

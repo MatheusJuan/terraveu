@@ -76,7 +76,7 @@
 	}
 
 	/* ---------- a cratera da Fênix ---------- */
-	static constexpr double PISO_F = 26, TERCO = PI * 2 / 3, FOLGA = 54, CELA = 480, R_NINHO = 2.6, R_PONTA = 4.4, R_LAGO = 8.6, R_BEIRA = 10.2, R_ANEL = 19, R_BORDA = 22.4, R_RAMPA = 47, RAMPA = TERCO / 4, POUSO_R = 14.6, POUSO_ALTO = 3.3, POUSO_DEGRAU = 4.7, PILAR_R = 16.4, PILAR_RAIO = 1.4, CHIFRE = 17;
+	static constexpr double PISO_F = 26, TERCO = PI * 2 / 3, FOLGA = 54, CELA = 480, R_NINHO = 2.9, R_PONTA = 4.4, R_LAGO = 8.6, R_BEIRA = 10.2, R_ANEL = 19, R_BORDA = 22.4, R_RAMPA = 47, RAMPA = TERCO / 4, POUSO_R = 14.6, POUSO_ALTO = 3.3, POUSO_DEGRAU = 4.7, PILAR_R = 16.4, PILAR_RAIO = 1.4, CHIFRE = 17;
 	static double LINGUA(int i) { return i == 0 ? 0 : i == 1 ? TERCO : 2 * TERCO; }
 	struct UV { double u, v; };
 	static UV naRampa(const Cratera &l, double x, double z) { double a = l.giro + RAMPA, X = x - l.x, Z = z - l.z; return { X * std::cos(a) + Z * std::sin(a), Z * std::cos(a) - X * std::sin(a) }; }
@@ -121,6 +121,18 @@
 
 	/* ---------- o Observatório do Guardião ---------- */
 	static const int REG_O = 448; static constexpr double PISO_O = 15.6, MURO = 17.4, PATIO = 23;
+	// A entrada precisa se vencer a pé: refaz, só com as alturas, o chão que erguerObs() vai deixar e recusa o lado em que algum passo passa de um bloco ou cai numa boca de gruta.
+	bool sobeAPe(int x, int z, double y, int dx, int dz) {
+		for (int v : { -2, 0, 2 }) {
+			bool tem = false; double antes = 0;
+			for (int u = 36; u >= 16; u--) {
+				const int X = x + u * dx - v * dz, Z = z + u * dz + v * dx; const double h = coluna(X, Z).h, t = std::max(0.0, u - PATIO), falta = 2 * std::fabs(h - y); const bool natural = u >= 35 || (t > 0 && t >= falta); const double chao = natural ? h + 1 : y + 1 + (h > y ? .5 : -.5) * std::min(t, falta);
+				if ((natural && cavado(X, h, Z)) || (tem && std::fabs(chao - antes) > 1)) return false; antes = chao; tem = true;
+			}
+			if (antes != y + 1) return false;
+		}
+		return true;
+	}
 	const Obs *lugarObs(i64 rx, i64 rz) {
 		i64 k_ = par(rx, rz); { auto it = observatorios.find(k_); if (it != observatorios.end()) return it->second.v.get(); } auto guarda = [&](std::shared_ptr<Obs> s) { auto &t = observatorios[k_]; t.feito = true; t.v = s; return s.get(); };
 		if (Sorteio(mistura(seed ^ 0x51ac, rx, rz))() > .5) return guarda(nullptr); Sorteio r(mistura(seed ^ 0x51ab, rx, rz)); auto bom = [](const Col &c) { return c.bio == BIO::CAMPINA || c.bio == BIO::RUBRO || c.bio == BIO::GEADA; };
@@ -130,7 +142,7 @@
 			for (int k = 0; k < 40 && ok; k++) { double a = k * .7854 + (k >> 3) * .4, d = 26 + (k >> 3) * 12; Col q = coluna(arred(x + std::cos(a) * d), arred(z + std::sin(a) * d)); if ((!bom(q) && !(q.bio == BIO::PRAIA && k > 15)) || q.mancha_t) ok = false; } if (!ok) continue;
 			if (!livre(GUARDIAO, x, z, 64)) continue; for (auto m : minasPerto(x, z)) if (hipot(m->x - x, m->z - z) < 40) ok = false; for (auto e : estruturasPerto(x, z)) if (hipot(e->x - x, e->z - z) < 34) ok = false; if (!ok) continue;
 			for (auto s : cavernasPerto(x, z)) if (hipot(s->ent[0] - x, s->ent[2] - z) < 44 || doTunel(*s, [&](double X, double Z) { return hipot(X - x, Z - z); }) < 24) ok = false; if (!ok) continue;
-			double y = arred(soma / 24), me = 0; int mx = 0, mz = 0; bool tem = false; static const int V[4][2] = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }; for (auto &v : V) { double e = 0; for (int d = 20; d <= 32; d += 3) e = std::max(e, std::fabs(coluna(x + v[0] * d, z + v[1] * d).h - y)); if (!tem || e < me) { tem = true; me = e; mx = v[0]; mz = v[1]; } } if (me > 5) continue;
+			double y = arred(soma / 24), me = 0; int mx = 0, mz = 0; bool tem = false; static const int V[4][2] = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }; for (auto &v : V) { double e = 0; for (int d = 20; d <= 32; d += 3) e = std::max(e, std::fabs(coluna(x + v[0] * d, z + v[1] * d).h - y)); if (e <= 5 && (!tem || e < me) && sobeAPe(x, z, y, v[0], v[1])) { tem = true; me = e; mx = v[0]; mz = v[1]; } } if (!tem) continue;
 			return guarda(std::make_shared<Obs>(Obs{ x, z, y, mx, mz }));
 		}
 		return guarda(nullptr);
@@ -160,4 +172,19 @@
 		}
 		for (int k = 0; k < 16; k++) { double a = (k + .5) * PI / 8, u = std::cos(a) * 14.1, v = std::sin(a) * 14.1; int X = chao_(x + .5 + u * dx - v * dz), Z = chao_(z + .5 + u * dz + v * dx); if (X >= x0 && X < x0 + 16 && Z >= z0 && Z < z0 + 16) o.por(X, y + 1, Z, B::cristalao_v, vazio); }
 		return topo;
+	}
+
+	/* ---------- blocos de paisagem (90-blocos) ---------- */
+	// O terreno é o mesmo; só troca de que ele é feito. Chunk que já tinha obra antes destes blocos fica como estava.
+	void paisagem(Obrando &o) {
+		const int x0 = o.x0, z0 = o.z0; const Bl *b = o.b; if (!livre(BLOCOS, x0 + 8, z0 + 8, 7)) return;
+		for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
+			const int X = x0 + x, Z = z0 + z, i = x | z << 4; const Col c = coluna(X, Z); const int h = (int)c.h, bio = c.bio; if (h < 2 || h >= H - 1) continue;
+			auto troca = [&](int y, int novo, int v1, int v2) { o.por(X, y, Z, novo, [=](int id) { return id == v1 || id == v2; }); }; auto mancha = [&](double s, double k) { return R.n2(X / s + k, Z / s - k); }; const bool livreEmCima = !b[i | (h + 1) << 8];
+			if (bio == BIO::DUNAS) { for (int y = std::max(2, h - 14); y < h; y++) troca(y, B::arenito, B::areia, B::rocha); }
+			else if (bio == BIO::RUBRO) { if (livreEmCima && mancha(9, 41) + acaso(seed + 901, X, Z) * .25 > .3) troca(h, B::folhico, B::relva_ouro, B::relva); }
+			else if (bio == BIO::PICO) { for (int y = std::max(MAR + 26, h - 24); y <= h; y++) if (std::sin((y + mancha(23, 7) * 5) * .7) > .25) troca(y, B::ardosia, B::rocha, B::rocha); }
+			else if (bio == BIO::GEADA) { for (int y = std::max(2, h - 3); y < h; y++) troca(y, B::neve_dura, B::terra, B::rocha); if (livreEmCima && mancha(14, 87) > .38) troca(h, B::neve_dura, B::relva_neve, B::relva_neve); }
+			else if (bio == BIO::VULCAO) { if (livreEmCima && mancha(11, 133) + acaso(seed + 902, X, Z) * .15 > .42) troca(h, B::obsidiana, B::escoria, B::rocha); }
+		}
 	}

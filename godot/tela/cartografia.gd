@@ -15,7 +15,7 @@ static func amostrar(cx: int, cz: int) -> void:
 	var u := PackedByteArray()
 	u.resize(128)
 	var q: Mundo.Chunk = J.m.chunk(cx, cz) # acima do topo só há ar: desce dali, lendo direto do chunk
-	var blocos := q.b
+	var blocos: PackedInt32Array = q.b
 	for a in 8:
 		for b in 8:
 			var i := a * 2 + 1 | (b * 2 + 1) << 4
@@ -25,7 +25,7 @@ static func amostrar(cx: int, cz: int) -> void:
 				id = blocos[i | y << 8]
 				if id and Blocos.TIPO[id] != 2: break
 				y -= 1
-			u[b * 8 + a] = id
+			u[b * 8 + a] = id & 255 # um byte por amostra, como no jogo
 			u[64 + b * 8 + a] = y
 	var k := "%d,%d" % [cx, cz]
 	var v := Marshalls.raw_to_base64(u)

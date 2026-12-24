@@ -17,6 +17,14 @@ static func CH_alto(p: Vector3, longe := 48.0) -> float: return Ve.trava(1.1 - C
 static func CH_treme(v: float, p = null) -> void: CH.tremor = maxf(CH.tremor, v * CH_alto(p, 40) if p != null else v)
 
 # ---------- o chão ----------
+# Areia, ou chão de fronteira que é pelo menos metade areia (mixABD: biomas A e B, 2 é areia; D é a parte de B em quartos).
+# Sem isto, o sino que cai no gradiente entre biomas acorda o verme e ele desiste por não achar por onde sair.
+static func CH_areia(id: int) -> bool:
+	if id == Blocos.num.areia: return true
+	var k: String = Blocos.lista[id].k
+	if not k.begins_with("mix") or k.length() != 6: return false
+	var parte := int(k[5]) / 4.0
+	return (parte if k[4] == "2" else 1 - parte if k[3] == "2" else 0.0) >= .5
 static func CH_solo(fx: float, fz: float) -> Dictionary:
 	var x := floori(fx)
 	var z := floori(fz)
@@ -33,7 +41,7 @@ static func CH_solo(fx: float, fz: float) -> Dictionary:
 		if obra and (v or y <= h) and Construir.posto(x, y, z): limpo = false
 		elif y > h and (Blocos.SOLIDO[v] and v != Blocos.num.espinheiro and not Blocos.lista[v].tronco or Blocos.NIVEL[v]): limpo = false
 		y += 1
-	c = {"y": h + 1, "limpo": limpo, "ok": limpo and J.m.pegar(x, h, z) == Blocos.num.areia}
+	c = {"y": h + 1, "limpo": limpo, "ok": limpo and CH_areia(J.m.pegar(x, h, z))}
 	if pronto != null: CH.solo[k] = c
 	return c
 static func CH_chao(x: float, z: float) -> int: return CH_solo(x, z).y

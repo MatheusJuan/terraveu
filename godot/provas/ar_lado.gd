@@ -14,9 +14,12 @@ func _roda() -> void:
 	if r.cenas.any(func(c): return c.has("mundo")): await _abre_mundo()
 	r.cenas = r.cenas.filter(func(c): return not c.has("alfa"))
 	for c in r.cenas:
-		if c.has("mundo"): await _no_mundo(c)
+		if c.has("mundo"):
+			_poe_vitrine({})
+			await _no_mundo(c)
 		else:
 			if terreno: terreno.visible = false
+			_poe_vitrine(c)
 			for i in 8:
 				_monta(c)
 				await process_frame
@@ -65,9 +68,29 @@ func _abre_mundo() -> void:
 	J.estado = "foto" # como do outro lado: a geada é uma camada à parte, que a foto do jogo não pega
 	J.criativo = true
 
-func _no_mundo(c: Dictionary) -> void:
-	terreno.visible = true
-	var nivel: String = c.get("qual", "media")
+# As malhas de vitrine.mjs, sombreadas como as do terreno.
+var _vitrines := {}
+var _vitrine: Node3D
+func _poe_vitrine(c: Dictionary) -> void:
+	if _vitrine: _vitrine.free()
+	_vitrine = null
+	if not c.has("vitrine"): return
+	if _vitrines.is_empty(): _vitrines = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/provas/ar/vitrine.json"))
+	Texturas.carregar()
+	_no_nivel(c.get("qual", "media"))
+	_vitrine = Node3D.new()
+	tela.mundo.add_child(_vitrine)
+	for q in _vitrines[c.vitrine]:
+		var b := func(k: String) -> PackedByteArray: return Marshalls.base64_to_raw(q[k])
+		var m := ArrayMesh.new()
+		Malhas.juntar(m, b.call("p").to_vector3_array(), b.call("d"), b.call("l"), "terreno" if q.k == "sol" else "planta")
+		var i := MeshInstance3D.new()
+		i.mesh = m
+		i.position = Vector3(q.cx * 16, 0, q.cz * 16)
+		i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if q.k == "sol" or Terreno.sombra_das_plantas() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_vitrine.add_child(i)
+
+func _no_nivel(nivel: String) -> void:
 	if nivel != _nivel:
 		_nivel = nivel
 		J.OP.qual = nivel
@@ -76,7 +99,11 @@ func _no_mundo(c: Dictionary) -> void:
 		tela.escala = 1.0
 		tela.ajustar()
 		Malhas.preparar(q.relevo, q.ssr)
-		terreno.mudar_qualidade(7, q.mato, q.longe)
+		if terreno: terreno.mudar_qualidade(7, q.mato, q.longe)
+
+func _no_mundo(c: Dictionary) -> void:
+	terreno.visible = true
+	_no_nivel(c.get("qual", "media"))
 	tela.camera.position = _v(c.p)
 	tela.camera.rotation = Vector3(c.olhar, c.giro, 0)
 	tela.camera.fov = 74
