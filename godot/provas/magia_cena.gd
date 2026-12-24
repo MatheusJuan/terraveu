@@ -20,6 +20,7 @@ func _vai() -> void:
 	await process_frame
 	Malhas.preparar(18)
 	Desenho.abrir(tela.mundo)
+	Boneco.raiz = tela.mundo
 	tela.mundo.add_child(MagiasDesenho.new())
 	var chao := MeshInstance3D.new()
 	chao.mesh = _chao(26)
@@ -43,7 +44,7 @@ func _vai() -> void:
 			J.mobs.append(m)
 			return m}
 	# Guardião: [nome, golpe, fração da vida, segundos depois de pedido]
-	for q in [["gu-parado", "", 1.0, 0.0], ["gu-selo", "selo", 1.0, 1.75], ["gu-feixe", "feixe", 1.0, 2.75], ["gu-campo", "campo", .6, 3.4], ["gu-chuva", "chuva", .6, 2.75], ["gu-final", "selo+feixe", .3, 1.45], ["gu-soco", "soco", 1.0, .72], ["gu-passo", "passo", 1.0, .6]]:
+	for q in [["gu-parado", "", 1.0, 0.0], ["gu-selo", "selo", 1.0, 1.75], ["gu-feixe", "feixe", 1.0, 2.75], ["gu-campo", "campo", .6, 3.4], ["gu-chuva", "chuva", .6, 2.75], ["gu-portal", "portais", .6, 2.2], ["gu-final", "selo+feixe", .3, 1.45], ["gu-soco", "soco", 1.0, .72], ["gu-passo", "passo", 1.0, .6]]:
 		if so and not q[0] in so: continue
 		Guardiao.abrir()
 		Magias.abrir()
@@ -95,7 +96,10 @@ func _vai() -> void:
 			para = P + Vector3(0, 1.5, 0)
 			de = P + Vector3(8, 4, 5)
 		await _foto(q[0], de, para, 60)
-	Desenho.soltar()
+	await process_frame # a última foto acorda dentro do desenho; soltar a cena ali derruba o Godot
+	tela.free() # solta Ar e Desenho; o resto é o que a cena principal solta ao sair
+	Malhas.materiais.clear()
+	Texturas.soltar()
 	quit()
 func _anda(seg: float, cada = null) -> void:
 	for i in int(seg * 60):
@@ -132,7 +136,7 @@ func _foto(nome: String, de: Vector3, para: Vector3, campo: float) -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [saida, nome], .9)
-	print("foto ", nome, " ", CH.m.ch.estado if CH.m else "", " luzes ", M.MG_luzN)
+	print("foto ", nome, " ", CH.m.ch.estado if CH.m else "", " luzes ", M.MG_luzN, " sombras ", M.MG_vultos.size())
 func eixo(c, a, d) -> bool:
 	c.p[a] += d
 	if a == 1 and c.p.y < 40:

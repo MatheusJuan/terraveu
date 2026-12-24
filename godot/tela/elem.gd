@@ -75,6 +75,10 @@ var oculto: bool:
 		mudou()
 
 func mudou() -> void: if pag: pag.sujar(self)
+func _filhos_mudaram() -> void: # entrou ou saiu alguém: estilo (:empty, :last-child) e tamanho
+	if not pag: return
+	pag.sujar(self)
+	pag.retracar(self)
 
 func tem(c: String) -> bool: return classes.has(c)
 func classe(c: String, sim = null) -> void:
@@ -128,15 +132,14 @@ var texto: String:
 			t.tag = "#t"
 			t.cru = v
 			entrar(t)
-		mudou()
+		_filhos_mudaram()
 
 var html: String:
 	get: return ""
 	set(v):
 		esvaziar()
 		for f in ler(v): entrar(f)
-		mudou()
-		if pag: pag.estrutura()
+		_filhos_mudaram()
 
 func esvaziar() -> void:
 	for f in filhos: f.soltar()
@@ -160,15 +163,13 @@ func juntar(texto_html: String, no_comeco := false) -> void: # insertAdjacentHTM
 	for f in ler(texto_html):
 		entrar(f, i if no_comeco else -1)
 		i += 1
-	mudou()
-	if pag: pag.estrutura()
+	_filhos_mudaram()
 func sair() -> void:
 	if not pai: return
 	var p := pai
 	p.filhos.erase(self)
 	soltar()
-	p.mudou()
-	if p.pag: p.pag.estrutura()
+	p._filhos_mudaram()
 
 var criancas: Array[Elem]:
 	get: return filhos.filter(func(f): return not f.pseudo and f.tag != "#t")
