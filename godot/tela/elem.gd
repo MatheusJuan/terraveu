@@ -60,6 +60,7 @@ var ci := {} # itens de desenho
 var anim := {}
 var guarda = null # de quem montou a tela, para não procurar de novo
 var campo: Control # LineEdit de um input de texto
+var fonte = null # o html que montou os filhos, enquanto eles ainda servem para ele
 
 func irmao(d: int) -> Elem:
 	if not pai: return null
@@ -173,7 +174,14 @@ var html: String:
 		for f in ler(v): entrar(f)
 		_filhos_mudaram()
 
+# Como html =, mas fica com os filhos que a mesma origem já montou. Devolve se montou de novo.
+func refaz(v: String) -> bool:
+	if fonte == v: return false
+	html = v
+	fonte = v
+	return true
 func esvaziar() -> void:
+	fonte = null
 	for f in filhos: f.soltar()
 	filhos.clear()
 func soltar() -> void:
@@ -192,6 +200,7 @@ func _pagina(p: Pagina) -> void:
 	for f in filhos: f._pagina(p)
 func juntar(texto_html: String, no_comeco := false) -> void: # insertAdjacentHTML
 	var i := 0
+	fonte = null
 	for f in ler(texto_html):
 		entrar(f, i if no_comeco else -1)
 		i += 1

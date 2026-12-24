@@ -4,7 +4,8 @@ extends Control
 #   sujar(e) → estilo de novo; se algo de tamanho mudou, retraça do ponto em que muda até onde o tamanho volta a ser o mesmo; senão, só repinta.
 #   atualizar() faz tudo o que ficou pendente. _process já chama uma vez por quadro.
 
-const SO_PINTA := {"color": 1, "background": 1, "background-image": 1, "background-size": 1, "background-position": 1, "background-repeat": 1, "opacity": 1, "transform": 1, "transform-origin": 1, "translate": 1, "box-shadow": 1, "text-shadow": 1, "border-top-color": 1, "border-right-color": 1, "border-bottom-color": 1, "border-left-color": 1, "border-radius": 1, "fill": 1, "stroke": 1, "filter": 1, "mask": 1, "visibility": 1, "cursor": 1, "pointer-events": 1, "outline": 1, "outline-offset": 1, "animation": 1, "animation-delay": 1, "transition": 1, "clip-path": 1, "backdrop-filter": 1, "text-decoration": 1, "z-index": 1, "accent-color": 1, "_id": 1, "_puro": 1, "_v": 1, "_mold": 1, "_dono": 1}
+const SO_PINTA := {"color": 1, "background": 1, "background-image": 1, "background-size": 1, "background-position": 1, "background-repeat": 1, "opacity": 1, "transform": 1, "transform-origin": 1, "translate": 1, "box-shadow": 1, "text-shadow": 1, "border-top-color": 1, "border-right-color": 1, "border-bottom-color": 1, "border-left-color": 1, "border-radius": 1, "fill": 1, "stroke": 1, "filter": 1, "mask": 1, "visibility": 1, "cursor": 1, "pointer-events": 1, "outline": 1, "outline-offset": 1, "animation": 1, "animation-delay": 1, "transition": 1, "clip-path": 1, "backdrop-filter": 1, "text-decoration": 1, "z-index": 1, "accent-color": 1, "_v": 1}
+const DE_CASA := {"_id": 1, "_puro": 1, "_mold": 1, "_dono": 1} # contas do porte: não mudam o que se vê
 const LUGAR := {"left": 1, "right": 1, "top": 1, "bottom": 1}
 var css := Css.new()
 var raiz: Elem
@@ -80,6 +81,7 @@ func solta_ci(e: Elem) -> void:
 	if e.ci: Pintura.solta(e)
 # As variáveis estáticas vivem mais que o servidor de vídeo e o de som: o que é deles sai antes.
 func _exit_tree() -> void:
+	esvaziar_gaveta()
 	if raiz: raiz.soltar()
 	raiz = null
 	Pintura.larga()
@@ -95,11 +97,11 @@ static func _nivel(a: Dictionary, b: Dictionary) -> int:
 	if is_same(a, b): return 0
 	var n := 0
 	for k in b:
-		if a.get(k) != b[k]:
+		if a.get(k) != b[k] and not DE_CASA.has(k):
 			var m := 1 if SO_PINTA.has(k) else 2 if LUGAR.has(k) else 3
 			if m > n: n = m
 	for k in a:
-		if not b.has(k):
+		if not b.has(k) and not DE_CASA.has(k):
 			var m := 1 if SO_PINTA.has(k) else 2 if LUGAR.has(k) else 3
 			if m > n: n = m
 	if n == 2 and not b.get("position", "static") in ["absolute", "fixed"]: n = 3
@@ -112,6 +114,7 @@ func _estilo(e: Elem, pai: Dictionary, casar: bool) -> void:
 	var n := 3 if antes.is_empty() else _nivel(antes, cs)
 	var herda: bool = casar or antes.is_empty() or not is_same(antes.get("_v"), cs._v)
 	if not herda and n: for k in Css.HERDA: if antes.get(k) != cs.get(k): herda = true
+	if n == 0 and is_same(e._pcs, antes): e._pcs = cs # o desenho que está lá serve
 	e.cs = cs
 	if n:
 		if n == 1: _repinta[e] = true
@@ -130,6 +133,9 @@ func _estilo(e: Elem, pai: Dictionary, casar: bool) -> void:
 			if f.cs.get("display") != "none":
 				f.cs = {"display": "none"}
 				_marca(e)
+			continue
+		if _volta and f == _volta.p and e._sig == _volta.sig and is_same(cs, _volta.cs):
+			_volta.ok = true
 			continue
 		_estilo(f, cs, casar)
 func _pseudos(e: Elem, cs: Dictionary) -> void:
@@ -170,6 +176,7 @@ func atualizar() -> void:
 	var t0 := Time.get_ticks_usec()
 	if _tudo:
 		_tudo = false
+		esvaziar_gaveta()
 		Css.vw = size.x
 		Css.vh = size.y
 		css.limpar()
@@ -227,6 +234,9 @@ func _retraca() -> void:
 	var ini := {}
 	for e: Elem in l:
 		if not e.pag or _some(e.pai): continue
+		if Tracado.fora(e) and Tracado.some(e) and (e._pcs == null or e._pcs.get("position", "static") in ["absolute", "fixed"]): # sumiu, e nunca ocupou lugar: ninguém em volta muda
+			_apagar(e)
+			continue
 		if not l[e]: # só mudou de lugar
 			if not e.ci.has("r"): continue
 			if _depende(e): ini[e] = true
@@ -292,7 +302,7 @@ func _absolutos(e: Elem) -> void:
 	for f in e.filhos:
 		if f.tag == "#t" or Tracado.some(f): continue
 		if Tracado.fora(f): Tracado.poe_absoluto(f)
-		_absolutos(f)
+		if not _pronto(f): _absolutos(f)
 
 # ---------- pintura ----------
 func _no_de(e: Elem) -> RID:
@@ -326,7 +336,7 @@ func _pintar(e: Elem, no: RID, ordem: int, tudo := false) -> void:
 		if e.ci.has("s"): Pintura.rolagem(e)
 		if e.filhos.any(func(f): return f.tag == "#t"): Pintura.conteudo(e)
 	_por_campo(e)
-	if e.filhos.is_empty(): return
+	if e.filhos.is_empty() or _pronto(e): return
 	var no_ := _no_de(e.filhos[0])
 	var i := 0
 	for f in e.filhos:
@@ -356,6 +366,82 @@ func _apagar(e: Elem) -> void:
 	_vivos.erase(e)
 	e.anim = {}
 	if e.ci: Pintura.solta(e)
+
+# ---------- gaveta ----------
+# O painel que fecha sai da página inteiro, com estilo, traçado e desenho, e volta na hora se a mesma tela abrir de novo. A chave é o html que o montou.
+var _gaveta := {} # html → {p: painel, sig, cs: do pai quando saiu, w, h}
+var _volta := {} # o que está voltando agora; ok: o estilo de dentro ainda vale
+func _pronto(e: Elem) -> bool: return not _volta.is_empty() and e == _volta.p and _volta.get("ok", false) and e._feito and e.w == _volta.w and e.h == _volta.h
+func guardar(t: Elem) -> void:
+	var v = t.fonte
+	if v == null or t.filhos.size() != 1 or _tudo: return _joga(t)
+	var p := t.filhos[0]
+	_cursor_em(null)
+	focar(null)
+	_descansa(p)
+	atualizar() # nada fica pendente lá dentro
+	if not p.ci.has("r") or fixos.keys().any(func(f): return _dentro_de(f, {p: true})): return _joga(t)
+	_destaca(p)
+	_trans = _trans.filter(func(d): return d.e.pag)
+	RenderingServer.canvas_item_set_parent(p.ci.r, RID())
+	p.pai = null
+	t.filhos.clear()
+	t.fonte = null
+	t._filhos_mudaram()
+	_gaveta[v] = {"p": p, "sig": t._sig, "cs": t.cs, "w": p.w, "h": p.h}
+	if _gaveta.size() > 3: _larga(_gaveta.keys()[0])
+func _joga(t: Elem) -> void: t.html = ""
+func tirar(t: Elem, v: String) -> bool:
+	if _tudo or not _gaveta.has(v): return false
+	_volta = _gaveta[v]
+	_gaveta.erase(v)
+	var p: Elem = _volta.p
+	t.esvaziar()
+	t.entrar(p)
+	t.fonte = v
+	t._filhos_mudaram()
+	p._pcs = null # pendura de novo
+	atualizar()
+	_volta = {}
+	_acorda(p)
+	return true
+func esvaziar_gaveta() -> void: for v in _gaveta.keys(): _larga(v)
+func _larga(v: String) -> void:
+	var p: Elem = _gaveta[v].p
+	_gaveta.erase(v)
+	p._pagina(self)
+	p.soltar()
+func _descansa(e: Elem) -> void: # como nasceu: sem cursor em cima, sem rolagem
+	if e.sobre or e.preso or e.foco:
+		e.sobre = false
+		e.preso = false
+		e.foco = false
+		sujar(e)
+	if e.rola:
+		e.rola = 0
+		if e.ci.has("s"): Pintura.rolagem(e)
+	for f in e.filhos: _descansa(f)
+func _destaca(e: Elem) -> void:
+	if _vivos.has(e) or e.anim:
+		var som: bool = _vivos.get(e, {}).has("som")
+		_vivos.erase(e)
+		e.anim = {}
+		if e.ci.has("r"):
+			Pintura.lugar(e)
+			Pintura.opacidade(e)
+			if som: Pintura.caixa(e)
+	if e.campo:
+		e.campo.queue_free()
+		e.campo = null
+	if _apertado == e: _apertado = null
+	if _arrasta == e: _arrasta = null
+	e.pag = null
+	for f in e.filhos: _destaca(f)
+func _acorda(e: Elem) -> void: # animação e campo de texto recomeçam, como num painel novo
+	if not e.ci.has("r"): return
+	_anima(e)
+	_por_campo(e)
+	for f in e.filhos: _acorda(f)
 
 # ---------- animação ----------
 static func _seg(s: String) -> float: return s.to_float() / 1000.0 if s.ends_with("ms") else s.to_float()

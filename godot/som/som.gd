@@ -21,6 +21,7 @@ static var _rel := 0.0
 static var _acc := 0.0
 static var _lugar = null
 static var _espera := {}
+static var _filtros := {}
 
 static func monta(pai: Node) -> void:
 	if no: return
@@ -31,15 +32,26 @@ static func monta(pai: Node) -> void:
 		if AudioServer.get_bus_index(b) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
-	# Eco de caverna: fechado ao ar livre.
+	# Eco de caverna, fechado ao ar livre. O Godot não faz a convolução da sala do jogo: estes números dão a mesma energia e a mesma queda, medidas com provas/som_eco.gd.
 	_eco = AudioEffectReverb.new()
-	_eco.room_size = .75
-	_eco.damping = .6
+	_eco.room_size = .82
+	_eco.damping = .2
+	_eco.predelay_msec = 110 # a primeira rebatida
+	_eco.predelay_feedback = .4
 	_eco.wet = 0
 	_eco.dry = 1
-	AudioServer.add_bus_effect(AudioServer.get_bus_index("Efeitos"), _eco)
-	_barra("Chuva", AudioEffectLowPassFilter.new(), pow(10, .3 / 20)) # o Q do navegador é em dB no passa-baixa
-	_barra("Ventania", AudioEffectBandPassFilter.new(), 1.4 / 2) # e o passa-faixa do Godot dobra o Q
+	for b in ["Efeitos", "Ambiente"]: AudioServer.add_bus_effect(AudioServer.get_bus_index(b), _eco) # a pedra e o fundo da caverna também ecoam
+	# Ruído que passa por um filtro que se mexe: a brisa, o vento do clima e a chuva, que abafa debaixo de teto.
+	for q in [["Brisa", AudioEffectLowPassFilter.new(), 1.122], ["Vento", AudioEffectBandPassFilter.new(), .7], ["Chuva", AudioEffectLowPassFilter.new(), 1.035]]:
+		if AudioServer.get_bus_index(q[0]) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, q[0])
+		var i := AudioServer.get_bus_index(q[0])
+		AudioServer.set_bus_send(i, "Efeitos")
+		q[1].resonance = q[2] # o Q do navegador, na conta do Godot
+		q[1].db = AudioEffectFilter.FILTER_6DB
+		AudioServer.add_bus_effect(i, q[1])
+		_filtros[q[0]] = q[1]
 	_multi = _varios("Efeitos", 40)
 	_amb = _varios("Ambiente", 24)
 	_tema = AudioStreamPlayer.new()
@@ -52,19 +64,6 @@ static func monta(pai: Node) -> void:
 		_info = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/som/som.json"))
 		_bytes = FileAccess.get_file_as_bytes("res://gerado/som/som.gz").decompress(int(_info.bytes), FileAccess.COMPRESSION_GZIP)
 	volumes()
-# Barramento de um som só, que passa por um filtro antes de chegar aos efeitos.
-static func _barra(nome: String, filtro: AudioEffectFilter, q: float) -> void:
-	if AudioServer.get_bus_index(nome) >= 0: return
-	AudioServer.add_bus()
-	var i := AudioServer.bus_count - 1
-	AudioServer.set_bus_name(i, nome)
-	AudioServer.set_bus_send(i, "Efeitos")
-	filtro.resonance = q
-	AudioServer.add_bus_effect(i, filtro)
-static func _corta(barra: String, hz: float, tau: float) -> void: # leva o filtro até lá, no passo de setTargetAtTime
-	var f: AudioEffectFilter = AudioServer.get_bus_effect(AudioServer.get_bus_index(barra), 0)
-	f.cutoff_hz += (hz - f.cutoff_hz) * _passo(tau)
-static func _passo(tau: float) -> float: return 1 - exp(-no.get_process_delta_time() / tau)
 static func desmonta() -> void:
 	_encerra(true)
 	no = null
@@ -73,6 +72,7 @@ static func desmonta() -> void:
 	_tema = null
 	_entrada = null
 	_eco = null
+	_filtros.clear()
 	_lacos.clear()
 	_ondas.clear()
 	_feitos.clear()
@@ -92,9 +92,17 @@ static func volumes() -> void:
 		AudioServer.set_bus_mute(i, q[1] <= 0)
 
 # ---------- ondas ----------
-static func tem(nome: String) -> bool: return _info.has("sons") and _info.sons.has(nome)
+static func tem(nome: String) -> bool: return nome == "branco" or _info.has("sons") and _info.sons.has(nome)
 static func _onda(nome: String) -> AudioStreamWAV: # uma das gravações daquele som, sorteada
 	if not tem(nome): return null
+	if nome == "branco" and not _ondas.has(nome): # dois segundos de ruído, como Som.ruido
+		var w := AudioStreamWAV.new()
+		w.mix_rate = HZ
+		w.format = AudioStreamWAV.FORMAT_16_BITS
+		w.data = Crypto.new().generate_random_bytes(HZ * 4)
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_end = HZ * 2
+		_ondas[nome] = [w]
 	if not _ondas.has(nome):
 		var d: Dictionary = _info.sons[nome]
 		var l := []
@@ -268,10 +276,16 @@ static func _filtro(c: PackedFloat64Array, tipo: String, f: float, q: float) -> 
 	c[4] = (1 - a) / a0
 
 # ---------- sons contínuos ----------
-static func _laco(nome: String, vol: float, barra: String, passo: float) -> void: # leva o volume até lá, aos poucos
+static func _laco(nome: String, vol: float, barra: String, passo: float, onda := "") -> void: # leva o volume até lá, aos poucos
 	if not _lacos.has(nome):
-		if vol <= 0 or not tem(nome): return
-		_tocador(nome, _onda(nome), barra)
+		if not onda: onda = nome
+		if vol <= 0 or not tem(onda): return
+		var p := AudioStreamPlayer.new()
+		p.stream = _onda(onda)
+		p.bus = barra
+		p.volume_db = DB_MUDO
+		no.add_child(p)
+		_lacos[nome] = p
 	var p: AudioStreamPlayer = _lacos[nome]
 	var v := db_to_linear(p.volume_db) if p.playing else 0.0
 	v += (vol - v) * passo
@@ -281,13 +295,6 @@ static func _laco(nome: String, vol: float, barra: String, passo: float) -> void
 		return
 	p.volume_db = linear_to_db(maxf(v, .0001))
 	if not p.playing: p.play()
-static func _tocador(nome: String, onda: AudioStreamWAV, barra: String) -> void:
-	var p := AudioStreamPlayer.new()
-	p.stream = onda
-	p.bus = barra
-	p.volume_db = DB_MUDO
-	no.add_child(p)
-	_lacos[nome] = p
 static func jato(v = 0.0) -> void: _laco("laco:jato", v, "Efeitos", .35)
 
 # ---------- música ----------
@@ -296,7 +303,7 @@ static func tocarTema(dt = null):
 	if not no: return
 	var quer: bool = J.estado in ["menu", "historia"] and J.OP.musica > 0
 	if not _tema.stream: return
-	var v := clampf((db_to_linear(_tema.volume_db) if _tema.playing else 0.0) + (1.0 if quer else -1.0) * dt * .5, 0, 1)
+	var v := clampf((db_to_linear(_tema.volume_db) if _tema.playing else 0.0) + (1.0 if quer else -1.0) * dt * .5 / maxf(J.OP.musica, .01), 0, 1) # no jogo, .5 por segundo até OP.musica
 	_tema.volume_db = linear_to_db(maxf(v, .0001))
 	if quer and not _tema.playing: _tema.play()
 	elif not quer and _tema.playing and v <= 0: _tema.stop()
@@ -313,8 +320,9 @@ static func musica(dt = null):
 	var y: float = J.j.p[1] if J.j else 60.0
 	var fundo: bool = J.j != null and not J.livre
 	# Só ecoa onde há rocha em volta: sem céu e abaixo do terreno (um telhado de casa não conta).
-	_eco.wet += ((.32 if J.j and J.caverna else 0.0) - _eco.wet) * minf(1, dt * 2)
-	_laco("laco:brisa", (.05 if fundo else clampf((y - 30) / 60, .04, .16)), "Efeitos", minf(1, dt))
+	_eco.wet += ((.1 if J.j and J.caverna else 0.0) - _eco.wet) * minf(1, dt * 2)
+	_laco("brisa", (.05 if fundo else clampf((y - 30) / 60, .04, .16)), "Brisa", minf(1, dt), "branco")
+	_filtros.Brisa.cutoff_hz = 130.0 if fundo else 330 + 160 * sin(Laco.tempo * .23)
 	jato(1.0 if J.j and J.j.get("jato") and J.estado in ["jogo", "tela"] else 0.0)
 	_prox -= dt
 	if _prox <= 0:
@@ -409,22 +417,9 @@ static func _ambiente(dt: float) -> void:
 			_espera[v[0]] = v[1] * Base.sorte(.5, 1.6)
 			_toca(_onda("amb:" + v[0]), 1.0, _amb)
 # Chuva e vento (src/frentes/40-clima.js): a frente do ar diz a força a cada quadro. O teto abafa: corta e baixa o volume.
-# Tempestade: os filtros de CL_ligarSom (src/frentes/40-clima.js) e de criarTempo (src/jogo.js). corte e freq em Hz; quem os calcula é o Ar.
-static func chuva(forte := 0.0, corte := 9000.0) -> void:
-	if not no: return
-	_corta("Chuva", corte, .25)
-	_laco("laco:chuva", clampf(forte, 0, 1.4), "Chuva", _passo(.3))
-# O vento sai do ruído cru, como lá; o de leito:vento já foi filtrado, e é do som ambiente.
-static func vento(forte := 0.0, freq := 380.0) -> void:
-	if not no: return
-	if not _lacos.has("tempestade"):
-		if forte <= 0: return
-		var w := AudioStreamWAV.new()
-		w.mix_rate = 48000
-		w.format = AudioStreamWAV.FORMAT_16_BITS
-		w.data = Crypto.new().generate_random_bytes(48000 * 2 * 2) # dois segundos de amostras sorteadas
-		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		w.loop_end = 48000 * 2
-		_tocador("tempestade", w, "Ventania")
-	_corta("Ventania", freq, .3)
-	_laco("tempestade", clampf(forte, 0, 1) / sqrt(2.4), "Ventania", _passo(.5)) # o passa-faixa do Godot tem pico raiz de (Q + 1); o do navegador, 1
+static func chuva(forte = 0.0, corte = 9000.0) -> void:
+	_laco("laco:chuva", clampf(forte, 0, 1.4), "Chuva", .05)
+	if no and corte: _filtros.Chuva.cutoff_hz += (corte - _filtros.Chuva.cutoff_hz) * .06
+static func vento(forte = 0.0, freq = 380.0) -> void:
+	_laco("vento", clampf(forte, 0, 1.0) / 1.549, "Vento", .04, "branco") # o passa-faixa do Godot sai mais forte que o do navegador
+	if no and freq: _filtros.Vento.cutoff_hz += (freq - _filtros.Vento.cutoff_hz) * .06

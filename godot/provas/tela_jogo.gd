@@ -107,6 +107,20 @@ func _vai() -> void:
 	await clica("#fpainel [data-g=barras] [data-v='2.39']")
 	await quadros(20)
 	await foto("14-fotografia-veu")
+	await clica("#fpainel [data-v=normal]")
+	var claro := func() -> float:
+		await quadros(40)
+		var i: Image = Tela_.alfa.tela.texture.get_image()
+		i.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
+		return i.get_pixel(0, 0).get_luminance()
+	var l0: float = await claro.call()
+	Foto._poe("fa-bloom", .5)
+	var l1: float = await claro.call()
+	Foto._poe("fa-bloom", 1)
+	Foto.alvo.ev = -1.0
+	var l2: float = await claro.call()
+	Foto.alvo.ev = 0.0
+	print("  %s  bloom pela metade escurece e exposição -1 também: %.3f, %.3f, %.3f" % ["certo" if l1 < l0 * .9 and l2 < l0 * .9 else "ERRO ", l0, l1, l2])
 	Foto.pasta = pasta + "salvas"
 	Foto.res = 2
 	await clica("#fpainel [data-g=hora] [data-v='.48']")

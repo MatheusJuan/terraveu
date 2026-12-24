@@ -50,7 +50,7 @@ window.PV=(()=>{
 })()`;
 // O estado de prova: o mesmo vai para o Godot (estado.json), que tem de montar o mesmo HTML.
 const ESTADO = String.raw`(()=>{ const {J,OP,novo,itens}=PV, j=J.j; J.pronto=false; document.querySelector('#recado').classList.remove('on'); // parado: vida, XP e missões não andam enquanto se mede
-  Object.assign(OP,{mini:1,miniZoom:2,miniGira:1,miniForma:0,miniTam:1,guia:1,bussola:1,dist:0,sens:1,som:.7,musica:.5,ambiente:.7,fov:74,brilho:1}); J.dif=0; J.mobs.length=0; J.alvoMob=null; J.clima.i=0; Object.assign(J.lz,{calor:0,travado:0,tentou:false}); j.fixo=null; J.dia=3; J.t=.2;
+  Object.assign(OP,{mini:1,miniZoom:2,miniGira:1,miniForma:0,miniTam:1,guia:1,bussola:1,dist:0,sens:1,som:.7,musica:.5,ambiente:.7,fov:74,brilho:1}); J.dif=0; J.mobs.length=0; J.alvoMob=null; J.tiro=null; J.clima.i=0; Object.assign(J.lz,{calor:0,travado:0,tentou:false}); j.fixo=null; J.dia=3; J.t=.2;
   const p=(k,n=1,o={})=>Object.assign(novo(k,n),o), inv=Array(33).fill(null);
   [[0,p('multi')],[1,p('tabua',32)],[2,p('lanterna',7)],[3,p('carne_assada',4)],[4,p('estilingue')],[5,p('celula',1,{c:40})],[8,p('terra',60)],[9,p('pedra',60)],[10,p('carvao',18)],[11,p('ferro_bruto',9)],[12,p('cobre_bruto',5)],[13,p('ferro',6)],[14,p('cobre',12)],[17,p('felpa',3)],[20,p('pic_ferro',1,{d:12})],[25,p('sopa_abobora',2)],[32,p('essencia',5)]].forEach(([i,s])=>inv[i]=s);
   j.inv=inv; j.veste=[p('elmo_couro',1,{d:50}),null,p('bota_cobre',1,{mk:2})]; j.mao2=[p('lanterna',3)]; Object.assign(j,{vida:13.4,fome:9.2,xp:11.7,nivel:4,pontos:2,tal:{vigor:1,sorte:3},abates:7,feitos:5,bat:52,ar:12,fab:2,refino:1,mod:{pic:2,mac:1,pa:1,esp:3,enx:1,las:1},sel:1,passo:5,yaw:.6,cama:[Math.floor(j.p[0])+20,60,Math.floor(j.p[2])-12],usouRoda:true,capsula:null,postos:[]});
@@ -69,6 +69,7 @@ const CENAS = {
   forno: `AV("abrirTela('forno','3,1,1')")`, refinador: `AV("abrirTela('forno','4,1,1')")`, fab: `AV("abrirTela('fab','5,1,1')")`, traje: `AV("abrirTela('fab','5,1,1')"); AV("aba('traje')")`,
   ger: `AV("por(3,45,3,B.ger_carvite,false)"); T.J.cont.set('3,45,3',{t:'ger',slots:[PV.novo('carvao',4),Object.assign(PV.novo('celula',1),{c:30})],fogo:7.4,total:20,en:63}); AV("abrirTela('ger','3,45,3')")`,
   hud_luta: `AV("estado('jogo')"); T.J.j.sel=0; T.J.j.fixo='las'; T.J.j.ar=5; T.J.j.vida=4; Object.assign(T.J.lz,{calor:.62,travado:.8,tot:2,tentou:false}); T.J.mobs.push({t:'espreita',d:AV('MOB').espreita,p:[6.5,42,-3.5],vida:9,h:1.6,l:.4},{t:'espreita',d:AV('MOB').espreita,p:[-4.5,43,8.5],vida:9,h:1.6,l:.4}); T.J.alvoMob=T.J.mobs[0]; AV('hud()'); AV('bussola()'); AV('perigo()')`,
+  hud_tiro: `AV("estado('jogo')"); T.J.j.sel=4; T.J.tiro={t:.5}; AV('hud()'); AV('bussola()')`,
   mapa: `AV("abrirTela('mapa')")`, diario: `AV("abrirTela('diario')")`, placa: `AV("abrirTela('placa','6,1,1')")`, roda: `AV("fecharTela()"); AV('abrirRoda()')`,
   pausa: `AV("estado('pausa')"); AV("mostrar('pausa')")`, morte: `AV("estado('morto')"); PV.$('#morte p').textContent='Uma espreita venceu você. Seus itens ficaram no local, e o nível caiu pela metade.'`,
   abertura: `PV.$('#abertura').hidden=false; AV("estado('historia')")`, carga: `PV.$('#abertura').hidden=true; AV("estado('jogo')"); PV.$('#carga').hidden=false; PV.$('#carga p').textContent='Mundo novo'; PV.$('#carga i').style.width='43%'; PV.$('#carga b').textContent='43%'`,
@@ -82,12 +83,13 @@ try {
   // Larguras de texto, por peso e tamanho: tudo o que é automático depende delas.
   gravar('provas/tela/letras.json', JSON.stringify(await a.js(`(()=>{ const s=document.createElement('span'); s.style.cssText='position:fixed;left:0;top:0;white-space:pre;visibility:hidden'; document.body.append(s); const l=[]; for(const t of ['Multiferramenta do traje','Fogueira 1 · 47 m','Só o que posso fazer','13,4 / 22','Nível 4','ITENS','Voltar','Wi','✕ ✓ ★ ♥ ⚡ ⛊ ⚔ ☠ − × → ●','abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ','0123456789']) for(const w of [500,600,650,700]) for(const f of [11,12,12.5,13,15,17,26,32]){ s.style.font=w+' '+f+'px/1.45 Bahnschrift,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif'; s.textContent=t; const b=s.getBoundingClientRect(); l.push([t,w,f,b.width,b.height]); } s.remove(); return l; })()`)));
   await a.js(`T.criarMundo('Mundo de prova','100',1); T.J.semTrava=true; 0`); await a.espera(`T.J.pronto&&T.J.j&&T.J.m.c.size>20`, 90);
+  await a.espera(`T.J.mapa.size>=60`, 60); gravar('provas/tela/ladrilhos.json', JSON.stringify(await a.js(`[...T.J.mapa].slice(0,60).map(([k,v])=>[v,[...AV('ladrilho')(k,v).getContext('2d').getImageData(0,0,8,8).data]])`))); // o mapa de verdade, ponto a ponto
   await a.js(`AV('conferirCarga=()=>{}'); 0`); // só ela devolve J.pronto a true e esconde #carga: sem ela, o jogo fica parado de verdade
   gravar('provas/tela/estado.json', JSON.stringify(await a.js(ESTADO)));
   for (const [L, A] of TAMANHOS) {
     await a.cmd('Emulation.setDeviceMetricsOverride', { width: L, height: A, deviceScaleFactor: 1, mobile: false });
     for (const [n, faz] of Object.entries(CENAS)) try {
-      await a.js(`(async()=>{ PV.solta(); document.querySelector('#carga').hidden=true; document.querySelector('#abertura').hidden=true; ${/^(inicio|mundos|novo|opcoes|controles|personagem|atualizacoes|hud|hud_luta|roda|pausa|morte|abertura|carga)$/.test(n) ? `if(T.J.tela) AV("fecharTela()"); ` : ''} if(T.J.roda) AV("fecharRoda(false)"); if(T.J.j) ${ESTADO}; ${faz}; await PV.pausa(${FOTOS ? 700 : 120}); })()`);
+      await a.js(`(async()=>{ PV.solta(); document.querySelector('#carga').hidden=true; document.querySelector('#abertura').hidden=true; ${/^(inicio|mundos|novo|opcoes|controles|personagem|atualizacoes|hud|hud_luta|hud_tiro|roda|pausa|morte|abertura|carga)$/.test(n) ? `if(T.J.tela) AV("fecharTela()"); ` : ''} if(T.J.roda) AV("fecharRoda(false)"); if(T.J.j) ${ESTADO}; ${faz}; await PV.pausa(${FOTOS ? 700 : 120}); })()`);
       if (FOTOS) await a.foto(path.join(GERADO, `provas/tela/${n}-${L}.png`));
       saida[`${n}-${L}`] = await a.js(`(async()=>{ PV.congela(); await PV.pausa(60); return {L:${L},A:${A},corpo:PV.corpo(),caixas:PV.mede()}; })()`);
     } catch (e) { erros.push(n + ': ' + e.message.split('\n')[0]); }

@@ -52,9 +52,10 @@ static func _poe(e: Elem, h: String) -> void: # só toca no que mudou
 static var _restos := [] # [elemento, partes que faltam, quantas por quadro, o que fazer com cada leva]
 static func _aos_poucos(e: Elem, partes: Array, ja: int, cada: int, depois := Callable()) -> void:
 	_restos = _restos.filter(func(r): return r[0] != e and r[0].pag)
-	if pagina.parado: ja = partes.size() # nas provas, tudo de uma vez
+	if pagina.parado or _ensaio: ja = partes.size() # nas provas e no ensaio, tudo de uma vez
 	e.juntar("".join(partes.slice(0, ja)))
 	if partes.size() > ja: _restos.append([e, partes.slice(ja), cada, depois])
+	elif depois.is_valid(): depois.call()
 static func _completa() -> void:
 	if _restos.is_empty(): return
 	var r: Array = _restos[0]
@@ -139,6 +140,7 @@ static func faltaLibera(n: int) -> String: # escadaBroca: o que cada nível da b
 
 # ---------- estado e avisos ----------
 static func estado(e = null):
+	if _ensaio: return pagina.raiz.dado("estado", e)
 	J.estado = e
 	if not pagina: return
 	pagina.raiz.dado("estado", e)
@@ -222,13 +224,27 @@ static func abrirTela(t = null, k = null):
 		_:
 			if t == "bancada": titulo = "Bancada de criação"
 			lado = '<nav class="abas"><button data-aba="criar" class="on">%s</button><button data-aba="talentos">Talentos<sup hidden></sup></button></nav><div id="aba"></div>' % ("Fabricar" if t == "bancada" else "Criar")
-	S("#tela").html = '<div class="painel%s"><header class="topo-tela"><h2><svg viewBox="0 0 24 24"><path d="M9 5a3 3 0 0 1 6 0M6 21V10a6 6 0 0 1 12 0v11zM9 14h6v4H9zM6 12H4v6h2M18 12h2v6h-2"/></svg>' % (" largo" if vagas > 24 else "") + titulo + '</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar">✕</button></header><section class="mochila"><div class="perfil"><div class="equip">' + espacos("veste", 0, 3, "contents") + espacos("mao2", 0, 1, "contents") + '</div><div class="ficha"></div></div><h3>Itens <small id="ocupado"></small><button class="mini" data-acao="organizar">Organizar</button></h3>' + espacos("inv", BARRA, ESPACOS) + "<h3>Barra rápida</h3>" + espacos("inv", 0, BARRA, "barra") + '</section><section class="lado">' + lado + "</section></div>"
+	var h := '<div class="painel%s"><header class="topo-tela"><h2><svg viewBox="0 0 24 24"><path d="M9 5a3 3 0 0 1 6 0M6 21V10a6 6 0 0 1 12 0v11zM9 14h6v4H9zM6 12H4v6h2M18 12h2v6h-2"/></svg>' % (" largo" if vagas > 24 else "") + titulo + '</h2><span><kbd>Shift</kbd> + clique move rápido · <kbd>E</kbd> fecha</span><button class="mini" data-acao="mapa">Mapa</button><button class="mini" data-acao="diario">Diário</button><button class="fechar" data-acao="fechar">✕</button></header><section class="mochila"><div class="perfil"><div class="equip">' + espacos("veste", 0, 3, "contents") + espacos("mao2", 0, 1, "contents") + '</div><div class="ficha"></div></div><h3>Itens <small id="ocupado"></small><button class="mini" data-acao="organizar">Organizar</button></h3>' + espacos("inv", BARRA, ESPACOS) + "<h3>Barra rápida</h3>" + espacos("inv", 0, BARRA, "barra") + '</section><section class="lado">' + lado + "</section></div>"
+	if not pagina.tirar(S("#tela"), h):
+		S("#tela").html = h
+		S("#tela").fonte = h
 	_achados.clear()
 	_montando = true # aba() e listarReceitas() também atualizam: aqui basta uma vez, no fim
 	if S("#aba"): aba("traje" if t == "fab" and not Base.estagio() else "criar")
 	_montando = false
 	atualizarTela()
 static var _montando := false
+# A primeira montagem da mochila é a cara. Abre e fecha uma vez atrás da cortina da carga, num quadro só: fica na gaveta, e o jogo não sai do estado em que está.
+static var _ensaio := false
+static func ensaiar() -> void:
+	if J.tela: return
+	var foco := pagina.focado # guardar o painel solta o foco, e na abertura ele está no botão de acordar
+	_ensaio = true
+	abrirTela("mao")
+	fecharTela()
+	_ensaio = false
+	pagina.raiz.dado("estado", J.estado)
+	pagina.focar(foco)
 
 static func svgIcone(i = 0) -> String: return '<svg viewBox="0 0 24 24"><path d="%s" fill="currentColor"/></svg>' % (i if i is String else T.ICONES[i] if i != null and i < T.ICONES.size() else T.ICONES[0])
 static func telaForno(marca = null, mk2 = null) -> String:
@@ -370,11 +386,12 @@ static func aba(n = null):
 			var fim := ""
 			if J.tela.t == "fab": fim = "" if Base.estagio() >= 3 else '<p class="dica">A aba Traje conserta o fabricador e libera mais receitas.</p>'
 			elif J.tela.t != "bancada": fim = '<p class="dica">Faça a bancada de criação (4 tábuas) ou use o fabricador da cápsula.</p>'
-			a.html = '<div class="busca"><input id="busca" type="search" placeholder="Buscar receita"><button data-acao="filtro">Só o que posso fazer</button></div><div class="grupos"></div><div class="receitas"></div>' + fim
+			if a.refaz('<div class="busca"><input id="busca" type="search" placeholder="Buscar receita"><button data-acao="filtro">Só o que posso fazer</button></div><div class="grupos"></div><div class="receitas"></div>' + fim):
+				pagina.ouvir(S("#busca"), "input", func(ev):
+					busca = ev.alvo.valor
+					listarReceitas())
 			S("#busca").valor = busca
-			pagina.ouvir(S("#busca"), "input", func(ev):
-				busca = ev.alvo.valor
-				listarReceitas())
+			if S("#busca").campo: S("#busca").campo.text = busca
 			listarReceitas()
 	atualizarTela()
 static func semAcento(t: String) -> String:
@@ -387,7 +404,7 @@ static func listarReceitas():
 	var gs := []
 	for r in receitas: if Receitas.pode(r) and not r.get("oculta") and not gs.has(r.grupo): gs.append(r.grupo)
 	if not gs.has(grupo): grupo = gs[0]
-	S("#tela .grupos").html = "".join(gs.map(func(g): return '<button data-grupo="%s" class="%s">%s</button>' % [g, "on" if g == grupo and busca == "" else "", g]))
+	S("#tela .grupos").refaz("".join(gs.map(func(g): return '<button data-grupo="%s" class="%s">%s</button>' % [g, "on" if g == grupo and busca == "" else "", g])))
 	var b := semAcento(busca.strip_edges())
 	var h := []
 	var baus := Receitas.bausPerto()
@@ -397,12 +414,16 @@ static func listarReceitas():
 		if not (semAcento(itens[r.k].n).contains(b) if b else r.grupo == grupo): continue
 		h.append('<button class="rec" data-r="%d"><img src="%s" alt=""><span><strong>%s%s</strong><span class="usa">%s</span></span><i>Criar</i></button>' % [i, ico(r.k), itens[r.k].n, " <small>× %s</small>" % num(r.n) if r.n > 1 else "", usaHtml(r.usa)])
 	var n := baus.size()
-	_achados.erase(".rec")
 	var lista := S("#tela .receitas")
-	lista.html = ('<p class="dica estoque">Contando %d baú%s por perto.</p>' % [n, "s" if n > 1 else ""] if n else "") + ("" if h else '<p class="dica">Nenhuma receita com esse nome.</p>')
-	_aos_poucos(lista, h, 6, 3, func():
+	var antes := ('<p class="dica estoque">Contando %d baú%s por perto.</p>' % [n, "s" if n > 1 else ""] if n else "") + ("" if h else '<p class="dica">Nenhuma receita com esse nome.</p>')
+	var tudo := antes + "".join(h)
+	if lista.fonte != tudo:
 		_achados.erase(".rec")
-		atualizarTela())
+		lista.html = antes
+		_aos_poucos(lista, h, 6, 3, func():
+			_achados.erase(".rec")
+			if _guardados(".rec").size() == h.size(): lista.fonte = tudo # chegou inteira: serve para a próxima vez
+			atualizarTela())
 	atualizarTela()
 
 static func acaoTela(a = null):
@@ -507,7 +528,7 @@ static func fecharTela():
 	if not pagina: return
 	pagina.raiz.classe("emDialogo", false)
 	if J.bau: J.bau.alvo = 0
-	S("#tela").html = ""
+	pagina.guardar(S("#tela"))
 	S("#dica").oculto = true
 	pintarEspaco(S("#cursor"), null)
 	estado("jogo")
@@ -717,10 +738,12 @@ static func quadro() -> void:
 		var f: float = Laco.tente(Jogador_, "forcaTiro")
 		fo.est("--v", snappedf(f, .01))
 		fo.classe("cheio", f >= 1)
+	if Foto.ativo: Foto.imagem()
 	if not J.pronto: J.quadrosProntos = 0 # também na viagem, que volta à carga sem passar por cobrirCarga
 	if J.j and J.pronto and J.cheio:
 		J.quadrosProntos += 1 # alguns quadros desenhados atrás da tela: shaders e sombras ficam prontos antes de ela sair
 		if J.j.get("capPend"): cairCapsula() # tenta até haver chão carregado em volta
+		if J.quadrosProntos == 4: ensaiar()
 		if J.quadrosProntos == 12: abrirCortina()
 
 # ---------- bússola ----------

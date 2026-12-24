@@ -346,7 +346,13 @@ static func camera(_t = null) -> void:
 	J.recuo = 0.0 if esconde() else 4.0 # é por aqui que Corpo_ decide desenhar o personagem
 	Tela_.pagina.raiz.classe("vistaFrente", false)
 	var mt: ShaderMaterial = _pano.material
-	for q in [["uEv", cam.ev], ["uBri", valor("brilho")], ["uCon", valor("contraste")], ["uSat", valor("saturacao")], ["uTemp", valor("temperatura")], ["uMat", valor("matiz")], ["uNit", valor("nitidez")], ["uVin", valor("vinheta")], ["uGrao", valor("grao")], ["uSep", valor("sepia")], ["uBarra", barra], ["uT", 0.0 if parado else float(Time.get_ticks_msec() % 997)]]: mt.set_shader_parameter(q[0], q[1])
+	for q in [["uBri", valor("brilho")], ["uCon", valor("contraste")], ["uSat", valor("saturacao")], ["uTemp", valor("temperatura")], ["uMat", valor("matiz")], ["uNit", valor("nitidez")], ["uVin", valor("vinheta")], ["uGrao", valor("grao")], ["uSep", valor("sepia")], ["uBarra", barra], ["uT", 0.0 if parado else float(Time.get_ticks_msec() % 997)]]: mt.set_shader_parameter(q[0], q[1])
+# Exposição e bloom entram no passe final do jogo, antes da curva de cor. Chamada depois de Ar.fecha(), que escreve os do jogo.
+static func imagem() -> void:
+	var tela = Tela_.alfa.tela
+	tela.exposicao = J.R.expAlvo * pow(2, cam.ev)
+	tela._fim.set_shader_parameter("uExp", tela.exposicao)
+	tela._fim.set_shader_parameter("uBrilho", float(J.OP.brilho) * valor("bloom"))
 # Curva que passa pelos pontos sem quina.
 static func _percorre(passou: float) -> void:
 	var n := pontos.size()
