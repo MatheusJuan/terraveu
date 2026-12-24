@@ -1,7 +1,7 @@
 /* ====================== OFICINA: MONTAGEM ====================== */
 // O que é do mundo fica em OF.o.modulos[k]: tipo, passo, o que já foi pago em cada encaixe. O que é só da cena (garra no ar, brilho) fica em OF_vis e se perde ao sair: a peça ainda não saiu da mochila.
 const OF_cenas = new Map(), OF_vis = k => { let v = OF_cenas.get(k); if (!v) OF_cenas.set(k, v = { of: undefined, sujo: true, T: null, passo: 0, giro: 0, abre: 1, nasce: 9, cx: 0, bal: 0 }); return v; };
-const OF_novaMesa = () => ({ t: null, passo: 0, pago: [[], [], [], []], auto: false, acertos: 0, pronto: false });
+const OF_novaMesa = () => ({ t: null, passo: 0, pago: [[], [], [], []], auto: false, acertos: 0, pronto: false, robo: null }); // robo: o que veio da mochila para ganhar uma especialização
 const OF_carregada = e => [[-2, -2], [2, -2], [-2, 2], [2, 2]].every(([a, c]) => RO_chunk(e[0] + a, e[2] + c)); // fora disso tudo parece rocha: a oficina não se desmonta por estar longe
 const OF_custo = m => OF_MONTA[m.t][OF_PASSOS[m.passo]].usa;
 // Baú da oficina. No baú grande, vale a metade que guarda os itens.
@@ -56,7 +56,7 @@ const OF_mM = Array.from({ length: 7 }, () => new THREE.Matrix4()); // mesa, rob
 function OF_barra(a, b, esp, cor, brilho) { const d = v3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(); if (L < 1e-3) return; mC.compose(v3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), qA.setFromUnitVectors(v3(1, 0, 0), d.multiplyScalar(1 / L)), vB.set(L, esp, esp)); R.peca(mC, cor, OF_LUZ, { redondo: .2, brilho }); }
 // Caixa que envolve as juntas de um encaixe, na pose da mesa: [cx, topo, cz]. Contada uma vez por tipo.
 const OF_caixas = {}; function OF_caixa(G, t, passo) {
-  if (passo > 3) { const [j, x, y, z] = OF_LUGAR[t], p = v3(x, y, z).applyMatrix4(G.M[j]); return [p.x, p.y + .16, p.z]; } const q = t + passo; if (OF_caixas[q]) return OF_caixas[q]; const P = OF_MONTA[t], js = P[OF_PASSOS[passo]].juntas.filter(j => !P.baixo?.includes(j)); if (!js.length) { const [j, x, y, z] = P.pilha, p = v3(x, y, z).applyMatrix4(G.M[j]); return OF_caixas[q] = [p.x, p.y + .12, p.z]; }
+  if (passo > 3) { const [j, x, y, z, , alto = .16] = OF_LUGAR[t], p = v3(x, y, z).applyMatrix4(G.M[j]); return [p.x, p.y + alto, p.z]; } const q = t + passo; if (OF_caixas[q]) return OF_caixas[q]; const P = OF_MONTA[t], js = P[OF_PASSOS[passo]].juntas.filter(j => !P.baixo?.includes(j)); if (!js.length) { const [j, x, y, z] = P.pilha, p = v3(x, y, z).applyMatrix4(G.M[j]); return OF_caixas[q] = [p.x, p.y + .12, p.z]; }
   let a = [9, -9, 9, -9], topo = -9; for (const j of js) for (const f of G.partes[G.juntas[j]].tris) for (const p of f.v) { vA.set(...p).applyMatrix4(G.M[j]); a = [Math.min(a[0], vA.x), Math.max(a[1], vA.x), Math.min(a[2], vA.z), Math.max(a[3], vA.z)]; topo = Math.max(topo, vA.y); } return OF_caixas[q] = [(a[0] + a[1]) / 2, topo, (a[2] + a[3]) / 2];
 }
 function OF_desenhaMesa(k, m, t, dt) {

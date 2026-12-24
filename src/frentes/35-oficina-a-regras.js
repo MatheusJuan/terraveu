@@ -94,7 +94,7 @@ function OF_lugarDe(g, x, y, z) {
 // usa: só material sem qualidade, carga nem desgaste, para a troca devolver exatamente o que saiu.
 const OF_ESP = {
   semeador: {
-    irrigador: { n: 'Irrigador', mais: 'Tanque em dobro e rega 5 × 5', menos: 'Colhe em dobro do tempo', usa: { placa_vidro: 2, cobre: 3 }, muda: { tanque: 24, rega: 2 }, tempo: { colher: 2 } },
+    irrigador: { n: 'Irrigador', mais: 'Tanque em dobro e rega 5 × 5', menos: 'Demora o dobro para colher', usa: { placa_vidro: 2, cobre: 3 }, muda: { tanque: 24, rega: 2 }, tempo: { colher: 2 } },
     colhedor: { n: 'Colhedor', mais: 'Colhe e planta em metade do tempo', menos: 'Não rega', usa: { ferro: 3, corda: 1 }, muda: { tanque: 0 }, tempo: { colher: .5, plantar: .5 } },
   },
   cuidador: {

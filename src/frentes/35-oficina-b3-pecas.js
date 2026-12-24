@@ -1,7 +1,7 @@
 /* ====================== OFICINA: PEÇAS DAS ESPECIALIZAÇÕES ====================== */
 // Uma peça a mais por fora do modelo aprovado, que não muda. Cada uma é desenhada com a base em z = 0, o lado de fora em +z e o alto em +y.
-// Onde ela prende em cada robô: junta, posição na junta e giro (90° põe o lado de fora no flanco).
-const OF_LUGAR = { semeador: ['corpo', 0, .06, .3, 0], lenhador: ['corpo', .28, .1, .12, 90], sentinela: ['miolo', 0, .0, .2, 0], escavador: ['corpo', .27, .16, .06, 90], carregador: ['chassi', 0, .13, .33, 0], explorador: ['corpo', 0, -.2, .02, 0], pescador: ['corpo', .19, .2, .06, 90], construtor: ['tronco', 0, .245, .29, 0], cuidador: ['corpo', .27, .06, .05, 90] };
+// Onde ela prende em cada robô: junta, posição na junta, giro (90° põe o lado de fora no flanco) e até onde a peça sobe, para a garra.
+const OF_LUGAR = { semeador: ['corpo', 0, .06, .3, 0], lenhador: ['corpo', .28, .1, .12, 90], sentinela: ['miolo', 0, .0, .2, 0], escavador: ['corpo', .27, .16, .06, 90], carregador: ['chassi', 0, .13, .33, 0], explorador: ['corpo', .37, .06, -.02, 0, .03], pescador: ['corpo', .19, .2, .06, 90], construtor: ['tronco', 0, .245, .29, 0], cuidador: ['corpo', .27, .06, .05, 90] };
 const OF_PECAS = () => {
   const M = RO_M, cor = t => tom(RO_TIPOS[t].cor, { varia: .05, topo: .12 }), P = {};
   const pe = (w = .13, h = .13) => [...cubo(0, 0, .012, w, h, .034, M.graf, { r: .012 }), ...[-1, 1].flatMap(s => RO_pino([s * w * .34, h * .34, .026], [s * w * .34, h * .34, .037], .012, M.acoC, .003, RO_8))];
