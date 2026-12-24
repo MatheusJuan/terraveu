@@ -82,9 +82,29 @@ func _vai() -> void:
 	quadros(2400, fx, 3.0)
 	confere("Fênix luta e apanha pela Vida", fx.vida < fx.d.vida and Chefes.CH.m != null, "vida %.0f de %.0f" % [fx.vida, fx.d.vida])
 	confere("nem na cratera", Chefes.CH_arenaEm(ninho.x, ninho.y, ninho.z) and not Chefes.CH_arenaEm(ninho.x + 200, ninho.y, ninho.z))
+	# A Pluma, pelo botão direito e pelo dano de verdade.
+	J.mobs = []
+	Chefes.abrir(null)
+	J.j.inv[0] = Itens.novo("pluma_fenix")
+	J.j.sel = 0
+	J.usou = 0.0
+	J.alvo = null
+	Jogador_.usar()
+	confere("a Pluma acende na mão", Fenix.FX.pluma == Fenix.FX_PLUMA.acesa)
+	var sofre := func(motivo: String) -> float:
+		J.j.vida = 20.0
+		J.j.inv0 = 0.0
+		J.estado = "jogo"
+		Jogador_.ferir(2, motivo)
+		return 20.0 - J.j.vida
+	confere("  acesa, fogo e lava não ferem", sofre.call("queimou") == 0 and sofre.call("virou brasa na lava") == 0)
+	confere("  mordida ainda fere", sofre.call("foi mordido") > 0)
+	Fenix.FX.pluma = -10.0
+	confere("  fria, o fogo volta a ferir", sofre.call("queimou") > 0)
+	Guardiao.GU_acorda(ninho) # fecha com luta e magia vivas
+	Magias.MG_lanca("portal", ninho, {"cria": "espreita", "dir": [0, 0, 1]})
 	print(" ".join(estados.keys()))
 	print("Tudo certo." if not ruins else "%d falhas" % ruins)
-	Frentes.lista.clear() # o mesmo que alfa.sair() faz; a luta e as magias seguem vivas, como em quem fecha a janela no meio dela
-	J.mobs = []
 	MagiaFora.troca = {}
+	Fecho.soltar() # o mesmo que a cena principal faz ao sair; a luta e as magias seguem vivas
 	quit(1 if ruins else 0)
