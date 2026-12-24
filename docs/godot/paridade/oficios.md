@@ -37,7 +37,7 @@ A prova usa as funções verdadeiras das outras frentes (`Blocar.por`, `Vida.cri
 | Macieira e árvore do Véu que brotam | igual | 1 cena |
 | Mercadores: conversa, dicas, confiança, preço, estoque do dia, favorito, noite | igual | 3 cenas, com o HTML da tela a cada passo e cliques em pergunta, dica e troca |
 | Construtor: catálogo, busca, barra, relógio, ir ao bioma | igual | 1 cena, as 10 abas, 4 buscas e o HTML das três vistas |
-| Construtor: cliques, arrasto, faixas e clima | parcial | Cliques de verdade na página. Os valores esperados foram lidos do código do original, não gerados por ele. Pela cena: tecla E, vagas 1 a 9, busca escrita no teclado e X |
+| Construtor: cliques, arrasto, faixas e clima | parcial | Cliques de verdade na página. Os valores esperados foram lidos do código do original, não gerados por ele. Pela cena: tecla E, vagas 1 a 9, busca escrita no teclado, troca de aba, itens visíveis na lista e X |
 | Aparência, cortes, armaduras, poses, mãos, itens na mão, mercadores | igual | 647 casos, matriz por matriz |
 | Tela Personagem: traje, pele, corte, cores, salvar, restaurar, voltar sem salvar | igual | Cliques na página montada; a escolha gravada volta ao reabrir |
 | Prévia da tela Personagem | igual | 3 aparências, 15 quadros: matriz, luz, giro e campo de visão |

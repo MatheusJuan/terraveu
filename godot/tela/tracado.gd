@@ -527,6 +527,7 @@ class Corrida:
 		var x := 0.0
 		var i := 0
 		var esp := false # há espaço pendente, colapsado
+		var antes := false # o espaço ficou antes de uma caixa que abriu: ainda dá para quebrar ali
 		while i < pecas.size():
 			var p: Array = pecas[i]
 			var linha: Array = linhas[-1]
@@ -551,8 +552,8 @@ class Corrida:
 						if pecas[j][0] == "(": break
 						j += 1
 					var hifen: bool = linha.size() > 0 and linha[-1][0].size() > 5 and linha[-1][0][5]
-					var cola: bool = p[0] == "p" and not esp and x > 0 and _ultimo(linha) == "p" and not hifen
-					if not reto and x > 0 and x + s + junto > w + .02 and not cola and (esp or hifen or p[0] == "c" or _ultimo(linha) == "c"):
+					var cola: bool = p[0] == "p" and not esp and not antes and x > 0 and _ultimo(linha) == "p" and not hifen
+					if not reto and x > 0 and x + s + junto > w + .02 and not cola and (esp or antes or hifen or p[0] == "c" or _ultimo(linha) == "c"):
 						var abre := []
 						while linha and linha[-1][0][0] == "(": abre.push_front(linha.pop_back())
 						linhas.append([])
@@ -572,10 +573,12 @@ class Corrida:
 					linha.append([p, x, s])
 					x += p[2]
 					esp = false
+					antes = false
 				_:
 					if p[0] == "(" and esp and x > 0: # o espaço fica fora da caixa
 						x += Tracado.espaco(p[1].pai)
 						esp = false
+						antes = true
 					linha.append([p, x])
 					x += p[2]
 			i += 1
@@ -712,7 +715,7 @@ class Flexivel:
 					Tracado.traca(f, fw, Tracado.altura_em(f, h))
 					b = f.h
 				if f.cs.get("overflow", "visible") == "visible" and not t:
-					if f._ew != fw: Tracado.traca(f, fw)
+					if f._ew != fw or not f._feito: Tracado.traca(f, fw)
 					mn = f.h
 				var pm := Tracado.pedida(f, "min-height", h, not is_nan(h)) if not t else NAN
 				if not is_nan(pm): mn = pm
@@ -757,7 +760,7 @@ class Flexivel:
 			for it in ln:
 				var f: Elem = it.f
 				if col:
-					if f._ew != _larg_col(f, w, ali) or absf(f.h - it.t) > .01 or is_nan(f._eh): Tracado.traca(f, _larg_col(f, w, ali), it.t)
+					if f._ew != _larg_col(f, w, ali) or absf(f.h - it.t) > .01 or is_nan(f._eh) or not f._feito: Tracado.traca(f, _larg_col(f, w, ali), it.t)
 					maior = maxf(maior, f.w + Tracado.margem(f, "left", w) + Tracado.margem(f, "right", w))
 				else:
 					Tracado.traca(f, it.t, Tracado.altura_em(f, h))

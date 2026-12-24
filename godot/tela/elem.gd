@@ -154,6 +154,7 @@ var texto: String:
 		if v != "" and so:
 			if so.cru == v: return
 			so.cru = v
+			so._max = -1 # a largura guardada era a do texto velho
 			if pag: pag.retracar(self)
 			return
 		if v == "" and filhos.is_empty(): return

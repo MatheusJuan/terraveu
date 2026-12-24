@@ -12,7 +12,11 @@ class Mundo_:
 	func chunk(_x, _z): return null
 var CENAS := {
 	"mundos": func(): Menus.mostrar("mundos"), "opcoes": func(): Menus.mostrar("opcoes"), "atualizacoes": func(): Menus.mostrar("atualizacoes"), "novo": func(): Menus.mostrar("novo"),
-	"hud": func(): _hud(), "mochila": func(): Tela_.abrirTela("mochila"), "bancada": func(): Tela_.abrirTela("bancada", "9,1,1"), "bau": func(): Tela_.abrirTela("bau", "1,1,1"), "bau_grande": func(): Tela_.abrirTela("bau", "2,1,1"),
+	"hud": func():
+		J.j.xp -= 1
+		Tela_.hud()
+		J.j.xp += 1 # acabou de mudar: a bolha do XP aparece por 2,5 s
+		_hud(), "mochila": func(): Tela_.abrirTela("mochila"), "bancada": func(): Tela_.abrirTela("bancada", "9,1,1"), "bau": func(): Tela_.abrirTela("bau", "1,1,1"), "bau_grande": func(): Tela_.abrirTela("bau", "2,1,1"),
 	"forno": func(): Tela_.abrirTela("forno", "3,1,1"), "refinador": func(): Tela_.abrirTela("forno", "4,1,1"), "fab": func(): Tela_.abrirTela("fab", "5,1,1"),
 	"traje": func():
 		Tela_.abrirTela("fab", "5,1,1")
@@ -24,6 +28,7 @@ var CENAS := {
 		J.cont["3,45,3"] = {"t": "ger", "slots": [Itens.novo("carvao", 4), Itens.novo("celula", 1).merged({"c": 30}, true)], "fogo": 7.4, "total": 20, "en": 63}
 		Tela_.abrirTela("ger", "3,45,3"),
 	"hud_luta": func():
+		Tela_._med.clear() # sem a mudança de XP da cena anterior
 		J.j.sel = 0
 		J.j.fixo = "las"
 		J.j.ar = 5
@@ -45,6 +50,7 @@ func _hud() -> void:
 	Tela_.hud()
 	Tela_.bussola()
 	Tela_.perigo()
+	Tela_.minimapa()
 func _init() -> void: _vai.call_deferred()
 func _vai() -> void:
 	var args := Array(OS.get_cmdline_user_args())
