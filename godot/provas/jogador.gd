@@ -16,7 +16,7 @@ func _initialize() -> void:
 	Blocos.carregar()
 	Itens.sorteioFixo = -1.0
 	var so := OS.get_cmdline_user_args() # partes a rodar; sem nenhuma, todas
-	for p in ["tabelas", "cenas", "mira", "itens", "fornos", "quebra", "dano", "arvores", "maos", "bateria", "receitas", "cliques", "maquinas", "mundos"]:
+	for p in ["tabelas", "cenas", "mira", "itens", "fornos", "quebra", "dano", "arvores", "maos", "bateria", "receitas", "cliques", "maquinas", "golpes", "mundos"]:
 		if so and not p in so: continue
 		daParte = 0
 		contas = 0
@@ -407,6 +407,39 @@ func maquinas() -> void:
 	Jogador_.largar(true)
 	ve.call()
 	igual("mão esquerda e largar", l, G.esquerda)
+
+func golpes() -> void:
+	for q in G.minerar:
+		var j := lugar([0, 11.0001, 0], q[1])
+		j.inv[0] = Itens.novo(q[0])
+		if j.inv[0].get("d"): j.inv[0].d = 9
+		J.modo = null
+		J.relQuebra = null
+		J.golpe = 0.0
+		var i := 0
+		for p in q[2]:
+			for n in range(1, 151):
+				var id: int = J.m.pegar(p[0], p[1], p[2])
+				J.alvo = {"x": p[0], "y": p[1], "z": p[2], "id": id, "n": Vector3i(-1, 0, 0)} if id else null
+				J.rato[0] = n != 149
+				J.golpe = maxf(0, J.golpe - 3.3 / 60)
+				Construir.minerar(1 / 60.0)
+				if n % 5: continue
+				igual("minerar com %s em %s, quadro %d" % [q[0], str(p), n], [id, J.minera.p if J.minera else null, J.golpe, J.modo, j.inv[0].get("d") if j.inv[0] else null, j.exa], q[3][i])
+				i += 1
+	for q in G.atacar:
+		var j := lugar([0, 11.0001, 0], q[1])
+		j.inv[0] = Itens.novo(q[0]) if q[0] else null
+		j.v.y = q[3]
+		j.chao = q[4]
+		var d: Dictionary = Dados.ler("MOB")[q[2]].duplicate()
+		d.vida = 5000
+		var m := {"t": q[2], "d": d, "p": Vector3(0, 11.0001, -2), "v": Vector3.ZERO, "l": d.l, "h": d.h, "vida": 5000.0, "yaw": 0.0, "alvoYaw": 0.0, "pensa": 0.0, "anda": 0.0, "fase": 0.0, "dor": 0.0, "espera": 0.0, "medo": 0.0, "chao": false}
+		J.mobs.append(m)
+		J.alvoMob = m
+		Jogador_.atacar()
+		Jogador_.atacar()
+		igual("atacar %s com %s" % [q[2], q[0]], [5000 - m.vida, J.recarga, j.inv[0].get("d") if j.inv[0] else null, j.exa], q.slice(5))
 
 # ---------- 12 ----------
 func mundos() -> void:

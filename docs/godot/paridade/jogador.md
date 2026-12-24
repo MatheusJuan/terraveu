@@ -28,13 +28,13 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 | `tempoDe`, `colhe`, `faltaPara` | igual | 255 blocos com 14 ferramentas, módulos e talentos |
 | `quebrar`, `derrubar`, `quedas`, árvore do Véu, `parDe` | parcial * | Blocos trocados e itens que caem, com o sorteio fixo em dois valores |
 | `usar`, colocar bloco, porta, cama, baú, placa, lanterna de parede | parcial * | 22 usos |
-| `minerar`, `atacar` | parcial | Escritos. As contas que usam estão provadas; a sequência inteira, não |
+| `minerar`, `atacar` | igual | 1.350 quadros de broca, picareta, lâmina, laser, arador e construtor; 48 ataques, conferindo o dano entregue a `Vida.ferirMob` |
 | Itens e mochila: `novo`, `contar`, `guardar`, `tirar`, `clicar`, `converter`, `defesaDe`, `saque` | igual | 1.500 operações em sequência, 60 baús sorteados |
 | Cliques na mochila, baú, forno, refinador e gerador | igual | 2.400 cliques, com botão direito e Shift |
 | Fornalha, fogueira, refinador, geradores | igual | 480 e 400 tiques por caso |
 | `Receitas.maquinas`: fornos, geradores e arbusto | igual * | 200 tiques, com máquina fora do mundo carregado |
 | Muda, plantação e folha de fruta que crescem | falta provar | Chama a frente oficios |
-| Receitas, baús por perto, `organizar`, reparos, módulos, armadura, talentos | igual | 40 mochilas sorteadas e 20 obras |
+| Receitas, baús por perto, `organizar`, reparos, módulos, armadura, talentos | igual | 40 mochilas sorteadas e 19 obras |
 | Bateria, laser, estilingue, comer, itens no chão, `largar`, mão esquerda | igual | Quadro a quadro |
 | `abrigo` | igual * | Quatro casos |
 | `dormir`, `adormecer` | parcial | Escrito, sem prova: depende do gerador da frente mundo |
