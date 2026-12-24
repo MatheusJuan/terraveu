@@ -480,6 +480,7 @@ Formato: `## versão | data | título`, depois as seções `### Adicionado`, `##
 - Todos os efeitos sonoros foram refeitos: blocos por material, vozes das criaturas, jetpack, laser, baús, máquinas, pesca e avisos.
 - Entrar em um mundo mostra o progresso real e só abre com o terreno em volta pronto, com transição suave.
 - Capim redesenhado, com folhas mais finas e pontas claras.
+- Cristais, cristais gigantes e veios de prisma e diamante têm som próprio ao minerar e quebrar.
 - Sumidouro: água inteira embaixo da bica e dentro da cascata, sem peixes na queda e sem trechos de mina pendurados nas paredes.
 
 ## 1.53.0 | 23/12/2026 | Tempestades e geada
@@ -3644,7 +3645,7 @@ function criarEfeitos(c, fx, ruido) {
     uEsp: () => { ar(700, 4200 * v(), .2, .3, 0, 2); ar(1500, 6000, .14, .08, .05, 3); },
     uEnx: () => { [0, .1].forEach(em => { batida(130 * v(), .34, .08, em); N(700, 220, .09, .35, { tipo: 'lowpass', em }); clique(2200, em, .18, 2); }); },
     // interface
-    _pedra0() { N_.pedra(); }, _pedra1() { N_.pedra(true); }, _madeira0() { N_.madeira(); }, _madeira1() { N_.madeira(true); }, _areia0() { N(1800 * v(), 1100, .08, .17, { q: .8, ataque: .008 }); }, _areia1() { (() => { N(1800 * v(), 1100, .13, .28, { q: .8, ataque: .008 }); batida(90, .2, .07); })(); }, _terra0() { N_.terra(); }, _terra1() { N_.terra(true); }, _folha0() { N_.folha(); }, _folha1() { N_.folha(true); }, _vidro0() { N_.vidro(); }, _vidro1() { N_.vidro(true); },
+    _pedra0() { N_.pedra(); }, _pedra1() { N_.pedra(true); }, _madeira0() { N_.madeira(); }, _madeira1() { N_.madeira(true); }, _areia0() { N(1800 * v(), 1100, .08, .17, { q: .8, ataque: .008 }); }, _areia1() { (() => { N(1800 * v(), 1100, .13, .28, { q: .8, ataque: .008 }); batida(90, .2, .07); })(); }, _terra0() { N_.terra(); }, _terra1() { N_.terra(true); }, _folha0() { N_.folha(); }, _folha1() { N_.folha(true); }, _vidro0() { N_.vidro(); }, _vidro1() { N_.vidro(true); }, _cristal0() { N_.cristal(); }, _cristal1() { N_.cristal(true); },
     botao() { T(1400 * v(), 900, .05, .09, { tipo: 'triangle' }); N(4000, 3000, .02, .05); },
     opcao() { sino(nota(19), 0, .08, .18); },
     barra() { T(700 * v(), 900, .05, .1, { tipo: 'triangle' }); batida(220, .12, .05); },
@@ -3666,6 +3667,14 @@ function criarEfeitos(c, fx, ruido) {
     madeira(forte) { batida(230 * v(), forte ? .45 : .25, .1); T(520 * v(), 470, .07, forte ? .14 : .08, { tipo: 'triangle' }); N(900, 500, .05, .2, { q: 2 }); if (forte) graos(6, 700, .18, .3, 2); },
     terra(forte) { N(700 * v(), 220, forte ? .22 : .1, forte ? .55 : .3, { tipo: 'lowpass' }); batida(110 * v(), forte ? .3 : .15, .1); if (forte) graos(6, 900, .2, .14); },
     folha(forte) { graos(forte ? 14 : 6, 3800, forte ? .22 : .09, forte ? .2 : .14, 1); },
+    // Cristal (geodo): o peso da rocha rachando e as lascas tilintando por cima.
+    cristal(forte) {
+      batida(forte ? 170 : 210, forte ? .42 : .2, forte ? .16 : .08); N(2200, 600, forte ? .12 : .05, forte ? .4 : .22, { q: .9, ataque: .001 });
+      const lasca = (f, em, vol, dur) => { for (const [m, k, d] of [[1, 1, 1], [2.76, .45, .55], [5.4, .2, .25]]) T(f * m, f * m * .995, dur * d, vol * k, { em, ataque: .001 }); };
+      if (!forte) return lasca(sorte(1300, 1700), .005, .07, .14);
+      for (let i = 0; i < 6; i++) N(sorte(900, 2600), 500, sorte(.02, .05), sorte(.14, .3), { q: 3, em: sorte(.02, .18), ataque: .001 });
+      for (let i = 0; i < 8; i++) lasca(sorte(1100, 2400), .04 + i * .042 + sorte(0, .03), .085 * (1 - i / 11), sorte(.18, .4));
+    },
     vidro(forte) { N(6000, 4500, .06, .2, { tipo: 'highpass' }); for (let i = 0; i < (forte ? 7 : 2); i++) sino(sorte(1800, 4200), sorte(0, forte ? .14 : .02), .06, .18); },
     colocar() { batida(160 * v(), .35, .09); N(1200, 500, .06, .18); },
     colher() { N(1800, 3400, .1, .16, { q: 1 }); graos(5, 2600, .12, .14); T(500, 800, .08, .08, { em: .06 }); },
@@ -3757,7 +3766,7 @@ var nomesDeBloco;
 function nomeDoBloco(id) { if (!nomesDeBloco) { nomesDeBloco = []; for (const k in B) nomesDeBloco[B[k]] = k; } return nomesDeBloco[id] || ''; }
 function efeitoBloco(id, forte) {
   const b = blocos[id]; if (!b || !Som.c) return; const k = nomeDoBloco(id);
-  const tipo = /vidro|gelo|cristal/.test(k) && !/^(tronco|av_|arv_|caule|tufo)/.test(k) ? 'vidro' : /areia|cinza/.test(k) ? 'areia' : b.tipo === 2 || b.folha ? 'folha' : b.ferr === 'pic' ? 'pedra' : b.ferr === 'mac' ? 'madeira' : 'terra';
+  const tipo = /^(cristal|pendente_|v_prisma|v_diamante)/.test(k) ? 'cristal' : /vidro|gelo/.test(k) && !/^(tronco|av_|arv_|caule|tufo)/.test(k) ? 'vidro' : /areia|cinza/.test(k) ? 'areia' : b.tipo === 2 || b.folha ? 'folha' : b.ferr === 'pic' ? 'pedra' : b.ferr === 'mac' ? 'madeira' : 'terra';
   (efeitosProntos ||= criarEfeitos(Som.c, Som.fx, Som.ruido)); efeitosProntos.toca('_' + tipo + (forte ? '1' : '0'));
 }
 function efeitoPasso(x, y, z) {

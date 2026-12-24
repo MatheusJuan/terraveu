@@ -420,6 +420,7 @@ export default async function () {
   { T.criarMundo('som', '5', 1, 1); J.semTrava = true; await espera(); T.Som.iniciar(); T.efeito('botao');
     const nomes = T.efeitos?.nomes || [], falharam = nomes.filter(n => { try { T.efeito(n); return false; } catch (e) { return true; } });
     confere('efeitos todos tocam', nomes.length > 90 && !falharam.length, [nomes.length, falharam]);
+    confere('cristal tem som próprio', nomes.includes('_cristal0') && nomes.includes('_cristal1'), nomes.filter(n => n.startsWith('_')));
     J.estado = 'jogo'; J.mobs.length = 0; J.caverna = false; J.livre = true; T.Trilha.brigaAte = 0; const calma = T.Trilha.escolher(); J.caverna = true; const fundo = T.Trilha.escolher(); J.caverna = false;
     const p = J.j.p; J.criativo = false; J.mobs.push({ t: 'espreita', d: { mau: true }, p: [p[0] + 3, p[1], p[2]] }); const briga = T.Trilha.escolher(); J.mobs.length = 0; T.Trilha.brigaAte = 0;
     J.mobs.push({ t: 'guardiao', d: { mau: true, vida: 180 }, vida: 30, p: [p[0] + 9, p[1], p[2]] }); const chefe = T.Trilha.escolher(), furia = T.Trilha.furia; J.mobs.length = 0; J.criativo = true; T.Trilha.brigaAte = 0;
