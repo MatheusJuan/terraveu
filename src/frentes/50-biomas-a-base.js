@@ -33,3 +33,10 @@ const BI_fase = (e, n, dt, v) => e[n] = (e[n] || 0) + dt * v;
 const BI_lasca = (a, b, w, m, escuro, claro, ref = [0, 0, 1]) => haste([[...a, w * .8, w * .8], [...a.map((v, i) => v + (b[i] - v) * .62), w, w], [...b, 0, 0]], (i, k) => i ? claro : k % 2 ? m : escuro, HEX6, ref);
 // Quem vive na água ou no teto não cabe no sorteio de povoar(), que só acha chão seco: cada uma põe aqui a própria busca. tenta() devolve a criatura, ou nada.
 const BI_NASCEM = [];
+// Nado de verdade, nas três direções: antes de andar confere se o próximo ponto ainda serve. Devolve true se bateu num limite.
+const BI_naAgua = (x, y, z) => !!NIVEL[J.m.get(Math.floor(x), Math.floor(y), Math.floor(z))];
+function BI_nadar(m, dt, quer, { ganho = 3, gira = 4, folga = .5, pode = BI_naAgua } = {}) {
+  const k = Math.min(1, dt * ganho); let limite = false; for (let i = 0; i < 3; i++) m.v[i] += (quer[i] - m.v[i]) * k; if (Math.hypot(m.v[0], m.v[2]) > .2) m.alvoYaw = Math.atan2(-m.v[0], -m.v[2]); BI_virar(m, dt, gira);
+  for (const i of [0, 2]) { const q = [...m.p]; q[i] += Math.sign(m.v[i]) * folga + m.v[i] * dt; if (!pode(...q)) { m.v[i] = 0; limite = true; } } const alto = m.p[1] + m.h * .7 + m.v[1] * dt; if (m.v[1] > 0 && !BI_naAgua(m.p[0], alto, m.p[2])) m.v[1] = 0;
+  const t = BI_andar(m, dt); m.chao = false; return limite || t[0] || t[2];
+}
