@@ -523,8 +523,11 @@ function chunks(px, pz) {
     for (const c of [...m.c.values()]) if (Math.hypot(c.cx - cx, c.cz - cz) > D + 3.5) { largarMalha(c); m.tirarChunk(c); }
   }
   const ini = performance.now();
-  const cobre = !J.pronto && J.cheio, folga = cobre ? 40 : 5, maxGer = cobre ? 28 : 8, maxMal = cobre ? 18 : 6;
+  const cobre = !J.pronto && J.cheio, folga = cobre ? 40 : 2.5, maxGer = cobre ? 28 : 8, maxMal = cobre ? 18 : 6;
+  // Jogando, o trabalho vai em parcelas pequenas, para um quadro não engasgar: acender a luz de um pedaço novo é o mais caro.
+  let novos = cobre ? 99 : 1, recortes = cobre ? 99 : 2;
   while (fila.chegou.length && performance.now() - ini < folga) {
+    if (fila.chegou[0].t === 'ger' && !novos--) break;
     const d = fila.chegou.shift();
     if (d.t === 'hor') { J.horPede = false; R.horizonte(d.h); }
     else if (d.t === 'ger') {
@@ -541,7 +544,7 @@ function chunks(px, pz) {
     if (fila.ger.size > maxGer && fila.mal > maxMal) break;
     const c = m.chunk(x, z);
     if (!c) { const k = chave(x, z); if (fila.ger.size <= maxGer && !fila.ger.has(k)) { fila.ger.add(k); mandar({ t: 'ger', cx: x, cz: z }); } }
-    else if (c.sujo && !c.pend && fila.mal <= maxMal && d <= D + .5 && vizinhos(m, x, z)) { c.sujo = false; c.pend = true; fila.mal++; const p = m.recorte(c); mandar({ t: 'mal', p, mato: R.q.mato }, [p.b.buffer, ...p.l.map(l => l.buffer)]); }
+    else if (c.sujo && !c.pend && recortes > 0 && fila.mal <= maxMal && d <= D + .5 && vizinhos(m, x, z)) { recortes--; c.sujo = false; c.pend = true; fila.mal++; const p = m.recorte(c); mandar({ t: 'mal', p, mato: R.q.mato }, [p.b.buffer, ...p.l.map(l => l.buffer)]); }
   }
   // Mato some mais cedo; as árvores vão até o fim, inteiras perto e leves longe.
   const mato = Math.max(4, D * .62), inteira = Math.max(4, D * .42);

@@ -247,7 +247,7 @@ function montarTexturas(cor, nrm, fundo, ruido) {
 const QUAL = {
   baixa: { nome: 'Baixa', relevo: 8, dist: 5, longe: 208, sombra: 1024, tapas: 4, nuv: 10, ssr: 0, vel: 6, escala: .7, mato: false, sombraCada: 3, fxaa: false },
   media: { nome: 'Média', relevo: 12, dist: 7, longe: 304, sombra: 1536, tapas: 6, nuv: 14, ssr: 14, vel: 10, escala: .8, mato: true, sombraCada: 2, fxaa: true },
-  alta: { nome: 'Alta', relevo: 18, dist: 9, longe: 400, sombra: 2048, tapas: 9, nuv: 20, ssr: 24, vel: 16, escala: 1, mato: true, sombraCada: 1, fxaa: true },
+  alta: { nome: 'Alta', relevo: 18, dist: 9, longe: 400, sombra: 2048, tapas: 9, nuv: 20, ssr: 24, vel: 16, escala: 1, mato: true, sombraCada: 2, fxaa: true },
   ultra: { nome: 'Ultra', relevo: 28, dist: 13, longe: 480, sombra: 2048, tapas: 14, nuv: 28, ssr: 40, vel: 24, escala: 1, mato: true, sombraCada: 2, fxaa: true },
 };
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -349,7 +349,8 @@ void main(){
     vec3 lt=vec3(dot(uLuz,TU[vN]),dot(uLuz,TV[vN]),dot(uLuz,NO[vN]));
     if(cava>.04 && lt.z>0.) for(int i=1;i<=4;i++){ float f=float(i)/4.; tapa=max(tapa,cava*(1.-f)-textureGrad(uAlt,uv+vec3(lt.xy/max(lt.z,.35)*forca*cava*f,0.),gx,gy).r); }
     float perto=forca/.085; tapa=clamp(tapa*3.,0.,1.)*perto; cava*=perto;
-    uv.xy=fract(uv.xy);
+    // Na parede, o relevo não pode dar a volta: passar da base traria o topo do desenho (a franja de capim) para baixo.
+    uv.x=fract(uv.x); uv.y=vN==2||vN==3?fract(uv.y):clamp(uv.y,0.,1.);
   }
   vec4 t=textureGrad(uTex,uv,gx,gy);
   if(planta&&vB==1){ vec2 q=vUv.xy-.5; if(dot(q,q)>.235+.06*sin(atan(q.y,q.x)*7.)) discard; }
@@ -549,6 +550,8 @@ class Render {
     this.cam = new THREE.PerspectiveCamera(74, 1, .07, 700); this.camS = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 420);
     this.sol = new THREE.Scene(); this.pla = new THREE.Scene(); this.agu = new THREE.Scene(); this.pec = new THREE.Scene(); this.ext = new THREE.Scene();
     this.lon = new THREE.Scene(); this.vid = new THREE.Scene(); for (const s of [this.sol, this.pla, this.agu, this.vid, this.pec, this.ext]) s.matrixWorldAutoUpdate = true;
+    // As cenas do mundo não se mexem: sem isto o three refazia a matriz de milhares de malhas em cada passada de cada quadro.
+    for (const s of [this.sol, this.pla, this.agu, this.vid, this.lon]) { s.updateMatrix(); s.matrixAutoUpdate = false; }
     this.camT = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.cenaT = new THREE.Scene(); this.cenaT.add(this.quad);
     this.idx = null; this.quadros = 0; this.escala = 1; this.ms = 16; this.dano = 0; this.exp = 1; this.expAlvo = 1; this.brilho = 1; this.dia = 1; this.noite = 0;
     this.pecas(3600); this.marca();

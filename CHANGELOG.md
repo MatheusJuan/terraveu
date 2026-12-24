@@ -4,6 +4,15 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.60.1 | 24/12/2026 | Menos engasgos e a risca na base dos blocos
+
+### Ajustado
+- Menos engasgos ao andar pelo mundo: os pedaços novos do mapa agora entram aos poucos.
+- Menos trabalho para desenhar cada quadro. Na qualidade Alta, a sombra passa a ser refeita a cada dois quadros, como já era na Média e na Ultra.
+
+### Corrigido
+- Blocos com capim em cima mostravam uma risca da cor do capim na base da parede, quando vistos de perto.
+
 ## 1.60.0 | 24/12/2026 | Véu polido: minérios, cristais, lava e biomas em degradê
 
 ### Adicionado
