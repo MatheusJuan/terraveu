@@ -21,7 +21,7 @@ const S = 'espreita', FOTOS = {
   'arauto-2-fios': { quem: [['arauto', 0, -7], [S, -4, -2], ['lascado', 3.6, -3], ['cascudo', 0, -2]], jog: [0, 8], ate: 'm.fios.filter(f=>f.a.fio).length===3', fica: true, depois: 'Q.anda(20)', cam: [.42, 9.6, 3.8, 1], olhar: [0, -3] },
   'arauto-3-empurra': { quem: [['arauto', 0, -1.4]], jog: [0, .6], ate: 'm.fz==="sopra"&&m.fzT>.55', cam: [1.3, 6, 3, .9], olhar: [0, -.6] },
   'os-quatro': { quem: [['vigia', -3.4, -4], ['vulto', 2.4, -2.4], ['cisma', -1.4, -2.2], ['arauto', .8, -5]], jog: [0, 7], ate: 'true', espera: 45, cam: [.12, 7.4, 2.6, 1], olhar: [0, -2.8] },
-  'com-os-hostis-atuais': { quem: [S, 'lascado', 'cascudo', 'escorpiao', 'lobo', 'aranha', 'vigia', 'vulto', 'cisma', 'arauto'].map((k, i) => [k, -9.4 + i * 2.1, 0]), parados: true, hora: .2, jog: [0, 11], ate: 'true', espera: 90, cam: [.02, 14, 3, .9], fov: 48 },
+  'com-os-hostis-atuais': { quem: [S, 'lascado', 'cascudo', 'escorpiao', 'lobo', 'aranha', 'vigia', 'vulto', 'cisma', 'arauto'].map((k, i) => [k, -9.4 + i * 2.1, 0]), parados: true, hora: .2, jog: [0, 23], ate: 'true', espera: 90, cam: [.02, 14, 3, .9], fov: 48 },
 };
 const n = await cena({ html: path.join(d, 'jogo-teste.html'), qual: 'media', dist: 5, largura: 1280, altura: 720 }); let ruins = 0;
 try {
