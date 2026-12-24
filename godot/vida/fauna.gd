@@ -9,7 +9,7 @@ static var _pedras: Array
 
 static func liga() -> void:
 	B = Blocos.num
-	_pedras = [B.rocha, B.rocha_musgo]
+	_pedras = [B.rocha, B.rocha_musgo, B.pedra, B.cascalho, B.basalto]
 	Vida.registrar_mob("fujao", {"ia": FA_iaFujao, "aoMorrer": _fujao_morre, "campos": {"tipo": null, "solta": false, "susto": 0.0, "brota": false}})
 	Vida.registrar_mob("raposa", {"ia": FA_iaRaposa, "campos": {"curiosa": 0.0, "senta": false}, "nasce": func(l): return 2.0 if l.bio == BIO.DUNAS and l.base == B.areia else 0.0})
 	Vida.registrar_mob("escorpiao", {"ia": FA_iaEscorpiao, "campos": {"vez": 0}, "golpes": {"ferrao": {"solta": _ferrao_solta, "efeito": _ferrao_efeito}},

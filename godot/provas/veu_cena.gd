@@ -1,11 +1,11 @@
 extends "res://provas/alfa_tudo.gd"
 # Os chefes pela cena principal, no lugar de cada um: andar até o ninho, tocar o sino com a mão, lutar, salvar no meio e reabrir.
-#   node godot/ferramentas/vez.mjs leve provas/veu_cena.gd -- toca | sino
+#   node godot/ferramentas/vez.mjs leve provas/veu_cena.gd -- toca | sino | fronteira
 func roda() -> void:
 	var cena: Node = load("res://cenas/alfa.tscn").instantiate()
 	root.add_child(cena)
 	await quadros_livres(5)
-	Salvar.criarMundo("Chefes", "100", 1)
+	Salvar.criarMundo("Chefes", "7" if "fronteira" in OS.get_cmdline_user_args() else "100", 1)
 	await _pronto()
 	fecha("mundo novo", "semente %s" % J.seed)
 	for p in OS.get_cmdline_user_args(): await call(p)
@@ -88,7 +88,9 @@ func toca() -> void:
 	var e := await _luta(em.call(2.0), 14, 5.0)
 	confere("toca: luta", e.size() >= 4, "%s; vida %.0f" % [" ".join(e.keys()), Chefes.CH.m.vida if Chefes.CH.m != null else 0.0])
 	if Chefes.CH.m != null: await _reabre("urso", em.call(2.0))
-func sino() -> void:
+# O sino da semente 7 fica na divisa das Dunas: a leste dele o chão é de fronteira, de onde o Sandworm não saía até a 1.57.
+func fronteira() -> void: await sino(14.0)
+func sino(leste := -14.0) -> void:
 	var s := _perto_da_origem(J.g.sinosPerto(0, 0, 6))
 	var p := Vector3(s.x + .5, s.h + 1.02, s.z + 2.2)
 	await _leva(p)
@@ -103,8 +105,9 @@ func sino() -> void:
 	await quadros(2)
 	confere("sino: três toques com a mão acordam o Sandworm", Chefes.CH.m != null and Chefes.CH.m.t == "sandworm")
 	if Chefes.CH.m == null: return
-	var fora := Vector3(s.x - 14, 0, s.z - 14)
+	var fora := Vector3(s.x + leste, 0, s.z - 14 if leste < 0 else s.z)
 	fora.y = J.g.coluna(floori(fora.x), floori(fora.z)).h + 1.02
+	if leste > 0: confere("sino: o jogador luta em chão de fronteira", Blocos.lista[J.m.pegar(floori(fora.x), floori(fora.y) - 1, floori(fora.z))].k.begins_with("mix"), Blocos.lista[J.m.pegar(floori(fora.x), floori(fora.y) - 1, floori(fora.z))].k)
 	var e := await _luta(fora, 16, 8.0)
 	confere("sino: luta", e.has("golpe"), "%s; vida %.0f; areia no ar %.2f" % [" ".join(e.keys()), Chefes.CH.m.vida if Chefes.CH.m != null else 0.0, J.chefeAreia])
 	if Chefes.CH.m != null: await _reabre("sandworm", fora)
