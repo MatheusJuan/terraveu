@@ -43,6 +43,10 @@ static func nivel(id: int) -> bool: return troca.nivel.call(id) if troca.has("ni
 static func lava(id: int) -> bool: return troca.lava.call(id) if troca.has("lava") else Blocos.LAVA[id] != 0
 static func ficha(id: int) -> Dictionary: return troca.ficha.call(id) if troca.has("ficha") else Blocos.lista[id]
 static func pronto(cx: int, cz: int) -> bool: return troca.pronto.call(cx, cz) if troca.has("pronto") else J.m.chunk(cx, cz) != null
+static func malhado(cx: int, cz: int) -> bool: # chunk com o chão desenhado agora: o ?.g do original
+	if troca.has("pronto"): return troca.pronto.call(cx, cz)
+	var q = J.m.chunk(cx, cz)
+	return q != null and q.no != null and q.no.get_child(0).visible
 # Colisão do jogo no próprio Dictionary { p, v, l, h, chao }. Devolve true se bateu.
 static func eixo(c: Dictionary, a: int, d: float) -> bool: return true if (troca.eixo.call(c, a, d) if troca.has("eixo") else (Fisica as Script).call("eixo", J.m, c, a, d)) else false
 static func degrau(c: Dictionary, a: int, antes: float, d: float) -> bool: return true if (troca.degrau.call(c, a, antes, d) if troca.has("degrau") else (Fisica as Script).call("degrau", J.m, c, a, antes, d)) else false

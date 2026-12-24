@@ -5,7 +5,11 @@ const DT := 1 / 60.0
 const LUGAR := [["1-longe-noite", .72, [70, 26, 15], [0, 0, 9]], ["2-frente-dia", .2, [43, 2.5, 6], [4, 0, 6]], ["3-frente-noite", .72, [43, 2.5, 6], [4, 0, 6]], ["4-selo-noite", .72, [26.5, -2.6, 2.4], [19, .6, 2.4]], ["6-arena-noite", .72, [12, 5, 9], [-6, -1, 2]]]
 const LUTA := [["selo", 1.0, 1.75, "10-primeira-fase-selo"], ["feixe", 1.0, 2.75, "12-primeira-fase-feixe"], ["chuva", .6, 2.75, "13-segunda-fase-chuva"], ["campo", .6, 3.4, "14-segunda-fase-campo"], ["portais", .6, 2.3, "15-segunda-fase-portais"], ["selo+feixe", .3, 1.45, "16-fase-final-selo-e-feixe"]]
 const FENIX := [["ovo", 0.0, "20-ovo"], ["ronda", 1.2, "21-ronda"], ["rajada", 2.3, "22-rajada"], ["sopro", 3.9, "23-sopro"]]
+# laboratorio/fenix/video.mjs, VISTA: nome, hora, golpe, ângulo a partir do giro da cratera, raio, altura e campo
+const VISTA := [["dia-sobre-a-cratera", .2, "", 2.6, 27.0, 9.0, 64.0], ["noite-sobre-a-cratera", .72, "", 2.6, 27.0, 9.0, 64.0], ["noite-sopro", .72, "sopro", 1.7, 19.0, 9.0, 66.0]]
 var alfa: Control
+static var vista: Camera3D
+static func _vista() -> Vector3: return vista.global_position # o sinal da cratera e as garras ao longe medem da câmera da foto
 var op := {}
 var meio: Vector3
 var dir := Vector2(1, 0) # para onde a entrada aponta
@@ -67,6 +71,8 @@ func _vai() -> void:
 	alfa.set_process(false) # daqui em diante quem anda o quadro é a prova
 	if op.parte != "olhos": Partes.cam = Camera3D.new() # a câmera do jogador vai para uma que ninguém vê
 	if op.parte != "olhos": alfa.tela.mundo.add_child(Partes.cam) # no mesmo mundo: o corpo do jogador é pendurado no dela
+	vista = alfa.tela.camera
+	MagiaFora.troca = {"camera": _vista}
 	J.pronto = true
 	J.vista = 0 if op.parte == "olhos" else 1
 	J.dia = 3
@@ -142,3 +148,39 @@ func _fenix() -> void:
 		anda(p, q[1])
 		olho = [em(27, 15, 12), (m.p + meio + Vector3(0, 4, 0)) / 2, 60.0]
 		await foto(q[2], p)
+	for q in VISTA:
+		limpa()
+		Fenix.abrir()
+		var L: Dictionary = Fenix.FX_lugar(meio)
+		p = Vector3(L.x + cos(L.giro + .5) * 14, L.y + .05, L.z + sin(L.giro + .5) * 14)
+		hora = q[1]
+		var b: float = L.giro + q[3]
+		olho = [Vector3(L.x + cos(b) * q[4], L.y + q[5], L.z + sin(b) * q[4]), Vector3(L.x, L.y + 7, L.z), q[6]]
+		await acostuma(p)
+		limpa()
+		Fenix.abrir()
+		var m: Dictionary = Fenix.FX_acorda(meio)
+		for i in 900:
+			if m.ch.estado == "ronda" and m.ch.t > 1.2: break
+			anda(p, DT)
+		if q[2]:
+			m.ch.ordem = q[2]
+			for i in 900:
+				if m.ch.estado == q[2] and m.ch.t > 4.4: break
+				anda(p, DT)
+		J.part = []
+		anda(p, .8)
+		olho[1] = Vector3(L.x, L.y + 4.5, L.z) if q[2] else Vector3((L.x + m.p.x) / 2, L.y + 7, (L.z + m.p.z) / 2)
+		await foto(q[0], p)
+	# O sinal que chama de longe: 1-sinal, de laboratorio/fenix/video.mjs, aos três segundos.
+	limpa()
+	Fenix.abrir()
+	hora = .44
+	J.criativo = true
+	J.voa = true
+	var a: float = c.giro + Fenix.TERCO / 4 # RAMPA, no original
+	p = Vector3(c.x + cos(a) * 132, 58, c.z + sin(a) * 132)
+	olho = [Vector3(c.x + cos(a + .05) * 138, 69, c.z + sin(a + .05) * 138), Vector3(c.x, 78, c.z), 58.0]
+	await chega(p)
+	await acostuma(p)
+	await foto("1-sinal", p)
