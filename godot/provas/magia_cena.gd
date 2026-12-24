@@ -97,6 +97,8 @@ func _vai() -> void:
 			para = P + Vector3(0, 1.5, 0)
 			de = P + Vector3(8, 4, 5)
 		await _foto(q[0], de, para, 60)
+	MagiaFora.troca = {} # função anônima viva no fechamento derruba o Godot
+	J.mobs = []
 	await process_frame # a última foto acorda dentro do desenho; soltar a cena ali derruba o Godot
 	tela.free() # solta Ar e Desenho; o resto é o que a cena principal solta ao sair
 	Malhas.materiais.clear()

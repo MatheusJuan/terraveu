@@ -48,6 +48,9 @@ func mede(n: String, f: Callable) -> void:
 	Tela_.pagina.atualizar()
 func _vai() -> void:
 	DirAccess.make_dir_recursive_absolute(pasta)
+	for i in 400:
+		await get_tree().process_frame
+		if not CenaMenu.falta and not CenaMenu.c.is_empty(): break
 	await quadros(30)
 	await foto("01-menu")
 	await clica("#inicio [data-ir=opcoes]")
@@ -89,6 +92,15 @@ func _vai() -> void:
 	await foto("10-diario")
 	await tecla(KEY_ESCAPE)
 	await quadros(10)
+	await tecla(KEY_F2)
+	await quadros(40)
+	await foto("13-fotografia")
+	await clica("#fpainel [data-v=veu]")
+	await clica("#fpainel [data-g=barras] [data-v='2.39']")
+	await quadros(20)
+	await foto("14-fotografia-veu")
+	await tecla(KEY_F2)
+	await quadros(5)
 	await tecla(KEY_TAB, true)
 	await quadros(20)
 	await foto("11-roda")
