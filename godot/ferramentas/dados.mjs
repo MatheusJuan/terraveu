@@ -1,0 +1,8 @@
+// Exporta tabelas do jogo para o Godot, sem redigitar número: node godot/ferramentas/dados.mjs MOB BICHOS PASSOS ...   (sem nome: as da lista abaixo)
+// Função vira null e fica anotada em `_funcoes`; Map vira lista de pares; Set, lista. Sai em godot/gerado/dados/<nome>.json
+import { abrirJogo, gravar } from './comum.mjs';
+const PADRAO = ['blocos', 'itens', 'receitas', 'B', 'MOB', 'BICHOS', 'PASSOS', 'Nucleo.NOME_BIOMA', 'Nucleo.BIOMA', 'Nucleo.MODULOS', 'Nucleo.ARMA', 'Nucleo.MK', 'Nucleo.MELHORIA', 'Nucleo.BLINDAGEM', 'Nucleo.REPAROS', 'Nucleo.FUSAO', 'Nucleo.QUEIMA', 'Nucleo.GERADOR', 'Nucleo.REFINO', 'Nucleo.MATERIAIS'];
+const T = await abrirJogo(), nomes = process.argv.slice(2).length ? process.argv.slice(2) : PADRAO;
+const limpo = (v, f = 0) => { if (v == null || f > 12) return null; if (typeof v === 'function') return null; if (typeof v !== 'object') return Number.isNaN(v) || v === Infinity ? String(v) : v; if (ArrayBuffer.isView(v) || Array.isArray(v)) return Array.from(v, x => limpo(x, f + 1)); if (v instanceof Map) return [...v].map(([a, b]) => [limpo(a, f + 1), limpo(b, f + 1)]); if (v instanceof Set) return [...v].map(x => limpo(x, f + 1)); const o = {}, fn = []; for (const k of Object.keys(v)) { if (typeof v[k] === 'function') fn.push(k); else o[k] = limpo(v[k], f + 1); } if (fn.length) o._funcoes = fn; return o; };
+for (const n of nomes) { let v; try { v = T.avalia(n); } catch (e) { console.log('não achei', n, e.message); continue; } const s = JSON.stringify(limpo(v)); gravar(`dados/${n.replace('Nucleo.', '')}.json`, s); console.log(n, (s.length / 1024).toFixed(1) + ' KB'); }
+process.exit(0);

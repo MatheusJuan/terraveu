@@ -1,0 +1,33 @@
+// Gera, a partir do código do jogo, as classes vazias do porte: mesmo nome de função, mesmos parâmetros. Nunca escreve por cima de arquivo que já existe.
+//   node --expose-internals godot/ferramentas/esqueleto.cjs
+const A = require('internal/deps/acorn/acorn/dist/acorn'), fs = require('node:fs'), path = require('node:path'), RAIZ = path.join(__dirname, '../..'), ler = f => fs.readFileSync(path.join(RAIZ, f), 'utf8').replace(/\r\n/g, '\n');
+const DE_JOGO = { // função de src/jogo.js → classe. O que não está aqui vai para Tela.
+  'base/Base': 'sorte pega tal vidaMax arMax xpPara jatoMax nomeDoBloco ehProcessador novoJogador novaArma estagio',
+  'som/Som': 'efeito efeitoBloco efeitoPasso tocarTema',
+  'mundo/Blocar': 'por agua petrificar lava ceuAberto ehMisto',
+  'jogador/Construir': 'usarFerr emUso bonus tempoDe colhe quebrar parDe abrirPorta posto madeiraDe acharArvore remalhar arvoreDoVeu presentesDe presentes tombarDoVeu derrubarDoVeu derrubar anguloQueda tombado madeiraNoChao quedas faltaPara escadaBroca escolherModulo minerar idAberto trocarVisual abrirBau fimDoBau',
+  'jogador/Jogador_': 'livreEm raioCaixa mirar olho frente ligarJato voarJato jogador gastar ferir morrer renascer ganhar mao naEsquerda trocarEsquerda atacar usar noLaser atirarLaser usarCelula energia forcaTiro carregarTiro gastarMao comer abrigo dormir adormecer acordarTela soltar largar soltos tingir geradorEm tipoGerador procurarGerador',
+  'jogador/Salvar': 'ler gravar protecao abrirMundo salvar carregar darMulti atualizarTraje criarMundo',
+  'jogador/Receitas': 'porNoForno aceitaEm colherForno bausPerto emEstoque temTudo consumir organizar custo receitaDe temPicareta',
+  'vida/Vida': 'criarMob ferirMob mobs sobreAgua caminhoSeco acharMargem lugarEm povoar povoarSumidouro',
+  'ar/Ar': 'part estilhaco particulas faiscas desenharFogos fogos ventilar luzEm fumaca arBiomas criarAr arAmbiente criarAmbiente arTempo criarTempo',
+  'corpo/Corpo_': 'animarBau desenharBau desenharQuedas poseGolpe tinta pecaItem corModo multiferramenta elastico labaredas vistaAtual trocarVista recuo cameraTerceira cameraSono voltas desenharPecas icone svgIcone marcaDe',
+  'base/Laco': 'simular camera passoQuadro quadro novaFrente emFrentes abrirFrentes',
+};
+const FORA = new Set('$ el esc criarEfeitos criarMotor criarSomAmbiente abrirTrabalhadores mandar largarMalha instalar vizinhos chunks conferirCarga eixo M monta cssDe usaHtml semAcento volta'.split(' '));
+const OUTROS = { 'src/vida.js': 'oficios/Oficios', 'src/fazenda.js': 'oficios/Fazenda', 'src/mercado.js': 'oficios/Mercado', 'src/personagem.js': 'corpo/Personagem' };
+const RESERVADAS = new Set('class var func signal enum const static extends in is as and or not if else for while match return pass break continue await self super tool preload load print range min max abs floor'.split(' '));
+const classe = {}, onde = Object.fromEntries(Object.entries(DE_JOGO).flatMap(([c, l]) => l.split(' ').map(n => [n, c]))), indice = [];
+const padrao = (n, s) => { const t = s.slice(n.start, n.end); return n.type === 'Literal' && typeof n.value !== 'object' ? JSON.stringify(n.value) : t === '[]' ? '[]' : t === '{}' ? '{}' : 'null'; };
+const param = (p, i, s) => { let nome = 'a' + i, v = ''; if (p.type === 'AssignmentPattern') { v = ' = ' + padrao(p.right, s); p = p.left; } if (p.type === 'RestElement') { v = ' = []'; p = p.argument; } if (p.type === 'Identifier') nome = p.name; else if (!v) v = ' = null'; return [RESERVADAS.has(nome) ? nome + '_' : nome, v || ' = null']; };
+for (const f of ['src/jogo.js', ...Object.keys(OUTROS)]) { const s = ler(f), t = A.parse(s, { ecmaVersion: 'latest', sourceType: 'module' }), linha = i => s.slice(0, i).split('\n').length;
+  const poe = (nome, params, ini) => { if (FORA.has(nome)) return; const c = f === 'src/jogo.js' ? onde[nome] || 'tela/Tela_' : OUTROS[f]; (classe[c] ??= []).push(`static func ${nome}(${params.map((p, i) => param(p, i, s).join('')).join(', ')}):\n\treturn Falta.em("${c.split('/')[1]}.${nome}") # ${f}:${linha(ini)}`); indice.push([nome, c.split('/')[1], `${f}:${linha(ini)}`]); };
+  for (const n of t.body) if (n.type === 'FunctionDeclaration') poe(n.id.name, n.params, n.start); else if (n.type === 'VariableDeclaration') for (const d of n.declarations) if (d.id.type === 'Identifier' && d.init && /Function/.test(d.init.type)) poe(d.id.name, d.init.params, d.start); }
+for (const [c, l] of Object.entries(classe)) { const [pasta, nome] = c.split('/'), arq = path.join(RAIZ, 'godot', pasta, nome.replace(/_$/, '').toLowerCase() + '.gd'); fs.mkdirSync(path.dirname(arq), { recursive: true }); if (fs.existsSync(arq)) { console.log('já existe', arq); continue; } fs.writeFileSync(arq, `class_name ${nome}\n# Porte de ${f_(c)}. Cada função leva o nome do original e a linha de onde vem. Função ainda vazia chama Falta.em().\n\n${l.join('\n\n')}\n`); console.log(path.relative(RAIZ, arq), l.length); }
+function f_(c) { return Object.entries(OUTROS).filter(([, v]) => v === c).map(([k]) => k)[0] || 'src/jogo.js'; }
+// O estado J, com todo campo que o código usa.
+const usados = new Set(); for (const f of [...fs.readdirSync(path.join(RAIZ, 'src')).map(f => 'src/' + f), ...fs.readdirSync(path.join(RAIZ, 'src/frentes')).map(f => 'src/frentes/' + f)]) if (f.endsWith('.js')) for (const m of ler(f).matchAll(/\bJ\.([a-zA-Z_]\w*)/g)) usados.add(m[1]);
+const INI = { estado: '"menu"', t: '.06', dia: '1', pronto: 'false', epoca: '0', dif: '1', gen: '4', seed: '0', criativo: 'false', voa: 'false', rato: '[false, false, false]', livre: 'true', usou: '0.0', recarga: '0.0', golpe: '0.0', solta: '0.0', mudou: 'false' }; for (const k of 'mobs solto proj part quedas peixes barcos rebanho raios'.split(' ')) INI[k] = '[]'; for (const k of 'cont ed cresce fluxo fluxoLava tecla plantas solo mapa frentes protege clima'.split(' ')) INI[k] = '{}';
+const est = path.join(RAIZ, 'godot/base/estado.gd'); if (!fs.existsSync(est)) fs.writeFileSync(est, `class_name J\n# O estado do jogo, com os mesmos campos do J de src/jogo.js. Map e Set viram Dictionary; ponto e velocidade são Vector3.\n\n${[...usados].sort().map(k => `static var ${RESERVADAS.has(k) ? k + '_' : k}${k in INI ? ' = ' + INI[k] : ''}`).join('\n')}\n`);
+fs.writeFileSync(path.join(RAIZ, 'docs/godot/FUNCOES.md'), `# Onde está cada função do jogo no porte\n\nGerado por \`godot/ferramentas/esqueleto.cjs\`. As das frentes (prefixos FA_, CH_, RO_…) ficam na classe da frente: ver CONTRATO.md.\n\n| Função | Classe no Godot | Original |\n|---|---|---|\n${indice.sort((a, b) => a[0].localeCompare(b[0])).map(l => `| \`${l[0]}\` | \`${l[1]}\` | \`${l[2]}\` |`).join('\n')}\n`);
+console.log('J com', usados.size, 'campos;', indice.length, 'funções no índice');

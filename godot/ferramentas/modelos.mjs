@@ -1,7 +1,8 @@
 // Os modelos aprovados do jogo viram GLB: a malha de cada junta como ela é, um osso por junta e a pose do jogo gravada quadro a quadro.
 // Nada é redesenhado: vértice, normal, UV, cor e luz saem da geometria que o jogo manda para a placa.
 //   node godot/ferramentas/modelos.mjs [modelo ...]
-import { abrirJogo, abre, gravar, emMB, png, TS } from './comum.mjs'; import { Glb } from './glb.mjs'; import { FICHAS } from './fichas.mjs';
+import { abrirJogo, abre, gravar, emMB, png, TS } from './comum.mjs'; import { Glb } from './glb.mjs'; import { AQUI } from './comum.mjs';
+const FICHAS = {}; for (const f of fs.readdirSync(AQUI).filter(f => /^fichas.*\.mjs$/.test(f)).sort()) Object.assign(FICHAS, (await import('./' + f)).FICHAS); // cada frente tem o seu fichas-<frente>.mjs
 const T = await abrirJogo(), { THREE } = T, FPS = 30, V3 = THREE.Vector3, M4 = THREE.Matrix4, IDENT = new M4(), LUZ = [15, 0, 0], quais = process.argv.slice(2), cor = abre('texturas/cor.gz'), nrm = abre('texturas/nrm.gz'), px = TS * TS * 4;
 const visor = T.avalia('RO_ROSTO'), acende = T.avalia('RO_acender'), corDaBrasa = T.avalia('FX_corDe'), ehBrasa = T.avalia('FX_ehBrasa'), fecha = T.avalia('abrirModelos');
 T.avalia('FX').pinta = true; // a Fênix só se posa inteira quando quem pede é o desenho dela
