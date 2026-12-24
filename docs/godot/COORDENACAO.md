@@ -1,0 +1,34 @@
+# Coordenação do porte (para quem retomar)
+
+Pedido de Hualter, 24/12/2026, 01h53; prazo 7h30 a 8h. Regras no [CONTRATO.md](CONTRATO.md). Base: `hualter/godot-alfa` nesta pasta, POC (`d2bd5be`) + 1.57.0 do Marmota (`150dabf`). **Sem push. POC, pacote 1.56 e branches do Marmota intocados. Não procurar outra atualização.**
+
+| Frente | Sessão | Pasta |
+|---|---|---|
+| mundo | `local_d025fa4b-c252-48f6-81f3-3e01b887c49c` | `terraveu-godot-mundo` |
+| ar | `local_74ef45d3-4830-4816-82ae-c16d5f27dde8` | `terraveu-godot-ar` |
+| jogador | `local_c08866f7-5ef0-4d4a-b9f6-02cd7742f828` | `terraveu-godot-jogador` |
+| oficios | `local_67ff3555-c6d7-479c-b3a2-be83c32b5e1a` | `terraveu-godot-oficios` |
+| vida | `local_13a0e8e4-5096-4ec5-ad00-6ba2aa1a4d73` | `terraveu-godot-vida` |
+| veu | `local_0309ebd8-8fad-4fc1-99e5-8802cc90f98b` | `terraveu-godot-veu` |
+| magia | `local_1c580028-c754-4e85-8a72-45ee554c08cb` | `terraveu-godot-magia` |
+| robos | `local_4a9bbbae-4665-4c8f-a52d-e698a18cc2e9` | `terraveu-godot-robos` |
+| tela | `local_cf027668-4685-463d-8812-0b4aa36efd37` | `terraveu-godot-tela` |
+
+## O que é da coordenação
+1. `godot/base/laco.gd`: `simular`, `passoQuadro`, `camera` e `quadro`, na ordem de `src/jogo.js`, chamando as classes das frentes. Troca aos poucos o `nucleo/jogo.gd` da POC.
+2. Juntar, compilar, abrir, corrigir a emenda entre frentes.
+3. `docs/godot/PARIDADE.md`, a partir de `docs/godot/paridade/*.md`, e a comparação de imagem, FPS, P95, P99 e memória contra o Electron.
+4. Entrega em `terraveu-previas/godot-alfa/`: executável da última candidata validada, capturas, relatório.
+
+## Roteiro de cada junção (3h30, 4h30, 5h30, 6h30, 7h15)
+1. `git merge --no-ff hualter/godot-<frente>` na ordem mundo, ar, jogador, vida, veu, magia, robos, oficios, tela (magia e robos precisam das classes `Chefes` e `Inimigos` da veu). Frente que não compila fica de fora, com aviso.
+2. Copiar `godot/gerado/` novo da frente (não está no Git) e a DLL nativa.
+3. `node godot/ferramentas/vez.mjs leve provas/compila.gd`: zero erro.
+4. Abrir pelo caminho do usuário, na vez de tela. Só vira candidata o que abre, joga, salva e reabre.
+5. Avisar as frentes para trazer a base. Memória: se faltar, espaçar os testes; não fechar nada do Hualter.
+
+## Diário
+- 01h54 a 02h20: base, contrato, 347 funções mapeadas, nove frentes acionadas em `e57804a`.
+- 02h40: laço (`simular`, `passoQuadro`, `viver`) e entrada portados, rodando com as frentes vazias (`provas/base.gd`). Falta a cena `base/alfa.gd`, que junta Tela, Terreno e o laço, e troca o `nucleo/jogo.gd`.
+- 02h25: o Dead Coil (sessão `local_c317d6c9-c6fb-4fa7-b8f4-afb9d77d311c`) usa a mesma trava de tela, `%TEMP%/terraveu-navegador.trava`. `jogos/_MEDINDO.txt`: com ele, ninguém roda nada. Criar antes de medir e apagar depois.
+- 02h30: magia gravou `1aadccf`, seis feitiços conferidos. Na cena final: `MagiasDesenho.new()` dentro do `mundo` da `Tela`; as cinco luzes saem em `Magias.MG_luzN/P/C`, para o shader do ar.
