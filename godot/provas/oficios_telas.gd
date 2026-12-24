@@ -80,6 +80,7 @@ func _initialize() -> void:
 	await foto("construtor-clima")
 	Tela_.fecharTela()
 	J.j = null
+	Tela_.S("#menu").oculto = false
 	Tela_.estado("menu")
 	J.OP.pessoa = Gente.aparenciaValida().merged({"corte": "moicano", "cabelo": "#7ff0cf"}, true)
 	Tela_.mostrar("personagem")

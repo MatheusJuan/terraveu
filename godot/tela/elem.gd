@@ -144,9 +144,16 @@ var texto: String:
 		for f in filhos: if not f.pseudo: s += f.texto
 		return s
 	set(v):
-		if v != "" and filhos.size() == 1 and filhos[0].tag == "#t":
-			if filhos[0].cru == v: return
-			filhos[0].cru = v
+		var so: Elem = null # o único filho de verdade, se for texto: ::before e ::after não contam
+		for f in filhos:
+			if f.pseudo: continue
+			if so or f.tag != "#t":
+				so = null
+				break
+			so = f
+		if v != "" and so:
+			if so.cru == v: return
+			so.cru = v
 			if pag: pag.retracar(self)
 			return
 		if v == "" and filhos.is_empty(): return

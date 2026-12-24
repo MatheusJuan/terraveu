@@ -104,12 +104,12 @@ static func RO_estado(r: Dictionary, est: String) -> void:
 	var v := RO_som(r.p)
 	if v <= 0: return
 	if problema(est):
-		RoSom.tom(420 * g, 300 * g, .16, .2 * v, "square")
-		RoSom.tom(300 * g, 220 * g, .22, .2 * v, "square", .17)
-	elif est == "carregando": RoSom.tom(360 * g, 760 * g, .3, .14 * v, "triangle")
+		Som.tom(420 * g, 300 * g, .16, .2 * v, "square")
+		Som.tom(300 * g, 220 * g, .22, .2 * v, "square", .17)
+	elif est == "carregando": Som.tom(360 * g, 760 * g, .3, .14 * v, "triangle")
 	elif era or est == "lutando":
-		RoSom.tom(620 * g, 900 * g, .09, .15 * v, "triangle")
-		RoSom.tom(900 * g, 1240 * g, .12, .15 * v, "triangle", .1)
+		Som.tom(620 * g, 900 * g, .09, .15 * v, "triangle")
+		Som.tom(900 * g, 1240 * g, .12, .15 * v, "triangle", .1)
 
 # ---------- mundo carregado ----------
 static func RO_chunk(x: float, z: float) -> bool: return J.m.chunk(floori(x) >> 4, floori(z) >> 4) != null
@@ -683,7 +683,7 @@ static func RO_recolher(r: Dictionary) -> void:
 	RO_tirar(r)
 	devolve(l, J.j.p)
 	var v := RO_som(r.p)
-	if v > 0: RoSom.tom(700, 260, .25, .2 * v, "triangle")
+	if v > 0: Som.tom(700, 260, .25, .2 * v, "triangle")
 	Tela_.recado("%s: de volta à mochila" % RO_TIPOS[r.t].n)
 # Põe na mochila; o que não couber cai no chão.
 static func devolve(l: Array, p: Vector3) -> void:
@@ -720,7 +720,7 @@ static func RO_colocar(tipo: String, e: Array, s = null) -> Dictionary:
 	var v := RO_som(r.p)
 	var g: float = T.get("tom", 1)
 	if v > 0:
-		for i in 3: RoSom.tom([440, 660, 990][i] * g, [440, 660, 990][i] * g, .14, .18 * v, "triangle", i * .09)
+		for i in 3: Som.tom([440, 660, 990][i] * g, [440, 660, 990][i] * g, .14, .18 * v, "triangle", i * .09)
 	mostra = {"r": r, "ate": t + 6} if r.area else null
 	return r
 
@@ -753,14 +753,14 @@ static func _marca(r: Dictionary, a: Dictionary, m: Dictionary) -> String:
 	if m.q == "area":
 		if m.a == null:
 			m.a = [a.x, a.y, a.z]
-			RoSom.tom(500, 760, .08, .15)
+			Som.tom(500, 760, .08, .15)
 			Tela_.recado("Agora o canto oposto")
 			return ""
 		var q := RO_quadro(m.a, [a.x, a.y, a.z])
 		var erro := RO_problema(r, q)
 		if erro:
 			m.a = null
-			RoSom.tom(300, 200, .2, .2, "square")
+			Som.tom(300, 200, .2, .2, "square")
 			Tela_.recado(erro + ". Marque de novo")
 			return ""
 		r.area = q
@@ -842,8 +842,8 @@ static func RO_saltar(r: Dictionary, ate: Vector3) -> void:
 	r.bat = maxf(0, r.bat - 1.5)
 	var q := RO_som(r.p)
 	if q > 0:
-		RoSom.chiado(900, .5, .3 * q, 1, "lowpass")
-		RoSom.tom(140, 520, .35, .14 * q, "sawtooth")
+		Som.chiado(900, .5, .3 * q, 1, "lowpass")
+		Som.tom(140, 520, .35, .14 * q, "sawtooth")
 
 # ---------- ligação com o jogo ----------
 static func tick(dt: float) -> void:
@@ -878,7 +878,7 @@ static func usar(a, s) -> bool:
 			r.bat += q
 			J.golpe = 1.0
 			J.mudou = true
-			RoSom.tom(300, 900, .25, .25, "triangle")
+			Som.tom(300, 900, .25, .25, "triangle")
 			Tela_.recado("%s: bateria em %d%%" % [RO_TIPOS[r.t].n, floori(r.bat)])
 		else: Tela_.abrirTela("robo", r.k)
 		return true

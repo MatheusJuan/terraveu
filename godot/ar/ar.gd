@@ -354,6 +354,7 @@ static func _aquece() -> void:
 		Desenho.parte("multi", "corpo", Desenho.PONTO, Vector3.ZERO, Desenho.NA_MAO if mao else Desenho.NO_MUNDO)
 
 static func desenharChuva(_t = null) -> void: pass # desenharVida() a chama no jogo; aqui a chuva já saiu em arTempo
+static func CL_refazer() -> void: Clima.refazer() # src/frentes/40-clima.js:36. O construtor trocou o que cai do céu
 
 # ---------- fim do quadro ----------
 # Depois de todos desenharem: leva a luz da mão, as magias, o céu e a exposição para a imagem.
