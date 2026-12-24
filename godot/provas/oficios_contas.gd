@@ -41,6 +41,7 @@ func _initialize() -> void:
 	root.add_child(no)
 	Tela_.monta(no)
 	Tela_.pagina.parado = true
+	J.OP.merge({"velCorre": 1, "velVoo": 1}, true) # a rodada anterior deixou as dela gravadas
 	for q in [Oficios, Fazenda, Mercado]:
 		for m in q.get_script_method_list(): ondeEsta[m.name] = q
 	var so := " ".join(OS.get_cmdline_user_args())
@@ -53,6 +54,7 @@ func _initialize() -> void:
 	if not so:
 		catalogo()
 		construtor()
+		await placa()
 		desenho()
 	print("%d cenas, %d com diferença; %d comparações, %d diferenças, maior desvio aceito %.6f" % [G.cenas.size(), cenasRuins, contas, ruins, maior])
 	print("oficios: ", "TUDO IGUAL" if not ruins else "HÁ DIFERENÇAS")
@@ -291,6 +293,23 @@ func construtor() -> void:
 	igual("primeiro clique só pergunta", [Tela_.S("#tela [data-viajar]").texto, J.j.pontos], ["Confirmar viagem", 3])
 	clica("[data-viajar]")
 	igual("segundo clique viaja", [J.j.pontos, J.chegada, J.pronto], [1, [-29, 37, 12], false])
+
+# Abrir a placa já deixa escrever; a tecla Enter e o botão gravam.
+func placa() -> void:
+	daCena = 0
+	lugar({})
+	J.cont["1,1,1"] = {"t": "placa", "texto": "Baú de minérios"}
+	Tela_.pagina.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	Tela_.pagina.size = Vector2(1280, 720)
+	Tela_.abrirTela("placa", "1,1,1")
+	for i in 3: await process_frame
+	var e := Tela_.S("#textoPlaca")
+	igual("campo da placa", [e.campo != null, e.campo.has_focus() if e.campo else false, e.campo.text if e.campo else ""], [true, true, "Baú de minérios"])
+	if not e.campo: return
+	e.campo.text = "  Ferro  "
+	e.campo.text_changed.emit(e.campo.text)
+	clica("#escrever button")
+	igual("gravar a placa", [J.cont["1,1,1"].texto, J.tela, J.estado], ["Ferro", null, "jogo"])
 
 func pecas(f: Callable) -> Array:
 	Partes.anota = []

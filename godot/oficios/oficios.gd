@@ -110,7 +110,7 @@ static func gravarPlaca(k: String, texto: String) -> void:
 # O que aparece escrito sobre o mundo: placas a até 12 blocos e o nome dos mercadores.
 static func letreiros() -> void:
 	var caixa := Tela_.S("#letreiros")
-	var cam := _camera()
+	var cam := Partes.camera() # a do mundo fica num SubViewport, não na raiz
 	if not caixa or not cam: return
 	var l := []
 	if J.j and J.estado == "jogo":
@@ -135,7 +135,6 @@ static func letreiros() -> void:
 			e.est("left", "%.2f%%" % r[i][1].x)
 			e.est("top", "%.2f%%" % r[i][1].y)
 		i += 1
-static func _camera() -> Camera3D: return (Engine.get_main_loop() as SceneTree).root.get_camera_3d()
 
 # ---------- clima ----------
 # 3 é a Geada e 4 os Picos (neva); 2 são as Dunas (não chove).
@@ -432,7 +431,7 @@ static func escalaDe(m: Dictionary) -> float: return .55 if _tem(m, "filhote") e
 static func rebanhoCheio() -> bool: return J.rebanho.size() + J.mobs.filter(func(m): return m.get("manso")).size() >= 30
 static func coracoes(m: Dictionary) -> void:
 	for i in 6: Ar.part(m.p.x + Base.sorte(-.4, .4), m.p.y + m.h + Base.sorte(.3), m.p.z + Base.sorte(-.4, .4), Vector3(2, .35, .6), {"v": Vector3(0, Base.sorte(.4, 1), 0), "g": 0, "vida": 1.1, "tam": .11, "brilho": 1})
-static func _come(m: Dictionary, s) -> bool: return s != null and Fazenda.baseDe(s.k) in Dados.ler("COMIDA").get(m.t, [])
+static func _come(m: Dictionary, s) -> bool: return s != null and Fazenda.baseDe(s.k) in VidaCriacao.comida(m.t)
 static func tratar(m: Dictionary) -> bool:
 	var s = Jogador_.mao()
 	if not s or m.d.get("mau"): return false
