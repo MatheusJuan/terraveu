@@ -4,6 +4,26 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.55.0 | 23/12/2026 | Criaturas, chefes, robôs e magias
+
+### Novo
+- Onze criaturas: raposa das dunas, tatu de pedra, cabra dos picos, caranguejo da costa, mariposa luminosa, coruja das neves, escorpião gigante, lobo da geada, cipó vivo, aranha de cristal e um cogumelo que não é bem um cogumelo.
+- Raposa, tatu e cabra podem ser alimentados e criados.
+- Sandworm, o chefe das Dunas: procure as costelas de pedra que guardam um sino e toque três vezes.
+- Urso-coruja, o chefe dos Picos nevados, dorme num salão de gelo dentro da montanha.
+- Fênix de Obsidiana, chefe rara dos vulcões: siga a coluna de brasa que sobe da cratera e suba pela rampa de basalto. Quando ela cai, ainda não acabou.
+- Observatório do Véu: ruína rara de cúpula partida, com cristais violeta e um feixe no céu à noite. É lá que o Guardião espera.
+- Magias do Véu em 3D: selo que detona, feixe, chuva de fragmentos, portais e campo de gravidade. Cada uma se desenha antes de ferir.
+- Nove robôs para a sua base: Semeador, Lenhador, Sentinela, Escavador, Carregador, Explorador, Pescador, Construtor e Cuidador. Cada um tem a própria estação.
+- Presa do Sandworm, Manto do Urso-coruja e Pluma da Fênix, recompensas dos chefes novos.
+
+### Ajustado
+- O Guardião do Véu não surge mais ao lado do jogador à noite: toque duas vezes no selo da entrada do Observatório. A luta tem três fases, e a hora de bater é quando os anéis em volta dele se partem.
+- Chuva em traços finos, flocos leves e areia correndo rente ao chão, com respingos e chão molhado.
+- Cada bioma tem os próprios animais e perigos, e o Lascado só aparece no fundo da terra.
+- A barra de chefe mostra o nome de quem está lutando.
+- "Partículas no ar" também desliga gotas, flocos e grãos.
+
 ## 1.54.0 | 23/12/2026 | Sons e trilhas novas
 
 ### Novo

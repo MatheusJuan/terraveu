@@ -1,0 +1,35 @@
+// Mede no laboratório o que o olho não pega: sola que patina ou afunda e partes que se atravessam, em ciclos inteiros. Uso: node laboratorio/fauna/medir.mjs [criatura...]
+import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { abrir } from './edge.mjs';
+const AQUI = path.dirname(fileURLToPath(import.meta.url)), so = process.argv.slice(2), b = await abrir(pathToFileURL(path.join(AQUI, 'saida/laboratorio.html')).href, { L: 400, A: 225, porta: 9609 }), falhas = [];
+const quatro = p => ['01', '0-1', '11', '1-1'].map(q => p + q), lados = (p, n) => Array.from({ length: n }, (_, i) => [p + i + 'D', p + i + 'E']).flat();
+// Juntas que pisam, estados em que elas andam e pares que não podem se tocar, com a tolerância em centímetros.
+const M = {
+  fujao: [['peD', 'peE'], ['pao', 'foge'], [['peD', 'peE', 1], ['torrao', 'peD', 1]]],
+  raposa: [quatro('p'), ['anda', 'foge'], [['cabeca', 'p01', 1], ['cabeca', 'p0-1', 1], ['orelhaD', 'orelhaE', 1], ['p01', 'p0-1', 1], ['p11', 'p1-1', 1], ['p01', 'p11', 1], ['cauda2', 'p11', 1], ['cauda2', 'corpo', 1], ['orelhaD', 'corpo', 2]]],
+  tatu: [quatro('pe'), ['anda'], [['cabeca', 'pe01', 1], ['cabeca', 'pe0-1', 1], ['pe01', 'pe0-1', 1], ['pe01', 'pe11', 1], ['cauda', 'pe11', 1]]],
+  cabra: [quatro('c'), ['anda', 'foge'], [['cabeca', 'corpo', 1], ['cabeca', 'c01', 1], ['cabeca', 'c0-1', 1], ['c01', 'c0-1', 1], ['c11', 'c1-1', 1], ['c01', 'c11', 1], ['orelhaD', 'corpo', 1]]],
+  caranguejo: [lados('t', 3), ['anda', 'foge'], [['mG', 'mP', 1], ['mG', 'corpo', 2], ['mP', 'corpo', 2], ['t0D', 't1D', 1], ['t1D', 't2D', 1], ['mG', 't0D', 1], ['olhoD', 'olhoE', 1], ['mG', 'olhoD', 1]]],
+  coruja: [['peD', 'peE'], [], [['peD', 'peE', 1], ['afD', 'peD', 1], ['cabeca', 'aaD', 4], ['cauda', 'peD', 1]]],
+  escorpiao: [lados('t', 4), ['anda'], [['gaD', 'gaE', 1], ['gaD', 'tronco', 1], ['ferrao', 'tronco', 1], ['ferrao', 'gaD', 1], ['s2', 'abdome', 1], ['t0D', 't1D', 1], ['t1D', 't2D', 1], ['t2D', 't3D', 1], ['gaD', 't0D', 1]]],
+  lobo: [quatro('p'), ['anda', 'corre'], [['cabeca', 'p01', 1], ['cabeca', 'corpo', 1], ['p01', 'p0-1', 1], ['p11', 'p1-1', 1], ['p01', 'p11', 1], ['cauda2', 'p11', 1], ['orelhaD', 'corpo', 1], ['mand', 'corpo', 1]]],
+  aranha: [lados('t', 4), ['anda'], [['t0D', 't1D', 1], ['t1D', 't2D', 1], ['t2D', 't3D', 1], ['t0D', 't0E', 1], ['presaD', 'presaE', 2], ['f3D', 'cristas', 1], ['cabeca', 't0D', 1]]],
+  mariposa: [[], [], [['acD', 'acE', 1]]], cipo: [[], [], [['m0', 'm1', 1], ['m0', 'raizes', 1]]],
+};
+try {
+  await b.espera('window.LAB && (LAB.pronto || LAB.erro)'); await b.js('LAB.auto = false; LAB.semPlayer = true; LAB.vistas = false');
+  for (const [k, [pes, andando, pares]] of Object.entries(M)) {
+    if (so.length && !so.includes(k)) continue;
+    const r = await b.js(`(() => { const V = LAB.THREE.Vector3, F = LAB.prepararModelo(LAB.FA_ESC['${k}']), pes = ${JSON.stringify(pes)}, andando = ${JSON.stringify(andando)}, pares = ${JSON.stringify(pares)}, saida = {}, D = new V(.331, .871, .363).normalize(), d1 = new V(), d2 = new V(), n = new V(), q = new V(), tri = new LAB.THREE.Triangle(), perto = new V();
+      const cruza = (p, [a, b, c]) => { d1.subVectors(b, a); d2.subVectors(c, a); n.crossVectors(D, d2); const e = d1.dot(n); if (Math.abs(e) < 1e-9) return 0; q.subVectors(p, a); const u = q.dot(n) / e; if (u < 0 || u > 1) return 0; q.cross(d1); const v = D.dot(q) / e; return v >= 0 && u + v <= 1 && d2.dot(q) / e > 0 ? 1 : 0; }, dist = (p, B) => { let m = 9; for (const [a, b, c] of B) { tri.set(a, b, c); tri.closestPointToPoint(p, perto); m = Math.min(m, perto.distanceTo(p)); } return m; };
+      const mundo = j => { const T = F.partes[F.juntas[j]].tris.map(t => t.v.map(p => new V(...p).applyMatrix4(F.M[j]))), k = new LAB.THREE.Box3(); for (const t of T) for (const p of t) k.expandByPoint(p); return { T, k }; };
+      for (const e of LAB.estados('${k}')) { LAB.usar({ criatura: '${k}', estado: e }); for (let i = 0; i < 45; i++) LAB.passo(1 / 60); let fundo = 9, nan = 0; const desliza = [], apoio = {}, pior = {}, m = LAB.m;
+        for (let i = 0; i < 100; i++) { LAB.passo(1 / 60); const d = LAB.andou, dx = '${k}' === 'caranguejo' ? d * (m.lado || 1) : 0, dz = '${k}' === 'caranguejo' ? 0 : -d; for (const j in F.juntas) if (F.M[j] && !F.M[j].elements.every(Number.isFinite)) nan++;
+          if (m.chao) for (const j of pes) { const g = F.partes[F.juntas[j]].malhas[0].geometry.attributes.position, em = k => new V().fromBufferAttribute(g, k).applyMatrix4(F.M[j]); let y = 9, qual = 0; for (let k = 0; k < g.count; k++) { const h = em(k).y; if (h < y) { y = h; qual = k; } } fundo = Math.min(fundo, y); const a = apoio[j]; if (a && Math.abs(d) > 1e-4) { const p = em(a.k); if (a.y < .006 && p.y < .006) desliza.push(Math.hypot(p.x + dx - a.x, p.z + dz - a.z)); } const p = em(qual); apoio[j] = { k: qual, x: p.x, y: p.y, z: p.z }; }
+          if (i % 7 === 0) { const C = {}, de = j => C[j] ??= mundo(j); for (const [a, c, tol] of pares) { if (!F.partes[F.juntas[a]].malhas[0].count || !F.partes[F.juntas[c]].malhas[0].count) continue; const A = de(a), B = de(c); if (!A.k.intersectsBox(B.k)) continue; let f = 0; for (const t of A.T) { const p = t[0].clone().add(t[1]).add(t[2]).multiplyScalar(1 / 3); for (const s of [t[0], p]) if (B.k.containsPoint(s) && B.T.reduce((x, y) => x + cruza(s, y), 0) % 2) f = Math.max(f, dist(s, B.T)); } if (f * 100 > tol) pior[a + ' em ' + c] = Math.max(pior[a + ' em ' + c] || 0, +(f * 100).toFixed(1)); } } }
+        desliza.sort((a, b) => a - b); saida[e] = { fundo: +fundo.toFixed(3), mm: +((desliza[desliza.length >> 1] || 0) * 1000).toFixed(1), p80: +((desliza[desliza.length * .8 | 0] || 0) * 1000).toFixed(1), apoios: desliza.length, nan, pior }; }
+      let tris = 0; for (const j of Object.values(F.juntas)) tris += F.partes[j].tris.length; const k = new LAB.THREE.Box3(); LAB.usar({ criatura: '${k}', estado: LAB.estados('${k}')[0] }); LAB.passo(1 / 60); for (const j in F.juntas) if (F.M[j] && F.partes[F.juntas[j]].malhas[0].count) k.union(mundo(j).k); const t = k.getSize(new V()); return { saida, tris, malhas: Object.keys(F.juntas).length, tamanho: [t.y, t.x, t.z].map(v => +v.toFixed(2)) }; })()`);
+    console.log(`${k}: ${r.tris} triângulos, ${r.malhas} juntas, ${r.tamanho.join(' × ')} (altura × largura × fundo)`);
+    for (const [e, s] of Object.entries(r.saida)) { const anda = andando.includes(e), ruim = []; if (s.nan) ruim.push('número inválido'); if (pes.length && s.fundo < 8 && s.fundo < -.03 && !['disfarce', 'parede'].includes(e)) ruim.push('sola afunda'); if (anda && (s.mm > 6 || s.apoios < 20)) ruim.push('patina ou sem apoio'); if (Object.keys(s.pior).length) ruim.push('atravessa ' + JSON.stringify(s.pior)); if (ruim.length) falhas.push(k + ' ' + e); console.log('  ' + (ruim.length ? 'FALHOU ' : 'ok     ') + e.padEnd(12), `sola ${s.fundo > 8 ? '-' : s.fundo} m, desliza ${s.mm} mm (80% até ${s.p80}), ${s.apoios} apoios`, ruim.join('; ')); }
+  }
+  console.log(falhas.length ? 'falhas: ' + falhas.join(', ') : 'medidas: tudo certo', b.erros.slice(0, 3));
+} finally { await b.fechar(); }
