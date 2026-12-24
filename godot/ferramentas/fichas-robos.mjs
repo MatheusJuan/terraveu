@@ -1,7 +1,7 @@
 // Modelos da frente robos: node godot/ferramentas/modelos.mjs robo_semeador robo_semeador_pecas ...
 // robo_<tipo>: o robô inteiro, um clipe por estado, com o rosto e as luzes daquele estado.
-// robo_<tipo>_pecas, robo_rosto e of_*: um osso por junta, na origem e sem escala. É o que Robos e Oficina desenham com Desenho.parte(), na matriz da pose viva.
-// Tabelas: node godot/ferramentas/dados.mjs com os nomes de DADOS, no fim deste arquivo.
+// As peças soltas (rosto, mesa, garra, bateria e as dezoito das especializações) saem por godot/ar/partes.mjs, que serve ao desenho de todas as frentes.
+// Tabelas:  node godot/ferramentas/fichas-robos.mjs dados     Gabarito das provas:  node godot/ferramentas/fichas-robos.mjs provas
 const longe = { e: [0, -99, 0] }, tarefa = (a, o = {}) => m => { m.tarefa = { f: 1, a, t: 0, dur: 9, p: [0, 0, -1], ...o }; return 0; }, quieto = m => { m.tarefa = null; return 0; }, anda = v => m => { m.tarefa = null; return v; };
 const dorme = m => { m.tarefa = null; m.est = 'desligado'; m.e = [Math.floor(m.p[0]), 0, Math.floor(m.p[2])]; m.p[0] = m.e[0] + .5; m.p[2] = m.e[2] + .5; m.p[1] = 3 / 16; return 0; }, triste = m => { m.tarefa = null; m.est = 'sem_bau'; return 0; };
 const robo = (t, nome, altura, arq, v, faz, slots = []) => ({ nome: nome + ' (robô)', altura, chave: 'robo_' + t, fonte: `src/frentes/30-robos-${arq}-modelos.js`, extras: 'robo', mob: () => ({ t, est: 'trabalhando', slots, op: { luz: '1' }, _: { s: .3, pensa: 1 }, bat: 100, vida: 24, ...longe }),
@@ -13,18 +13,19 @@ export const ROBOS = {
   explorador: robo('explorador', 'Explorador', .8, 'a2', 4.2, { sonda: [4, m => { m._.eco = 1; return quieto(m); }] }), pescador: robo('pescador', 'Pescador', .8, 'a2', 2.2, { pesca: [6, tarefa('pescar', { dur: 99 })], fisga: [3, tarefa('pescar', { dur: 1 })] }, [{ k: 'peixe_cru', n: 3 }]),
   construtor: robo('construtor', 'Construtor', .8, 'a2', 1.9, { assenta: [4, tarefa('assentar')] }, [{ k: 'tijolo', n: 30 }]), cuidador: robo('cuidador', 'Cuidador', .95, 'a2', 2.3, { tosa: [4, tarefa('tosar')] }),
 };
-// Cada parte vira uma junta na origem. A que divide a malha com outra (as quatro rodas) sai uma vez por junta, para o nome ser sempre o da junta.
-const pecas = (nome, fonte, pega) => ({ nome: nome + ', em peças', altura: 1, fonte, ritmo: () => 1, clipes: { parado: { dur: 1 / 15, passo: () => 0 } }, abre: T => {
-  const O = T.prepararModelo(pega(T)), nomes = Object.keys(O.juntas).length ? O.juntas : Object.fromEntries(Object.keys(O.partes).map(k => [k, k])), F = { partes: O.partes, M: {}, juntas: Object.fromEntries(Object.entries(nomes).filter(([, k]) => O.partes[k].tris.length)), ritmo: () => 1 };
-  F.por = n => { F.M[n] = new T.THREE.Matrix4(); }; return { F, novo: () => ({ p: [0, 0, 0], v: [0, 0, 0], fase: 0 }), pose: () => { for (const j in F.juntas) F.por(j, null); return {}; } }; } });
-export const FICHAS = {
-  ...Object.fromEntries(Object.entries(ROBOS).map(([t, f]) => ['robo_' + t, f])), ...Object.fromEntries(Object.entries(ROBOS).map(([t, f]) => [`robo_${t}_pecas`, pecas(f.nome, f.fonte, T => T.ESCULPIDOS['robo_' + t])])),
-  robo_rosto: pecas('Rostos dos robôs', 'src/frentes/30-robos-a-modelos.js', T => T.avalia('RO_ROSTO')), robo_lente: pecas('Lente do Explorador', 'src/frentes/30-robos-a2-modelos.js', T => { const { lente } = T.prepararModelo(T.ESCULPIDOS.robo_explorador).partes; return { partes: { lente }, juntas: { lente: 'lente' } }; }),
-  ...Object.fromEntries([['of_mesa', 'Mesa de montagem', 'b2-mesa'], ['of_ponte', 'Ponte e garra', 'b2-mesa'], ['of_bateria', 'Bateria', 'b2-mesa'], ['of_terminal', 'Terminal de pesquisa', 'b-modelos'], ['of_pecas', 'As dezoito peças das especializações', 'b3-pecas']].map(([k, n, a]) => [k, pecas(n, `src/frentes/35-oficina-${a}.js`, T => T.ESCULPIDOS[k])])),
-};
-export const DADOS = 'RO_ESTADOS RO_TIPOS RO_ACOES RO_LUZES RO_PLANTAS RO_ISCAS OF_RAMOS OF_PROJETOS OF_LUGARES OF_PLANTA OF_PEDE OF_MONTA OF_PASSOS OF_NOME OF_T OF_ALTO OF_DESCANSO OF_ESP OF_GESTOS OF_LUGAR OF_BAUS SOLIDO NIVEL LAVA colisao CULTURAS COMIDA FOLHAS_DE SUFIXO COR_ITEM CAMA Nucleo.OP Nucleo.QUEIMA Nucleo.GERADOR'.split(' ');
+export const FICHAS = Object.fromEntries(Object.entries(ROBOS).map(([t, f]) => ['robo_' + t, f]));
+export const DADOS = 'RO_ESTADOS RO_TIPOS RO_ACOES RO_LUZES RO_PLANTAS RO_ISCAS OF_RAMOS OF_PROJETOS OF_LUGARES OF_PLANTA OF_PEDE OF_MONTA OF_PASSOS OF_NOME OF_T OF_ALTO OF_DESCANSO OF_ESP OF_GESTOS OF_LUGAR OF_BAUS CULTURAS COMIDA COR_ITEM'.split(' ');
+const aqui = /fichas-robos\.mjs$/.test(process.argv[1] || '');
+if (aqui && process.argv[2] === 'dados') {
+  const { abrirJogo, gravar } = await import('./comum.mjs'), { execFileSync } = await import('node:child_process'), { fileURLToPath } = await import('node:url'); execFileSync(process.execPath, [fileURLToPath(new URL('./dados.mjs', import.meta.url)), ...DADOS], { stdio: 'inherit', windowsHide: true });
+  const T = await abrirJogo(), a = x => T.avalia(x), cor = a('C'), juntas = {}, caixas = {}, poe = (n, v) => { gravar(`dados/${n}.json`, JSON.stringify(v)); console.log(n); };
+  for (const k in T.ESCULPIDOS) if (/^(robo_|of_)/.test(k)) juntas[k] = Object.keys(T.ESCULPIDOS[k].juntas);
+  // A caixa das juntas de cada encaixe, na pose assentada da mesa: é a altura em que a garra solta a peça.
+  for (const t of Object.keys(a('OF_MONTA'))) { const q = a('OF_boneco')(t, 'sem_bateria', 'mesa'), G = T.prepararModelo(T.ESCULPIDOS['robo_' + t]); for (let i = 60; i; i--) G.pose(T.estadoVisual(q, .1, G.ritmo), q, 100 - i * .1, G.por, G.M); caixas[t] = [0, 1, 2, 3].map(p => a('OF_caixa')(G, t, p)); }
+  poe('RO_BLOCOS', Object.fromEntries(['SOLIDO', 'NIVEL', 'LAVA', 'colisao', 'CAMA', 'Nucleo.OP'].map(n => [n.replace('Nucleo.', ''), Array.from(a(n))]))); poe('RO_FOLHAS_DE', a('FOLHAS_DE')); poe('RO_JUNTAS', juntas); poe('OF_CAIXAS', caixas); poe('RO_CORES', { creme: cor.creme, coral: cor.coral }); process.exit(0);
+}
 // Gabarito das provas, tirado do jogo de verdade: node godot/ferramentas/fichas-robos.mjs provas   → godot/gerado/provas/robos/*.json
-if (process.argv[2] === 'provas' && /fichas-robos\.mjs$/.test(process.argv[1] || '')) {
+if (aqui && process.argv[2] === 'provas') {
   const { abrirJogo, gravar } = await import('./comum.mjs'), T = await abrirJogo(), R = Object.fromEntries('OF_TIPOS OF_novo OF_retira OF_conta OF_paga OF_situacao OF_comeca OF_anda OF_registra OF_herda OF_primeiro OF_PLANTA OF_gira OF_PEDE OF_oficina OF_resumo OF_curso OF_certo OF_antes'.split(' ').map(n => [n, T.avalia(n)]));
   let s = 7; const ac = () => (s = s * 16807 % 2147483647) / 2147483647, um = l => l[Math.floor(ac() * l.length)], copia = v => JSON.parse(JSON.stringify(v));
   // Regras: a mesma sequência de pedidos sorteados, com o estado inteiro depois de cada um.
@@ -36,6 +37,18 @@ if (process.argv[2] === 'provas' && /fichas-robos\.mjs$/.test(process.argv[1] ||
   // Planta: oficinas inteiras, com buracos, sem baú e tampadas, nas quatro direções.
   const plantas = []; for (let i = 0; i < 160; i++) { const d = i % 4, m = {}; for (const q of R.OF_PLANTA) if (ac() > (i % 5) * .04) m[R.OF_gira(q, d).join()] = ac() < .1 && q[3] === 'viga' ? 'viga_musgo' : R.OF_PEDE[q[3]]; if (ac() < .8) m[um(T.avalia('OF_BAUS')).join()] = um(['bau', 'bau_d1', 'bau_grande_z']); if (ac() < .15) m['0,1,0'] = 'pedra'; if (ac() < .3) m[um(T.avalia('OF_BAUS')).join()] ??= 'relva'; const v = R.OF_oficina((x, y, z) => m[[x, y, z].join()] || 'ar'); plantas.push({ m, v, resumo: R.OF_resumo(v.falta) }); }
   const curso = []; for (let T_ = 0; T_ <= 8; T_ += .05) curso.push([+T_.toFixed(2), R.OF_curso(+T_.toFixed(2), [1, -1], 1.24, 1.3, [.1, -.05]), R.OF_certo(+T_.toFixed(2))]);
+  // Poses: cada robô em vários estados, andando, parado, trabalhando e na doca. De seis em seis quadros, a matriz de todas as juntas.
+  const poses = {}, E = T.ESCULPIDOS, l12 = M => [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14].map(i => +M.elements[i].toFixed(6)), acoes = { semeador: ['regar', 'colher'], lenhador: ['cortar', 'mudar'], escavador: ['minerar'], carregador: ['pegar', 'entregar'], pescador: ['pescar'], construtor: ['assentar'], cuidador: ['tosar'], sentinela: [], explorador: [] };
+  for (const t in ROBOS) { const G = T.prepararModelo(E['robo_' + t]), m = { t, e: [3, 0, 3], p: [.5, 0, .5], yaw: 0, fase: 1.7, anda: 0, est: 'trabalhando', slots: [{ k: t === 'lenhador' ? 'tronco_mar' : t === 'pescador' ? 'peixe_cru' : 'pedra', n: 9 }], op: {}, tarefa: null, _: { pensa: 0, s: .4 } }, l = poses[t] = []; let tt = 50;
+    for (let i = 0; i < 240; i++) { const f = Math.floor(i / 40), faz = acoes[t][i > 100 ? 1 : 0] || acoes[t][0]; m.anda = f === 0 || f === 4 ? 1.7 : 0; if (m.anda) m.p[2] -= m.anda / 30; m.tarefa = (f === 1 || f === 2) && faz ? { a: faz, f: 1, t: (i % 40) / 30, dur: 2, p: [0, i > 100 ? 2 : -1, -3] } : null; m.est = f === 3 ? 'sem_bau' : f === 5 ? 'desligado' : t === 'sentinela' && f === 1 ? 'lutando' : 'trabalhando'; if (f === 5) { m.p = [3.5, 3 / 16, 3.5]; } m._.eco = f === 2 ? 1 : 0; if (i === 60) { m._.coice = 1; m.dor = .4; } if (i === 75) m.dor = 0; m.chao = !(i > 170 && i < 180); tt += 1 / 30;
+      const est = { p: [...m.p], anda: m.anda, est: m.est, tarefa: copia(m.tarefa), eco: m._.eco, coice: m._.coice || 0, dor: m.dor || 0, chao: m.chao, t: tt }, fora = G.pose(T.estadoVisual(m, 1 / 30, G.ritmo), m, tt, G.por, G.M) || {}; if (i % 6 === 5) { const M = {}; for (const j in G.M) if (/^[a-z]/i.test(j)) M[j] = l12(G.M[j]); est.M = M; est.fora = fora; } l.push(est); } }
+  gravar('provas/robos/poses.json', JSON.stringify(poses)); console.log('poses:', Object.keys(poses).length, 'robôs, 240 quadros cada');
+  // Caminhos: um pedaço do mundo de verdade, com uma casa e uma porta, e trajetos sorteados para cada tipo de corpo.
+  T.mundo(2024, { gen: 4 }); await T.perto(0, 0, 3); const { J } = T, B = T.Nucleo.B, X = 40, alto = 128, caixa = new Uint8Array(81 * 81 * alto), topo = (x, z) => { let y = alto - 2; while (y > 1 && !T.avalia('SOLIDO')[J.m.get(x, y, z)]) y--; return y + 1; }, h0 = topo(8, 8);
+  for (let a = 0; a < 7; a++) for (let c = 0; c < 7; c++) for (let h = 0; h < 4; h++) T.por(5 + a, h0 + h, 5 + c, h === 3 || a === 0 || a === 6 || c === 0 || c === 6 ? B.tijolo : 0, false); T.por(8, h0, 5, B.porta_x, false); T.por(8, h0 + 1, 5, B.porta_x_cima, false);
+  for (let y = 0; y < alto; y++) for (let z = -X; z <= X; z++) for (let x = -X; x <= X; x++) caixa[(x + X) + (z + X) * 81 + y * 6561] = J.m.get(x, y, z); gravar('provas/robos/mundo.bin', caixa);
+  const rota = T.avalia('RO_rota'), dist = T.avalia('RO_dist'), viz = [], tipos = ['semeador', 'lenhador', 'sentinela', 'explorador']; for (let i = 0; i < 220; i++) { const t = tipos[i % 4], x = Math.floor(ac() * 44 - 22), z = Math.floor(ac() * 44 - 22), voa = i % 4 === 0 || i % 4 === 3, y = topo(x, z), X2 = i % 11 === 0 ? 8 : x + Math.floor(ac() * 24 - 12), Z2 = i % 11 === 0 ? 8 : z + Math.floor(ac() * 24 - 12), y2 = i % 11 === 0 ? h0 : topo(X2, Z2) + (i % 9 === 0 ? -3 : 0), r = { t, e: [x, y, z], p: [x + .5, voa ? y + .3 : y, z + .5], _: {} }, alvo = [X2, y2, Z2]; const q = rota(r, alvo, (a, b, c) => dist(a, b, c, alvo) <= 1.5 && b >= alvo[1] - 1); viz.push({ t, e: r.e, p: r.p, alvo, q }); }
+  gravar('provas/robos/rotas.json', JSON.stringify(viz)); console.log('caminhos:', viz.length, 'com', viz.filter(v => v.q).length, 'achados');
   gravar('provas/robos/regras.json', JSON.stringify({ passos, plantas, curso })); console.log('regras:', passos.length, 'passos,', plantas.length, 'plantas,', curso.length, 'instantes da garra');
   process.exit(0);
 }
