@@ -3,11 +3,15 @@ extends "res://provas/veu_lutas.gd"
 #   node godot/ferramentas/vez.mjs leve provas/veu_junto.gd
 func _init() -> void:
 	Blocos.carregar()
+	Tela_.T = Dados.inteiros(JSON.parse_string(FileAccess.get_file_as_string("res://gerado/tela/tabelas.json"))) # a cena da tela é quem carrega
+	if "so_estas" in OS.get_cmdline_user_args(): Laco.frentes = ["Magias", "Vida", "Inimigos", "Chefes"]
 	Laco.liga()
 	_terreno(JSON.parse_string(FileAccess.get_file_as_string("res://gerado/provas/veu/sandworm.json")).mundo)
 	J.j = Base.novoJogador(Vector3(0, 62, 4))
 	J.j.inv0 = 1e9
-	for cena in [["sandworm", 1500], ["inimigos", 1500], ["urso", 900]]: _roda(cena[0], cena[1])
+	var quais := OS.get_cmdline_user_args() # uma cena por vez cabe em meio minuto
+	for cena in [["sandworm", 1500], ["inimigos", 1500], ["urso", 900]]:
+		if quais.is_empty() or quais == PackedStringArray(["so_estas"]) or cena[0] in quais: _roda(cena[0], cena[1])
 	quit()
 func _roda(nome: String, n: int) -> void:
 	J.mobs = []

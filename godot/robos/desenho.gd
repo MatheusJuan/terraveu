@@ -17,8 +17,7 @@ static func RO_corDe(r: Dictionary) -> Vector3:
 	if not _cores.has(c): _cores[c] = Robos.hex(c)
 	return _cores[c]
 static func camera() -> Vector3:
-	var arv := Engine.get_main_loop() as SceneTree
-	var c := arv.root.get_camera_3d() if arv else null
+	var c := Partes.camera()
 	return c.global_position if c else J.j.p + Vector3(0, 1.6, 0)
 static func juntas(modelo: String, base: Transform3D, M: Dictionary, luz: Vector3, fora := {}, cor = null) -> void:
 	for j in JUNTAS[modelo]:

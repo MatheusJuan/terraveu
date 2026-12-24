@@ -44,7 +44,9 @@ func roda() -> void:
 	Salvar.criarMundo("Prova", "100", 1)
 	confere("o mundo abre", await pronto())
 	J.estado = "jogo"
-	await espera(40)
+	for i in 600: # sem janela os quadros são curtos: espera encostar
+		await process_frame
+		if J.j.chao: break
 	var de: Vector3 = J.j.p
 	confere("fica em pé no chão", J.j.chao, J.j.p)
 	tecla(KEY_W, true)
@@ -119,6 +121,5 @@ func roda() -> void:
 	confere("não cai pelo chão", absf(J.j.p.y - p.y) < 1, J.j.p)
 	print("jogador na alfa: ", "tudo certo" if not ruins else "%d erros" % ruins, " | falta: ", ", ".join(Falta.vistas.keys()))
 	J.id = null
-	cena.queue_free()
-	await process_frame
+	cena.sair()
 	quit(1 if ruins else 0)

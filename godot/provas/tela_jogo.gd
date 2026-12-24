@@ -29,6 +29,7 @@ func clica(s: String) -> void:
 	if not e or Pagina._some(e):
 		print("NÃO ACHEI ", s)
 		return
+	p._mostra(e) # rola até aparecer, como quem usa a roda do mouse
 	var r := p.retangulo(e)
 	for a in [true, false]:
 		var m := InputEventMouseButton.new()
