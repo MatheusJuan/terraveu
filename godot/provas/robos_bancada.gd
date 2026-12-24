@@ -6,10 +6,12 @@ const Z0 := 8
 static var falhas := 0
 static var feitas := 0
 static var forno := 0.0
+static var fez := {} # tarefas que chegaram ao fim, por ação
 const CALADAS := ["Ar.", "Som.", "Tela_.", "Corpo_."] # desenho, som e aviso que ainda não chegaram não mudam a conta
 # Roda as partes pedidas depois de "--", ou todas, e sai com 1 se alguma falhou.
 static func roda(prova: SceneTree, partes: Array) -> void:
 	Blocos.carregar()
+	Texturas.info = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/texturas/info.json")) # a cor média de cada bloco, para as lascas
 	EnsaioPor.liga()
 	Robos.liga()
 	Oficina.liga()
@@ -24,7 +26,11 @@ static func roda(prova: SceneTree, partes: Array) -> void:
 	prova.quit(1 if falhas else 0)
 class Gerador: # o robô só pergunta ao gerador a altura do terreno
 	func coluna(_x, _z) -> Dictionary: return {"h": Y, "bio": 0}
-	func _get(_n): return null
+	func estruturasPerto(_x, _z) -> Array: return []
+	func minasPerto(_x, _z) -> Array: return []
+	func cavernasPerto(_x, _z) -> Array: return []
+	func tocaDaRegiao(_x, _z): return null
+	func sumidouro(_x = 0, _z = 0): return null
 
 static func confere(nome: String, ok, info = null) -> void:
 	feitas += 1
@@ -68,6 +74,8 @@ static func limpa() -> void:
 	J.j = Base.novoJogador([X0 + 12.5, Y + .01, Z0 + 12.5])
 	J.j.inv.fill(null)
 	J.j.inv[0] = Itens.novo("multi")
+	J.j.fab = 3
+	fez = {}
 	Robos.abrir(null)
 	Oficina.abrir(null)
 static func entra(cx: int, cz: int, b: PackedByteArray) -> void:
@@ -149,7 +157,12 @@ static func passo(dt: float) -> void:
 	if J.solto: Jogador_.soltos(dt)
 	if J.solo or J.cresce: Fazenda.plantio(dt)
 	if J.mobs: Laco.tente(Oficios, "criacao", [dt])
+	var eram := Robos.lista.map(func(r): return r.tarefa)
+	var l := Robos.lista.duplicate()
 	Robos.tick(dt)
+	for i in l.size():
+		var f = eram[i]
+		if f and f.get("f") and not is_same(l[i].tarefa, f) and f.get("t", 0) >= f.get("dur", Robos.RO_ACOES[f.a].get("dur", 0)): fez[f.a] = fez.get(f.a, 0) + 1
 	Oficina.OF_tique(dt)
 	forno += dt
 	if forno > .25:
@@ -180,3 +193,22 @@ static func igual(a, b) -> bool:
 	if a is Array and b is Array: return a.size() == b.size() and range(a.size()).all(func(i): return igual(a[i], b[i]))
 	if a is Vector3 and b is Vector3: return a.distance_to(b) < 1e-4
 	return typeof(a) == typeof(b) and a == b
+# ---------- a mão do jogador ----------
+static func eu(x: float, z: float) -> void:
+	J.j.p = Vector3(X0 + x + .5, Y + .01, Z0 + z + .5)
+	J.j.v = Vector3.ZERO
+static func mira(x: float, y: float, z: float) -> void:
+	var d: Vector3 = Vector3(X0 + x + .5, Y + y, Z0 + z + .5) - J.j.p - Vector3(0, 1.6, 0)
+	J.j.yaw = atan2(-d.x, -d.z)
+	J.j.pit = atan2(d.y, Vector2(d.x, d.z).length())
+	J.alvo = Jogador_.mirar(Jogador_.olho(), Jogador_.frente(), 5)
+	J.usou = 0.0
+static func usa(x: float, y: float, z: float) -> void:
+	mira(x, y, z)
+	Jogador_.usar()
+	passo(.001)
+static func naMao(k = null, n := 1) -> void:
+	J.j.inv[1] = Itens.novo(k, n) if k else null
+	J.j.sel = 1 if k else 0
+static func da(l: Array) -> void: # [[item, quantos], ...] na mochila
+	for q in l: Itens.guardar(J.j.inv, Itens.novo(q[0], q[1]))

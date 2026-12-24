@@ -4,7 +4,7 @@ const P := preload("res://provas/robos_bancada.gd")
 const X0 := P.X0
 const Y := P.Y
 const Z0 := P.Z0
-const PARTES := ["escavador", "escavador2", "escavador3", "carregador", "pescador", "construtor", "lenhador"]
+const PARTES := ["escavador", "escavador2", "escavador3", "carregador", "pescador", "construtor", "lenhador", "lenhador2", "semeador", "semeador2", "semeador3"]
 func _init() -> void: P.roda(self, PARTES)
 
 func fundo(a: int, b: int, c: int, d: int, n := 12) -> void:
@@ -260,3 +260,151 @@ func _veu(tipo: String, alto: int, madeira: String) -> void:
 	var minha := func(x, y, z, _k): return x == -3 and z == 3 and y >= 0 and y < alto
 	var t := P.anda(120, func(): return not r.tarefa and P.pega(0, 0, 0) == "muda_" + tipo)
 	P.confere("Véu, %s: corta inteira (%d de madeira), sem deixar caule invisível, replanta a mesma e deixa de pé a do jogador" % [tipo, alto], t > 0 and P.conta(madeira, [s, r.slots]) == alto and P.quantos(["arv_" + tipo, caule]) == alto and P.mudou(f, minha).is_empty() and J.solto.is_empty(), [t, P.conta(madeira, [s, r.slots]), P.pega(0, 0, 0), P.livre(r)])
+# A muda cresce de verdade e ele a corta de novo. O tempo de crescer é o do jogo.
+func lenhador2() -> void:
+	for tipo in ["", "lumeira", "chorao", "cristalino", "bulbeira"]:
+		P.limpa()
+		var s := P.bau(9, 0)
+		var r := P.robo("lenhador", 8, 0, {"bauEm": [9, 0]})
+		P.fonte(10, 2, 9e4)
+		var b = Robos.blocos.filter(func(q): return q.get("arvore") == tipo and q.get("tronco"))[0] if tipo else null
+		var alto: int = b.alto if b else 5
+		var madeira: String = b.drop if b else "tronco_mar"
+		if tipo:
+			P.por(0, -1, 0, "areia" if tipo == "bulbeira" else "relva")
+			P.natural(0, 0, 0, "arv_" + tipo)
+			for h in range(1, alto): P.natural(0, h, 0, Robos.blocos.filter(func(q): return q.get("oca") and q.get("tronco") == tipo)[0].k)
+		else:
+			r.slots[0] = Itens.novo("muda_fruta", 2)
+			arvore(0, 0, 5)
+		var quer := alto * 2 if tipo else 9
+		var t := P.anda(600, func(): return P.conta(madeira, [s, r.slots]) >= quer)
+		P.confere("Lenhador, %s: a muda vira árvore e ele a corta de novo (%d + %d)" % [tipo if tipo else "comum", alto, quer - alto], t > 200 and P.conta(madeira, [s, r.slots]) == quer and J.solto.is_empty(), [t, s, P.livre(r)])
+
+# ---------- Semeador ----------
+func _fruto(l: Array) -> int: return P.conta("espiga", l)
+func semeador() -> void:
+	P.limpa()
+	var s := P.bau(6, 0)
+	var r := P.robo("semeador", 5, 0, {"bauEm": [6, 0], "agua": 12})
+	P.fonte(7, 2)
+	P.horta(20)
+	const PES := ["grao0", "grao1", "grao2", "grao3"]
+	var sem := func() -> int: return P.conta("semente", [r.slots, s]) + P.quantos(PES)
+	var ini: int = sem.call()
+	var c := {"menor": 999, "maior": 0, "frutos": 0, "eram": 0}
+	var antes := str(J.j.get("stats"))
+	var t := P.anda(400, func():
+		var n: int = sem.call()
+		c.menor = mini(c.menor, n)
+		c.maior = maxi(c.maior, n)
+		return P.fez.get("colher", 0) >= 20 and P.quantos(PES) == 20 and _fruto([r.slots]) == 0)
+	var noBau := _fruto([s])
+	P.confere("Semeador: colhe, replanta e guarda sozinho 20 pés", t > 0 and P.fez.colher == 20, [t, P.fez, P.livre(r)])
+	P.confere("Semeador: os frutos estão no baú, de 20 a 60", noBau >= 20 and noBau <= 60, noBau)
+	P.confere("Semeador: sementes nem somem nem aparecem (robô, baú e plantadas)", c.menor >= ini - 1 and c.maior <= ini + 1, [ini, c])
+	P.confere("Semeador: mais lento que o jogador (mais de 2 s por pé)", t / 20 > 2, t / 20)
+	P.confere("Semeador: nada fica no chão, e a colheita dele não conta nas missões", J.solto.is_empty() and str(J.j.get("stats")) == antes, [P.soltos(), J.j.get("stats")])
+	print("       ritmo: %.2f s por pé" % (t / 20))
+	P.limpa()
+	s = P.bau(6, 0, [["semente", 5]])
+	r = P.robo("semeador", 5, 0, {"bauEm": [6, 0]})
+	P.horta(9, 0)
+	t = P.anda(90, func(): return r.est == "sem_semente")
+	P.confere("Semeador: busca semente no baú e planta só o que tem", P.quantos(["grao0", "grao1"]) == 5 and P.conta("semente", [s, r.slots]) == 0, [P.quantos(["grao0", "grao1"]), P.livre(r)])
+	P.anda(20)
+	P.confere("Estado: sem semente, e espera na estação", t > 0 and Robos.RO_naDoca(r), P.livre(r))
+	P.limpa()
+	r = P.robo("semeador", 5, 0, {"agua": 0})
+	P.horta(9, "grao0", false)
+	for q in [[8, 6], [9, 6]]: P.por(q[0], -1, q[1], "agua")
+	J.fluxo.clear()
+	var seco := P.quantos(["arada"])
+	t = P.anda(60, func(): return P.quantos(["arada_umida"]) == 9)
+	P.confere("Semeador: enche o tanque na água e rega o canteiro seco", seco == 9 and t > 0 and r.agua < 12, [seco, t, P.livre(r)])
+func semeador2() -> void:
+	P.limpa()
+	var r := P.robo("semeador", 5, 0, {"agua": 6})
+	P.fonte(7, 2)
+	P.horta(60, "grao3", false)
+	r.slots[0] = Itens.novo("semente", 40)
+	for x in range(-4, 5): P.por(x, 0, 4, 0)
+	for x in range(-4, -1):
+		for z in range(-4, 1): P.por(x, 0, z, "grao1")
+	P.anda(60)
+	P.confere("Semeador: rega mesmo quando ainda há muito para colher", P.fez.get("regar", 0) > 0 and P.quantos(["grao3"]) > 0, P.fez)
+	P.limpa()
+	r = P.robo("semeador", 0, 9, {"area": P.area(2), "bauEm": [1, 9]})
+	P.horta(81)
+	r.slots[0] = Itens.novo("semente", 40)
+	P.fonte(2, 10)
+	P.bau(1, 9)
+	J.cresce.clear()
+	var f := P.foto()
+	P.anda(160)
+	var fora := P.mudou(f, func(x, _y, z, _k): return maxi(absi(x), absi(z)) > 2)
+	P.confere("Área: nenhum bloco fora dela muda", fora.is_empty() and P.quantos(["grao3"]) == 56, [fora, P.quantos(["grao3"]), P.livre(r)])
+	P.limpa()
+	var cheio := range(24).map(func(_i): return ["pedra", 60])
+	var s := P.bau(6, 0, cheio)
+	r = P.robo("semeador", 5, 0, {"bauEm": [6, 0]})
+	P.fonte(7, 2)
+	P.horta(40, "cenoura3")
+	var t := P.anda(500, func(): return r.est == "bau_cheio")
+	var tem := P.conta("cenoura", [r.slots])
+	s[0] = null
+	var t2 := P.anda(60, func(): return P.conta("cenoura", [s]) > 0)
+	P.confere("Estado: baú cheio só depois da bagagem, e retoma quando abre espaço", t > 0 and t2 > 0 and tem > 0 and P.conta("pedra", [s]) == 23 * 60, [t, t2, tem, P.livre(r)])
+	P.limpa()
+	s = P.bau(6, 0)
+	r = P.robo("semeador", 5, 0, {"bauEm": [6, 0]})
+	P.fonte(7, 2)
+	P.horta(12)
+	P.anda(40, func(): return P.conta("espiga", [r.slots]) > 3)
+	r.tarefa = {"a": "depositar", "p": [X0 + 6, Y, Z0]}
+	r._.rk = null
+	P.passo(.05)
+	var antes := P.conta("espiga", [r.slots, s, P.soltos()])
+	Construir.quebrar(X0 + 6, Y, Z0, true)
+	P.anda(3)
+	var depois := P.conta("espiga", [r.slots, P.soltos()])
+	t = P.anda(200, func(): return r.est == "sem_bau")
+	P.confere("Baú quebrado no meio do depósito: nada some e o estado vira sem baú", depois >= antes and t > 0 and r.bau == null, [antes, depois, t, P.livre(r)])
+func semeador3() -> void:
+	P.limpa()
+	var r := P.robo("semeador", 12, 12, {"bat": 60.0, "area": P.area(4)})
+	P.horta(30)
+	r.slots[0] = Itens.novo("semente", 7)
+	P.anda(20, func(): return r.tarefa and not Robos.RO_naDoca(r) and r.p.x < X0 + 8)
+	r.bat = .3
+	var t := P.anda(5, func(): return r.est == "sem_bateria")
+	P.anda(3)
+	var p1: Vector3 = r.p
+	P.anda(5)
+	P.confere("Bateria acaba no caminho: para, desce ao chão e guarda a bagagem", t > 0 and Vector2(r.p.x - p1.x, r.p.z - p1.z).length() < .01 and p1.y - Y < .4 and P.conta("semente", [r.slots]) == 7, [t, p1, P.livre(r)])
+	P.naMao("celula")
+	J.j.inv[1].c = 100
+	J.j.p = Vector3(r.p.x, Y + .01, r.p.z + 2)
+	P.usa(r.p.x - X0 - .5, .35, r.p.z - Z0 - .5)
+	var b1: float = r.bat
+	t = P.anda(60, func(): return r.est == "trabalhando")
+	P.confere("Célula na mão reanima o robô parado, na mesma quantidade", b1 > 90 and absf(100 - J.j.inv[1].c - b1) < 1 and t > 0, [b1, J.j.inv[1], P.livre(r)])
+	P.limpa()
+	r = P.robo("semeador", 0, 9)
+	P.fonte(2, 9)
+	P.horta(81)
+	for x in range(-2, 3):
+		for z in range(7, 12):
+			for y in 4:
+				if y == 3 or x == -2 or x == 2 and z != 9 or z == 7 or z == 11: P.por(x, y, z, "vidro")
+	for y in [1, 2]: P.por(2, y, 9, "vidro")
+	t = P.anda(12, func(): return r.est == "bloqueado")
+	var c := {"trocas": 0, "est": r.est}
+	P.anda(30, func():
+		if r.est != c.est:
+			c.trocas += 1
+			c.est = r.est
+		return false)
+	for y in 3: P.por(-2, y, 9, 0)
+	var t2 := P.anda(30, func(): return r.est == "trabalhando" and r.anda > 0)
+	P.confere("Cercado, com muita coisa para fazer: avisa bloqueado sem piscar, e retoma sozinho", t > 0 and c.trocas == 0 and t2 > 0, [t, c, t2, P.livre(r)])
