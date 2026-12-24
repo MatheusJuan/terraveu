@@ -9,6 +9,7 @@ varying vec4 vC;
 varying flat vec2 vT;
 varying float vCima;
 varying vec3 vSol;
+varying float vLonge;
 
 void vertex() {
 	vec3 p = VERTEX, n = NORMAL; mat3 m = mat3(MODEL_MATRIX); float l = INSTANCE_CUSTOM.x;
@@ -29,6 +30,7 @@ void fragment() {
 	vec3 N = normalize(vN), alb = vC.rgb, fixa, sol; float e = .25, l = vC.a;
 	if (vT.x >= 0.) { float k = abs(vCima) > .5 ? vT.y : vT.x; vec4 t = texture(uTex, vec3(UV, k)); if (t.a < .5) discard; alb *= t.rgb * t.rgb; vec4 m = texture(uNrm, vec3(UV, k)); e = m.z; l += m.w; }
 	iluminar(alb, N, vW, CAMERA_POSITION_WORLD, vec4(vL, 1.), e, l, false, fixa, sol); ALBEDO = vec3(1.);
+	vLonge = longe_da_sombra(vW, CAMERA_POSITION_WORLD); LIGHT_VERTEX = (VIEW_MATRIX * vec4(onde_ha_sombra(vW, N, vLonge), 1.)).xyz;
 #ifdef MAO
 	// Luz presa à câmera e borda chanfrada, para o volume ler em qualquer direção.
 	float s = 1.; if (vT.x < 0.) { s = .5 + .7 * max(dot(normalize(mat3(VIEW_MATRIX) * N), normalize(vec3(-.45, .72, .53))), 0.); float b = min(min(UV.x, 1. - UV.x), min(UV.y, 1. - UV.y)); s *= mix(.66, 1., smoothstep(.02, .11, b)); }
@@ -38,4 +40,4 @@ void fragment() {
 #endif
 }
 
-void light() { DIFFUSE_LIGHT += vSol * ATTENUATION; }
+void light() { DIFFUSE_LIGHT += vSol * mix(ATTENUATION, 1., smoothstep(.85, .97, vLonge)); }
