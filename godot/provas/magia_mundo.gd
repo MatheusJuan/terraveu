@@ -49,9 +49,11 @@ func _vai() -> void:
 	olha(selo + Vector3(0, .1, 0))
 	roda(100)
 	confere("  mirando no selo", Guardiao.GU.obs != null and Guardiao.GU_noSelo(Guardiao.GU.obs))
-	Guardiao.usar(null, null)
+	J.usou = 0.0
+	Jogador_.usar() # o botão direito
 	confere("  um toque não chama", Chefes.CH.m == null)
-	Guardiao.usar(null, null)
+	J.usou = 0.0
+	Jogador_.usar() # o botão direito
 	confere("  dois toques chamam o Guardião no meio", Chefes.CH.m != null and Chefes.CH.m.t == "guardiao" and Vector2(Chefes.CH.m.p.x - meio.x, Chefes.CH.m.p.z - meio.z).length() < 2)
 	J.j.p = meio + Vector3(6, 0, 3)
 	roda(600)
