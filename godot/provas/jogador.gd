@@ -287,6 +287,15 @@ func bateria() -> void:
 		Jogador_.soltos(1 / 60.0)
 		if n % 10 == 0: igual("itens no chão, quadro %d" % n, [J.solto.map(func(o): return [o.s.k, o.s.n] + v(o.p) + [o.id]), j.inv.slice(0, 5)], G.soltos[n / 10 - 1], 1e-3)
 
+	# O chão some debaixo de um item parado: ele tem de cair.
+	j = lugar([-30, 11.0001, -30])
+	Jogador_.soltar(Itens.novo("terra", 1), [2.5, 11.5, 2.5], [0, 0, 0])
+	for n in 120: Jogador_.soltos(1 / 60.0)
+	var parado: float = J.solto[0].p.y
+	J.m.mudar(2, 10, 2, 0)
+	for n in 60: Jogador_.soltos(1 / 60.0)
+	igual("item cai quando o chão some", [parado, J.solto[0].p.y], [11.0001, 10.0001], 1e-3)
+
 # ---------- 11 ----------
 func receitas() -> void:
 	for n in G.receitas.size():
