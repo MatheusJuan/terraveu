@@ -18,10 +18,11 @@ Original: `src/pagina.html`, as telas de `src/jogo.js`, `src/foto.js`, `src/pers
 | Sons | `node godot/ferramentas/vez.mjs leve provas/som.gd` |
 | Tempo de abrir cada tela | `node godot/ferramentas/vez.mjs leve provas/tela_tempo.gd` |
 | Percurso por todas as telas dentro do jogo, com foto | `JANELA=1280x720 PROVA=tela_jogo_cena.gd node godot/ferramentas/vez.mjs tela "node godot/ferramentas/telas-foto.mjs --teste"` |
+| Fechar sem cair, direto do menu, pelo botão e depois de jogar (código de saída 0) | `PROVA=tela_sai.gd node godot/ferramentas/vez.mjs tela "node godot/ferramentas/telas-foto.mjs menu"` (ou `botao`, `mundo`) |
 | Abertura sem atalho, teclado, busca, placa, morte, viagem, volta ao menu, reabrir, cenários e som medido, com o volume geral mudo | `JANELA=1280x720 PROVA=tela_abertura_cena.gd node godot/ferramentas/vez.mjs tela "node godot/ferramentas/telas-foto.mjs"` |
 
-- **Traçado:** 34 telas em 1280 × 720 e 1920 × 1080. 19.886 de 19.904 caixas e textos a até 1,6 px do que o Edge mede. Sobram 18, e nenhuma se vê: 12 são quebras de linha (`<br>`), que aqui não têm caixa, e 6 são textos de duas linhas em que a prova soma o espaço do fim. Largura de texto: erro médio de 0,04 px em 384 medidas.
-- **Funções:** o mesmo estado nos dois lados, e a tela montada pelo porte comparada caixa a caixa com a do jogo. Cada tela é aberta duas vezes, a segunda depois de embaralhar a mochila, trocar de aba, filtrar e buscar. 9.567 de 9.571 iguais; as 4 são o mesmo caso do espaço do fim.
+- **Traçado:** 34 telas em 1280 × 720 e 1920 × 1080. 19.896 de 19.914 caixas e textos a até 1,6 px do que o Edge mede. Sobram 18, e nenhuma se vê: 12 são quebras de linha (`<br>`), que aqui não têm caixa, e 6 são textos de duas linhas em que a prova soma o espaço do fim. Largura de texto: erro médio de 0,04 px em 384 medidas.
+- **Funções:** o mesmo estado nos dois lados, e a tela montada pelo porte comparada caixa a caixa com a do jogo. Cada tela é aberta duas vezes, a segunda depois de embaralhar a mochila, trocar de aba, filtrar e buscar. 9.570 de 9.574 iguais; as 4 são o mesmo caso do espaço do fim.
 - **Gabarito:** medido com o jogo parado de verdade. Até 4h35 a simulação voltava a andar durante a medida, e a tela de carga nem entrava no gabarito.
 
 ## Itens
@@ -41,7 +42,8 @@ Original: `src/pagina.html`, as telas de `src/jogo.js`, `src/foto.js`, `src/pers
 | Menu, mundos, novo mundo, opções, controles, atualizações, pausa | igual | Caixa a caixa. Cliques de criar mundo, opções, voltar e pausa feitos no jogo |
 | Personagem | igual | Painel igual no traçado; prévia e troca de traje vistas no jogo. A tela é da frente dos ofícios |
 | Placa | igual | Caixa a caixa com o jogo. O campo nasce com foco, Enter grava e fecha, feito com teclado no jogo |
-| Morte, carga, abertura, cápsula | igual | Caixas iguais e percurso no jogo: criar, acordar, morrer, renascer, viajar, sair e reabrir |
+| Morte, carga, abertura, cápsula | igual | Caixas iguais e percurso no jogo: criar, acordar, morrer, renascer, viajar, sair e reabrir. A barra da carga anda com o progresso do terreno (até 5h40 ficava em 0% até abrir) |
+| Botões do programa: Importar mundos, Exportar mundos, Sair do jogo; F11 | parcial | Ficam em `desktop/ponte.cjs`, fora da página, e faltavam no porte. Caixas iguais; exportar e importar pelo arquivo, sair e F11 provados no jogo. O seletor de arquivo do Windows não foi aberto em prova |
 | Cenários do menu | igual | As sete regiões vistas no jogo; na troca, a imagem da antiga segura a tela até a nova estar desenhada e se dissolve |
 | Logo da desenvolvedora e barra de carregamento | igual | Vistos no jogo sem atalho: tecla pula o logo, a barra termina e a logo desliza até o lugar |
 | Modo fotografia: câmera, ajustes, filtros, enquadramento, trajeto, foto | parcial | Aberto no jogo; filtro Véu, corte 2,39, hora do dia e foto em arquivo provados. Exposição e bloom entram no passe final, como no original, e mudam a luz da imagem. O desfoque é o do Godot, não o do original |
@@ -54,6 +56,7 @@ Original: `src/pagina.html`, as telas de `src/jogo.js`, `src/foto.js`, `src/pers
 
 ## Diferenças de propósito
 
+- **`filter`:** `saturate`, `brightness` e `drop-shadow` em ícone. O `drop-shadow` das setas de perigo não aparece nem no original, porque o `clip-path` o corta.
 - **Transições:** só opacidade e transform são animadas; altura e cor trocam na hora.
 - **`backdrop-filter`:** só atrás das telas cheias. Nos painéis, quase opacos, não aparece.
 - **`#queima`:** sem o modo de mistura `screen`.
@@ -70,6 +73,7 @@ Sem janela, com a máquina livre (um milhão de voltas de laço em 13 a 19 ms):
 | Abrir o mapa | 43 ms | 20 ms |
 | Abrir o diário | 52 ms | 21 ms |
 | Fechar uma tela ou pausar | 20 ms | 6 a 8 ms |
+| Mapear o terreno andando, por vez | 11,2 ms por pedaço | 1,0 ms no pior caso |
 | HUD, por atualização | 0,23 ms | 0,25 ms |
 | Bússola, por atualização | 0,81 ms | 0,64 ms |
 

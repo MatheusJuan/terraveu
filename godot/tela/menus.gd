@@ -50,7 +50,27 @@ static func _clique(ev: Dictionary) -> void:
 			"sair":
 				Salvar.salvar()
 				Tela_.menuInicial()
-			"cheia": DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+			"importar": importar()
+			"exportar": exportar()
+			"fechar": Tela_.alfa.sair()
+			"cheia": cheia()
+static func cheia() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+# O que o programa oficial faz por fora da página (desktop/principal.cjs): escolher o arquivo é com o Windows.
+static func _dizer(t: String) -> void:
+	mostrar("mundos")
+	S("#mundos [role=status]").texto = t
+static func _escolhe(titulo: String, nome: String, modo: int, faz: Callable) -> void:
+	DisplayServer.file_dialog_show(titulo, OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS), nome, false, modo, ["*.json;Mundos do Terravéu"], func(ok: bool, l: PackedStringArray, _f: int): if ok and l: faz.call(l[0]))
+static func exportar() -> void:
+	if Salvar.exportar().mundos.is_empty(): return _dizer("Nenhum mundo para exportar.")
+	_escolhe("Exportar mundos", "terraveu-mundos.json", DisplayServer.FILE_DIALOG_MODE_SAVE_FILE, exportou)
+static func exportou(a: String) -> void:
+	if a.get_extension() == "": a += ".json"
+	_dizer("%d mundo(s) exportado(s)." % Salvar.exportar().mundos.size() if Salvar.exportarPara(a) else "Não deu certo: não foi possível gravar o arquivo.")
+static func importar() -> void: _escolhe("Importar mundos", "", DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, importou)
+static func importou(a: String) -> void:
+	var r := Salvar.importarDe(a)
+	_dizer("Não deu certo: " + r.erro if r.erro else "%d mundo(s) importado(s). Os que já existiam continuam aqui." % r.n)
 static func digita(e: Elem, t: String) -> void:
 	e.valor = t
 	Tela_.pagina.retracar(e)

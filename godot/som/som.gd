@@ -184,12 +184,12 @@ static func _sintese(p: Array, vol: float, atraso: float) -> void:
 	var k := "%s %.4f" % [p, forca]
 	if _feitos.has(k): return _depois(_feitos[k], vol, atraso)
 	_encerra()
-	_tarefas.append(WorkerThreadPool.add_task(func():
-		var w := _faz(p, forca)
-		(func():
-			if _feitos.size() > 300: _feitos.clear()
-			_feitos[k] = w
-			_depois(w, vol, atraso)).call_deferred()))
+	_tarefas.append(WorkerThreadPool.add_task(_calcula.bind(p, forca, k, vol, atraso)))
+static func _calcula(p: Array, forca: float, k: String, vol: float, atraso: float) -> void: _pronto.call_deferred(_faz(p, forca), k, vol, atraso)
+static func _pronto(w: AudioStreamWAV, k: String, vol: float, atraso: float) -> void:
+	if _feitos.size() > 300: _feitos.clear()
+	_feitos[k] = w
+	_depois(w, vol, atraso)
 # Dá baixa nas tarefas que terminaram; ao sair, espera por todas.
 static func _encerra(todas := false) -> void:
 	for i in range(_tarefas.size() - 1, -1, -1):

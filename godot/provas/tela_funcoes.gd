@@ -145,6 +145,18 @@ func _vai() -> void:
 				else: bons += 1
 			print("%s%s: %d diferenças em %d (chamar %.0f ms, estilo %.0f, traçado %.0f, tudo %.0f)" % [n, " de novo" if vez else "", ruins.size(), meu.size(), mc, p.medido.get("estilo", 0) / 1000.0, p.medido.get("traca", 0) / 1000.0, ms])
 			for r in ruins.slice(0, 40 if detalha else 5): print("    ", r)
+	if not args: # as coordenadas mudam de largura andando, e cada uma continua numa linha
+		var quebrou := []
+		_estado()
+		for x in [9, 91, 96, 100, -1204, 7]:
+			J.j.p = Vector3(x, 100 if x > 90 else 42, -x * 3)
+			_hud()
+			p.atualizar()
+			for b in p.todos("#coords b"):
+				var t: Elem = b.filhos.filter(func(f): return f.tag == "#t")[0]
+				if t.frags.size() != 1 or b.w + .1 < t.frags[0][3]: quebrou.append("%s em %d linhas" % [t.cru, t.frags.size()])
+		print("coordenadas: ", "numa linha só" if quebrou.is_empty() else quebrou)
+		if quebrou: tot += 1
 	if not args: # cada ladrilho do mapa, ponto a ponto
 		var iguais := 0
 		var pontos := 0

@@ -739,6 +739,7 @@ static func quadro() -> void:
 		fo.est("--v", snappedf(f, .01))
 		fo.classe("cheio", f >= 1)
 	if Foto.ativo: Foto.imagem()
+	if J.j and not J.pronto and not S("#carga").oculto: porCarga(clampf(float(J.cargaV) if J.cargaV else 0.0, 0, 1))
 	if not J.pronto: J.quadrosProntos = 0 # também na viagem, que volta à carga sem passar por cobrirCarga
 	if J.j and J.pronto and J.cheio:
 		J.quadrosProntos += 1 # alguns quadros desenhados atrás da tela: shaders e sombras ficam prontos antes de ela sair

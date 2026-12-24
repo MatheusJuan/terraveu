@@ -91,6 +91,7 @@ func _exit_tree() -> void:
 			Foto.grav.espera()
 			Foto.grav = null
 		Tela_.pagina = null
+		CenaMenu.larga()
 		Tela_.marcas.clear()
 		Cartografia._tex = null
 		Som.desmonta()
@@ -638,15 +639,13 @@ func avisar(tipo: String, e: Elem, ev := {}) -> void:
 	ev.tipo = tipo
 	ev.alvo = e
 	var c := e
-	var l: Array[Elem] = []
+	var l := [] # todos de uma vez: um ouvinte pode tirar da página os que vêm depois
 	while c:
-		l.append(c)
+		l.append_array(c.ouvidos.get(tipo, []))
 		c = c.pai
-	for x in l:
-		if x.ouvidos.has(tipo):
-			for f: Callable in x.ouvidos[tipo].duplicate():
-				f.call(ev)
-				if ev.get("para", false): return
+	for f: Callable in l:
+		f.call(ev)
+		if ev.get("para", false): return
 
 func _cursor_em(e: Elem) -> void:
 	var nova: Array[Elem] = []
@@ -819,6 +818,9 @@ func _todos_foco(e: Elem, l: Array[Elem]) -> void:
 	if focavel(e): l.append(e)
 	for f in e.filhos: _todos_foco(f, l)
 func _unhandled_key_input(ev: InputEvent) -> void:
+	if Tela_.pagina == self and ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F11: # tela cheia, em qualquer lugar do jogo
+		Menus.cheia()
+		return get_viewport().set_input_as_handled()
 	if Tela_.pagina == self and ev is InputEventKey and Foto.tecla(ev): return get_viewport().set_input_as_handled()
 	if J.estado == "jogo" or not ev is InputEventKey or not ev.pressed: return
 	if Tela_.pagina == self and CenaMenu.pula(): return get_viewport().set_input_as_handled()

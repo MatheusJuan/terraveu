@@ -5,8 +5,11 @@
 // O gabarito guarda, por tela, o HTML já montado e a caixa de cada elemento e de cada pedaço de texto, sem animação nem transform.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { pathToFileURL } from 'node:url';
 import { abrir } from '../../laboratorio/fauna/edge.mjs'; import { pegar } from '../../laboratorio/magias/trava.mjs'; import { RAIZ, GERADO, gravar } from './comum.mjs';
-const fonte = fs.readFileSync(path.join(RAIZ, 'src/pagina.html'), 'utf8'), corpo = fonte.replace(/^[\s\S]*?(?=<body)/, '').replace(/<\/body>[\s\S]*$/, '').replace(/data:image\/[^"')\s]+/, 'estudio').replace('@@LOGO@@', 'logo').replace('id="abLogo"', 'id="abLogo" src="logo"').replace('id="logo"', 'id="logo" src="logo"').replace(/<script[\s\S]*?<\/script>/g, '');
-const pagina = (css, mais = {}) => gravar('tela/pagina.json', JSON.stringify({ css, corpo, mudancas: fs.readFileSync(path.join(RAIZ, 'CHANGELOG.md'), 'utf8'), ...mais }));
+const BOTOES = { mundos: '<button class="op" data-faz="importar">Importar mundos</button><button class="op" data-faz="exportar">Exportar mundos</button><p role="status" style="margin:0 0 8px"></p>', sair: '<button class="op" data-faz="fechar">Sair do jogo</button>' }, PONTE_CSS = '#github{display:none!important}.creditos a{pointer-events:none}';
+const fonte = fs.readFileSync(path.join(RAIZ, 'src/pagina.html'), 'utf8'), corpo = fonte.replace(/^[\s\S]*?(?=<body)/, '').replace(/<\/body>[\s\S]*$/, '').replace(/data:image\/[^"')\s]+/, 'estudio').replace('@@LOGO@@', 'logo').replace('id="abLogo"', 'id="abLogo" src="logo"').replace('id="logo"', 'id="logo" src="logo"').replace(/<script[\s\S]*?<\/script>/g, '')
+  // O que o programa acrescenta à página (desktop/ponte.cjs), no mesmo lugar.
+  .replace(/(id="mundos"[\s\S]*?)(<button class="op" data-ir="inicio">)/, (_, a, b) => a + BOTOES.mundos + b).replace('<button id="versao"', x => BOTOES.sair + x);
+const pagina = (css, mais = {}) => gravar('tela/pagina.json', JSON.stringify({ css: css.replaceAll(PONTE_CSS, '') + PONTE_CSS, corpo, mudancas: fs.readFileSync(path.join(RAIZ, 'CHANGELOG.md'), 'utf8'), ...mais }));
 // Textos e tabelas das telas, já com as contas feitas: o que no jogo é função de um número pequeno vira lista.
 async function tabelas() {
   const T = await jogoNoNode(), a = x => T.avalia(x), TAL = a('TAL'), t = {};
@@ -83,9 +86,10 @@ const CENAS = {
 const solta = process.env.TERRAVEU_COM_VEZ ? () => {} : await pegar('godot-tela'), a = await abrir(pathToFileURL(jogo).href + '?teste', { L: 1280, A: 720 }), saida = {}, erros = [];
 try {
   await a.espera(`window.AV&&window.T&&T.U.uRuido.value&&document.body.classList.contains('ok')`); await a.js(DENTRO + ';0');
+  await a.js(`(()=>{ const b=${JSON.stringify(BOTOES)}; document.querySelector('#mundos [data-ir=inicio]').insertAdjacentHTML('beforebegin',b.mundos); document.querySelector('#versao').insertAdjacentHTML('beforebegin',b.sair); const c=document.createElement('style'); c.id='ponte'; c.textContent=${JSON.stringify(PONTE_CSS)}; document.head.append(c); })()`);
   const imagens = await a.js('PV.colher()'), estudio = fonte.match(/id="estudio"><img src="([^"]+)"/)[1];
   gravar('tela/imagens.json', JSON.stringify({ ...imagens, estudio }));
-  pagina(await a.js(`[...document.querySelectorAll('style')].filter(s=>s.id!=='congela').map(s=>s.textContent).join('\\n')`), { aparencia: await a.js(`PV.troca(document.querySelector('#aparencia').innerHTML)`) });
+  pagina(await a.js(`[...document.querySelectorAll('style')].filter(s=>s.id!=='congela'&&s.id!=='ponte').map(s=>s.textContent).join('\\n')`), { aparencia: await a.js(`PV.troca(document.querySelector('#aparencia').innerHTML)`) });
   // Larguras de texto, por peso e tamanho: tudo o que é automático depende delas.
   gravar('provas/tela/letras.json', JSON.stringify(await a.js(`(()=>{ const s=document.createElement('span'); s.style.cssText='position:fixed;left:0;top:0;white-space:pre;visibility:hidden'; document.body.append(s); const l=[]; for(const t of ['Multiferramenta do traje','Fogueira 1 · 47 m','Só o que posso fazer','13,4 / 22','Nível 4','ITENS','Voltar','Wi','✕ ✓ ★ ♥ ⚡ ⛊ ⚔ ☠ − × → ●','abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ','0123456789']) for(const w of [500,600,650,700]) for(const f of [11,12,12.5,13,15,17,26,32]){ s.style.font=w+' '+f+'px/1.45 Bahnschrift,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif'; s.textContent=t; const b=s.getBoundingClientRect(); l.push([t,w,f,b.width,b.height]); } s.remove(); return l; })()`)));
   await a.js(`T.criarMundo('Mundo de prova','100',1); T.J.semTrava=true; 0`); await a.espera(`T.J.pronto&&T.J.j&&T.J.m.c.size>20`, 90);

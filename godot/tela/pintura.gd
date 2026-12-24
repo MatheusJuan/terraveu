@@ -10,6 +10,7 @@ static var _svgs := {}
 static var de_fora := {} # nome → Texture2D: quem desenha ícone em tempo de jogo põe aqui
 
 static func larga() -> void:
+	_filtros.clear()
 	for m in _mats.values(): RS.free_rid(m[0])
 	_mats.clear()
 	_img.clear()
@@ -394,12 +395,14 @@ static func conteudo(e: Elem) -> void:
 	var cs := e.cs
 	var q := Tracado.moldura(e)
 	var dentro := Rect2(q[3], q[0], maxf(0, e.w - q[1] - q[3]), maxf(0, e.h - q[0] - q[2]))
+	if cs.has("filter") or e.ci.has("f"): _filtra(e, it)
 	match e.tag:
 		"img":
 			var t := imagem_em(str(e.atr.get("src", "")), roundi(dentro.size.x), roundi(dentro.size.y))
 			if t: RS.canvas_item_add_texture_rect(it, dentro, t.get_rid())
 		"svg":
 			var t := svg(e, dentro.size.x, dentro.size.y)
+			if t and cs.get("filter", "").begins_with("drop-shadow"): _halo(it, t, dentro, cs.filter)
 			if t: RS.canvas_item_add_texture_rect(it, dentro, t.get_rid())
 		"canvas": if e.pintor.is_valid(): e.pintor.call(it, dentro)
 		"input": _campo(e, it, dentro)
@@ -414,6 +417,39 @@ static func conteudo(e: Elem) -> void:
 		var tom: Color = cs.get("color", Color.WHITE)
 		RS.canvas_item_add_polygon(it, [c + Vector2(-a, -a * .6), c + Vector2(a, -a * .6), c + Vector2(0, a * .8)] if e.pai.atr.has("open") else [c + Vector2(-a * .7, -a), c + Vector2(a, 0), c + Vector2(-a * .7, a)], [tom, tom, tom])
 	for f in e.filhos: if f.tag == "#t": texto(e, f, it)
+# ---------- filter ----------
+static var _filtros := {} # "saturate(.25) brightness(.75)" → material
+static func _filtra(e: Elem, it: RID) -> void:
+	var f := str(e.cs.get("filter", ""))
+	var m = null
+	if f.contains("saturate") or f.contains("brightness"):
+		if not _filtros.has(f):
+			m = ShaderMaterial.new()
+			m.shader = load("res://tela/filtro.gdshader")
+			for q in RegEx.create_from_string("(saturate|brightness)\\(([\\d.]+)\\)").search_all(f): m.set_shader_parameter({"saturate": "sat", "brightness": "bri"}[q.get_string(1)], q.get_string(2).to_float())
+			_filtros[f] = m
+		m = _filtros[f]
+	RS.canvas_item_set_material(it, m.get_rid() if m else RID())
+	e.ci.f = m
+# drop-shadow(0 0 raio cor): a forma do ícone, tingida e borrada, atrás dele. O raio é o desvio da curva.
+static func _halo(it: RID, t: Texture2D, r: Rect2, f: String) -> void:
+	var k := "%d|%s|%s" % [t.get_instance_id(), r.size, f]
+	var q := RegEx.create_from_string("drop-shadow\\(\\S+ \\S+ ([\\d.]+)px (.+)\\)$").search(f)
+	if not q: return
+	var raio := q.get_string(1).to_float()
+	var borda := ceili(raio * 3)
+	if not _svgs.has(k):
+		var tom := Css.cor(q.get_string(2))
+		var i := t.get_image()
+		i.resize(roundi(r.size.x), roundi(r.size.y), Image.INTERPOLATE_BILINEAR)
+		var g := Image.create_empty(i.get_width() + borda * 2, i.get_height() + borda * 2, false, Image.FORMAT_RGBA8)
+		g.fill(Color(tom, 0))
+		for y in i.get_height(): for x in i.get_width(): g.set_pixel(x + borda, y + borda, Color(tom, tom.a * i.get_pixel(x, y).a))
+		var tam := g.get_size()
+		g.resize(maxi(2, roundi(tam.x / raio / 1.2)), maxi(2, roundi(tam.y / raio / 1.2)), Image.INTERPOLATE_TRILINEAR)
+		g.resize(tam.x, tam.y, Image.INTERPOLATE_CUBIC)
+		_svgs[k] = ImageTexture.create_from_image(g)
+	RS.canvas_item_add_texture_rect(it, r.grow(borda), _svgs[k].get_rid())
 static func _primeira(e: Elem) -> float: return e.base if e.base >= 0 else Tracado.entrelinha(e).x
 static func texto(e: Elem, t: Elem, it: RID) -> void:
 	var cs := e.cs

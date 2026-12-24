@@ -31,7 +31,19 @@ static func abrirCena() -> void:
 	_vez += 1
 	var vez := _vez
 	_veio = null
-	_tarefa = WorkerThreadPool.add_task(func(): _ler(a, vez))
+	_espera()
+	_tarefa = WorkerThreadPool.add_task(_ler.bind(a, vez))
+# Tarefa que ninguém espera derruba o programa ao fechar.
+static func _espera() -> void:
+	if _tarefa >= 0: WorkerThreadPool.wait_for_task_completion(_tarefa)
+	_tarefa = -1
+static func larga() -> void: # a página vai fechar
+	_vez += 1
+	_espera()
+	_veio = null
+	_pula = Callable() # guardam elementos da página
+	_voo = Callable()
+static func _chegou(d: Dictionary, l: Array, vez: int) -> void: if vez == _vez: _veio = [d, l]
 static func _ler(a: String, vez: int) -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a + ".json"))
 	var u := FileAccess.get_file_as_bytes(a + ".gz").decompress(int(d.bytes), FileAccess.COMPRESSION_GZIP)
@@ -40,7 +52,7 @@ static func _ler(a: String, vez: int) -> void:
 		var o := int(q.o)
 		var n := int(q.n)
 		l.append([q, u.slice(o, o + n * 12).to_vector3_array(), u.slice(o + n * 12, o + n * 16), u.slice(o + n * 16, o + n * 20)])
-	(func(): if vez == _vez: _veio = [d, l]).call_deferred()
+	_chegou.call_deferred(d, l, vez)
 static func _monta(d: Dictionary, l: Array) -> void:
 	c = d
 	t = 0.0
@@ -92,9 +104,7 @@ static func _camera(cam: Camera3D, dt: float) -> void:
 	cam.fov = minf(float(J.OP.fov), rad_to_deg(atan(tan(deg_to_rad(65)) / (tam.x / maxf(tam.y, 1)))) * 2)
 # As malhas vão para a placa aos poucos, um punhado por quadro; só depois de tudo desenhado é que o cenário aparece.
 static func quadro() -> void:
-	if _tarefa >= 0 and WorkerThreadPool.is_task_completed(_tarefa):
-		WorkerThreadPool.wait_for_task_completion(_tarefa)
-		_tarefa = -1
+	if _tarefa >= 0 and WorkerThreadPool.is_task_completed(_tarefa): _espera()
 	if _veio:
 		var x: Array = _veio
 		_veio = null

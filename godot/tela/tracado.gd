@@ -396,6 +396,11 @@ static func _bloco(e: Elem, w: float, h: float) -> float:
 		traca(f, fw, altura_em(f, h))
 		var mt := _junta(margem(f, "top", w), f._mt)
 		var mb := _junta(margem(f, "bottom", w), f._mb)
+		if not primeiro and f.h == 0 and disp(f) in ["block", "list-item"] and f.cs.get("overflow", "visible") == "visible" and moldura(f, w)[0] + moldura(f, w)[2] == 0: # bloco vazio: as margens dele somem nas dos vizinhos
+			f.x = q[3] + margem(f, "left", w)
+			f.y = q[0] + y + _junta(m_ant, mt)
+			m_ant = _junta(m_ant, _junta(mt, mb))
+			continue
 		if primeiro and cola_cima: e._mt = mt
 		else: y += _junta(m_ant, mt)
 		primeiro = false
