@@ -21,7 +21,7 @@ Pedido de Hualter, 24/12/2026, 01h53; prazo 7h30 a 8h. Regras no [CONTRATO.md](C
 4. Entrega em `terraveu-previas/godot-alfa/`: executável da última candidata validada, capturas, relatório.
 
 ## Roteiro de cada junção (3h30, 4h30, 5h30, 6h30, 7h15)
-1. `git merge --no-ff hualter/godot-<frente>` na ordem mundo, ar, jogador, vida, tela, oficios, magia, veu, robos. Frente que não compila fica de fora, com aviso.
+1. `git merge --no-ff hualter/godot-<frente>` na ordem mundo, ar, jogador, vida, veu, magia, robos, oficios, tela (magia e robos precisam das classes `Chefes` e `Inimigos` da veu). Frente que não compila fica de fora, com aviso.
 2. Copiar `godot/gerado/` novo da frente (não está no Git) e a DLL nativa.
 3. `node godot/ferramentas/vez.mjs leve provas/compila.gd`: zero erro.
 4. Abrir pelo caminho do usuário, na vez de tela. Só vira candidata o que abre, joga, salva e reabre.

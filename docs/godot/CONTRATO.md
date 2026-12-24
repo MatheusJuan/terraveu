@@ -44,6 +44,7 @@ Funções com prefixo de frente (`FA_`, `CH_`, `RO_`, `OF_`, `MG_`, `BI_`, `FX_`
 - `5 / 2` com inteiros dá 2. `|0`, `>>` e `Math.imul` precisam de máscara de 32 bits. `%` com negativo: `fmod` e `%` seguem o JS; `posmod`, não.
 - `Vector3` tem 32 bits. Conta que decide relevo ou sorteio usa `float` solto.
 - Dictionary sem a chave dá erro com ponto: `m.get("golpe")`.
+- **Dois Dictionary são comparados pelo conteúdo.** `==`, `find`, `has` e `erase` podem pegar a criatura errada e, com referência em círculo (pedaço → dono), nem terminar. Use `is_same(a, b)`, ou `Lista.tem`, `Lista.acha` e `Lista.tira`, em `godot/base/lista.gd`.
 
 ## Provas
 - Conta: gabarito do Node (`laboratorio/fenix/nodo.mjs`, `T.avalia("nome")`) em `godot/gerado/provas/<frente>/`, comparado por `godot/provas/<frente>*.gd`.
