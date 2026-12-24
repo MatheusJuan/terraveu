@@ -72,7 +72,10 @@ static func monta(cena: Node) -> void:
 	for g in 24: S("#rumos").juntar('<b class="%s">%s</b>' % ["menor" if g % 6 else "" if g else "norte", T.RUMOS[g / 3]] if g % 3 == 0 else "<i></i>")
 	marcas = S("#rumos").criancas
 	S("#menu").atributo("inert", false)
-	for s in ["#estudio", "#carregando"]: if S(s): S(s).sair()
+	var direto: bool = "op" in cena and (cena.op.has("teste") or cena.op.has("direto")) # as provas não esperam a abertura
+	if direto or not "tela" in cena: for s in ["#estudio", "#carregando"]: if S(s): S(s).sair()
+	CenaMenu.estudio()
+	for k in ["texturas", "luzes"]: CenaMenu.progresso(k, 1)
 	Som.monta(cena)
 	Menus.liga(fonte.mudancas)
 	_ouve()
@@ -682,6 +685,8 @@ static func hud():
 # A cada quadro: a força do estilingue e a cortina da carga. O resto da HUD anda em hud(), 12 vezes por segundo.
 static func quadro() -> void:
 	if not pagina: return
+	if not J.j: CenaMenu.quadro()
+	CenaMenu.anima()
 	var fo := S("#forca")
 	fo.oculto = not J.tiro
 	if J.tiro:
@@ -868,6 +873,7 @@ static func pausar():
 	mostrar("pausa")
 	Salvar.salvar()
 static func menuInicial():
+	var veu: bool = J.m != null and CenaMenu.segurarQuadro()
 	J.id = null
 	J.j = null
 	J.tela = null
@@ -876,7 +882,8 @@ static func menuInicial():
 	S("#abertura").oculto = true
 	estado("menu")
 	mostrar("inicio")
-	CenaMenu.abrirCena()
+	if "tela" in alfa: CenaMenu.abrirCena()
+	if veu: CenaMenu.cobre()
 # Com a abertura na frente, o cursor fica solto: quem prende é o botão dela.
 static func entrarJogo(nome = null, morto = false, comAbertura = false):
 	CenaMenu.fecharCena()

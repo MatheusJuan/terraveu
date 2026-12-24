@@ -48,6 +48,9 @@ func mede(n: String, f: Callable) -> void:
 	Tela_.pagina.atualizar()
 func _vai() -> void:
 	DirAccess.make_dir_recursive_absolute(pasta)
+	for i in 400:
+		await get_tree().process_frame
+		if not CenaMenu.falta and not CenaMenu.c.is_empty(): break
 	await quadros(30)
 	await foto("01-menu")
 	await clica("#inicio [data-ir=opcoes]")

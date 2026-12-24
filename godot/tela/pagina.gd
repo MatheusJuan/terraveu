@@ -721,6 +721,7 @@ func _todos_foco(e: Elem, l: Array[Elem]) -> void:
 	for f in e.filhos: _todos_foco(f, l)
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if J.estado == "jogo" or not ev is InputEventKey or not ev.pressed: return
+	if Tela_.pagina == self and CenaMenu.pula(): return get_viewport().set_input_as_handled()
 	if tecla(ev): get_viewport().set_input_as_handled()
 # Tab, setas, Enter e Espaço, onde a página está à frente. Devolve se usou a tecla.
 func tecla(ev: InputEventKey) -> bool:
