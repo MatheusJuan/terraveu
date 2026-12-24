@@ -2,6 +2,14 @@ class_name Tela
 extends TextureRect
 # Monta o caminho da imagem do jogo: a cena em 3D num quadro HDR na escala pedida, as nuvens num quadro menor e o passe final na janela.
 
+# QUAL de src/render.js, conferida em provas/ar_conta.gd. nuvens, raios e sombra são nuv, vel e sombra de lá.
+const QUAL := {
+	"baixa": {"nome": "Baixa", "relevo": 8, "dist": 5, "longe": 208.0, "sombra": 1024, "nuvens": 10, "raios": 6, "ssr": 0, "escala": .7, "mato": false, "fxaa": false},
+	"media": {"nome": "Média", "relevo": 12, "dist": 7, "longe": 304.0, "sombra": 1536, "nuvens": 14, "raios": 10, "ssr": 14, "escala": .8, "mato": true, "fxaa": true},
+	"alta": {"nome": "Alta", "relevo": 18, "dist": 9, "longe": 400.0, "sombra": 2048, "nuvens": 20, "raios": 16, "ssr": 24, "escala": 1.0, "mato": true, "fxaa": true},
+	"ultra": {"nome": "Ultra", "relevo": 28, "dist": 13, "longe": 480.0, "sombra": 2048, "nuvens": 28, "raios": 24, "ssr": 40, "escala": 1.0, "mato": true, "fxaa": true},
+}
+static var atual: Tela # a que está na cena
 var mundo := SubViewport.new() # aqui dentro mora tudo o que é 3D
 var camera := Camera3D.new()
 var sol := DirectionalLight3D.new()
@@ -11,6 +19,14 @@ var alisa := true # FXAA, ligado da Média para cima
 var exposicao := 1.0
 var ceu_da_camera := 1.0 # quanto do céu chega à câmera: cai dentro de caverna
 var submersa := false
+var nev := 1.3 / 304 # densidade da névoa pela distância de visão: 1.3 / longe
+var nev_perto := 1.12 / 112 # a mesma sem o relevo distante: dentro da caverna e debaixo d'água
+var _marca := MeshInstance3D.new()
+var _marca_m := ShaderMaterial.new()
+var dano := 0.0 # vermelho nas bordas
+var brilho := 1.0
+var gelo := 0.0 # geada nas bordas, de 0 a 1
+var _geada := TextureRect.new()
 var _nuvens := SubViewport.new()
 var _nuvem := ShaderMaterial.new()
 var _ceu := ShaderMaterial.new()
@@ -24,6 +40,9 @@ var _fxaa := ShaderMaterial.new()
 var _raios := MeshInstance3D.new()
 var _raio := ShaderMaterial.new()
 var passos_raio := 10
+var volume := true # luz no ar: opção do jogador, fora da qualidade Baixa
+var _volumes := MeshInstance3D.new()
+var _volume := ShaderMaterial.new()
 
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -72,7 +91,10 @@ func _ready() -> void:
 	sol.shadow_enabled = true
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sol.directional_shadow_max_distance = 112
-	sol.shadow_blur = 1.0
+	# Os números de sombra() no jogo: o ponto anda um quarto de bloco na direção do sol e um pouco na da face, e a borda se espalha por uns 10 cm.
+	sol.shadow_bias = .2
+	sol.shadow_normal_bias = 1.2
+	sol.shadow_blur = 1.6
 	mundo.add_child(sol)
 	var q := MeshInstance3D.new()
 	q.mesh = QuadMesh.new()
@@ -90,6 +112,20 @@ func _ready() -> void:
 	_raios.extra_cull_margin = 16384
 	_raios.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	camera.add_child(_raios)
+	_marca.mesh = BoxMesh.new()
+	_marca_m.shader = preload("res://shaders/marca.gdshader")
+	_marca_m.render_priority = 4
+	_marca.material_override = _marca_m
+	_marca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_marca.visible = false
+	mundo.add_child(_marca)
+	_volumes.mesh = QuadMesh.new()
+	_volume.shader = preload("res://shaders/volume.gdshader")
+	_volume.render_priority = 126
+	_volumes.mesh.material = _volume
+	_volumes.extra_cull_margin = 16384
+	_volumes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	camera.add_child(_volumes)
 	_fim.shader = preload("res://shaders/fim.gdshader")
 	_fim.set_shader_parameter("cena", mundo.get_texture())
 	_ldr.disable_3d = true
@@ -102,11 +138,21 @@ func _ready() -> void:
 	_fxaa.shader = preload("res://shaders/fxaa.gdshader")
 	_fxaa.set_shader_parameter("cena", _ldr.get_texture())
 	texture = _ldr.get_texture()
+	_geada.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_geada.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_geada.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_geada.visible = false
+	add_child(_geada)
+	atual = self
 	Desenho.abrir(mundo)
+	Ar.abrir(mundo)
 	get_viewport().size_changed.connect(ajustar)
 	ajustar()
 
-func _exit_tree() -> void: Desenho.soltar()
+func _exit_tree() -> void:
+	Ar.soltar()
+	Desenho.soltar()
+	if atual == self: atual = null
 
 func ajustar() -> void:
 	var t := Vector2(get_viewport().get_visible_rect().size)
@@ -118,12 +164,68 @@ func ajustar() -> void:
 	_ceu.set_shader_parameter("uNPx", Vector2(.75, .75) / Vector2(_nuvens.size))
 	_fim.set_shader_parameter("uPx", Vector2.ONE / Vector2(mundo.size))
 
+# Aplica à imagem um nível de QUAL e devolve os números dele já com a distância pedida (0: a do nível), para o terreno.
+func qualidade(nome: String, dist := 0) -> Dictionary:
+	var q: Dictionary = QUAL.get(nome, QUAL.media).duplicate()
+	if dist:
+		if dist > q.dist: q.longe = maxf(q.longe, dist * 16 + 220)
+		q.dist = dist
+	RenderingServer.directional_shadow_atlas_set_size(q.sombra, false)
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if q.sombra == 2048 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	sol.directional_shadow_max_distance = minf(q.dist * 16, 120)
+	camera.far = maxf(700, q.longe * 1.5)
+	nev = 1.3 / q.longe
+	nev_perto = 1.12 / (q.dist * 16)
+	escala = q.escala
+	_escala_cheia = q.escala
+	alisa = q.fxaa
+	passos_nuvem = q.nuvens
+	passos_raio = q.raios
+	_quadros = 0
+	_ajustou = 0
+	if is_node_ready(): ajustar()
+	return q
+
+# O contorno do bloco na mira e a rachadura dele (R.mMarca). cx: os dois cantos, como em mirar(); null esconde.
+func marcar(cx, prog := 0.0) -> void:
+	_marca.visible = cx != null
+	if cx == null: return
+	var t := Vector3(cx[3] - cx[0], cx[4] - cx[1], cx[5] - cx[2])
+	_marca.position = Vector3(cx[0], cx[1], cx[2]) + t / 2
+	_marca.scale = t + Vector3.ONE * .006
+	_marca_m.set_shader_parameter("uTam", t)
+	_marca_m.set_shader_parameter("uProg", prog)
+
+# Resolução dinâmica (Render.ajustar): cai quando o quadro pesa, volta quando sobra. Só depois de qualidade().
+var _escala_cheia := 0.0
+var _ms := 16.0
+var _quadros := 0
+var _ajustou := 0
+func ritmo(ms: float) -> void:
+	_ms += (minf(ms, 120) - _ms) * .05
+	_quadros += 1
+	J.R.ms = _ms
+	if not _escala_cheia or _quadros < 150 or _quadros - _ajustou < 90: return
+	var e := escala
+	if _ms > 30: e = maxf(minf(.5, _escala_cheia), escala - .1)
+	elif _ms < 18: e = minf(_escala_cheia, escala + .05)
+	if e == escala: return
+	escala = e
+	_ajustou = _quadros
+	ajustar()
+
 # Uma vez por quadro, depois de mover a câmera e escolher a hora com ceu.aplicar().
 func atualizar(dt: float, exposicao_alvo: float) -> void:
 	RenderingServer.global_shader_parameter_set("uCeuCam", ceu_da_camera)
 	RenderingServer.global_shader_parameter_set("uAgua", float(submersa))
 	exposicao += (exposicao_alvo - exposicao) * minf(1.0, dt * 1.6)
 	_fim.set_shader_parameter("uExp", exposicao)
+	_fim.set_shader_parameter("uDano", dano)
+	_fim.set_shader_parameter("uBrilho", brilho)
+	_geada.visible = gelo > .001
+	if _geada.visible:
+		if not _geada.texture: _geada.texture = ImageTexture.create_from_image(Image.create_from_data(960, 540, false, Image.FORMAT_RGBA8, Texturas.abre("ar/geada.gz", 960 * 540 * 4)))
+		_geada.modulate.a = gelo
 	sol.basis = Basis.looking_at(-ceu.luz, Vector3.UP if absf(ceu.luz.y) < .99 else Vector3.RIGHT)
 	var inv := camera.get_camera_projection().inverse()
 	_nuvem.set_shader_parameter("para_mundo", Projection(Transform3D(camera.global_basis, Vector3.ZERO)) * Projection(inv.x, inv.y, inv.z, inv.w))
@@ -137,3 +239,11 @@ func atualizar(dt: float, exposicao_alvo: float) -> void:
 		_raio.set_shader_parameter("uTela", Vector3(u.x, u.y, forca))
 		_raio.set_shader_parameter("passos", passos_raio)
 	_raios.visible = forca > .001
+	# Mais forte ao amanhecer, ao entardecer e de noite. De dia é um véu fino: poucos passos bastam.
+	var ar := ceu_da_camera * (.13 + ceu.por * 1.5 + ceu.noite * .5) if volume and not submersa else 0.0
+	_volumes.visible = ar > .01
+	if _volumes.visible:
+		_volume.set_shader_parameter("uForca", ar)
+		_volume.set_shader_parameter("passos", maxi(8, passos_raio) if ar > .25 else 4)
+		_volume.set_shader_parameter("tapa", Clima.mundo != null)
+		_volume.set_shader_parameter("uTopo", Clima.mapa)

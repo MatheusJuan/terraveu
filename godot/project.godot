@@ -84,6 +84,78 @@ uCeuCam={
 "type": "float",
 "value": 1.0
 }
+uFecha={
+"type": "float",
+"value": 0.0
+}
+uCorT={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uCob={
+"type": "float",
+"value": 0.0
+}
+uMolha={
+"type": "float",
+"value": 0.0
+}
+uPingo={
+"type": "float",
+"value": 0.0
+}
+uMao={
+"type": "float",
+"value": 0.0
+}
+uMaoP={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uMgN={
+"type": "int",
+"value": 0
+}
+uMgP0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgP1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgP2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgP3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgP4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgC0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgC1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgC2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgC3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uMgC4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 uRuido={
 "type": "sampler2D",
 "value": ""
