@@ -21,6 +21,7 @@ func _init() -> void:
 	confere("depois de 12 s a conta recomeça", Chefes.CH.m == null and Chefes.CH.sino.n == 1)
 	for i in 2: Chefes.usar(a)
 	confere("três toques acordam o Sandworm", Chefes.CH.m != null and J.mobs.size() == 15 and disse("O Sandworm acordou"))
+	confere("pedaço tem todo campo que a cabeça tem, e não conta como hostil", J.mobs.slice(1).all(func(s): return J.mobs[0].keys().all(func(k): return s.has(k) or k in ["ch", "_v", "_t", "boneco"]) and not s.d.mau))
 	Chefes.usar(a)
 	confere("com ele acordado o sino não chama outro", disse("Ele já está aqui") and J.mobs.size() == 15)
 	# Veneno do laser num pedaço: um só, 2 por segundo, na vida do dono.
@@ -75,6 +76,13 @@ func _init() -> void:
 	J.dif = 0
 	for i in 3: Chefes.usar(a)
 	confere("no Calmo o sino só canta", Chefes.CH.m == null and disse("No modo Calmo, o sino só canta"))
+	# Arena de outra frente, que os robôs respeitam.
+	Chefes.CH_arenas.append(_arena_de_prova)
+	confere("arena de outra frente vale em CH_arenaEm", Chefes.CH_arenaEm(500, 60, 500) and not Chefes.CH_arenaEm(400, 60, 400))
+	Chefes.CH_arenas.clear()
+	var antes: Dictionary = Chefes.CH
+	Chefes.abrir(null)
+	confere("abrir outro mundo mantém o mesmo CH", is_same(antes, Chefes.CH))
 	# Manto: a queda conta no máximo 6,7 blocos.
 	J.j.veste[1] = {"k": "manto_coruja"}
 	J.j.pico = 120.0
@@ -105,6 +113,7 @@ func _novo_jogo(salvo = null) -> void:
 	J.clima = {"i": 0, "n": 1}
 	D.log.clear()
 	Chefes.abrir(salvo)
+static func _arena_de_prova(x: float, _y: float, _z: float) -> bool: return x == 500
 func disse(t: String) -> bool: return D.log.any(func(l): return l[0] == t or l[0] == "recado" and l[1] == t)
 func confere(o_que: String, certo: bool) -> void:
 	if not certo: falhas += 1
