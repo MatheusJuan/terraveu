@@ -157,11 +157,12 @@ static func sopro(f0, f1, dur, vol) -> void: _sintese(["sopro", snappedf(f0, 50)
 static func estalo(v = 1.0) -> void: chiado(Base.sorte(1200, 3800), Base.sorte(.02, .05), Base.sorte(.06, .2) * v, 2)
 static func _sintese(p: Array, vol: float, atraso: float) -> void:
 	if not no: return
-	var k := str(p)
+	var forca := pow(2, roundf(log(maxf(vol, .0002)) / log(2) * 2) / 2) # a curva cai do volume até um piso fixo: o volume muda a forma, de 3 em 3 dB
+	var k := "%s %.4f" % [p, forca]
 	if _feitos.has(k): return _depois(_feitos[k], vol, atraso)
 	_encerra()
 	_tarefas.append(WorkerThreadPool.add_task(func():
-		var w := _faz(p)
+		var w := _faz(p, forca)
 		(func():
 			if _feitos.size() > 300: _feitos.clear()
 			_feitos[k] = w
@@ -176,7 +177,7 @@ static func _depois(w: AudioStreamWAV, vol: float, atraso: float) -> void:
 	if not no: return
 	if atraso > .02: no.get_tree().create_timer(atraso).timeout.connect(func(): _toca(w, vol))
 	else: _toca(w, vol)
-static func _faz(p: Array) -> AudioStreamWAV:
+static func _faz(p: Array, vol := 1.0, chuvisco = null) -> AudioStreamWAV: # sai com pico 1, para tocar em vol. chuvisco: o ruído já sorteado, para a prova comparar com o jogo
 	var dur: float = p[3] if p[0] in ["tom", "sopro"] else p[2]
 	var n := int(dur * HZ)
 	var b := PackedByteArray()
@@ -190,20 +191,22 @@ static func _faz(p: Array) -> AudioStreamWAV:
 	var y2 := 0.0
 	var c := PackedFloat64Array([0, 0, 0, 0, 0])
 	var sobe := minf(.02, dur / 4)
+	var piso := (.001 if p[0] == "chiado" else .0001) / vol
 	for i in n:
 		var t := float(i) / HZ
 		var v := 0.0
 		if p[0] == "tom":
-			fase += p[1] * pow(maxf(20, p[2]) / p[1], t / dur) / HZ
+			var d: float = p[1] * pow(maxf(20, p[2]) / p[1], t / dur) / HZ
 			var u := fposmod(fase, 1.0)
+			fase += d
 			match tipo:
 				"sine": v = sin(u * TAU)
 				"triangle": v = 4 * absf(fposmod(u + .75, 1.0) - .5) - 1
-				"square": v = 1.0 if u < .5 else -1.0
-				_: v = 2 * fposmod(u + .5, 1.0) - 1
-			v *= .0001 * pow(10000.0, t / sobe) if t < sobe else pow(.0001, (t - sobe) / (dur - sobe))
+				"square": v = QUINA * ((1.0 if u < .5 else -1.0) + _quina(u, d) - _quina(fposmod(u + .5, 1.0), d))
+				_: v = QUINA * (2 * fposmod(u + .5, 1.0) - 1 - _quina(fposmod(u + .5, 1.0), d))
+			v *= piso * pow(1 / piso, t / sobe) if t < sobe else pow(piso, (t - sobe) / (dur - sobe))
 		else:
-			var x := ruido.randf() * 2 - 1
+			var x: float = chuvisco[i % chuvisco.size()] if chuvisco else ruido.randf() * 2 - 1
 			if i % 32 == 0:
 				if p[0] == "chiado":
 					if i == 0: _filtro(c, tipo, p[1], p[3])
@@ -213,14 +216,20 @@ static func _faz(p: Array) -> AudioStreamWAV:
 			x1 = x
 			y2 = y1
 			y1 = v
-			if p[0] == "chiado": v *= pow(.001, t / dur)
-			else: v *= .0001 * pow(10000.0, t / (dur * .45)) if t < dur * .45 else pow(.0001, (t - dur * .45) / (dur * .55))
+			if p[0] == "chiado": v *= pow(piso, t / dur)
+			else: v *= piso * pow(1 / piso, t / (dur * .45)) if t < dur * .45 else pow(piso, (t - dur * .45) / (dur * .55))
 		b.encode_s16(i * 2, int(clampf(v, -1, 1) * 32767))
 	var w := AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS
 	w.mix_rate = HZ
 	w.data = b
 	return w
+# O oscilador do navegador não tem os parciais acima da metade da taxa, e baixa a onda para o repique da quina caber em 1.
+const QUINA := .848
+static func _quina(u: float, d: float) -> float: # polyBLEP
+	if u < d: return 2 * u / d - u * u / d / d - 1
+	if u > 1 - d: return pow((u - 1) / d + 1, 2)
+	return 0.0
 # Os coeficientes do BiquadFilterNode do navegador.
 static func _filtro(c: PackedFloat64Array, tipo: String, f: float, q: float) -> void:
 	var w := TAU * minf(f, HZ * .49) / HZ

@@ -4,7 +4,7 @@ const P := preload("res://provas/robos_bancada.gd")
 const X0 := P.X0
 const Y := P.Y
 const Z0 := P.Z0
-const PARTES := ["energia", "preso", "mao", "marcar", "estacao", "fases", "antigos"]
+const PARTES := ["energia", "preso", "mao", "marcar", "estacao", "fases", "colheita", "longe", "antigos"]
 func _init() -> void: P.roda(self, PARTES)
 func _pronto(r: Dictionary) -> bool: return r.est == "pronto" and not r.tarefa
 
@@ -320,6 +320,55 @@ func fases() -> void:
 			if c[2].call(n) != total: certo[0] = false
 			return c[3].call(n))
 		P.confere("Salvar e reabrir no meio: %s" % nome, a > 0 and t > 0 and certo[0] and P.igual(era, abriu), {"a": a, "t": t, "total": total, "agora": c[2].call(n), "era": era, "abriu": abriu, "r": P.livre(n)})
+
+# Salvar no meio da colheita, e terminar depois sem semente a mais nem a menos.
+const PES := ["grao0", "grao1", "grao2", "grao3"]
+func _colhendo() -> Dictionary:
+	P.limpa()
+	P.bau(6, 0, [["semente", 9]])
+	var r := P.robo("semeador", 5, 0, {"bauEm": [6, 0], "agua": 7, "op": {"cultura": "trigo"}})
+	P.fonte(7, 2)
+	P.horta(30)
+	P.anda(60, func(): return r.tarefa and r.tarefa.a == "colher" and r.tarefa.get("f") and r.tarefa.t > .5 and P.conta("espiga", [r.slots]) > 2)
+	return r
+func colheita() -> void:
+	var r := _colhendo()
+	var antes := P.livre(r).merged({"agua": r.agua, "op": r.op.duplicate(), "bau": P.baude(6, 0).duplicate(true), "pes": P.quantos(["grao3"])})
+	r = P.reabre()
+	var depois := P.livre(r).merged({"agua": r.agua, "op": r.op, "bau": P.baude(6, 0), "pes": P.quantos(["grao3"])})
+	P.confere("Salvar e reabrir no meio da colheita: tudo volta como estava", antes.tarefa and P.igual(antes, depois), [antes, depois])
+	var tudo := func() -> int: return P.conta("semente", [r.slots, P.baude(6, 0)]) + P.quantos(PES)
+	var a: int = tudo.call()
+	var t := P.anda(200, func(): return P.quantos(["grao3"]) < 10)
+	P.confere("Depois de reabrir ele termina o serviço, sem semente a mais nem a menos", t > 0 and absi(a - tudo.call()) <= 1, [a, tudo.call(), t])
+
+# O pedaço do mundo sai da memória com o jogador longe, e volta com ele.
+func longe() -> void:
+	var r := _colhendo()
+	var casa: Vector3 = J.j.p
+	J.solto.clear()
+	var ida := P.retrato(r)
+	J.j.p = Vector3(X0 + 900.5, 80, Z0 + .5)
+	var g := P.descarrega(func(_x, _z): return true)
+	P.anda(60)
+	P.confere("Longe, com o mundo descarregado: robô parado, nada muda em 60 s", Robos.lista.size() == 1 and P.retrato(r) == ida, [ida, P.retrato(r)])
+	P.volta(g)
+	J.j.p = casa
+	var n := P.quantos(["grao3"])
+	P.confere("De volta, ele retoma o trabalho", n > 0 and P.anda(120, func(): return P.quantos(["grao3"]) < n) > 0, [n, P.livre(r)])
+	# Só o destino fora da memória: a rocha que aparece no lugar não pode virar "destino quebrado".
+	P.limpa()
+	P.bau(4, 0, [["pedra", 60], ["cobre", 60], ["tabua", 60], ["ferro", 60], ["carvao", 60], ["terra", 60], ["semente", 60], ["vidro", 60]])
+	P.bau(-16, 0)
+	r = P.robo("carregador", 2, 3, {"de": P.chave(4, 0), "para": P.chave(-16, 0)})
+	P.anda(30, func(): return r.slots.any(func(q): return q != null) and r.tarefa)
+	var tinha := P.livre(r)
+	g = P.descarrega(func(x, _z): return x == floori((X0 - 16) / 16.0))
+	P.anda(20)
+	var parado := P.livre(r)
+	P.volta(g)
+	P.confere("Só o destino longe: o Carregador espera com a carga, sem perder o destino", g.size() > 0 and P.igual(tinha, parado) and r.para == P.chave(-16, 0), [g.size(), tinha, parado])
+	P.confere("Destino de volta à memória: ele entrega", P.anda(60, func(): return P.conta("pedra", [P.baude(-16, 0)]) == 60) > 0, P.livre(r))
 
 func antigos() -> void:
 	P.limpa()

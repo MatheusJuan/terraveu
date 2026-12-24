@@ -9,7 +9,8 @@ static var OF_GESTOS: Dictionary = Dados.ler("OF_GESTOS")
 const OF_DESPERTO := 25.0
 
 static func liga() -> void:
-	Frentes.nova({"nome": "oficina", "tick": OF_tique, "desenhar": OfDesenho.OF_desenha, "tela": tela, "aoMudar": aoMudar, "guardar": func(): return o.duplicate(true), "abrir": abrir})
+	Frentes.nova({"nome": "oficina", "tick": OF_tique, "desenhar": OfDesenho.OF_desenha, "tela": tela, "aoMudar": aoMudar, "guardar": guardar, "abrir": abrir})
+static func guardar() -> Dictionary: return o.duplicate(true)
 static func tela(tipo, k = null) -> bool:
 	if tipo == "pesquisa": OfTela.OF_telaPesquisa(k)
 	elif tipo == "montagem": OfTela.OF_telaMontagem(k)

@@ -12,6 +12,8 @@ Original: `src/vida.js`, `src/fazenda.js`, `src/mercado.js`, `src/gente.js`, `sr
 | Contas no Godot | `node godot/ferramentas/vez.mjs leve provas/oficios_contas.gd`, com `-- pesca` para só algumas cenas |
 | Gabarito do corpo | `node godot/corpo/gabarito.mjs` |
 | Corpo no Godot | `node godot/ferramentas/vez.mjs leve provas/oficios_corpo.gd` |
+| Pela cena principal, com teclado e mouse | `node godot/ferramentas/vez.mjs leve provas/oficios_cena.gd` |
+| A mesma, com imagens | `node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs '' oficios_cena"` |
 | Fotos do corpo | `node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs"` |
 | Fotos das telas | `node godot/ferramentas/vez.mjs tela "node godot/corpo/foto.mjs '' oficios_telas"` |
 
@@ -25,7 +27,7 @@ A prova usa as funções verdadeiras das outras frentes (`Blocar.por`, `Vida.cri
 |---|---|---|
 | Clima: chuva, força, tempo por bioma, fogueira que apaga e reacende | igual | 3 cenas |
 | Cercas e tochas que seguem os vizinhos | igual | 1 cena |
-| Viagem entre fogueiras e ida ao bioma | parcial | As contas são iguais (1 cena). No jogo, trava em "Viajando": viajar põe `J.pronto` em falso, e `base/alfa.gd` só o devolve na primeira carga do mundo. `renascer` tem o mesmo problema |
+| Viagem entre fogueiras e ida ao bioma | igual | As contas, contra o original (1 cena). No jogo, o terreno recarrega em volta do destino: `provas/alfa_tudo.gd -- viagem` e a ida ao mercador em `provas/oficios_cena.gd` |
 | Pesca: lançar, fisgar, briga, qualidade do peixe | igual | 12 cenas, quadro a quadro |
 | Peixes: onde nascem, cardume, nado, susto | igual | 3 sorteios e a escolha da espécie, com o código da frente vida (`VidaPeixes`). O peixe-lume é provado por ela |
 | Barco: lançar, remar, bater na margem, desembarcar, recolher | igual | 2 cenas |
@@ -35,15 +37,17 @@ A prova usa as funções verdadeiras das outras frentes (`Blocar.por`, `Vida.cri
 | Macieira e árvore do Véu que brotam | igual | 1 cena |
 | Mercadores: conversa, dicas, confiança, preço, estoque do dia, favorito, noite | igual | 3 cenas, com o HTML da tela a cada passo e cliques em pergunta, dica e troca |
 | Construtor: catálogo, busca, barra, relógio, ir ao bioma | igual | 1 cena, as 10 abas, 4 buscas e o HTML das três vistas |
-| Construtor: cliques, arrasto, faixas e clima | parcial | Cliques de verdade na página. Os valores esperados foram lidos do código do original, não gerados por ele |
+| Construtor: cliques, arrasto, faixas e clima | parcial | Cliques de verdade na página. Os valores esperados foram lidos do código do original, não gerados por ele. Pela cena: tecla E, vagas 1 a 9, busca escrita no teclado e X |
 | Aparência, cortes, armaduras, poses, mãos, itens na mão, mercadores | igual | 647 casos, matriz por matriz |
 | Tela Personagem: traje, pele, corte, cores, salvar, restaurar, voltar sem salvar | igual | Cliques na página montada; a escolha gravada volta ao reabrir |
 | Prévia da tela Personagem | igual | 3 aparências, 15 quadros: matriz, luz, giro e campo de visão |
-| Personagem: cor livre, arrastar e setas para girar, movimento reduzido | parcial | Escrito, sem prova. A cor livre abre o seletor do Godot, não o do sistema. O Godot não informa a preferência por movimento reduzido: a prévia sempre gira |
+| Personagem: cor livre, arrastar e setas para girar, movimento reduzido | parcial | Pela cena, com mouse e teclado: o seletor abre e a cor muda, 50 pixels giram 0,6 radiano, cada seta gira 15 graus. A cor livre abre o seletor do Godot, não o do sistema. O Godot não informa a preferência por movimento reduzido: a prévia sempre gira |
+| Aparência salva no menu e vista no mundo | igual | Pela cena: escolher, salvar, entrar no mundo e ver o corpo com a tecla V |
 | Desenho do barco e da linha | igual | Matriz por matriz em 3 instantes |
 | Barra do chefe | igual | Nome e vida da cabeça, com 14 pedaços do Sandworm antes dela |
-| Letreiros sobre o mundo, medidor da pesca, fala escrita aos poucos, 1 a 9 na conversa | parcial | Vistos em foto (`provas/oficios_telas.gd`), sem comparação com o original. As teclas 1 a 9, sem prova |
-| Placa, com o texto que o jogador escreve | parcial | O HTML é igual. Escrever e gravar dependem de `_por_campo`, em `tela/pagina.gd`: o campo nasce sem foco |
+| Teclas 1 a 9 na conversa com o mercador | igual | Pela cena, no teclado e no numérico, até negociar e se despedir |
+| Letreiros sobre o mundo, medidor da pesca, fala escrita aos poucos | parcial | Vistos em foto (`provas/oficios_telas.gd`), sem comparação com o original |
+| Placa | igual | HTML contra o original. Pela cena: pôr, escrever "jardim e mina" no teclado sem abrir outra tela, gravar com Enter, ler sobre a placa, salvar e reabrir o mundo |
 
 ## Diferenças de propósito
 

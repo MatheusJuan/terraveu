@@ -31,6 +31,25 @@ A biblioteca fica em `godot/nativo/bin/nucleo.dll`, fora do Git. Sem ela não h�
 | Malha depois de trocar um bloco | parcial | O jogo refaz no mesmo quadro; aqui aparece um quadro depois |
 | Abrir sem esperar tudo quando a carga para por 20 s, se houver chão em volta | igual | `conferirCarga()` traduzida; `mundo_terreno.gd` para a carga de propósito, com e sem o chão em volta |
 
+## Imagem
+
+Oito lugares em duas sementes, na qualidade Média, em 1280 x 720, sem mão, HUD, criaturas nem partículas. O lado do jogo é o código da 1.57.0 no Edge sem janela, não o executável em Electron. Diferença por pixel, de 0 a 255, no canal que mais difere:
+
+| Lugar | Semente | Média | Mediana | 95% dos pixels até |
+|---|---|---|---|---|
+| Vulcão | 100 | 1,3 | 1 | 4 |
+| Geada, à noite | 2024 | 1,7 | 1 | 5 |
+| Pântano tóxico | 2024 | 1,7 | 1 | 6 |
+| Picos | 100 | 2,6 | 1 | 11 |
+| Sumidouro | 100 | 5,4 | 1 | 20 |
+| Começo | 100 | 5,4 | 2 | 19 |
+| Dunas | 2024 | 6,7 | 3 | 20 |
+| Praia, à tarde | 100 | 7,1 | 4 | 26 |
+
+O relevo, as árvores e as plantas ocupam os mesmos pixels. O que sobra está nas bordas, nas ondas da água e no desenho das sombras.
+
+Fotografados em sequência, os lugares podem mostrar chunks do lugar anterior: no jogo e aqui, o chão fica à vista até o chunk sair da memória. Para comparar um lugar, peça-o sozinho.
+
 ## Custo
 
 Mundo novo da semente 4242, qualidade Média, pela cena da alfa, com a simulação ligada. Havia outras provas na fila e o computador não estava parado: **vale como ordem de grandeza, não como FPS.**

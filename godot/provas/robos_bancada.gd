@@ -237,3 +237,13 @@ static func bicho(t: String, x: float, z: float, o := {}) -> Dictionary:
 static func so(tipos: Array) -> void: # tira os bichos que o mundo pôs e mantém o jogador vivo
 	J.mobs = J.mobs.filter(func(m): return m.t in tipos)
 	J.j.vida = 20
+# Tira da memória os pedaços de mundo que quem(cx, cz) escolher, como quando o jogador vai embora. Devolve o que volta() precisa.
+static func descarrega(quem: Callable) -> Dictionary:
+	var g := {}
+	for k in J.m.c.keys():
+		if quem.call(k.x, k.y): g[k] = J.m.c[k]
+	for k in g: J.m.tirar(k)
+	return g
+static func volta(g: Dictionary) -> void:
+	for k in g: J.m.c[k] = g[k]
+static func retrato(r: Dictionary) -> String: return JSON.stringify([r.slots, baude(int(r.bau.split(",")[0]) - X0, int(r.bau.split(",")[2]) - Z0) if r.bau else null, r.area, r.bau, snappedf(r.bat, .001), [r.p.x, r.p.y, r.p.z], J.solto.size()])

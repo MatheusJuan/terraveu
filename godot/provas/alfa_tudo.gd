@@ -81,13 +81,40 @@ func criaturas() -> void:
 		J.mobs = []
 
 func chefes() -> void:
-	for c in [["sandworm", Verme.CH_acordaVerme], ["urso", Urso.CH_acordaUrso], ["fenix", Fenix.FX_acorda], ["guardiao", Guardiao.GU_acorda]]:
+	for c in [["sandworm", Verme.CH_acordaVerme], ["fenix", Fenix.FX_acorda], ["guardiao", Guardiao.GU_acorda], ["urso", Urso.CH_acordaUrso]]:
 		J.mobs = []
-		J.j.p = casa
-		c[1].call(perto(10))
-		await quadros(400, func(i): if i % 20 == 0 and J.mobs: Vida.ferirMob(J.mobs[0], 4.0, 0.0, 0.0))
-		fecha("chefe " + c[0], "%d em J.mobs, partículas %d" % [J.mobs.size(), J.part.size()])
+		var onde := perto(10)
+		var lugar = _toca() if c[0] == "urso" else _sino() if c[0] == "sandworm" else null # um só acorda na região da toca; o outro foge fora da areia do sino
+		if lugar != null: onde = lugar
+		J.j.p = casa if lugar == null else onde + Vector3(9, 3, 0)
+		J.pronto = false # o mundo recarrega em volta, como numa viagem
+		await process_frame
+		for i in 1500:
+			if J.pronto: break
+			await process_frame
+		c[1].call(onde)
+		var m = null
+		for q in J.mobs: if q.t == c[0] and q.get("de") == null: m = q
+		var antes: float = m.vida if m else 0.0
+		var fases := {}
+		var fim := Time.get_ticks_msec() + 30000 # a chegada dura segundos, e nela o chefe não leva dano
+		while m and Time.get_ticks_msec() < fim and not (fases.size() > 2 and m.vida < antes):
+			await quadros(20, func(_i): if m.get("ch"): fases[str(m.ch.get("estado"))] = true)
+			if Lista.tem(J.mobs, m): Vida.ferirMob(m, 4.0, 0.0, 0.0)
+		fecha("chefe " + c[0], "vida de %.0f a %.0f, estados %s" % [antes, m.vida, " ".join(fases.keys())] if m else "NÃO ACORDOU")
+		if m == null or m.vida >= antes:
+			print("  ERRADO chefe %s não lutou" % c[0])
+			ruins += 1
 	J.mobs = []
+
+func _toca() -> Vector3:
+	var t = J.g.tocaDaRegiao(-42, 417)
+	return Vector3(t.x + .5, t.h + 1, t.z + .5)
+func _sino() -> Vector3:
+	for r in range(0, 6000, 250):
+		for a in 12:
+			for e in J.g.sinosPerto(casa.x + cos(a * TAU / 12) * r, casa.z + sin(a * TAU / 12) * r): return Vector3(e.x + .5, J.g.coluna(e.x, e.z).h + 1, e.z + .5)
+	return casa
 
 func robos() -> void:
 	var i := 0
