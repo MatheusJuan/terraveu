@@ -715,7 +715,7 @@ class Flexivel:
 					Tracado.traca(f, fw, Tracado.altura_em(f, h))
 					b = f.h
 				if f.cs.get("overflow", "visible") == "visible" and not t:
-					if f._ew != fw: Tracado.traca(f, fw)
+					if f._ew != fw or not f._feito: Tracado.traca(f, fw)
 					mn = f.h
 				var pm := Tracado.pedida(f, "min-height", h, not is_nan(h)) if not t else NAN
 				if not is_nan(pm): mn = pm
@@ -760,7 +760,7 @@ class Flexivel:
 			for it in ln:
 				var f: Elem = it.f
 				if col:
-					if f._ew != _larg_col(f, w, ali) or absf(f.h - it.t) > .01 or is_nan(f._eh): Tracado.traca(f, _larg_col(f, w, ali), it.t)
+					if f._ew != _larg_col(f, w, ali) or absf(f.h - it.t) > .01 or is_nan(f._eh) or not f._feito: Tracado.traca(f, _larg_col(f, w, ali), it.t)
 					maior = maxf(maior, f.w + Tracado.margem(f, "left", w) + Tracado.margem(f, "right", w))
 				else:
 					Tracado.traca(f, it.t, Tracado.altura_em(f, h))
