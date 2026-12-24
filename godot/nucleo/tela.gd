@@ -20,6 +20,9 @@ var exposicao := 1.0
 var ceu_da_camera := 1.0 # quanto do céu chega à câmera: cai dentro de caverna
 var submersa := false
 var nev := 1.3 / 304 # densidade da névoa pela distância de visão: 1.3 / longe
+var nev_perto := 1.12 / 112 # a mesma sem o relevo distante: dentro da caverna e debaixo d'água
+var _marca := MeshInstance3D.new()
+var _marca_m := ShaderMaterial.new()
 var dano := 0.0 # vermelho nas bordas
 var brilho := 1.0
 var gelo := 0.0 # geada nas bordas, de 0 a 1
@@ -109,6 +112,13 @@ func _ready() -> void:
 	_raios.extra_cull_margin = 16384
 	_raios.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	camera.add_child(_raios)
+	_marca.mesh = BoxMesh.new()
+	_marca_m.shader = preload("res://shaders/marca.gdshader")
+	_marca_m.render_priority = 4
+	_marca.material_override = _marca_m
+	_marca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_marca.visible = false
+	mundo.add_child(_marca)
 	_volumes.mesh = QuadMesh.new()
 	_volume.shader = preload("res://shaders/volume.gdshader")
 	_volume.render_priority = 126
@@ -165,6 +175,7 @@ func qualidade(nome: String, dist := 0) -> Dictionary:
 	sol.directional_shadow_max_distance = minf(q.dist * 16, 120)
 	camera.far = maxf(700, q.longe * 1.5)
 	nev = 1.3 / q.longe
+	nev_perto = 1.12 / (q.dist * 16)
 	escala = q.escala
 	_escala_cheia = q.escala
 	alisa = q.fxaa
@@ -174,6 +185,16 @@ func qualidade(nome: String, dist := 0) -> Dictionary:
 	_ajustou = 0
 	if is_node_ready(): ajustar()
 	return q
+
+# O contorno do bloco na mira e a rachadura dele (R.mMarca). cx: os dois cantos, como em mirar(); null esconde.
+func marcar(cx, prog := 0.0) -> void:
+	_marca.visible = cx != null
+	if cx == null: return
+	var t := Vector3(cx[3] - cx[0], cx[4] - cx[1], cx[5] - cx[2])
+	_marca.position = Vector3(cx[0], cx[1], cx[2]) + t / 2
+	_marca.scale = t + Vector3.ONE * .006
+	_marca_m.set_shader_parameter("uTam", t)
+	_marca_m.set_shader_parameter("uProg", prog)
 
 # Resolução dinâmica (Render.ajustar): cai quando o quadro pesa, volta quando sobra. Só depois de qualidade().
 var _escala_cheia := 0.0

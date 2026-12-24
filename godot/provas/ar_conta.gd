@@ -107,6 +107,19 @@ func _roda() -> void:
 	tela.submersa = true
 	Ar.arAmbiente()
 	ve("debaixo d'água não há pólen", not Ar._vida.no.visible and Array(Ar._vida.fim).all(func(f): return f == 0))
+	J.j = {"p": Vector3.ZERO, "fogueiras": []}
+	J.pronto = true
+	J.alvo = {"cx": [1, 2, 3, 2, 2.5, 4]}
+	J.minera = {"p": .5}
+	Ar.fecha(.016)
+	ve("contorno do bloco mirado", tela._marca.visible and tela._marca.position.is_equal_approx(Vector3(1.5, 2.25, 3.5)) and tela._marca_m.get_shader_parameter("uProg") == .5)
+	J.alvo = null
+	Ar.fecha(.016)
+	ve("sem mira, sem contorno", not tela._marca.visible)
+	J.caverna = true
+	Ar.arBiomas()
+	ve("na caverna a névoa é a curta", is_equal_approx(tela.ceu.u.uNev, tela.nev_perto))
+	J.caverna = false
 	J.lz = {"travado": .5, "tot": 1.0, "calor": 1.0, "tentou": false}
 	Ar.ventilar()
 	ve("ventilar na faixa verde esfria", J.lz.travado == 0 and J.lz.calor == 0)

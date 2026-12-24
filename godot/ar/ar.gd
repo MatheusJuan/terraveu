@@ -144,7 +144,7 @@ static func arBiomas() -> void: # src/jogo.js:2243
 	var tela := Tela.atual
 	var ceu := tela.ceu
 	var foto = J.R.get("hora") # o modo fotografia pode parar noutra hora do dia
-	ceu.conta(foto if foto != null else J.t, tela.nev)
+	ceu.conta(foto if foto != null else J.t, tela.nev_perto if J.j != null and (J.caverna or J.subm) else tela.nev)
 	J.R.noite = ceu.noite
 	J.R.dia = ceu.dia
 	for g in [_vida, _biomas, _lufadas]: g.mat.set_shader_parameter("escala", tela.escala)
@@ -339,6 +339,7 @@ static func fecha(dt: float) -> void:
 		u["uMgP%d" % i] = Magias.MG_luzP[i]
 		u["uMgC%d" % i] = Magias.MG_luzC[i]
 	tela.ceu.publica()
+	tela.marcar(J.alvo.cx if J.alvo and not J.foto and J.estado == "jogo" and J.pronto and not J.alvoMob else null, J.minera.p if J.minera else 0.0)
 	var ceu := tela.ceu_da_camera
 	J.R.expAlvo = ((1.05 + tela.ceu.noite * .85) * ceu + 1.9 * (1 - ceu)) * (1 - .3 * (J.clima.get("i", 0.0) if J.j != null and J.clima else 0.0) * ceu)
 	tela.atualizar(dt, J.R.expAlvo)
