@@ -164,7 +164,7 @@ static func CH_acordaUrso(centro: Vector3, vida = null):
 	if Chefes.CH_outro(): return null
 	var t = tocaDaRegiao(centro.x, centro.z)
 	if not t: return null
-	var m = Vida.criarMob("urso", CH_ninho(t))
+	var m = Ve.criarMob("urso", CH_ninho(t))
 	if m == null: return null
 	if vida: m.vida = vida
 	return CH_montaUrso(m, centro)
@@ -224,7 +224,7 @@ static func CH_gelos(dt: float) -> void:
 		if q.teto - .5 * 30 * q.cai * q.cai > q.y + .6:
 			fica.append(q)
 			continue
-		if J.estado != "morto" and Ve.hip(q.x - j.p[0], q.z - j.p[2]) < 1.35 and absf(j.p[1] - q.y) < 1.8: Jogador_.ferir(CH_DANO_U.gelo, "foi esmagado pelo gelo", (j.p[0] - q.x) * 3, (j.p[2] - q.z) * 3)
+		if J.estado != "morto" and Ve.hip(q.x - j.p[0], q.z - j.p[2]) < 1.35 and absf(j.p[1] - q.y) < 1.8: Ve.ferir(CH_DANO_U.gelo, "foi esmagado pelo gelo", (j.p[0] - q.x) * 3, (j.p[2] - q.z) * 3)
 		Chefes.CH_som.gelo(Chefes.CH_alto(Vector3(q.x, q.y, q.z), 24))
 		for i in 9: Ve.part(q.x + _s(-.4, .4), q.y + .2, q.z + _s(-.4, .4), Ve.pega([Vector3(.7, .92, 1), Vector3(.9, .98, 1), Vector3(.5, .78, .95)]), {"v": Vector3(_s(-3, 3), _s(1.5, 4.5), _s(-3, 3)), "vida": .8, "tam": _s(.08, .2), "brilho": .15})
 	Chefes.CH.gelo = fica
@@ -267,7 +267,7 @@ static func CH_ursoPensa(m: Dictionary, dt: float) -> void:
 	var acerta := func(dano: float, motivo: String, alcance: float, arco: float) -> void:
 		if c.pegou or d > alcance or absf(j.p[1] - m.p[1]) > 3.4 or absf(Ve.voltas(mira - m.yaw)) > arco: return
 		c.pegou = true
-		Jogador_.ferir(dano, motivo, dx / d * 10, dz / d * 10)
+		Ve.ferir(dano, motivo, dx / d * 10, dz / d * 10)
 	match c.estado:
 		"acorda": # levanta, se ergue e ruge antes de dar o primeiro passo
 			c.pose = {"dorme": 1} if c.t < .9 else {} if c.t < 1.7 else {"ergue": 1} if c.t < 2.3 else {"ergue": 1, "leque": 1, "boca": 1} if c.t < 3.9 else {}
@@ -417,7 +417,7 @@ static func CH_ursoPensa(m: Dictionary, dt: float) -> void:
 				Chefes.CH_some(m)
 				Chefes.CH_paga("urso", p, 5)
 				Ve.recado("O Urso-coruja virou neve e penas. O ninho fica vazio por cinco dias")
-				Salvar.salvar()
+				Ve.salvar()
 				return
 	if c.onda:
 		var o: Dictionary = c.onda
@@ -425,7 +425,7 @@ static func CH_ursoPensa(m: Dictionary, dt: float) -> void:
 		var r: float = 1.5 + o.t * 9.5
 		if not o.pegou and j.chao and absf(j.p[1] - o.y) < 1.2 and absf(Ve.hip(j.p[0] - o.x, j.p[2] - o.z) - r) < .7:
 			o.pegou = true
-			Jogador_.ferir(CH_DANO_U.onda, "foi derrubado pela onda do Urso-coruja", dx / d * 6, dz / d * 6)
+			Ve.ferir(CH_DANO_U.onda, "foi derrubado pela onda do Urso-coruja", dx / d * 6, dz / d * 6)
 		if Ve.rnd() < dt * 60:
 			var a := Ve.sorte(6.28)
 			Ve.part(o.x + cos(a) * r, o.y + .15, o.z + sin(a) * r, Vector3(.92, .97, 1), {"v": Vector3(cos(a) * 2, _s(1.5, 3), sin(a) * 2), "vida": .5, "tam": .2})

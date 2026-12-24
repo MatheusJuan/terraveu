@@ -6,15 +6,17 @@ const VOLTA := PI * 2
 const ROXO := Vector3(.52066, .23266, 1) # C.roxo e C.brasa, com a conta de src/jogo.js: hex ao quadrado
 const BRASA := Vector3(1, .29287, .05173)
 const DOR := Color(1, .22, .18, .4) # quem acabou de apanhar pisca nesta cor: [r, g, b, brilho] de desenharModelo()
-static var fila := [] # só nas provas: os sorteios do Node, na mesma ordem
+static var semente := 0 # só nas provas: o mesmo gerador simples do lado do Node, para os sorteios saírem iguais
 static var gasto := 0
 static var calmo := false # menos movimento (CALMO do jogo)
 static var particulas := true # OP.particulas
+static var duble = null # só nas provas: quem responde no lugar das outras frentes
 
 static func rnd() -> float:
-	if fila.is_empty(): return randf()
+	if not semente: return randf()
 	gasto += 1
-	return fila[(gasto - 1) % fila.size()]
+	semente = semente * 16807 % 2147483647
+	return semente / 2147483647.0
 static func sorte(a = 1.0, b = null) -> float: return rnd() * a if b == null else a + rnd() * (b - a)
 static func pega(l: Array): return l[int(rnd() * l.size())]
 
@@ -130,11 +132,23 @@ static func tem(n: String, f: String) -> bool:
 				if q.name == f: _tem[k] = true
 	return _tem[k]
 static func chama(n: String, f: String, args := []):
+	if duble: return duble.callv(f, args) if duble.has_method(f) else null
 	if not tem(n, f): return Falta.em(n + "." + f)
 	return classe(n).callv(f, args)
-static func recado(t: String) -> void: Tela_.recado(t)
-static func efeito(k: String, v := 1.0) -> void: Som.efeito(k, v)
-static func part(x: float, y: float, z: float, cor: Vector3, o := {}) -> void: Ar.part(x, y, z, cor, o)
+static func recado(t: String) -> void: duble.recado(t) if duble else Tela_.recado(t)
+static func efeito(k: String, v := 1.0) -> void:
+	if not duble: Som.efeito(k, v)
+static func part(x: float, y: float, z: float, cor: Vector3, o := {}) -> void:
+	if not duble: Ar.part(x, y, z, cor, o)
+static func ferir(d: float, motivo: String, kx := 0.0, kz := 0.0) -> void: duble.ferir(d, motivo, kx, kz) if duble else Jogador_.ferir(d, motivo, kx, kz)
+static func soltar(s: Dictionary, p: Vector3) -> void: duble.soltar(s, p) if duble else Jogador_.soltar(s, p)
+static func ganhar(n: int) -> void: duble.ganhar(n) if duble else Jogador_.ganhar(n)
+static func registrar(t: String): return null if duble else Tela_.registrar(t)
+static func conta(k: String) -> void:
+	if not duble: Oficios.conta(k)
+static func salvar() -> void:
+	if not duble: Salvar.salvar()
+static func criarMob(t: String, p: Vector3): return duble.criarMob(t, p) if duble else Vida.criarMob(t, p)
 
 # ---------- pose viva ----------
 # estadoVisual() de src/modelos.js. No jogo mora num WeakMap; aqui, na própria criatura, em m._v.

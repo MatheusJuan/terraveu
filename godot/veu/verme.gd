@@ -338,7 +338,7 @@ static func CH_faseDe(m: Dictionary) -> int:
 # Começa a luta em volta de centro. A cabeça é o mob; os outros aros entram e saem de J.mobs com ela.
 static func CH_acordaVerme(centro: Vector3, vida = null):
 	if Chefes.CH_outro(): return null
-	var m = Vida.criarMob("sandworm", centro - Vector3(0, 6, 0))
+	var m = Ve.criarMob("sandworm", centro - Vector3(0, 6, 0))
 	if m == null: return null
 	if vida: m.vida = vida
 	return CH_montaVerme(m, centro)
@@ -652,7 +652,7 @@ static func CH_vermePaga(m: Dictionary, alvo = null) -> void:
 	Chefes.CH_some(m)
 	Chefes.CH_paga("sandworm", p, 5)
 	Ve.recado("O Sandworm virou areia. O sino só canta de novo daqui a cinco dias")
-	Salvar.salvar()
+	Ve.salvar()
 # Leva as caixas para onde o corpo está. Aro enterrado não tem caixa: fica logo abaixo do rastro, porque o motor tira do mundo quem passa de 78 blocos.
 static func CH_vermeCaixas(m: Dictionary) -> void:
 	var c: Dictionary = m.ch
@@ -693,7 +693,7 @@ static func CH_vermeToca(m: Dictionary, _dt := 0.0) -> void:
 		var engole: bool = c.golpe.tipo == "engolida"
 		if c.estado == "golpe" and c.bate and not c.pegou:
 			c.pegou = true
-			Jogador_.ferir(CH_DANO.engole if engole else CH_DANO.boca if i < 2 else CH_DANO.corpo, "foi engolido pela areia" if engole else "foi atropelado pelo Sandworm", nx * 9, nz * 9)
+			Ve.ferir(CH_DANO.engole if engole else CH_DANO.boca if i < 2 else CH_DANO.corpo, "foi engolido pela areia" if engole else "foi atropelado pelo Sandworm", nx * 9, nz * 9)
 		var f := minf(.5, R_ - d)
 		if ny > .6 and not (engole and c.bate): # dá para subir no lombo dele; na engolida, ele joga para o lado
 			Ve.eixo(j, 1, f)
@@ -733,7 +733,7 @@ static func CH_vermeTiros(dt: float) -> void:
 		if perto > 1.25 and not (Blocos.SOLIDO[id] and id != Blocos.num.espinheiro) and q.t < 3:
 			fica.append(q)
 			continue
-		if perto < 1.7: Jogador_.ferir(CH_DANO.areia, "foi soterrado pelo Sandworm", q.v.x * .4, q.v.z * .4)
+		if perto < 1.7: Ve.ferir(CH_DANO.areia, "foi soterrado pelo Sandworm", q.v.x * .4, q.v.z * .4)
 		var y := maxf(p.y, Chefes.CH_chao(p.x, p.z) - 1)
 		Chefes.CH_jorra(p.x, y + .3, p.z, 12, {"forca": 4.5, "abre": .8, "tam": .32, "chao": y})
 		Chefes.CH_nuvem(p.x, y + .3, p.z, 2, {"r": .7, "tam": 1.3})

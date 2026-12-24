@@ -294,12 +294,12 @@ static func CH_paga(t: String, p: Vector3, dias: int) -> void:
 		var s := {"k": q[0], "n": n}
 		var dur = Dados.ler("itens")[q[0]].get("dur")
 		if dur: s.d = dur
-		Jogador_.soltar(s, p + Vector3(0, .6, 0))
+		Ve.soltar(s, p + Vector3(0, .6, 0))
 	J.j.abates += 1
-	var ficha = Tela_.registrar(t)
+	var ficha = Ve.registrar(t)
 	if ficha: ficha.vencidos += 1
-	Oficios.conta(t)
-	Jogador_.ganhar(D.xp)
+	Ve.conta(t)
+	Ve.ganhar(D.xp)
 	CH.volta[t] = J.dia + dias
 	CH.deve = null
 	J.mudou = true
