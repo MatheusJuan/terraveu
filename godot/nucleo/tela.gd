@@ -7,13 +7,23 @@ var camera := Camera3D.new()
 var sol := DirectionalLight3D.new()
 var ceu := Ceu.new()
 var escala := .8
+var alisa := true # FXAA, ligado da Média para cima
 var exposicao := 1.0
 var ceu_da_camera := 1.0 # quanto do céu chega à câmera: cai dentro de caverna
 var submersa := false
 var _nuvens := SubViewport.new()
 var _nuvem := ShaderMaterial.new()
 var _ceu := ShaderMaterial.new()
+var passos_nuvem := 14:
+	set(v):
+		passos_nuvem = v
+		_nuvem.set_shader_parameter("passos", v)
 var _fim := ShaderMaterial.new()
+var _ldr := SubViewport.new()
+var _fxaa := ShaderMaterial.new()
+var _raios := MeshInstance3D.new()
+var _raio := ShaderMaterial.new()
+var passos_raio := 10
 
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -68,20 +78,39 @@ func _ready() -> void:
 	q.mesh = QuadMesh.new()
 	_ceu.shader = preload("res://shaders/ceu.gdshader")
 	_ceu.set_shader_parameter("uNuv", _nuvens.get_texture())
+	_ceu.render_priority = 127 # por último: só pinta onde nada tapou
 	q.mesh.material = _ceu
 	q.extra_cull_margin = 16384
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	camera.add_child(q)
-	texture = mundo.get_texture()
+	_raios.mesh = QuadMesh.new()
+	_raio.shader = preload("res://shaders/raios.gdshader")
+	_raio.render_priority = 127
+	_raios.mesh.material = _raio
+	_raios.extra_cull_margin = 16384
+	_raios.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	camera.add_child(_raios)
 	_fim.shader = preload("res://shaders/fim.gdshader")
 	_fim.set_shader_parameter("cena", mundo.get_texture())
-	material = _fim
+	_ldr.disable_3d = true
+	_ldr.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var pano_fim := ColorRect.new()
+	pano_fim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pano_fim.material = _fim
+	_ldr.add_child(pano_fim)
+	add_child(_ldr)
+	_fxaa.shader = preload("res://shaders/fxaa.gdshader")
+	_fxaa.set_shader_parameter("cena", _ldr.get_texture())
+	texture = _ldr.get_texture()
 	get_viewport().size_changed.connect(ajustar)
 	ajustar()
 
 func ajustar() -> void:
 	var t := Vector2(get_viewport().get_visible_rect().size)
 	mundo.size = Vector2i((t * escala).round()).max(Vector2i(2, 2))
+	_ldr.size = mundo.size
+	material = _fxaa if alisa else null
+	_fxaa.set_shader_parameter("uPx", Vector2.ONE / Vector2(mundo.size))
 	_nuvens.size = Vector2i((Vector2(mundo.size) / 3.0).ceil())
 	_ceu.set_shader_parameter("uNPx", Vector2(.75, .75) / Vector2(_nuvens.size))
 	_fim.set_shader_parameter("uPx", Vector2.ONE / Vector2(mundo.size))
@@ -96,3 +125,12 @@ func atualizar(dt: float, exposicao_alvo: float) -> void:
 	var inv := camera.get_camera_projection().inverse()
 	_nuvem.set_shader_parameter("para_mundo", Projection(Transform3D(camera.global_basis, Vector3.ZERO)) * Projection(inv.x, inv.y, inv.z, inv.w))
 	_nuvem.set_shader_parameter("cam", camera.global_position)
+	# Raios só com o sol à frente e fora da água, como no jogo.
+	var s := camera.global_position + ceu.sol * 300
+	var forca := 0.0
+	if not submersa and -camera.global_basis.z.dot(ceu.sol) > 0:
+		var u := camera.unproject_position(s) / Vector2(mundo.size)
+		forca = (1.0 - smoothstep(.9, 1.5, maxf(absf(u.x * 2 - 1), absf(u.y * 2 - 1)))) * smoothstep(-.1, .08, ceu.sol.y)
+		_raio.set_shader_parameter("uTela", Vector3(u.x, u.y, forca))
+		_raio.set_shader_parameter("passos", passos_raio)
+	_raios.visible = forca > .001

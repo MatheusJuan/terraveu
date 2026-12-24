@@ -1,6 +1,6 @@
 // O céu do jogo (FRAG.ceu): sol, luas, planeta com anéis, estrelas, meteoros e as nuvens por cima.
 shader_type spatial;
-render_mode unshaded, fog_disabled, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, fog_disabled, cull_disabled, shadows_disabled; // opaco de propósito: a água e os raios leem a cena pronta, e só o que é opaco está nela
 #include "comum.gdshaderinc"
 uniform sampler2D uNuv : filter_linear, repeat_disable;
 uniform vec2 uNPx;

@@ -2,8 +2,8 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled, fog_disabled;
 #include "comum.gdshaderinc"
-uniform sampler2D cor_tex : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D orm_tex : filter_linear_mipmap_anisotropic, repeat_enable; // vermelho: luz própria; verde: 1 - brilho
+uniform sampler2D cor_tex : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D orm_tex : filter_linear_mipmap_anisotropic, repeat_disable; // vermelho: luz própria; verde: 1 - brilho
 uniform bool tem_textura = false;
 instance uniform vec3 luz_do_lugar = vec3(1., 0., 0.); // céu, quente e fria onde a criatura está, de 0 a 1
 instance uniform vec4 pisca = vec4(0.); // cor e força do vermelho de quem apanha

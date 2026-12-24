@@ -1,9 +1,9 @@
 // O terreno do jogo (VT_TERRENO e FRAG.terreno): textura por camada, relevo por paralaxe, normal, mancha larga de tom, magma vivo e vento nas plantas.
 // CUSTOM0: textura, face e tipo, u, v (bytes). CUSTOM1: céu, luz quente, luz fria e oclusão. São os mesmos bytes que o jogo manda para a placa.
 #include "comum.gdshaderinc"
-uniform sampler2DArray uTex : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2DArray uNrm : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2DArray uAlt : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray uTex : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2DArray uNrm : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2DArray uAlt : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float uRelevo = 1.;
 uniform int passos_relevo = 12;
 uniform int magma = -1;
