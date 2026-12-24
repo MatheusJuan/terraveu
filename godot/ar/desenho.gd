@@ -4,7 +4,7 @@ class_name Desenho
 # luz: Vector3 de 0 a 15, como luzEm().
 
 const MAX := 3600 # peças por quadro, como no jogo
-const MAX_MODELO := 180 # de cada parte por quadro, vezes as juntas que a usam
+const MAX_MODELO := 180 # de cada parte por quadro, vezes as juntas que a usam; o índice traz o dos modelos que passam disso
 const NO_MUNDO := 0
 const LISA := 1
 const NA_MAO := 2
@@ -149,7 +149,7 @@ static func _abre(modelo: String) -> Dictionary:
 	var f := {"partes": {}, "juntas": i.juntas}
 	for k in i.partes:
 		var de := int(i.partes[k][0]) * 4
-		f.partes[k] = {"bruto": tudo.slice(de, de + int(i.partes[k][1]) * 56), "malha": null, "grupos": [null, null], "max": MAX_MODELO * maxi(1, i.juntas.values().count(k))}
+		f.partes[k] = {"bruto": tudo.slice(de, de + int(i.partes[k][1]) * 56), "malha": null, "grupos": [null, null], "max": int(i.get("max", MAX_MODELO)) * maxi(1, i.juntas.values().count(k))}
 	_modelos[modelo] = f
 	return f
 

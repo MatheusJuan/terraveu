@@ -27,6 +27,10 @@ func _init() -> void:
 	ve("no fim do quadro aparece o que foi pedido", coxa.no.visible and coxa.mm.visible_instance_count == 2 and Desenho._pecas.mm.visible_instance_count == Desenho.MAX and coxa.n == 0)
 	Desenho.fim_do_quadro()
 	ve("quem não foi pedido some", not coxa.no.visible and not Desenho._pecas.no.visible)
+	for i in 400: Desenho.parte("ch_solto", "torrao", Transform3D(), Vector3.ONE)
+	for i in 400: Desenho.parte("espreita", "peito", Transform3D(), Vector3.ONE)
+	ve("a areia do Sandworm vai a 320, e o resto segue em 180", Desenho._modelos.ch_solto.partes.torrao.grupos[0].n == 320 and Desenho._modelos.espreita.partes.peito.grupos[0].n == 180)
+	Desenho.fim_do_quadro()
 	var quer: Dictionary = Desenho._indice
 	var partes := 0
 	var t := Time.get_ticks_msec()
