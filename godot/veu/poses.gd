@@ -6,7 +6,7 @@ const TIRAS := 7
 static var SUMIDO := {} # vem antes de JUNTAS: _juntas() a preenche
 static var JUNTAS := _juntas() # tipo → junta → peça
 static var POSES := {"vigia": vigia, "vulto": vulto, "cisma": cisma, "arauto": arauto}
-static var RITMO := {"cisma": func(v): return 1.1 + v * .35}
+static var RITMO := {"cisma": ritmo_cisma}
 static func _juntas() -> Dictionary:
 	var vu := {"tronco": "tronco", "capuz": "capuz", "rosto": "rosto", "mangaD": "mangaD", "mangaE": "mangaD", "foicesD": "foices", "foicesE": "foices"}
 	for i in TIRAS: vu.merge({"fita%d" % i: "fita", "ponta%d" % i: "ponta"})
@@ -18,6 +18,7 @@ static func _juntas() -> Dictionary:
 		"arauto": {"manto": "manto", "gola": "gola", "cabeca": "cabeca", "haste": "haste", "bandeira": "pano", "mangaD": "manga", "mangaE": "manga", "maoD": "mao", "maoE": "mao"},
 	}
 static func um(_v: float) -> float: return 1.0
+static func ritmo_cisma(v: float) -> float: return 1.1 + v * .35
 static func desenha(m: Dictionary, t: float) -> void:
 	var dt := Ve.trava(t - m.get("_t", t), 0, .1)
 	m._t = t

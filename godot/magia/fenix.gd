@@ -113,7 +113,7 @@ static func FX_monta(m: Dictionary, centro: Vector3) -> Dictionary:
 		FX.crateras[L.k] = 2
 	elif r == 2: m.vida = minf(m.vida, volta)
 	var c := {"lugar": L, "centro": Vector3(L.x, L.y, L.z), "estado": "acorda", "t": 0.0, "antes": 0.0, "fase": 2 if r else 0, "renasceu": r > 0, "vez": 0, "pose": {}, "vel": Vector3.ZERO, "arfa": 0.0, "rola": 0.0, "calor": .4, "alvoCalor": .6, "aberto": false, "pousada": false, "fora": 0.0, "rabo": 0, "frente": 0.0, "fatal": false, "pegou": false,
-		"sent": 1 if F.r() < .5 else -1, "ang": 0.0, "golpe": null, "ordem": null, "pouso": L.pousos[0], "voo": null, "soltos": 0, "origem": null, "duplo": 0, "asa": 0.0, "arfaSom": 0.0, "pulso": 0.0, "ferir": func(d, _i = 0): FX_fere(m, d)}
+		"sent": 1 if F.r() < .5 else -1, "ang": 0.0, "golpe": null, "ordem": null, "pouso": L.pousos[0], "voo": null, "soltos": 0, "origem": null, "duplo": 0, "asa": 0.0, "arfaSom": 0.0, "pulso": 0.0, "ferir": _ferir.bind(m)}
 	F.ch("CH_chefe", [m, c])
 	_pos(c)
 	c.partes = []
@@ -806,8 +806,11 @@ static func abrir(d = null) -> void:
 	if d:
 		if d.get("crateras"): FX.crateras = d.crateras.duplicate()
 		FX.pluma = float(d.get("pluma", 0.0) if d.get("pluma") else 0.0)
+# Função guardada em criatura ou tabela é sempre static func, com bind(): função anônima viva na hora de fechar derruba o Godot.
+static func _ferir(d: float, _parte: int, m: Dictionary) -> void: FX_fere(m, d)
+static func _apanha(m: Dictionary, d: float, _kx := 0.0, _kz := 0.0) -> float:
+	FX_fere(m, d)
+	return 0.0
 static func liga() -> void:
-	F.junta_chefe("fenix", {"fases": FX_FASES, "pensa": FX_pensa, "monta": FX_monta, "acorda": FX_acorda, "toca": FX_toca, "desenha": func(m, t): FenixCena.FX_desenha(m, t)}, func(m, d, _x = 0, _z = 0):
-		FX_fere(m, d)
-		return 0, FX_arenaEm)
+	F.junta_chefe("fenix", {"fases": FX_FASES, "pensa": FX_pensa, "monta": FX_monta, "acorda": FX_acorda, "toca": FX_toca, "desenha": FenixCena.FX_desenha}, _apanha, FX_arenaEm)
 	Frentes.nova({"nome": "fenix", "tick": tick, "desenhar": desenhar, "usar": usar, "aoMudar": aoMudar, "guardar": guardar, "abrir": abrir})

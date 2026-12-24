@@ -6,6 +6,7 @@ const CH_QUASE := .01
 const CH_ARENA := 46.0
 const MAR := 36
 static var CH := novo_estado()
+static var CH_arenas: Array = [] # arena(x, y, z) -> bool de outras frentes: a ruína do Guardião, a cratera da Fênix
 static var CH_LUTA := {} # tipo → { fases, pensa(m, dt), monta(m, centro), acorda(centro, vida), toca(m, dt), desenha(m, t) }
 
 static func novo_estado() -> Dictionary:
@@ -248,12 +249,18 @@ class CH_som:
 
 # ---------- corpo de chefe grande: pedaços que recebem golpe ----------
 # Cada pedaço entra em J.mobs com a própria caixa e repassa tudo ao dono: a vida é uma só.
+static func _ferePedaco(_s, d, _kx, _kz, m: Dictionary, i: int) -> int:
+	if m.get("ch"): m.ch.ferir.call(d, i)
+	return 0
+static func _fereCabeca(m, d, _kx, _kz) -> int:
+	if m.get("ch"): m.ch.ferir.call(d, 0)
+	return 0
 static func CH_pedaco(m: Dictionary, i: int) -> Dictionary:
-	var fere := func(_s, d, _kx, _kz):
-		if m.get("ch"): m.ch.ferir.call(d, i)
-		return 0
-	return {"t": m.t, "de": m, "i": i, "p": m.p, "v": Vector3.ZERO, "l": 0.0, "h": 0.0, "yaw": 0.0, "alvoYaw": 0.0, "pensa": 0.0, "anda": 0.0, "fase": 0.0, "dor": 0.0, "espera": 0.0, "medo": 0.0, "chao": true, "vida": m.vida, "veneno": 0.0,
-		"d": {"n": m.d.n, "chefe": true, "desenha": true, "vida": m.d.vida, "l": 0, "h": 0, "xp": 0, "voz": m.d.voz, "cai": [], "pecas": m.d.pecas, "ia": func(_m, _dt, _c): return true, "aoFerir": fere}}
+	var s := m.duplicate() # nasce da cabeça: quem percorre J.mobs lê campos que toda criatura tem (fogo, veneno, manso...)
+	for k in ["ch", "_v", "_t", "boneco"]: s.erase(k)
+	s.merge({"de": m, "i": i, "v": Vector3.ZERO, "l": 0.0, "h": 0.0, "yaw": 0.0, "alvoYaw": 0.0, "fase": 0.0, "dor": 0.0, "espera": 0.0, "medo": 0.0, "veneno": 0.0, "chao": true,
+		"d": Ve.ficha(m.d, {"mau": false, "l": 0, "h": 0, "xp": 0, "cai": [], "nasce": null, "ia": Ve.ia_parada, "aoFerir": _ferePedaco.bind(m, i)})}, true) # sem mau: pedaço não ocupa vaga de hostil
+	return s
 # Prepara a cabeça da luta. A vida nunca chega a zero, senão ferirMob mataria do jeito comum: quem decide a derrota é a luta (c.fatal).
 static func CH_chefe(m: Dictionary, c: Dictionary) -> Dictionary:
 	m.ch = c
@@ -356,6 +363,8 @@ static func CH_arenaEm(x: float, y: float, z: float) -> bool:
 			if t and Urso.dentroDaToca(t, x, y, z): return true
 	for s in (J.g.sinosPerto(x, z) if J.g and J.g.has_method("sinosPerto") else []):
 		if absf(s.x - x) < 7 and z > s.z - 10 and z < s.z + 11 and y > s.h - 5 and y < s.h + 10: return true
+	for f in CH_arenas:
+		if f.call(x, y, z): return true
 	return false
 
 # ---------- encaixe no jogo ----------
@@ -437,7 +446,7 @@ static func guardar() -> Dictionary:
 	if luta: luta = {"t": luta.t, "vida": luta.vida, "centro": [luta.centro[0], luta.centro[1], luta.centro[2]]}
 	return {"volta": CH.volta, "deve": deve, "luta": luta, "chefeDia": J.chefeDia if CH.m != null else null}
 static func abrir(d) -> void:
-	CH = novo_estado()
+	CH.merge(novo_estado(), true) # no mesmo Dictionary, como no original: quem guardou a referência continua certo
 	J.chefeAreia = 0.0
 	if not d: return
 	for k in d.get("volta", {}): CH.volta[k] = int(d.volta[k])
@@ -449,7 +458,5 @@ static func liga() -> void:
 	Verme.liga()
 	Urso.liga()
 	for k in ["sandworm", "urso"]:
-		Dados.ler("MOB")[k].merge({"desenha": true, "ia": func(_m, _dt, _c): return true, "aoFerir": func(m, d, _kx, _kz):
-			if m.get("ch"): m.ch.ferir.call(d, 0)
-			return 0}, true)
+		Dados.ler("MOB")[k].merge({"desenha": true, "ia": Ve.ia_parada, "aoFerir": _fereCabeca}, true)
 	Frentes.nova({"nome": "chefes", "tick": tick, "desenhar": desenhar, "usar": usar, "aoMudar": aoMudar, "guardar": guardar, "abrir": abrir})

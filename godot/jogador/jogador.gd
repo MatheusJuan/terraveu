@@ -296,7 +296,7 @@ static func ferir(d: float, motivo: String, kx := 0.0, kz := 0.0, direto := fals
 	j.v.z += kz
 	if kx or kz: j.v.y = maxf(j.v.y, 4.4)
 	if not motivo in DANO_DO_LUGAR: brigaAte = agora() + 9000 # a música de combate só entra quando um inimigo acerta
-	J.R.dano = 1.0
+	Corpo_.dano = 1.0
 	Som.efeito("dano")
 	if j.vida <= 0: morrer(motivo)
 
