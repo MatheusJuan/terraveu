@@ -1,0 +1,45 @@
+# Paridade: vida
+
+Original: criaturas de `src/jogo.js`, `src/frentes/10-fauna*`, `src/frentes/50-biomas*` e o desenho em `src/bichos.js`, `src/hostis.js` e `src/modelos.js`, na 1.57.0. Porte: `godot/vida/`.
+
+## Como refazer a prova
+
+| Passo | Comando |
+|---|---|
+| Modelos, fora do Git | `node godot/ferramentas/modelos.mjs`, depois `node godot/ferramentas/vez.mjs leve importa` |
+| Gabarito | `node godot/vida/gabarito.mjs veu` e `node godot/vida/gabarito-serpente.mjs` |
+| Comportamento | `node godot/ferramentas/vez.mjs leve provas/vida.gd`, com `-- lobo ver` para uma só, mostrando onde a conta se separa |
+| Nascimento | `... leve provas/vida_nasce.gd` |
+| Boneco e clipes | `... leve provas/vida_boneco.gd` |
+| Serpente | `... leve provas/vida_serpente.gd` |
+| Juntas de todos os modelos | `... leve roteiros/conferir_modelos.gd` |
+| Na alfa de verdade | `... leve provas/vida_alfa.gd` |
+
+O gabarito roda o jogo original no Node, com sorteio de semente fixa e as contas em 32 bits. O Godot refaz a mesma cena e compara posição, giro, vida, golpe, dano, sons pedidos, itens e **quantos sorteios foram feitos**. Trocar dois números de propósito derrubou 6 de 16 cenas: a prova pega erro.
+
+## Itens
+
+| Item | Estado | Como foi provado |
+|---|---|---|
+| `criarMob`, `ferirMob`, `mobs`, veneno, fogo, lava, sol, medo, bando | igual | 104 cenas de 5 s, 26 criaturas, duas sementes, jogador passando e jogador que chega e bate. Desvio 0,0000 |
+| Morte, itens que caem, experiência | igual | As mesmas 104 cenas, até matar |
+| Bolim, Pipoco, Galhudo, Espreita, Lascado, Cascudo, Lúmia | igual | 4 cenas cada |
+| Onze da fauna | igual | 4 cenas cada |
+| Oito dos biomas | igual | 4 cenas cada |
+| `lugarEm`, `povoar`, tetos, 10 e 16 hostis | igual | 2.563 nascimentos em onze lugares, de dia e de noite, na mesma ordem e no mesmo ponto, com os inimigos do Véu na disputa |
+| Busca própria de eremita, morcego, sanguessuga e serpente | igual | Nas mesmas levas. A serpente quase não aparece nelas: depende de tempo no mar |
+| `povoarSumidouro` (Lúmias) | igual | Nas mesmas levas, dentro de um sumidouro |
+| Fujão que brota de um cogumelo do mundo | parcial | A IA está provada; o brotar depende de `Blocar.por` e não foi provado |
+| Peixes, aves e criação: regra | de ofícios | Ver `oficios.md`. Aqui, `BI_ondeLume`, `BI_pescouLume` e o desenho |
+| Modelos: forma, textura, juntas | igual | Os 24 GLB desta frente, em cinco instantes de cada clipe, a menos de 2 mm. Na salamandra assustada a labareda difere em até 2 cm |
+| `Boneco`: clipe por estado | igual | 55 estados das 25 criaturas com modelo tocam o clipe certo |
+| Corpo da serpente pelo rastro | igual | Gomo a gomo contra a pose do jogo, 0,1 mm |
+| Cabeça da coruja que acompanha quem passa | parcial | Portada, sem comparação de imagem |
+| Pose misturada, encolher de dor, chicote do cipó no comprimento exato da presa | parcial | Um clipe por estado, com transição de 0,16 s. O vermelho de quem apanha está lá; o encolher, não |
+| Bolim tosado e os três cogumelos do fujão | parcial | Juntas ligadas pelo código, sem comparação de imagem |
+| As 30 criaturas vivas na alfa | igual * | `provas/vida_alfa.gd`: nascem, andam, são feridas, morrem e soltam itens no mundo de verdade, sem erro de script. O asterisco: comparação de imagem ainda por fazer |
+| Sons das criaturas | depende do som | Pedidos com os números do original |
+
+## Custo
+
+24 criaturas andando perto do jogador: 0,66 ms por quadro para posar, sem janela. Acima de 26 blocos a pose anda um quadro sim, outro não; acima de 48, um a cada três.

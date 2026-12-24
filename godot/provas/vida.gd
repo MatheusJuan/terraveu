@@ -12,7 +12,7 @@ class Gerador: # responde o que o gerador do jogo respondeu neste lugar
 		if q[3] >= 0: r.pesos = [0.0, q[3]]
 		return r
 	func cavernasPerto(_x, _z) -> Array: return l.cavernas
-	func sumidouro(_x, _z): return null
+	func sumidouro(x, z): return l.sumidouro if l.get("sumidouro") and Vector2(x - l.sumidouro.x, z - l.sumidouro.z).length() < l.sumidouro.raio else null
 
 var sem := 0
 var tirou := 0
