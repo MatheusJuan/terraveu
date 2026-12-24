@@ -142,6 +142,7 @@ static func abrir(pai: Node) -> void:
 	_biomas = criarAr(pai)
 	_lufadas = criarTempo(pai)
 	Clima.abrir(pai)
+	_frios = 4
 	_pronto = true
 static func soltar() -> void:
 	_pronto = false
@@ -340,6 +341,18 @@ static func arTempo() -> void: # src/jogo.js:2355
 	var ms := Laco.tempo * 1000
 	Laco.tente(Som, "vento", [ci * total * entre([.06, .18, .4], _nivel) * (.5 if tipo == "chuva" else 1.0) * (.25 + .75 * aberto) if joga else 0.0, 380 + 240 * sin(ms / 1700) + 140 * sin(ms / 530)])
 
+# Nos primeiros quadros tudo o que é do ar passa uma vez pela placa, sem aparecer: a primeira chuva, a primeira magia de luz e a primeira peça na mão não esperam por sombreador.
+static var _frios := 4
+static func _aquece() -> void:
+	_frios -= 1
+	Clima.no.visible = true
+	Clima.no.multimesh.visible_instance_count = 1
+	for g in [_vida, _biomas, _lufadas]: g.no.visible = true
+	Tela.atual.mostra_tudo()
+	for mao in [false, true]:
+		Desenho.peca(Desenho.PONTO, Vector3.ZERO, Vector3.ZERO, {"mao": mao})
+		Desenho.parte("multi", "corpo", Desenho.PONTO, Vector3.ZERO, Desenho.NA_MAO if mao else Desenho.NO_MUNDO)
+
 # ---------- fim do quadro ----------
 # Depois de todos desenharem: leva a luz da mão, as magias, o céu e a exposição para a imagem.
 static func fecha(dt: float) -> void:
@@ -366,3 +379,5 @@ static func fecha(dt: float) -> void:
 	J.R.expAlvo = ((1.05 + tela.ceu.noite * .85) * ceu + 1.9 * (1 - ceu)) * (1 - .3 * (J.clima.get("i", 0.0) if J.j != null and J.clima else 0.0) * ceu)
 	tela.atualizar(dt, J.R.expAlvo)
 	tela.ritmo(tela.get_process_delta_time() * 1000)
+	if _frios > 0: _aquece()
+	elif J.j == null: Desenho.aquecer()

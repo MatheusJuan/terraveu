@@ -47,6 +47,7 @@ func _roda() -> void:
 	Regiao.carregar()
 	var tela := Tela.new()
 	root.add_child(tela)
+	Ar._frios = 0 # o aquecimento mostra tudo por quatro quadros
 	var p := [0.0, ""]
 	for c in g.ceu:
 		tela.ceu.conta(c.t, tela.nev)

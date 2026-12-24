@@ -2,12 +2,12 @@ class_name Tela
 extends TextureRect
 # Monta o caminho da imagem do jogo: a cena em 3D num quadro HDR na escala pedida, as nuvens num quadro menor e o passe final na janela.
 
-# QUAL de src/render.js, conferida em provas/ar_conta.gd. nuvens, raios e sombra são nuv, vel e sombra de lá.
+# QUAL de src/render.js, conferida em provas/ar_conta.gd. tapas acima de 6: planta e árvore também fazem sombra. nuvens, raios e sombra são nuv, vel e sombra de lá.
 const QUAL := {
-	"baixa": {"nome": "Baixa", "relevo": 8, "dist": 5, "longe": 208.0, "sombra": 1024, "nuvens": 10, "raios": 6, "ssr": 0, "escala": .7, "mato": false, "fxaa": false},
-	"media": {"nome": "Média", "relevo": 12, "dist": 7, "longe": 304.0, "sombra": 1536, "nuvens": 14, "raios": 10, "ssr": 14, "escala": .8, "mato": true, "fxaa": true},
-	"alta": {"nome": "Alta", "relevo": 18, "dist": 9, "longe": 400.0, "sombra": 2048, "nuvens": 20, "raios": 16, "ssr": 24, "escala": 1.0, "mato": true, "fxaa": true},
-	"ultra": {"nome": "Ultra", "relevo": 28, "dist": 13, "longe": 480.0, "sombra": 2048, "nuvens": 28, "raios": 24, "ssr": 40, "escala": 1.0, "mato": true, "fxaa": true},
+	"baixa": {"nome": "Baixa", "relevo": 8, "dist": 5, "longe": 208.0, "sombra": 1024, "tapas": 4, "nuvens": 10, "raios": 6, "ssr": 0, "escala": .7, "mato": false, "fxaa": false},
+	"media": {"nome": "Média", "relevo": 12, "dist": 7, "longe": 304.0, "sombra": 1536, "tapas": 6, "nuvens": 14, "raios": 10, "ssr": 14, "escala": .8, "mato": true, "fxaa": true},
+	"alta": {"nome": "Alta", "relevo": 18, "dist": 9, "longe": 400.0, "sombra": 2048, "tapas": 9, "nuvens": 20, "raios": 16, "ssr": 24, "escala": 1.0, "mato": true, "fxaa": true},
+	"ultra": {"nome": "Ultra", "relevo": 28, "dist": 13, "longe": 480.0, "sombra": 2048, "tapas": 14, "nuvens": 28, "raios": 24, "ssr": 40, "escala": 1.0, "mato": true, "fxaa": true},
 }
 static var atual: Tela # a que está na cena
 var mundo := SubViewport.new() # aqui dentro mora tudo o que é 3D
@@ -185,6 +185,13 @@ func qualidade(nome: String, dist := 0) -> Dictionary:
 	_ajustou = 0
 	if is_node_ready(): ajustar()
 	return q
+
+# Para aquecer: os passes que só existem às vezes, com força zero.
+func mostra_tudo() -> void:
+	_raio.set_shader_parameter("uTela", Vector3.ZERO)
+	_volume.set_shader_parameter("uForca", 0.0)
+	_marca.scale = Vector3.ZERO
+	for n in [_raios, _volumes, _marca]: n.visible = true
 
 # O contorno do bloco na mira e a rachadura dele (R.mMarca). cx: os dois cantos, como em mirar(); null esconde.
 func marcar(cx, prog := 0.0) -> void:

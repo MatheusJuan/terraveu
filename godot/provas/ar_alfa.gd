@@ -29,6 +29,7 @@ func foto(nome: String) -> void:
 func _roda() -> void:
 	alfa = load("res://cenas/alfa.tscn").instantiate()
 	root.add_child(alfa)
+	if "--frio" in OS.get_cmdline_user_args(): Ar._frios = 0 # para comparar: sem aquecer
 	for i in 3000:
 		await process_frame
 		if J.pronto and J.estado == "jogo" and alfa.terreno and alfa.terreno.cheio: break
