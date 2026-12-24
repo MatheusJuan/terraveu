@@ -68,7 +68,7 @@ func _cena(nome: String) -> int:
 	J.dia = 3
 	J.dif = 1
 	J.R.dia = 0.0
-	J.clima = {"i": 0, "n": 1}
+	J.clima = c.get("clima", {"i": 0, "n": 1})
 	Chefes.abrir(null)
 	Ve.semente = 4242
 	Ve.gasto = 0

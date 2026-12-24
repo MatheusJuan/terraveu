@@ -6,12 +6,13 @@ static func codigo(k: int) -> String:
 	if k >= KEY_A and k <= KEY_Z: return "Key" + char(k)
 	if k >= KEY_0 and k <= KEY_9: return "Digit" + char(k)
 	return ESPECIAIS.get(k, "")
-static func prender(sim: bool) -> void: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if sim else Input.MOUSE_MODE_VISIBLE
+static var solto := false # só na prova do executável: o mouse de mensagens não funciona preso
+static func prender(sim: bool) -> void: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if sim and not solto else Input.MOUSE_MODE_VISIBLE
 
 static func evento(e: InputEvent) -> bool:
 	if e is InputEventKey: return _tecla(e) if e.pressed else _solta(e)
 	if e is InputEventMouseMotion:
-		if J.estado == "jogo" and J.j and not J.dorme and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if J.estado == "jogo" and J.j and not J.dorme and (solto or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED):
 			if J.roda: Tela_.moverRoda(e.relative.x, e.relative.y)
 			else: Laco.tente(Jogador_, "virar", [e.relative])
 			return true

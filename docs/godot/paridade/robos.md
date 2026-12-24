@@ -12,7 +12,7 @@ Original: `src/frentes/30-robos-*.js` e `35-oficina-*.js`, na 1.57.0. Porte: `go
 
 Os cenários e os números esperados são os de `teste-robos.mjs` e `teste-oficina.mjs`, os testes do jogo original.
 
-O resultado é a última linha: `robôs: N provas, 0 falhas`. Algumas (`robos_tarefas`, `robos_oficina`, `robos_vivos`, `robos_telas`) terminam e só então o Godot cai ao descarregar o script da prova (saída 139). O código do jogo, carregado e encerrado sem a prova, sai com 0.
+O resultado é a última linha, `robôs: N provas, 0 falhas`, e o código de saída.
 
 Tudo foi repetido com o `Blocar.por` da frente mundo (`19c2658`). `provas/ensaio_por.gd` só entra se ele estiver vazio.
 

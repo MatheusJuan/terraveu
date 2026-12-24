@@ -75,7 +75,6 @@ func _vai() -> void:
 	else: await _guardiao()
 	print("faltas: ", ", ".join(Falta.vistas.keys()))
 	await process_frame
-	if op.has("fecho"): alfa.tree_exited.connect(Fecho.soltar)
 	alfa.sair()
 
 func acostuma(p: Vector3) -> void: # a exposição se ajusta à hora
