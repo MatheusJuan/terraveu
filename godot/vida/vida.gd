@@ -12,6 +12,7 @@ class_name Vida
 const F = preload("res://vida/fora.gd")
 static var MOB := {}
 static var B := {}
+static var CAIXAS := [] # as caixas de colisão de cada bloco
 # O que Oficios e o laço chamam de Vida e mora em outro arquivo desta pasta.
 static func desenharPeixes() -> void: VidaPeixes.desenharPeixes()
 static func desenharAve(b: int, x: float, y: float, z: float, yaw: float, t: float, i: int) -> void: VidaPeixes.desenharAve(b, x, y, z, yaw, t, i)
@@ -25,6 +26,7 @@ static func carregar() -> void:
 	if MOB: return
 	Blocos.carregar()
 	B = Blocos.num
+	for b in Blocos.lista: CAIXAS.append(b.colisao.map(func(c): return PackedFloat64Array(c))) # quem não é sólido tem lista vazia
 	MOB = Dados.ler("MOB")
 	for k in MOB:
 		MOB[k].campos = {}
@@ -127,13 +129,22 @@ static func eixo(e: Dictionary, a: int, d: float) -> bool:
 	var z1 := p.z + l
 	var lim := INF
 	var w = J.m
-	var lista := Blocos.lista
-	for y in range(floori(y0) - 1, floori(y1) + 1):
-		for x in range(floori(x0), floori(x1) + 1):
-			for z in range(floori(z0), floori(z1) + 1):
-				var id: int = w.pegar(x, y, z)
-				if id == 0: continue
-				for c in lista[id].colisao:
+	var S := Blocos.SOLIDO
+	var cx0 := floori(x0)
+	var cx1 := floori(x1) + 1
+	var cz0 := floori(z0)
+	var cz1 := floori(z1) + 1
+	var cy0 := floori(y0) - 1
+	var cy1 := floori(y1) + 1
+	# Quase sempre o corpo cabe num chunk só: aí os bytes dele saem direto, sem uma chamada por bloco.
+	var q = w.chunk(cx0 >> 4, cz0 >> 4) if cx0 >> 4 == cx1 - 1 >> 4 and cz0 >> 4 == cz1 - 1 >> 4 and cy0 >= 0 and cy1 <= Mundo.H else null
+	var bytes: PackedByteArray = q.b if q else PackedByteArray()
+	for y in range(cy0, cy1):
+		for x in range(cx0, cx1):
+			for z in range(cz0, cz1):
+				var id: int = bytes[x & 15 | (z & 15) << 4 | y << 8] if q else w.pegar(x, y, z)
+				if not S[id]: continue
+				for c: PackedFloat64Array in CAIXAS[id]:
 					if x0 >= x + c[3] or x1 <= x + c[0] or y0 >= y + c[4] or y1 <= y + c[1] or z0 >= z + c[5] or z1 <= z + c[2]: continue
 					var v: float = (x if a == 0 else y if a == 1 else z) + (c[a] if d > 0 else c[a + 3])
 					lim = v if lim == INF else minf(lim, v) if d > 0 else maxf(lim, v)

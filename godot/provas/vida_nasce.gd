@@ -42,6 +42,23 @@ func _initialize() -> void:
 		if maus > Vida.limite(): porque += " passou do limite: %d hostis" % maus
 		ruins += int(porque != "")
 		print("%s %s %s%s: %d nascimentos%s" % ["FALHOU" if porque else "ok    ", c.onde, "noite" if c.noite else "dia", (", até encher, " + ("Duro" if c.dif == 2 else "Normal")) if c.cheio else "", c.l.size(), " | " + porque if porque else ", %d hostis no fim" % maus if c.cheio else ""])
+	for onde in g.fujoes:
+		J.m = mundos[onde][0]
+		J.ed = {}
+		var l: Dictionary = lugares[onde]
+		var achados := []
+		for x in range(l.cx * 16, (l.cx + l.n) * 16):
+			for z in range(l.cz * 16, (l.cz + l.n) * 16):
+				for y in range(1, Mundo.H - 1):
+					if VidaFauna.FA_ehCogu(J.m.pegar(x, y, z)) and VidaFauna.FA_ehFujao(x, y, z): achados.append([x, y, z])
+		var certo: bool = achados == Dados.inteiros(g.fujoes[onde])
+		if achados: # brota: o bloco sai do mundo e a criatura fica no lugar dele
+			var q: Array = achados[0]
+			VidaFora.troca.por = func(x, y, z, id): J.m.mudar(x, y, z, id)
+			var m := VidaFauna.FA_brotar(q[0], q[1], q[2])
+			certo = certo and J.m.pegar(q[0], q[1], q[2]) == 0 and m.solta and VidaFauna.FA_ehCogu(Blocos.num[m.tipo])
+		ruins += int(not certo)
+		print("%s fujões, %s: %d no jogo, %d no Godot" % ["ok    " if certo else "FALHOU", onde, g.fujoes[onde].size(), achados.size()])
 	print("censo: ", ", ".join(censo.keys().map(func(k): return "%s %d" % [k, censo[k]])))
 	print("nascimento: ", "tudo certo" if not ruins else "%d com diferença" % ruins)
 	quit(1 if ruins else 0)

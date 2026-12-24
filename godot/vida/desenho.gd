@@ -151,6 +151,10 @@ static func _cipo(m: Dictionary, e: Dictionary, b: Boneco) -> void:
 	if not m.desperto:
 		e.uma = ""
 		b.toca("perto" if m.perto else "disfarce", 1, .5)
+	elif m.golpe == "chicote": # o braço alcança a presa: perto, no meio ou longe, escolhido na hora em que ele desce
+		if m.golpeT < m.d.golpes.chicote.arma - .1: e.braco = "chicote"
+		elif b.clipe == "chicote": e.braco = "chicote_perto" if m.longe < 2.7 else "chicote_longe" if m.longe > 3.7 else "chicote"
+		b.conduz(e.get("braco", "chicote"), m.golpeT)
 	elif not golpe(m, b):
 		if e.get("uma") != "desperta": uma(m, e, b, "desperta")
 		elif b.clipe != "desperta" or not b.anim.is_playing() or b.anim.current_animation_position > .72: b.toca("parado", 1, .2)
