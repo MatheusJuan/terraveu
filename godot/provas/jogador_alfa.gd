@@ -173,9 +173,12 @@ func roda() -> void:
 	tecla(KEY_W, false)
 	await espera(60)
 	confere("recolhe o que caiu", J.j.inv.filter(func(s): return s != null).size() > 1, J.j.inv.slice(0, 4))
-	J.j.inv[1] = Itens.novo("tabua", 5)
+	J.j.inv[1] = Itens.novo("obsidiana", 5) # bloco 259: não cabe em um byte
 	var onde: String = await coloca(1)
 	confere("coloca bloco com o botão direito", J.j.inv[1].n == 4, [J.j.inv[1], onde])
+	var novo := Vector3i(posto.floor())
+	var obsidiana := func() -> bool: return J.m.pegar(novo.x, novo.y, novo.z) == Jogador_.B.obsidiana
+	confere("o bloco colocado é o de número %d" % Jogador_.B.obsidiana, Jogador_.B.obsidiana > 255 and obsidiana.call(), J.m.pegar(novo.x, novo.y, novo.z))
 	# Vai a 200 blocos e volta: a troca tem de continuar lá, como em chunks() do original. Hoje o Terreno prende na memória o chunk mexido.
 	var casa: Vector3 = J.j.p
 	for lugar in [Vector3(casa.x + 200, 100, casa.z), casa]:
@@ -187,6 +190,7 @@ func roda() -> void:
 			if i > 60 and J.m.chunk(floori(lugar.x) >> 4, floori(lugar.z) >> 4) != null and (lugar == casa or J.m.chunk(a.x >> 4, a.z >> 4) == null): break
 		if lugar != casa: print("  longe, o chunk mexido ", "saiu da memória" if J.m.chunk(a.x >> 4, a.z >> 4) == null else "ficou na memória")
 	confere("de volta, o bloco quebrado continua quebrado", J.m.pegar(a.x, a.y, a.z) != a.id, J.m.pegar(a.x, a.y, a.z))
+	confere("e a obsidiana continua lá", obsidiana.call(), J.m.pegar(novo.x, novo.y, novo.z))
 	await espera(20)
 	confere("salva", Salvar.salvar())
 	var id: String = J.id
@@ -202,6 +206,7 @@ func roda() -> void:
 	J.estado = "jogo"
 	await espera(30)
 	if a: confere("o bloco quebrado continua quebrado", J.m.pegar(a.x, a.y, a.z) != a.id, J.m.pegar(a.x, a.y, a.z))
+	confere("a obsidiana volta com o mundo reaberto", obsidiana.call(), J.m.pegar(novo.x, novo.y, novo.z))
 	confere("não cai pelo chão", absf(J.j.p.y - p.y) < 1, J.j.p)
 	await golpe()
 	await trilho()

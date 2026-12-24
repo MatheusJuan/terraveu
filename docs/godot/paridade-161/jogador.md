@@ -14,11 +14,11 @@ Original: `git diff 150dabf..8fc1906 -- src/jogo.js src/nucleo.js`. Porte: `godo
 | Trilho e vagonete: recolher, deitar na direção do olhar, vagonete no lugar do trilho | igual | Nas duas direções, contra o original. Na cena, com clique, em duas sementes |
 | Mundo da 1.57 aberto na 1.61 | igual | Feito pelo próprio jogo da 1.57.0, tirado do Git, com um de cada um dos 255 blocos. O Godot grava o mesmo arquivo que a 1.61 original, e os 256 números antigos não mudaram |
 | Os cinco blocos novos (256 a 260) no arquivo salvo | igual | Colocados, trocados por antigo e vice-versa, no baú e na mochila. O original abre o que o Godot gravou, sem diferença |
-| Os cinco blocos novos no mundo aberto | falta | Aqui o chunk ainda guarda um byte por bloco. A frente mundo está trocando; depois da junção, colocar e reabrir pela cena |
+| Bloco acima de 255 no mundo aberto | igual | Na cena, com a obsidiana, número 259: colocar com clique, afastar-se até o chunk sair da memória, voltar, salvar e reabrir. Os outros quatro passam só pela prova do arquivo |
 
-Prova inteira sobre os dados da 1.61: 16 grupos, nenhuma diferença acima da tolerância.
+Prova inteira sobre os dados da 1.61: 16 grupos, nenhuma diferença acima da tolerância e nenhum erro de script fora de `tela/`. A prova geral não monta a página, então `Tela_` reclama disso no log; esses erros não contam.
 
-**Pela cena,** com as branches de ofícios e tela juntas numa cópia provisória: criar, andar, quebrar, golpear, deitar trilho, salvar, reabrir, morrer e renascer, em duas sementes; 900 quadros ao acaso; quatro partidas curtas. Nenhum erro de script, e as três provas agora reprovam se houver um. O machado de pedra acertou entre 0,649 e 0,657 s depois do clique; a conta do original dá 0,644 s, e a diferença é o quadro.
+**Pela cena,** na integração `0d79f11`, com as seis frentes juntas: criar, andar, quebrar, colocar, golpear, deitar trilho, salvar, reabrir, morrer e renascer, em duas sementes; 900 quadros ao acaso; uma partida curta com 14 tarefas. Nenhum erro de script, e agora as provas reprovam se houver um. O machado de pedra acertou 0,65 s depois do clique; a conta do original dá 0,644 s, e a diferença é de um quadro.
 
 **Não verificado:** uma pessoa jogando, e a sensação do golpe com placa de vídeo.
 
@@ -33,4 +33,4 @@ Prova inteira sobre os dados da 1.61: 16 grupos, nenhuma diferença acima da tol
 | De volta ao original | `node godot/jogador/gabarito.mjs volta` |
 | Pela cena | `node godot/ferramentas/vez.mjs leve provas/jogador_alfa.gd`, com `-- Marmota` para outra semente |
 
-**Na junção:** refazer também `corpo/partes.mjs`, `ferramentas/telas.mjs --pagina` e `ferramentas/texturas.mjs`. Com os arquivos da 1.57, o golpe, o arco da recarga e o minimapa dão erro de script: são 252 texturas, e antes eram 230.
+**Na junção:** com a DLL ou os arquivos gerados de outra versão, o jogo abre cheio de erros de script. `juntar.sh` já traz os dois. À mão: a DLL da frente mundo, `corpo/partes.mjs`, `ferramentas/telas.mjs --pagina` e `ferramentas/texturas.mjs` (252 texturas; eram 230).

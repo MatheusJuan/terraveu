@@ -7,12 +7,15 @@ const L := 36864
 var G: Dictionary
 var bytes: PackedByteArray
 var molde: Mundo
+const Erros := preload("res://provas/jogador_erros.gd")
 var ruins := 0
 var daParte := 0
 var contas := 0
 var maior := 0.0
 
 func _initialize() -> void:
+	Erros.semPagina = not "pagina" in OS.get_cmdline_user_args() # "-- pagina golpes": contraprova do contador
+	OS.add_logger(Erros.new())
 	G = Dados.inteiros(JSON.parse_string(FileAccess.get_file_as_string(PASTA + "gabarito.json")))
 	bytes = FileAccess.get_file_as_bytes(PASTA + "mundo.bin")
 	Blocos.carregar()
@@ -29,6 +32,9 @@ func _initialize() -> void:
 		call(p)
 		ruins += daParte
 		print("%-9s %6d comparações, %d diferenças, maior desvio %.6f, %d ms" % [p, contas, daParte, maior, Time.get_ticks_msec() - t])
+	if Erros.n:
+		ruins += Erros.n
+		print("ERRO DE SCRIPT fora da tela: ", Erros.n)
 	print("jogador: ", "TUDO IGUAL" if not ruins else "%d DIFERENÇAS" % ruins)
 	Fecho.soltar()
 	quit(1 if ruins else 0)
