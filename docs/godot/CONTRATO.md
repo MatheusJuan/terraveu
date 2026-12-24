@@ -27,7 +27,9 @@ Funções com prefixo de frente (`FA_`, `CH_`, `RO_`, `OF_`, `MG_`, `BI_`, `FX_`
 - `J` (`godot/base/estado.gd`) tem os mesmos campos do `J` do jogo, em `static var`. `J.j` é o jogador, um Dictionary com os mesmos nomes. `J.m` é o `Mundo`; `J.g`, o gerador.
 - Criatura, item no chão, tiro e baú são Dictionary com os campos do original: `m.p`, `m.v`, `m.vida`, `m.t`, `m.d`. **`p` e `v` são `Vector3`**, e `m.p[0]` funciona, também para escrever.
 - Map e Set viram Dictionary com a mesma chave: `J.cont["12,40,-3"]`. `J.ed[chave][posição] = número do bloco`, com `chave = (cx + 32768) * 65536 + (cz + 32768)` e `posição = x | z << 4 | y << 8`.
-- Mundo: `J.m.pegar(x, y, z)`, `J.m.luz(x, y, z, k)`, `J.m.chunk(cx, cz)`. Trocar bloco no jogo é sempre `Blocar.por(x, y, z, id, vira)`.
+- Mundo: `J.m.pegar(x, y, z)`, `J.m.luz(x, y, z, k)`, `J.m.chunk(cx, cz)`. Trocar bloco no jogo é sempre `Blocar.por(x, y, z, id, sinc)`; `sinc` redesenha já.
+- Mover: `Fisica.eixo(J.m, corpo, eixo, passo)` e `Fisica.degrau(J.m, corpo, eixo, antes, passo)`. `corpo` é o próprio Dictionary do jogador ou da criatura, com `p`, `v`, `l`, `h` e `chao`.
+- O que no original mora fora do `J`: `J.R` (`noite`, `dia`, `dano`, `expAlvo`, `ms`), `J.OP` (opções), `J.cursor` (item preso ao mouse) e `J.foto`.
 - Gerador: `J.g.coluna(x, z)` devolve `{ h, bio, serra, ... }`; `cavernasPerto`, `minasPerto`, `estruturasPerto`, `sumidouro` e os lugares das frentes têm o nome do original.
 - Tabelas: `Dados.ler("MOB")`, `Dados.ler("itens")`. Falta alguma? `node godot/ferramentas/dados.mjs NOME`. **Número nunca é redigitado.**
 - Encaixe: `Frentes.nova({ nome, tick, desenhar, usar, tela, aoMudar, guardar, abrir })`, chamado na função `static func liga()` da classe da frente. O laço chama `liga()` de todas ao abrir.
@@ -42,6 +44,9 @@ Funções com prefixo de frente (`FA_`, `CH_`, `RO_`, `OF_`, `MG_`, `BI_`, `FX_`
 - `5 / 2` com inteiros dá 2. `|0`, `>>` e `Math.imul` precisam de máscara de 32 bits. `%` com negativo: `fmod` e `%` seguem o JS; `posmod`, não.
 - `Vector3` tem 32 bits. Conta que decide relevo ou sorteio usa `float` solto.
 - Dictionary sem a chave dá erro com ponto: `m.get("golpe")`.
+- **Dois Dictionary são comparados pelo conteúdo.** `==`, `find`, `has` e `erase` podem pegar a criatura errada e, com referência em círculo (pedaço → dono), nem terminar. Use `is_same(a, b)`, ou `Lista.tem`, `Lista.acha` e `Lista.tira`, em `godot/base/lista.gd`.
+- Dictionary como chave de outro Dictionary tem o mesmo problema de comparação.
+- O leitor de JSON do Godot arredonda o último bit de número quebrado. Para semente de sorteio, refaça a conta em vez de ler do arquivo.
 
 ## Provas
 - Conta: gabarito do Node (`laboratorio/fenix/nodo.mjs`, `T.avalia("nome")`) em `godot/gerado/provas/<frente>/`, comparado por `godot/provas/<frente>*.gd`.
