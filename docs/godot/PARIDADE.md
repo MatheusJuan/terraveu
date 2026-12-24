@@ -6,20 +6,20 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas. [paridade/
 |---|---|---|---|---|
 | [paridade/mundo](paridade/mundo.md) | 11 | 2 | 0 | 0 |
 | [paridade/ar](paridade/ar.md) | 22 | 4 | 0 | 0 |
-| [paridade/jogador](paridade/jogador.md) | 25 | 1 | 0 | 0 |
+| [paridade/jogador](paridade/jogador.md) | 26 | 0 | 0 | 0 |
 | [paridade/oficios](paridade/oficios.md) | 20 | 3 | 0 | 0 |
 | [paridade/vida](paridade/vida.md) | 18 | 3 | 0 | 0 |
 | [paridade/veu](paridade/veu.md) | 12 | 3 | 0 | 1 |
 | [paridade/magia](paridade/magia.md) | 22 | 4 | 0 | 0 |
 | [paridade/robos](paridade/robos.md) | 29 | 4 | 0 | 0 |
-| [paridade/tela](paridade/tela.md) | 18 | 6 | 0 | 0 |
-| [paridade-161/mundo](paridade-161/mundo.md) | 15 | 0 | 1 | 0 |
-| [paridade-161/ar](paridade-161/ar.md) | 12 | 0 | 1 | 0 |
+| [paridade/tela](paridade/tela.md) | 22 | 2 | 0 | 0 |
+| [paridade-161/mundo](paridade-161/mundo.md) | 16 | 2 | 0 | 0 |
+| [paridade-161/ar](paridade-161/ar.md) | 15 | 0 | 1 | 0 |
 | [paridade-161/jogador](paridade-161/jogador.md) | 11 | 0 | 0 | 0 |
-| [paridade-161/oficios](paridade-161/oficios.md) | 6 | 0 | 1 | 0 |
-| [paridade-161/veu](paridade-161/veu.md) | 8 | 0 | 0 | 0 |
+| [paridade-161/oficios](paridade-161/oficios.md) | 7 | 0 | 0 | 0 |
+| [paridade-161/veu](paridade-161/veu.md) | 9 | 0 | 0 | 0 |
 | [paridade-161/tela](paridade-161/tela.md) | 12 | 0 | 0 | 0 |
-| **Total** | **241** | **30** | **3** | **1** |
+| **Total** | **252** | **27** | **1** | **1** |
 
 ## Tudo o que não está igual
 
@@ -31,7 +31,6 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas. [paridade/
 | paridade/ar | Sombra do sol | parcial | É a do motor, com o viés de `sombra()`. Corrigido: ela sumia a 120 blocos de profundidade, e copas ao longe ficavam acesas contra o sol; agora vai até 168. O terreno faz sombra com as duas faces, como lá: antes, o sol atrás do morro atravessava a borda do mundo carregado. Difere: um fio claro no topo de algumas copas, na Alta e na Ultra, e o borrão da borda |
 | paridade/ar | Cenas de sol, a imagem inteira | parcial | `node godot/ferramentas/lado-sol.mjs`: 20 cenas na alfa e no original 1.57.0, mesma semente, lugar, câmera, hora e qualidade. Diferença mediana de 0,3 a 2 em 255. O que sobra é nuvem e capim em outro instante do vento, e a borda das copas. Água com sol baixo, temporal, meio-dia, Baixa e Ultra vistos lado a lado |
 | paridade/ar | Som da chuva e do vento | parcial | Cada um no seu barramento, com o filtro do jogo. A resposta, gravada antes e depois do filtro, bate com a do navegador até 0,1 dB: chuva em 620, 2361 e 8990 Hz, vento em 380 e 700 Hz (`provas/ar_som.gd`). Ganho e corte em seis situações de teto, erro zero contra o Node. Na cena, 623 Hz no barramento debaixo do teto. A gravação da chuva já traz o corte de 9000 Hz: a céu aberto sobra até 1 dB acima de 5 kHz. Ninguém ouviu |
-| paridade/jogador | Muda, plantação e folha de fruta que crescem | parcial | `Receitas.maquinas` conta o tempo e chama a frente oficios, que prova o resto |
 | paridade/oficios | Construtor: cliques, arrasto, faixas e clima | parcial | Cliques de verdade na página. Os valores esperados foram lidos do código do original, não gerados por ele. Pela cena: tecla E, vagas 1 a 9, busca escrita no teclado, troca de aba, itens visíveis na lista e X |
 | paridade/oficios | Personagem: cor livre, arrastar e setas para girar, movimento reduzido | parcial | Pela cena, com mouse e teclado: o seletor abre e a cor muda, 50 pixels giram 0,6 radiano, cada seta gira 15 graus. A cor livre abre o seletor do Godot, não o do sistema. O Godot não informa a preferência por movimento reduzido: a prévia sempre gira |
 | paridade/oficios | Letreiros sobre o mundo, medidor da pesca, fala escrita aos poucos | parcial | Vistos em foto (`provas/oficios_telas.gd`), sem comparação com o original |
@@ -50,12 +49,8 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas. [paridade/
 | paridade/robos | Tela do robô aberta, por quadro | parcial | 0,4 ms parada e 11 ms no quadro em que a bateria muda de número (traçado da página), sem janela |
 | paridade/robos | Sons | parcial | Chamam os mesmos `Som.tom`, `Som.chiado` e `Som.efeito`, com os mesmos números, mas as provas rodam mudas: ninguém ouviu |
 | paridade/robos | Custo com seis robôs à vista | parcial | Sem a trava de vídeo, na UHD, em Média: quadro mediano de 14,1 ms sem robô e 15,1 ms com seis, P95 de 15,1 e 16,4 ms. No processador, 0,4 ms para simular e 2,1 ms para desenhar os seis. Pior quadro de um robô trabalhando um minuto: de 1 a 16 ms, na derrubada de uma árvore (`provas/robos_custo.gd`). No jogo original, a mesma cena gasta 0,1 e 0,3 ms no processador: aqui são 2,1 ms a mais, preço da conta em GDScript |
-| paridade/tela | Dados técnicos | parcial | Mesmas linhas; os números são os do Godot |
-| paridade/tela | Botões do programa: Importar mundos, Exportar mundos, Sair do jogo; F11 | parcial | Ficam em `desktop/ponte.cjs`, fora da página, e faltavam no porte. Caixas iguais; exportar e importar pelo arquivo, sair e F11 provados no jogo. O seletor de arquivo do Windows não foi aberto em prova |
-| paridade/tela | Modo fotografia: câmera, ajustes, filtros, enquadramento, trajeto, foto | parcial | Aberto no jogo; filtro Véu, corte 2,39, hora do dia e foto em arquivo provados. Exposição e bloom entram no passe final, como no original, e mudam a luz da imagem. O desfoque é o do Godot, não o do original |
 | paridade/tela | Modo fotografia: gravar vídeo | parcial | Grava imagem e som do jogo, sem a tela por cima, a 30 quadros; o jogo não ficou mais lento. Sai em AVI (quadros JPEG), não em webm. Para sozinho perto de 2 GB, uns cinco minutos em 1280 × 720 (provado com teto de 2 MB), e o arquivo fecha direito se o jogo sair no meio. Conferido com `ffprobe` |
 | paridade/tela | Trilhas, ambiente, brisa, vento e chuva | parcial | Gravados do jogo em laço, com os mesmos níveis e a mesma escolha de faixa. Brisa, vento e chuva passam por filtro que se mexe, com as frequências do original. Medidos por barramento; ninguém ouviu a mistura |
-| paridade/tela | Eco de caverna | parcial | Reverberação do Godot, não a sala sintética do original. Acertada por medida: mesma energia, e a queda acompanha a do jogo com até 1,5 dB em 1,4 s (`provas/som_eco.gd`). O timbre é um pouco mais grave |
-| paridade-161/mundo | Aparência com as texturas novas | falta | Só depois de juntar com a frente ar: as texturas entram no meio da lista e deslocam os índices |
-| paridade-161/ar | Desempenho com o vento e a lava | falta | Não medido: o computador estava dividido com outras frentes |
-| paridade-161/oficios | Colocar trilho e vagonete no mundo | falta | Colocar é da frente jogador; o bloco, da frente mundo |
+| paridade-161/mundo | Bloco que esta versão não conhece, num salvamento | parcial (a mais) | O original quebra ao malhar (`malhar()`, conferido); aqui fica o terreno, e a troca continua guardada |
+| paridade-161/mundo | Entrada em parcelas da 1.60.1 | parcial (adaptado) | Só o limite de 2,5 ms por quadro; ver abaixo |
+| paridade-161/ar | Desempenho com o vento e a lava | falta | Não medido. As fotos de sol marcaram de 8 a 18 quadros por segundo com o computador dividido e gravando imagem: não serve de medida |

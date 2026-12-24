@@ -12,7 +12,7 @@ Original: `git diff 150dabf..8fc1906 -- src/maos.js src/jogo.js`. Porte: `godot/
 | Trilho e vagonete na mão e no chão | igual | 4 casos, peça por peça, e foto |
 | Ícones do trilho e do vagonete | igual | Tirados do próprio jogo por `icones.mjs`, que não mudou. Todo item abre o seu no Godot |
 | As mãos num golpe jogado, com o `J.atq` do jogador | visto na cena | Três cliques com cada uma das sete armas: sequência certa, a mão sai e volta ao mesmo lugar, rastro só nas ferramentas. Cadência, dano, som e trava no impacto têm a prova da frente jogador |
-| Colocar trilho e vagonete no mundo | falta | Colocar é da frente jogador; o bloco, da frente mundo |
+| Colocar trilho e vagonete no mundo | igual | Na ficha [jogador](jogador.md), nas duas direções; e pela cena, com clique: `provas/jogador_alfa.gd`, seis vezes seguidas |
 
 Corpo inteiro: 981 casos, 8.802 desenhos, nenhuma diferença. Ofícios sobre os dados da 1.61: 46 cenas, 167.974 comparações, nenhuma diferença.
 

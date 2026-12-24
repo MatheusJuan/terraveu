@@ -207,6 +207,7 @@ func roda() -> void:
 	await espera(30)
 	if a: confere("o bloco quebrado continua quebrado", J.m.pegar(a.x, a.y, a.z) != a.id, J.m.pegar(a.x, a.y, a.z))
 	confere("a obsidiana volta com o mundo reaberto", obsidiana.call(), J.m.pegar(novo.x, novo.y, novo.z))
+	Blocar.por(novo.x, novo.y, novo.z, 0) # já conferida: conforme onde o jogador para, ela tapava o trilho
 	confere("não cai pelo chão", absf(J.j.p.y - p.y) < 1, J.j.p)
 	await golpe()
 	await trilho()

@@ -21,7 +21,7 @@ Continuação de [paridade/mundo.md](../paridade/mundo.md). Tudo abaixo foi comp
 | Balanço das árvores no byte da face, peça sólida em 3 | igual | `mundo-malha.mjs`, byte a byte. Quem balança é o shader, da frente ar |
 | Mundo salvo na 1.57 e reaberto | igual | `mundo_antigo.gd`: 11 lugares, 99 chunks e 3.163 blocos construídos, com luz |
 | Entrada em parcelas da 1.60.1 | parcial (adaptado) | Só o limite de 2,5 ms por quadro; ver abaixo |
-| Aparência com as texturas novas | falta | Só depois de juntar com a frente ar: as texturas entram no meio da lista e deslocam os índices |
+| Aparência com as texturas novas | igual | Com as seis frentes juntas: floresta, duas minas e vulcão, contra o original, na ficha [ar](ar.md) |
 
 ## O que muda num mundo antigo
 
