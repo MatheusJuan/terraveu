@@ -1,13 +1,14 @@
 # Oficina de autômatos
 
-Frente 35, prefixo `OF_`. Mora em `src/frentes/35-oficina*`. Fora daí, só 9 linhas em `30-robos-b-sistema.js` e `30-robos-d-tela.js`. Zero bloco e zero textura.
+Frente 35, prefixo `OF_`. Mora em `src/frentes/35-oficina*`. Fora daí, ganchos curtos nos `30-robos*`: o botão direito da estação, o despertar e os números que uma especialização troca. Zero bloco e zero textura.
 
 | Arquivo | O que tem | Roda no Node |
 |---|---|---|
 | `35-oficina.nucleo.js` | os dois módulos, o registro e as duas receitas | sim |
-| `35-oficina-a-regras.js` | pesquisa, planta 5 × 5, os quatro encaixes de cada robô, percurso da garra, de que lugar é um baú | sim |
+| `35-oficina-a-regras.js` | pesquisa, planta 5 × 5, os quatro encaixes de cada robô, as especializações, percurso da garra, de que lugar é um baú | sim |
 | `35-oficina-b-modelos.js` | terminal, holograma, caderneta | |
 | `35-oficina-b2-mesa.js` | mesa, ponte, garra e bateria | |
+| `35-oficina-b3-pecas.js` | as dezoito peças e onde cada uma prende | |
 | `35-oficina-c-mundo.js` | módulos na estação, energia, estudo, registros | |
 | `35-oficina-c2-mesa.js` | montagem no mundo, conferência do material e desenho | |
 | `35-oficina-c3-despertar.js` | o primeiro dia do robô, na estação de energia | |
@@ -27,6 +28,13 @@ Frente 35, prefixo `OF_`. Mora em `src/frentes/35-oficina*`. Fora daí, só 9 li
 
 Uma entrada em `OF_MONTA`, com custo e juntas por encaixe, e os gestos em `OF_GESTOS`. O teste reprova se a soma não for a receita ou se faltar junta.
 
+## Especializações
+
+- **A tabela é `OF_ESP`**: preço, ganho, perda e o que muda. `RO_T(r)` devolve o tipo do robô já com a especialização; sem nenhuma, é o próprio `RO_TIPOS[r.t]`. **Nos ofícios, leia os números por `RO_T(r)`**, nunca direto da tabela dos tipos.
+- **`tempo`** multiplica a duração de uma ação, num ponto só: `RO_executar`.
+- **Na mesa**, o robô é o próprio item da mochila, em `m.robo`, com `passo: 4`. Esvaziar a mesa precisa limpar `m.robo`, senão ele se duplica.
+- **Especialização nova:** uma linha em `OF_ESP`, uma peça em `OF_PECAS` e uma medida em `oficio()`, contra o robô comum.
+
 ## Ferramentas
 
 ```
@@ -34,5 +42,5 @@ node teste-oficina.mjs regras                   só as contas, no Node
 node teste-oficina.mjs [parte...]               no Edge sem janela, pela trava; pede uns 2,7 GB livres
 QUAL=alta FOTOS=<pasta> node teste-oficina.mjs fotos
 node laboratorio/magias/montar.cjs galeria <pasta> oficina.html laboratorio/oficina/painel.js previa-oficina-p4
-node laboratorio/oficina/previa-teste.mjs <oficina.html> <pasta das fotos> comeco|fim
+node laboratorio/oficina/previa-teste.mjs <oficina.html> <pasta das fotos> comeco|fim|esp
 ```
