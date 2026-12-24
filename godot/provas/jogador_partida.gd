@@ -2,7 +2,7 @@ extends SceneTree
 # Partida longa pela cena principal, sem janela, a 60 quadros por segundo, para achar vazamento, queda e tela presa.
 #   node godot/ferramentas/vez.mjs leve provas/jogador_partida.gd -- <sorteio> <segundos> [só estas tarefas...]      (LIMITE=115 para partes de 100 s)
 # Cada parte passa por todas as tarefas em ordem sorteada, atravessa dois dias (o relógio do mundo corre mais), deixa o jogo salvar sozinho, e no fim salva, reabre e compara.
-const TAREFAS := ["andar", "correr", "minerar", "colocar", "fabricar", "comer", "telas", "lutar", "laser", "voar", "viajar", "morrer", "dormir", "derrubar"]
+const TAREFAS := ["andar", "correr", "minerar", "colocar", "fabricar", "comer", "telas", "lutar", "laser", "voar", "viajar", "morrer", "dormir", "derrubar", "reabrir", "menu"]
 const DURA := 5.0 # segundos por tarefa
 var ruins := 0
 var tarefa := ""
@@ -254,6 +254,7 @@ func roda(semente: String, segundos: float, so: Array) -> void:
 	var fim_tarefa := 0.0
 	var q := 0
 	var fila := []
+	var mortes := 0
 	anota(0)
 	while true:
 		var s := (Time.get_ticks_msec() - ini) / 1000.0
@@ -269,6 +270,13 @@ func roda(semente: String, segundos: float, so: Array) -> void:
 		q += 1
 		J.t += 2.0 / 60 / segundos if not J.dorme else 0.0 # dois dias por parte
 		await process_frame
+		if J.estado == "morto" and tarefa != "morrer" or tarefa == "morrer" and q > 90 and J.estado == "morto": # morreu lutando ou caindo
+			mortes += 1
+			Jogador_.renascer()
+		if tarefa in ["reabrir", "menu"] and q == 1:
+			await reabre(id, tarefa == "menu")
+			fim_tarefa = 0.0
+			antes = Time.get_ticks_usec()
 		var agora := Time.get_ticks_usec()
 		var ms := (agora - antes) / 1000.0
 		antes = agora
@@ -296,21 +304,42 @@ func roda(semente: String, segundos: float, so: Array) -> void:
 	anota((Time.get_ticks_msec() - ini) / 1000.0)
 	var dias: float = J.dia + J.t - dia0
 	# Salvar, reabrir e regravar tem de dar o mesmo arquivo.
+	tarefa = "fim"
 	confere_salvo(id)
 	await pronto("reabrir")
 	for i in 120: await process_frame
 	if not J.j.chao and not Blocos.NIVEL[Jogador_._em(J.j.p)]: print("  reaberto no ar: ", J.j.p)
 	anota((Time.get_ticks_msec() - ini) / 1000.0)
 	quem_tem_nos()
-	print("partida %s: %s | tarefas %s | %.1f dias, salvou sozinho %d vezes | faltas: %s" % [semente, "tudo certo" if not ruins else "%d ERROS" % ruins, feito, dias, salvou, ", ".join(Falta.vistas.keys())])
+	print("partida %s: %s | tarefas %s | %.1f dias, salvou sozinho %d vezes, morreu lutando %d | faltas: %s" % [semente, "tudo certo" if not ruins else "%d ERROS" % ruins, feito, dias, salvou, mortes, ", ".join(Falta.vistas.keys())])
 	Salvar.apagar(id)
 	J.id = null
 	cena.sair()
 	quit(1 if ruins else 0)
+
+# No meio da partida: salva, vai (ou não) ao menu, abre o mesmo mundo e confere que nada se perdeu.
+func reabre(id: String, pelo_menu: bool) -> void:
+	solta_tudo()
+	if J.tela: Tela_.fecharTela()
+	if pelo_menu:
+		Tela_.pausar()
+		if J.estado != "pausa": erro("menu: a pausa não abriu, estado %s" % J.estado)
+		Salvar.salvar()
+		var a = Salvar.ler("m:" + id)
+		Tela_.menuInicial()
+		for i in 240: await process_frame # quatro segundos de menu, com o cenário
+		if J.estado != "menu" or J.j != null: erro("menu: estado %s" % J.estado)
+		if not Salvar.carregar(id): erro("menu: não reabriu")
+		Salvar.salvar()
+		difere("menu", a, Salvar.ler("m:" + id))
+	else: confere_salvo(id)
+	await pronto("reabrir")
+	if J.estado != "jogo": Tela_.estado("jogo")
 
 func confere_salvo(id: String) -> void:
 	if not Salvar.salvar(): erro("não salvou")
 	var a = Salvar.ler("m:" + id)
 	if not Salvar.carregar(id): erro("não reabriu")
 	if not Salvar.salvar(): erro("não salvou de novo")
-	print("  reaberto: %d diferenças" % difere("mundo", a, Salvar.ler("m:" + id)))
+	var n := difere("mundo", a, Salvar.ler("m:" + id))
+	if n or tarefa == "fim": print("  reaberto: %d diferenças" % n)

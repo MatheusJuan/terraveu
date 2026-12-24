@@ -17,7 +17,7 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 
 ## Pela cena da alfa
 
-`provas/jogador_alfa.gd` abre a cena principal sem janela e joga por tecla e botão: criar, andar, pular, quebrar, recolher, colocar, ir a 200 blocos, com o chunk mexido saindo da memória, e voltar, salvar, reabrir, morrer e renascer. Só o renascer falha, pelo motivo da tabela. `provas/jogador_solto.gd` joga ao acaso por 900 quadros: em duas sementes, numa cópia com o conserto do carregamento, sem erro de script nem estado impossível, com 7 mortes, 35 trocas de bloco e até 23 criaturas. Sem o conserto a prova acusa logo na primeira morte. **Com imagem:** `provas/jogador_fotos.gd` tira doze fotos da jogada, com placa de vídeo. Vistos: HUD, contorno e lascas ao minerar, árvore do Véu tombando inteira, madeira no chão, baú abrindo, telas do baú e da mochila, laser, jetpack em terceira pessoa, fogo e tela de morte com o motivo. A última mostra o carregamento parado em 0% ao renascer. As fotos não foram postas lado a lado com o jogo original, e ninguém jogou ainda.
+`provas/jogador_alfa.gd` abre a cena principal sem janela e joga por tecla e botão: criar, andar, pular, quebrar, recolher, colocar, ir a 200 blocos, com o chunk mexido saindo da memória, e voltar, salvar, reabrir, morrer e renascer. Tudo certo. `provas/jogador_solto.gd` joga ao acaso por 900 quadros, sem erro de script nem estado impossível. **Com imagem:** `provas/jogador_fotos.gd` tira doze fotos da jogada, com placa de vídeo. Vistos: HUD, contorno e lascas ao minerar, árvore do Véu tombando inteira, madeira no chão, baú abrindo, telas do baú e da mochila, laser, jetpack em terceira pessoa, fogo e tela de morte com o motivo. As fotos não foram postas lado a lado com o jogo original, e ninguém jogou ainda.
 
 ## Itens
 
@@ -27,7 +27,7 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 | Jetpack, voo do construtor | igual | Mesmas cenas |
 | Ar, lava, fogo, espinheiro, fome, veneno, recuperação | igual | Mesmas cenas, com vida, fome e fôlego comparados |
 | `ferir`, `morrer`, armadura, dificuldade, `ganhar` | igual | 80 golpes sorteados; na cena, a tela de morte mostra o motivo |
-| `renascer` | parcial | Lugar, vida, fome, ar, fogo e veneno iguais. Na cena da alfa o mundo não volta a ficar pronto e o jogo congela: falta uma troca em `terreno.gd` (mundo) e outra em `alfa.gd` (coordenação), testadas numa cópia sobre a `fbc9524` e enviadas às duas |
+| `renascer` | igual | Lugar, vida, fome, ar, fogo e veneno. Na cena da alfa o carregamento reabre e o jogo segue |
 | `mirar`, `raioCaixa` | igual | 400 raios |
 | `tempoDe`, `colhe`, `faltaPara` | igual | 255 blocos com 14 ferramentas, módulos e talentos |
 | `quebrar`, `derrubar`, `quedas`, árvore do Véu, `parDe` | igual | Blocos trocados e itens que caem, com o sorteio fixo em dois valores |
