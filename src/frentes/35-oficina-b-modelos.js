@@ -28,7 +28,7 @@ function OF_desenhaTerminal(e, yaw, o, t) {
   }));
   // Imagem do autômato em estudo: cresce junta por junta, de baixo para cima, conforme o estudo anda.
   const s = o.estudo; if (!s) return; const k = 1 - s.resta / OF_PROJETOS[s.t].seg, G = prepararModelo(ESCULPIDOS['robo_' + s.t]), q = OF_boneco(s.t); q.yaw = 0; const fora = { ...G.pose(estadoVisual(q, 0, G.ritmo), q, t, G.por, G.M) }, js = Object.keys(G.juntas).filter(j => !fora[j]).sort((a, b) => G.M[a].elements[13] - G.M[b].elements[13]);
-  js.forEach((j, i) => { if (i / js.length > k) fora[j] = true; }); const holo = monta(M(), 0, .3 + Math.sin(t * 1.4) * .012, -.1, 0, t * .7, 0, .42, .42, .42); holo.premultiply(F.M.projetor).premultiply(base); desenharJuntas(G, holo, OF_LUZ, [.16, .95, .86, .75 + Math.sin(t * 9) * .06], fora);
+  js.forEach((j, i) => { if (i / js.length > k) fora[j] = true; }); const holo = monta(M(), 0, .3 + Math.sin(t * 1.4) * .012, -.1, 0, t * .7, 0, .42, .42, .42); holo.premultiply(F.M.projetor).premultiply(base); desenharJuntas(G, holo, OF_LUZ, [.05, .34, .33, .22 + Math.sin(t * 9) * .03], fora);
 }
 // Robô de mentira, só para posar: pousado e quieto, como na estação dele.
 const OF_bonecos = {}; const OF_boneco = (t, est = 'esperando', onde = '') => { const b = OF_bonecos[t + onde] ||= { t, k: 'of', e: [0, 0, 0], p: [.5, RO_PISO, .5], yaw: 0, bat: 50, vida: 24, slots: [], cel: [null], tarefa: null, lig: true, op: {}, falta: [], agua: 0, _: { pensa: 0, s: 1.3 } }; b.est = est; return b; };
