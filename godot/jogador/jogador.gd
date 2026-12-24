@@ -276,6 +276,7 @@ static func gastar(q: float) -> void:
 	if not J.criativo: J.j.exa += q * (1 - Base.tal("folego") * .08)
 
 static func ferir(d: float, motivo: String, kx := 0.0, kz := 0.0, direto := false) -> void:
+	if Fenix.FX_protege(motivo): return # a Pluma acesa segura o que vem do fogo (src/frentes/60-fenix-z.js:16)
 	var j: Dictionary = J.j
 	if J.criativo or J.estado == "morto" or j.get("inv0", 0.0) > 0 or (J.dorme and not direto) or J.foto: return
 	j.inv0 = .55
@@ -315,6 +316,8 @@ static func morrer(motivo: String) -> void:
 	J.pesca = null
 	motivoMorte = "Você %s. Seus itens ficam no local por 5 minutos, e o nível caiu pela metade." % motivo
 	Tela_.estado("morto")
+	var frase = Tela_.S("#morte p")
+	if frase: frase.texto = motivoMorte
 	j.xp = 0
 	j.nivel = floori(j.nivel / 2.0)
 	j.pontos = mini(j.pontos, j.nivel)

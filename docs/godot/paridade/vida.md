@@ -14,6 +14,7 @@ Original: criaturas de `src/jogo.js`, `src/frentes/10-fauna*`, `src/frentes/50-b
 | Serpente | `... leve provas/vida_serpente.gd` |
 | Juntas de todos os modelos | `... leve roteiros/conferir_modelos.gd` |
 | Na alfa de verdade | `... leve provas/vida_alfa.gd` |
+| Foto dos dois lados | `node godot/ferramentas/vez.mjs tela "node godot/vida/lado.mjs"`: folha em `godot/saida/vida/lado.jpg` e diferença em `diferenca.json` |
 
 O gabarito roda o jogo original no Node, com sorteio de semente fixa e as contas em 32 bits. O Godot refaz a mesma cena e compara posição, giro, vida, golpe, dano, sons pedidos, itens e **quantos sorteios foram feitos**. Trocar dois números de propósito derrubou 6 de 16 cenas: a prova pega erro.
 
@@ -30,17 +31,29 @@ O gabarito roda o jogo original no Node, com sorteio de semente fixa e as contas
 | Busca própria de eremita, morcego, sanguessuga e serpente | igual | Nas mesmas levas. A serpente quase não aparece nelas: depende de tempo no mar |
 | `povoarSumidouro` (Lúmias) | igual | Nas mesmas levas, dentro de um sumidouro |
 | Fujão que brota de um cogumelo do mundo | igual | 52 fujões em 252 cogumelos de três lugares: os mesmos blocos nos dois |
-| Peixes, aves e criação: regra | de ofícios | Ver `oficios.md`. Aqui, `BI_ondeLume`, `BI_pescouLume` e o desenho |
+| Peixes, aves e criação: regra | de ofícios | Ver `oficios.md`. Daqui são só `BI_ondeLume` e `BI_pescouLume` |
+| Desenho dos cardumes e das aves | parcial | Mesma conta do original, sem comparação de imagem |
 | Modelos: forma, textura, juntas | igual | Os 24 GLB desta frente, em cinco instantes de cada clipe, a menos de 2 mm. Na salamandra assustada a labareda difere em até 2 cm |
 | `Boneco`: clipe por estado | igual | 55 estados das 25 criaturas com modelo tocam o clipe certo |
 | Corpo da serpente pelo rastro | igual | Gomo a gomo contra a pose do jogo, 0,1 mm |
-| Cabeça da coruja que acompanha quem passa | parcial | Portada, sem comparação de imagem |
+| Cabeça da coruja | igual | Na foto, tanto a varredura solta quanto a virada para quem passa |
 | Encolher de dor e o vermelho de quem apanha | igual | A diferença de cada junta vem da pose do jogo (`node godot/vida/dor.mjs`), somada ao clipe |
 | Pose misturada | parcial | Um clipe por estado, com transição de 0,16 s |
 | Chicote do cipó no alcance da presa | parcial | Três alcances gravados (2,2, 3,2 e 4,2 blocos), e não o exato |
-| Bolim tosado e os três cogumelos do fujão | parcial | Juntas ligadas pelo código, sem comparação de imagem |
-| As 30 criaturas vivas na alfa | igual * | `provas/vida_alfa.gd`: nascem, andam, são feridas, morrem e soltam itens no mundo de verdade, sem erro de script. As 26 fotografadas no terreno e conferidas a olho (`provas/vida_foto.gd`). O asterisco: falta a foto lado a lado com o jogo |
+| Bolim tosado e os três cogumelos do fujão | igual | Os quatro na foto |
+| Asa e nadadeira que acendem contra o sol | igual | Mariposa, morcego e serpente na foto. A junta espelhada mostra a face de dentro, como no jogo |
+| As 30 criaturas vivas na alfa | igual | `provas/vida_alfa.gd`: nascem, andam, são feridas, morrem e soltam itens no mundo de verdade, sem erro de script |
+| Aparência das 26 | igual | 30 fotos aos pares, com mesmo ponto, câmera, hora e instante da pose: forma, cor, textura, luz e pose batem a olho. Os quatro do Véu não foram fotografados aqui |
 | Sons das criaturas | depende do som | Pedidos com os números do original |
+
+## O que a foto ainda mostra de diferente
+
+Nas 30 fotos, a claridade média é a mesma (132,8 no jogo e 133,0 no Godot). A diferença média por pixel é de 7,1 em 255 no meio da foto, onde está a criatura, e de 4,6 no resto. A olho sobram duas coisas, que vêm do cenário comum e não das criaturas:
+
+- o clarão em volta do que tem luz própria é um pouco mais fraco, como no olho do lobo;
+- a sombra no chão tem a borda um pouco mais dura.
+
+A nadadeira da serpente e a boca do lobo aparecem em outro ponto do movimento. É da foto: o jogo fica parado no mesmo instante do golpe por 90 quadros, e o clipe passa por ele andando.
 
 ## Custo
 

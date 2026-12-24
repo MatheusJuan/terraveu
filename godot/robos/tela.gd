@@ -1,6 +1,6 @@
 class_name RoTela
 # Porte de src/frentes/30-robos-d-tela.js: a tela do robô. O HTML é o do jogo; quem desenha é a página da frente tela.
-static var _ligou = null
+static var _ligou := 0 # a página já ligada, pelo número: objeto da página preso aqui derruba o Godot ao fechar
 
 # ---------- a página ----------
 static func pagina(): return Tela_.pagina
@@ -9,10 +9,10 @@ static var _achados := {}
 static func q(s: String):
 	if not Tela_.pagina: return null
 	if s.begins_with("#"): return Tela_.pagina.q(s)
-	var e = _achados.get(s)
+	var e = _achados[s].get_ref() if _achados.has(s) else null
 	if e == null or not e.pag:
 		e = Tela_.pagina.q("#tela").achar(s)
-		_achados[s] = e
+		if e: _achados[s] = weakref(e)
 	return e
 static func todos(s: String) -> Array: return Tela_.pagina.q("#tela").achar_todos(s) if Tela_.pagina else []
 static func esc(t) -> String: return str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
@@ -20,8 +20,8 @@ static func icone(k: String) -> String: return "icone:" + k
 # Liga os cliques das três telas uma vez em cada página.
 static func liga() -> void:
 	var t = q("#tela")
-	if t == null or is_same(_ligou, t): return
-	_ligou = t
+	if t == null or _ligou == t.get_instance_id(): return
+	_ligou = t.get_instance_id()
 	pagina().ouvir(t, "click", _clique)
 	pagina().ouvir(t, "click", OfTela.clique)
 	# Antes do tratamento comum: o que não pode entrar no robô e o Shift + clique da mochila para ele.
@@ -164,7 +164,7 @@ static func _clique(ev: Dictionary) -> void:
 		r.lig = not r.lig
 		_recomeca(r)
 	if f == "op": escolhe(r, b.pai.dado("op-robo"), str(b.dado("v")))
-	RoSom.tom(420, 640, .07, .14)
+	Som.tom(420, 640, .07, .14)
 	RO_atualizar()
 static func _recomeca(r: Dictionary) -> void:
 	r.tarefa = null
@@ -203,7 +203,7 @@ static func _aperta(ev: Dictionary) -> void:
 		var n: int = Itens.guardar(r.cel if s.k == "celula" and not r.cel[0] else r.slots, s)
 		if n: s.n = n
 		else: J.j.inv[i] = null
-		RoSom.tom(380, 460, .04, .1)
+		Som.tom(380, 460, .04, .1)
 	J.mudou = true
 	Tela_.atualizarTela()
 	RO_atualizar()

@@ -27,10 +27,10 @@ static func todos(s: String) -> Array[Elem]: # os de dentro de #tela, que é ond
 # Espaços e receitas, procurados uma vez por tela montada: atualizarTela() passa por eles quatro vezes por segundo.
 static var _achados := {}
 static func _guardados(s: String) -> Array:
-	var l: Array = _achados.get(s, [])
-	if l.is_empty() or not l[0].pag or not l[-1].pag:
-		l = todos(s)
-		_achados[s] = l
+	var g = _achados.get(s) # [lista, versão da página quando não havia nenhum]
+	if g and (g[0].is_empty() and g[1] == pagina.versao or g[0] and g[0][0].pag and g[0][-1].pag): return g[0]
+	var l := todos(s)
+	_achados[s] = [l, pagina.versao]
 	return l
 static func esc(t) -> String: return Elem.esc(t)
 static func num(v) -> String: # número como o JavaScript escreve
@@ -47,6 +47,24 @@ static func _poe(e: Elem, h: String) -> void: # só toca no que mudou
 	if e and e.dado("h") != h:
 		e.dado("h", h)
 		e.html = h
+
+# Lista comprida: o que aparece entra já, o resto nos quadros seguintes. Montar tudo de uma vez engasga a abertura.
+static var _restos := [] # [elemento, partes que faltam, quantas por quadro, o que fazer com cada leva]
+static func _aos_poucos(e: Elem, partes: Array, ja: int, cada: int, depois := Callable()) -> void:
+	_restos = _restos.filter(func(r): return r[0] != e and r[0].pag)
+	if pagina.parado: ja = partes.size() # nas provas, tudo de uma vez
+	e.juntar("".join(partes.slice(0, ja)))
+	if partes.size() > ja: _restos.append([e, partes.slice(ja), cada, depois])
+static func _completa() -> void:
+	if _restos.is_empty(): return
+	var r: Array = _restos[0]
+	if not r[0].pag:
+		_restos.pop_front()
+		return
+	r[0].juntar("".join(r[1].slice(0, r[2])))
+	r[1] = r[1].slice(r[2])
+	if r[3].is_valid(): r[3].call()
+	if r[1].is_empty(): _restos.pop_front()
 
 # Chamado uma vez pela cena principal, antes do menu.
 static func monta(cena: Node) -> void:
@@ -371,16 +389,20 @@ static func listarReceitas():
 	if not gs.has(grupo): grupo = gs[0]
 	S("#tela .grupos").html = "".join(gs.map(func(g): return '<button data-grupo="%s" class="%s">%s</button>' % [g, "on" if g == grupo and busca == "" else "", g]))
 	var b := semAcento(busca.strip_edges())
-	var h := ""
+	var h := []
 	var baus := Receitas.bausPerto()
 	for i in receitas.size():
 		var r: Dictionary = receitas[i]
 		if not Receitas.pode(r) or r.get("oculta") and not Receitas.temTudo(r.usa, baus): continue
 		if not (semAcento(itens[r.k].n).contains(b) if b else r.grupo == grupo): continue
-		h += '<button class="rec" data-r="%d"><img src="%s" alt=""><span><strong>%s%s</strong><span class="usa">%s</span></span><i>Criar</i></button>' % [i, ico(r.k), itens[r.k].n, " <small>× %s</small>" % num(r.n) if r.n > 1 else "", usaHtml(r.usa)]
+		h.append('<button class="rec" data-r="%d"><img src="%s" alt=""><span><strong>%s%s</strong><span class="usa">%s</span></span><i>Criar</i></button>' % [i, ico(r.k), itens[r.k].n, " <small>× %s</small>" % num(r.n) if r.n > 1 else "", usaHtml(r.usa)])
 	var n := baus.size()
 	_achados.erase(".rec")
-	S("#tela .receitas").html = ('<p class="dica estoque">Contando %d baú%s por perto.</p>' % [n, "s" if n > 1 else ""] if n else "") + (h if h else '<p class="dica">Nenhuma receita com esse nome.</p>')
+	var lista := S("#tela .receitas")
+	lista.html = ('<p class="dica estoque">Contando %d baú%s por perto.</p>' % [n, "s" if n > 1 else ""] if n else "") + ("" if h else '<p class="dica">Nenhuma receita com esse nome.</p>')
+	_aos_poucos(lista, h, 6, 3, func():
+		_achados.erase(".rec")
+		atualizarTela())
 	atualizarTela()
 
 static func acaoTela(a = null):
@@ -463,7 +485,7 @@ static func atualizarTela():
 		sup.texto = num(j.pontos)
 	var pt := S("#tela .pontos")
 	if pt: _poe(pt, "<b>%d</b>%s · cada nível dá 1" % [j.pontos, "ponto disponível" if j.pontos == 1 else "pontos disponíveis"])
-	for e in todos(".cartao"):
+	for e: Elem in _guardados(".cartao"):
 		var k: String = e.dado("cartao")
 		var n := Base.tal(k)
 		var q: Dictionary = T.TAL[k]
@@ -686,6 +708,7 @@ static func hud():
 # A cada quadro: a força do estilingue e a cortina da carga. O resto da HUD anda em hud(), 12 vezes por segundo.
 static func quadro() -> void:
 	if not pagina: return
+	_completa()
 	if not J.j: CenaMenu.quadro()
 	CenaMenu.anima()
 	var fo := S("#forca")
@@ -694,14 +717,11 @@ static func quadro() -> void:
 		var f: float = Laco.tente(Jogador_, "forcaTiro")
 		fo.est("--v", snappedf(f, .01))
 		fo.classe("cheio", f >= 1)
-	if J.chegada and not J.pronto and S("#carga").oculto: # viagem: a mesma tela de carga, com outro texto
-		cobrirCarga()
-		S("#carga p").texto = "Viajando"
+	if not J.pronto: J.quadrosProntos = 0 # também na viagem, que volta à carga sem passar por cobrirCarga
 	if J.j and J.pronto and J.cheio:
 		J.quadrosProntos += 1 # alguns quadros desenhados atrás da tela: shaders e sombras ficam prontos antes de ela sair
-		if J.quadrosProntos == 12:
-			if J.j.get("capPend"): cairCapsula()
-			abrirCortina()
+		if J.j.get("capPend"): cairCapsula() # tenta até haver chão carregado em volta
+		if J.quadrosProntos == 12: abrirCortina()
 
 # ---------- bússola ----------
 # +x é o leste (onde o sol nasce), então o norte é -z. Ângulos em graus, no sentido horário.
@@ -746,8 +766,7 @@ static func bussola():
 	var rumo: float = -rad_to_deg(j.yaw)
 	for i in marcas.size():
 		var r := volta(i * 15 - rumo)
-		marcas[i].oculto = absf(r) > 95
-		if absf(r) <= 95: marcas[i].est("left", "%.2f%%" % (50 + r / 90 * 50))
+		marcas[i].est("left", "%.2f%%" % (50 + r / 90 * 50) if absf(r) <= 95 else "-50%") # fora da faixa, o recorte esconde
 	var fg := S("#rumoFogos")
 	var marcadas: Array = j.fogueiras.duplicate()
 	var fav = Mercado.favorito()
@@ -859,8 +878,9 @@ static func telaDiario():
 		if not J.j.diario.has(k): return '<article class="bicho oculto" data-bicho="%s"><img src="%s" alt=""><div><strong>???</strong><small>Ainda não encontrado</small></div><p>Onde procurar: %s.</p></article>' % [k, retrato(k, true), b[1].to_lower()]
 		var d: Dictionary = J.j.diario[k]
 		return '<article class="bicho" data-bicho="%s"><img src="%s" alt=""><div><strong>%s</strong><small>Visto no dia %s · %s</small><small>Vida %s%s · vencidos %s</small></div><p>%s <span style="color:var(--fraco)">%s.</span></p><div class="usa">%s</div></article>' % [k, retrato(k), m.n, num(d.dia), d.lugar, num(m.vida), " · dano " + num(m.dano) if m.get("dano") else "", num(d.vencidos), b[0], b[1], "".join(m.cai.map(func(c): return '<span><img src="%s" alt="">%s</span>' % [ico(c[0]), itens[c[0]].n]))]
-	var bloco := func(titulo: String, mau: bool) -> String: return "<h3>%s</h3>" % titulo + "".join(MOB.keys().filter(func(k): return (true if MOB[k].get("mau") else false) == mau).map(cartao))
-	S("#tela").html = '<div class="painel diario"><header class="topo-tela"><h2>Diário</h2><span>%d de %d encontrados · <kbd>J</kbd> fecha</span><button class="fechar" data-acao="fechar">✕</button></header>' % [vistos, MOB.size()] + telaManual() + txt(Oficios.telaMissoes()) + txt(Fazenda.telaPlantio()) + bloco.call("Animais", false) + bloco.call("Criaturas do véu", true) + "</div>"
+	var bloco := func(titulo: String, mau: bool) -> Array: return ["<h3>%s</h3>" % titulo] + MOB.keys().filter(func(k): return (true if MOB[k].get("mau") else false) == mau).map(cartao)
+	S("#tela").html = '<div class="painel diario"><header class="topo-tela"><h2>Diário</h2><span>%d de %d encontrados · <kbd>J</kbd> fecha</span><button class="fechar" data-acao="fechar">✕</button></header>' % [vistos, MOB.size()] + telaManual() + txt(Oficios.telaMissoes()) + "</div>"
+	_aos_poucos(S("#tela .painel"), [txt(Fazenda.telaPlantio())] + bloco.call("Animais", false) + bloco.call("Criaturas do véu", true), 0, 3)
 
 # ---------- menus (menus.gd) ----------
 static func montarHistorico(): Menus.montarHistorico()

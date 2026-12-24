@@ -2,14 +2,15 @@ class_name Terreno
 extends Node3D
 # Mostra o mundo em volta do jogador, como chunks() em src/jogo.js: gera por distância, acende, malha e solta o que ficou longe. Gerar, malhar e o relevo distante andam em outras linhas de execução.
 
-signal pronto # tudo o que se vê tem malha, e a placa já desenhou alguns quadros
+signal pronto # tudo o que se vê tem malha e a placa já desenhou alguns quadros; ou a carga parou, e abre com o que houver em volta
 var mundo := Mundo.new()
 var dist := 7 # chunks à vista
 var mato := true
 var alcance := 304.0 # até onde vai o relevo distante
 var ed := {} # Vector2i → { posição no chunk: bloco }: só para quem não usa J (a POC); no jogo valem as trocas de J.ed
 var cheio := false # tudo o que está à vista já tem malha
-var medidas := {"ler": 0.0, "lidos": 0, "refazer": 0.0, "refeitos": 0, "espera": 0.0} # em ms
+var medidas := {"ler": 0.0, "lidos": 0, "acender": 0.0, "malhar": 0.0, "malhados": 0, "refazer": 0.0, "refeitos": 0, "espera": 0.0} # em ms
+var paciencia := 20000 # ms sem avanço na carga até abrir mesmo incompleto
 var _g: GeradorMundo
 var _livres := [] # geradores nativos parados: cada um serve a uma linha por vez
 var _centro := Vector2i(9999, 9999)
@@ -22,6 +23,8 @@ var _tranca := Mutex.new()
 var _pedido := {} # Vector2i → instante em que a edição pediu malha nova
 var _abriu := false
 var _quadros := 0
+var _carga := 0.0
+var _carga_em := 0 # quando a carga andou pela última vez
 var _longe := Node3D.new()
 var _hor := {} # onde o relevo distante foi feito: x, z, dist, alcance
 var _hor_pede := false
@@ -31,6 +34,7 @@ const MATERIAL := ["terreno", "planta", "planta", "planta", "agua", "agua"]
 
 func _ready() -> void:
 	Blocos.carregar()
+	_carga_em = Time.get_ticks_msec()
 	_g = J.g if J.g is GeradorMundo and mundo == J.m else GeradorMundo.new(100, 4)
 	add_child(_longe)
 
@@ -55,6 +59,8 @@ func atualizar(p: Vector3) -> void:
 	var max_mal := 6 if _abriu else 16
 	var tudo := 0
 	var feito := 0
+	var gerado := 0
+	var nove := 0 # o chunk do jogador e os oito em volta
 	for k in _lista: # da mais perto para a mais longe
 		var perto := Vector2(k - c).length() <= dist + .5
 		tudo += int(perto)
@@ -64,17 +70,36 @@ func atualizar(p: Vector3) -> void:
 				_gerando[k] = true
 				_tarefas.append(WorkerThreadPool.add_task(_gera.bind(k)))
 			continue
-		if perto and q.no: feito += 1
+		gerado += int(perto)
+		if perto and q.no:
+			feito += 1
+			nove += int(Vector2(k - c).length() < 1.5)
 		if q.suja and not q.refazendo and perto and _malhando < max_mal and _vizinhos(k): _manda(q, urgente and q.no != null)
 	if not _hor_pede and (not _hor or _hor.dist != dist or _hor.alcance != alcance or Vector2(p.x - _hor.x, p.z - _hor.z).length() > 16):
 		_hor = {"x": p.x, "z": p.z, "dist": dist, "alcance": alcance}
 		_hor_pede = true
 		_tarefas.append(WorkerThreadPool.add_task(_horizonte.bind(p.x, p.z, alcance, dist * 16 - 40.0)))
 	Malhas.materiais.longe.set_shader_parameter("uCorte", Vector3(c.x, c.y, dist + .5))
-	cheio = feito == tudo and _longe.get_child_count() > 0
-	if _abriu: return
-	if mundo == J.m: J.cargaV = maxf(J.cargaV if J.cargaV else 0.0, float(feito) / maxi(1, tudo)) # o que a tela de carga mostra
-	if cheio: _quadros += 1
+	var hor := _longe.get_child_count() > 0
+	cheio = feito == tudo and hor
+	if not _abriu: _confere_carga(1.0 if cheio else (gerado + feito * 2 + (tudo * .15 if hor else 0.0)) / (tudo * 3.15), nove == 9)
+
+# Quem renasce ou viaja põe J.pronto em falso: a carga recomeça em volta do lugar novo e avisa de novo por `pronto`.
+func recarregar() -> void:
+	_abriu = false
+	_quadros = 0
+	_carga = 0.0
+	_carga_em = Time.get_ticks_msec()
+func aberto() -> bool: return _abriu
+
+# conferirCarga() de src/jogo.js
+func _confere_carga(v: float, da_para_pisar: bool) -> void:
+	var agora := Time.get_ticks_msec()
+	if v > _carga:
+		_carga = v
+		_carga_em = agora
+	if mundo == J.m: J.cargaV = _carga # o que a tela de carga mostra
+	_quadros = _quadros + 1 if cheio or da_para_pisar and agora - _carga_em > paciencia else 0
 	if _quadros >= 12: # sombras e shaders ficam prontos atrás da cortina
 		_abriu = true
 		pronto.emit()
@@ -211,7 +236,9 @@ func _entra(r: Dictionary) -> void:
 		for i: int in t:
 			r.b[i] = t[i]
 			if t[i]: r.topo = maxi(r.topo, i >> 8)
+	var ini := Time.get_ticks_usec()
 	mundo.entrar(k.x, k.y, r.b, r.topo).suja = true
+	medidas.acender += (Time.get_ticks_usec() - ini) / 1000.0
 
 func _peca(m: ArrayMesh, sombra: bool) -> MeshInstance3D:
 	var i := MeshInstance3D.new()
@@ -224,6 +251,8 @@ func _instala(r: Dictionary) -> void:
 	var k := Vector2i(q.cx, q.cz)
 	q.refazendo = false
 	_malhando -= 1
+	medidas.malhar += r.ms
+	medidas.malhados += 1
 	if _pedido.has(k):
 		medidas.refazer += r.ms
 		medidas.refeitos += 1

@@ -41,9 +41,10 @@ A luta usa o mesmo mundo, o mesmo sorteio e o mesmo jogador roteirizado dos dois
 | Fênix: pose e brasa | igual | 121 juntas em 24 instantes, sem diferença |
 | Fênix: garras e limite da cratera | igual | 81 garras e 300 pontos |
 | Fênix: duas quedas, pluma, cratera que se apaga | igual | `magia_salva.gd` |
-| Pluma: 45 s acesa, 90 s fria | parcial | Acende pelo botão direito, e a conta está provada. **Fogo e lava ainda ferem com ela acesa:** falta `Jogador_.ferir` começar com `if Fenix.FX_protege(motivo): return`, pedido à frente jogador e à coordenação. `magia_junto.gd` reprova até lá |
-| Aparência do Observatório, do Guardião e das magias | igual | Onze fotos na cena principal, no mesmo lugar e com as mesmas câmeras das aprovadas. Em seis delas, medidas no miolo sem HUD: diferença média de 4,5 a 8,8 em 255, e cor média a no máximo 4 em cada canal. O que sobra é partícula, sorteio da magia e a floresta ao longe, que mudou na 1.57. Em primeira pessoa, seis fotos olhadas, sem par no original |
-| Aparência da Fênix, do ovo, do magma e do fogo | parcial | Quatro fotos na cratera de verdade, comparadas a olho com o vídeo aprovado, sem a mesma câmera |
+| Pluma: 45 s acesa, 90 s fria | igual | Acende pelo botão direito. Pelo `Jogador_.ferir` de verdade: acesa, fogo e lava não ferem e mordida fere; fria, o fogo volta a ferir |
+| Aparência do Observatório, do Guardião e das magias | igual | Onze fotos na cena principal, no mesmo lugar e com as mesmas câmeras das aprovadas. Seis medidas no miolo sem HUD: diferença média de 3,5 a 7,6 em 255, e cor média a no máximo 4 em cada canal (a 1, à noite). O que sobra é partícula, sorteio da magia e a floresta ao longe, que mudou na 1.57. Em primeira pessoa, seis fotos olhadas, sem par no original |
+| Aparência da Fênix, do ovo, do magma e do fogo | parcial | Três vistas com câmera e hora das aprovadas: cor média a no máximo 9 em 255. A diferença ponto a ponto não serve de medida, porque o voo é sorteado e a ave está noutro lugar |
+| Sinal da cratera de longe: brasa, fumaça e garras de pedra | parcial | Vista de 138 blocos, com a câmera do vídeo aprovado, comparada a olho |
 | Observatório e cratera no mundo gerado | igual | Semente 2024: mesmo lugar, e nenhum bloco diferente em 3,9 milhões. Dois cliques com o botão direito no selo chamam o Guardião; chegar ao ninho acorda a Fênix |
 | Robô não minera nas arenas do Guardião e da Fênix | igual | `Chefes.CH_arenaEm` responde sim no Observatório e na cratera, e não a 200 blocos |
 | Fechar o programa no meio da luta | igual | `magia_junto.gd` fecha com o Guardião e um portal vivos, sem cair |
