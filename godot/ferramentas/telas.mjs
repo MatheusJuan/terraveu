@@ -9,7 +9,9 @@ const BOTOES = { mundos: '<button class="op" data-faz="importar">Importar mundos
 const fonte = fs.readFileSync(path.join(RAIZ, 'src/pagina.html'), 'utf8'), corpo = fonte.replace(/^[\s\S]*?(?=<body)/, '').replace(/<\/body>[\s\S]*$/, '').replace(/data:image\/[^"')\s]+/, 'estudio').replace('@@LOGO@@', 'logo').replace('id="abLogo"', 'id="abLogo" src="logo"').replace('id="logo"', 'id="logo" src="logo"').replace(/<script[\s\S]*?<\/script>/g, '')
   // O que o programa acrescenta à página (desktop/ponte.cjs), no mesmo lugar.
   .replace(/(id="mundos"[\s\S]*?)(<button class="op" data-ir="inicio">)/, (_, a, b) => a + BOTOES.mundos + b).replace('<button id="versao"', x => BOTOES.sair + x);
-const pagina = (css, mais = {}) => gravar('tela/pagina.json', JSON.stringify({ css: css.replaceAll(PONTE_CSS, '') + PONTE_CSS, corpo, mudancas: fs.readFileSync(path.join(RAIZ, 'CHANGELOG.md'), 'utf8'), ...mais }));
+// A edição Godot tem numeração e histórico próprios. A versão da origem, que vai nos saves, é outra: Dados VERSAO.
+const MUDANCAS = fs.readFileSync(path.join(RAIZ, 'godot/CHANGELOG.md'), 'utf8');
+const pagina = (css, mais = {}) => gravar('tela/pagina.json', JSON.stringify({ css: css.replaceAll(PONTE_CSS, '') + PONTE_CSS, corpo, mudancas: MUDANCAS, ...mais }));
 // Textos e tabelas das telas, já com as contas feitas: o que no jogo é função de um número pequeno vira lista.
 async function tabelas() {
   const T = await jogoNoNode(), a = x => T.avalia(x), TAL = a('TAL'), t = {};
@@ -30,7 +32,7 @@ if (process.argv.includes('--pagina')) { console.log(await tabelas(), 'tabelas')
 const FOTOS = process.argv.includes('--fotos'), TAMANHOS = [[1280, 720], [1920, 1080]];
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'terraveu-telas-')), jogo = path.join(pasta, 'jogo.html'); process.on('exit', () => fs.rmSync(pasta, { recursive: true, force: true }));
 execFileSync(process.execPath, [path.join(RAIZ, 'montar.cjs'), jogo], { windowsHide: true });
-{ const h = fs.readFileSync(jogo, 'utf8'), i = h.lastIndexOf('</script>'); fs.writeFileSync(jogo, h.slice(0, i) + '\n;window.AV=x=>eval(x);\n' + h.slice(i)); }
+{ const h = fs.readFileSync(jogo, 'utf8').replace(/(<script type="text\/markdown" id="mudancas">)[\s\S]*?(<\/script>)/, (_, a, b) => a + '\n' + MUDANCAS + b), i = h.lastIndexOf('</script>'); fs.writeFileSync(jogo, h.slice(0, i) + '\n;window.AV=x=>eval(x);\n' + h.slice(i)); }
 
 // Roda dentro da página. AV('nome') enxerga qualquer nome do jogo.
 const DENTRO = String.raw`
