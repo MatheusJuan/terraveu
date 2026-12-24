@@ -41,6 +41,8 @@ h2{font-size:17px;font-weight:650;margin-bottom:12px}
 #perigo i{position:absolute;left:-13px;top:-9px;width:26px;height:18px;background:#ff4d55;clip-path:polygon(50% 0,100% 100%,50% 70%,0 100%);filter:drop-shadow(0 0 5px rgba(255,40,50,.8));transform-origin:13px 9px}
 #rumoMobs i{position:absolute;top:19px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#ff4d55;box-shadow:0 0 6px #ff4d55}
 [data-estado=tela] #perigo{display:none}
+#recarga{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;pointer-events:none;background:conic-gradient(#ffd27a var(--p,0%),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(closest-side,transparent 78%,#000 80%);mask:radial-gradient(closest-side,transparent 78%,#000 80%)}
+[data-estado=tela] #recarga,[data-estado=morto] #recarga,[data-estado=pausa] #recarga,.vistaFrente #recarga{display:none}
 #mira.falta{border-color:transparent;box-shadow:none}
 #mira.falta:after{content:"✕";inset:-7px;background:none;display:grid;place-items:center;font:700 26px/1 system-ui;color:#ff6b6b;text-shadow:0 0 3px #101722,0 1px 3px #101722}
 #mira.falta:before{content:attr(data-falta);position:absolute;top:26px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:4px 10px;border-radius:8px;background:rgba(16,23,34,.78);color:#ffd0d0;font-size:13px}
@@ -411,7 +413,7 @@ window.estudio = new Promise(fim => {
 <div id="hud">
   <div id="queima" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div id="bussola" aria-label="Bússola" hidden><div id="rumos"></div><div id="rumoFogos"></div><div id="rumoMobs"></div><div id="rumoCama" hidden><svg viewBox="0 0 24 14" width="20" height="12" aria-hidden="true"><path d="M1 0h2v7h9V3h9a3 3 0 0 1 3 3v8h-2v-3H3v3H1z" fill="currentColor"/><circle cx="7" cy="4.5" r="2.5" fill="currentColor"/></svg><span></span></div></div>
-  <div id="jatofx"></div><div id="letreiros"></div><div id="chefe" hidden><span>Guardião do Véu</span><i></i></div><div id="mira"></div><div id="perigo"></div><div id="forca" hidden></div><div id="calor" hidden><i></i><b></b><u></u><span>R</span></div><div id="nome"></div>
+  <div id="jatofx"></div><div id="letreiros"></div><div id="chefe" hidden><span>Guardião do Véu</span><i></i></div><div id="mira"></div><div id="recarga" hidden></div><div id="perigo"></div><div id="forca" hidden></div><div id="calor" hidden><i></i><b></b><u></u><span>R</span></div><div id="nome"></div>
   <div id="topo"><div id="relogio"></div><div class="etiqueta"><span id="lugar"></span><span id="clima"></span></div></div>
   <div id="pescaria" hidden><b></b><div class="trilho"><div class="zona"></div><div class="isca"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 3l6 5-6 5zM6 8c3-6 12-7 17 0-5 7-14 6-17 0z" fill="currentColor"/></svg></div></div><div class="medida"><i></i></div><small>Segure o botão do mouse</small></div><div id="passo"></div><div id="recado" role="status"></div><div id="info" hidden></div>
   <div id="aviso" hidden>Não foi possível salvar: o armazenamento do navegador está cheio ou bloqueado.</div>
@@ -466,6 +468,19 @@ window.estudio = new Promise(fim => {
 Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acrescente uma versão no topo e monte o jogo de novo (`node montar.cjs`).
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
+
+## 1.58.0 | 24/12/2026 | Golpes com peso
+
+### Adicionado
+- Cada arma tem movimentos próprios, que se alternam: golpe de lado, revés, por cima, estocada e soco. No ar, caindo, o golpe é sempre por cima.
+- Todo golpe de arma branca tem tempo de recuperação, mostrado num arco em volta da mira: mão 0,5 s, lâmina 0,7 s, picareta, pá e enxada 0,9 s, machado 1,1 s.
+- O dano sai quando a arma chega, depois do preparo; as armas pesadas demoram mais.
+
+### Ajustado
+- Lâminas, machados e a Presa do Sandworm causam mais dano, para acompanhar o ritmo novo.
+- Força: agora dá +6% de dano e −6% de recuperação por nível. Continua sem valer para a multiferramenta.
+- Ferramentas começam mais lentas e cada material é um salto que se sente. Cavar e cortar com a mão ficou mais demorado.
+- Ferramentas fabricadas rendem 15% mais que o mesmo nível da multiferramenta, mas continuam quebrando.
 
 ## 1.57.1 | 24/12/2026 | Covis de chefe consertados
 
@@ -1434,7 +1449,7 @@ frente({ nome: 'fauna', texturas: ['fa_vitrea'] });
     },
     itens({ item, itens }) {
       delete itens.sino_areia; itens.costela.achado = 'costelas do sino, nas Dunas';
-      item('presa_sandworm', 'Presa do Sandworm', { max: 1, ferr: 'esp', mat: 'presa', nivel: 1, vel: 9, dano: 12, dur: 1600, achado: 'Sandworm', info: 'Lâmina deixada pelo Sandworm. Corta mais que o prisma.' });
+      item('presa_sandworm', 'Presa do Sandworm', { max: 1, ferr: 'esp', mat: 'presa', nivel: 1, vel: 9, dano: 18, dur: 1600, achado: 'Sandworm', info: 'Lâmina deixada pelo Sandworm. Corta mais que o prisma.' });
       item('manto_coruja', 'Manto do Urso-coruja', { max: 1, veste: 1, def: 6.4, dur: 2000, mat: 'coruja', achado: 'Urso-coruja', info: 'Penas que seguram a queda: nenhuma tira mais de 3 de vida' });
     },
     gerar(g) {
@@ -1922,13 +1937,18 @@ item('veneno', 'Frasco de veneno', { info: 'Base para preparados tóxicos' });
 item('carga_toxica', 'Carga tóxica', { carga: 30, info: 'Use com o botão direito: os próximos 30 tiros do laser envenenam' });
 Object.assign(itens.cogu_amargo, { come: 1, sac: 0, venenoso: true, info: 'Venenoso. Não coma: serve para fazer veneno' });
 const MATERIAIS = {
-  madeira: { n: 'madeira', nivel: 1, vel: 2, dano: 0, dur: 60, base: 'tabua' },
-  pedra: { n: 'pedra', nivel: 2, vel: 3.6, dano: 1, dur: 130, base: 'pedra' },
-  cobre: { n: 'cuprel', nivel: 3, vel: 5, dano: 2, dur: 210, base: 'cobre' },
-  ferro: { n: 'ferrite', nivel: 4, vel: 6.5, dano: 3, dur: 380, base: 'ferro' },
-  prisma: { n: 'prisma', nivel: 5, vel: 9, dano: 5, dur: 1100, base: 'prisma' },
+  madeira: { n: 'madeira', nivel: 1, vel: 1, dano: 0, dur: 60, base: 'tabua' },
+  pedra: { n: 'pedra', nivel: 2, vel: 1.6, dano: 1, dur: 130, base: 'pedra' },
+  cobre: { n: 'cuprel', nivel: 3, vel: 2.5, dano: 2, dur: 210, base: 'cobre' },
+  ferro: { n: 'ferrite', nivel: 4, vel: 3.5, dano: 3, dur: 380, base: 'ferro' },
+  prisma: { n: 'prisma', nivel: 5, vel: 5, dano: 5, dur: 1100, base: 'prisma' },
 };
 const FERR = { pic: ['Picareta', 2, 3], mac: ['Machado', 4, 3], pa: ['Pá', 1.5, 1], esp: ['Lâmina', 5, 2], enx: ['Enxada', 1, 2] };
+// Armas de corte têm dano próprio por material; as outras somam o do material ao da ferramenta.
+const CORTE = { esp: [6, 8, 10, 12, 14], mac: [7, 9, 11, 13, 16] };
+const danoDe = (f, d) => CORTE[f]?.[d.nivel - 1] ?? FERR[f][1] + d.dano;
+// A ferramenta fabricada rende 15% mais que o mesmo nível da multiferramenta, mas quebra.
+const FABRICADA = 1.15, fab = v => Math.round(v * FABRICADA * 100) / 100;
 const receitas = [];
 const receita = (k, n, usa, em = 'mao', grupo = 'Básico') => receitas.push({ k, n, usa, em, grupo });
 // Tinturas saem das flores e colorem o traje.
@@ -1958,7 +1978,7 @@ receita('tijolo', 4, { rocha: 4 }, 'bancada', 'Casa'); receita('viga', 4, { tabu
 receita('lume', 1, { lasca: 4, essencia: 1 }, 'bancada', 'Casa');
 for (const [m, d] of Object.entries(MATERIAIS)) {
   for (const [f, [nome, dano, custo]] of Object.entries(FERR)) {
-    item(f + '_' + m, `${nome} de ${d.n}`, { max: 1, ferr: f, mat: m, nivel: d.nivel, vel: d.vel, dano: dano + d.dano, dur: d.dur });
+    item(f + '_' + m, `${nome} de ${d.n}`, { max: 1, ferr: f, mat: m, nivel: d.nivel, vel: fab(d.vel), dano: fab(danoDe(f, d)), dur: d.dur });
     receita(f + '_' + m, 1, { [d.base]: custo, graveto: f === 'esp' ? 1 : 2 }, 'bancada', 'Ferramentas');
   }
 }
@@ -2035,7 +2055,7 @@ const modulosNovos = () => Object.fromEntries(Object.keys(MODULOS).map(m => [m, 
 function ferramenta(mod, modo) {
   if (modo === 'las') return { ferr: 'las', nivel: 0, vel: 1, dano: ARMA.dano[(mod?.las || 1) - 1] };
   const mat = Object.keys(MATERIAIS)[(mod?.[modo] || 1) - 1], d = MATERIAIS[mat];
-  return { ferr: modo, mat, nivel: d.nivel, vel: d.vel, dano: FERR[modo][1] + d.dano };
+  return { ferr: modo, mat, nivel: d.nivel, vel: d.vel, dano: danoDe(modo, d) };
 }
 // Mundos antigos: cada ferramenta guardada libera o mesmo nível no módulo, e continua com o jogador.
 function converter(mod, listas) {
@@ -4013,7 +4033,7 @@ const TAL = {
   vigor: ['Vigor', 'elixir', 'Vida máxima', n => `+${n * 10}%`, n => `${20 + n * 2} de vida`],
   folego: ['Fôlego', 'bagas', 'Mais ar e menos fome', n => `+${n * 40}%`, n => `de ar · −${n * 8}% de fome`],
   minerar: ['Garimpo', 'pic_ferro', 'Minerar sem o traje', n => `+${n * 15}%`, () => 'de velocidade'],
-  forca: ['Força', 'esp_ferro', 'Dano sem o traje', n => `+${n * 12}%`, () => 'de dano'],
+  forca: ['Força', 'esp_ferro', 'Golpes sem o traje', n => `+${n * 6}%`, n => `de dano · −${n * 6}% de recuperação`],
   passo: ['Passo leve', 'bota_couro', 'Velocidade ao andar', n => `+${n * 4}%`, () => 'de velocidade'],
   sorte: ['Faro', 'prisma', 'Dobro nos veios', n => `${n * 8}%`, () => 'de chance'],
   jato: ['Propulsor', 'lanterna', 'Tempo de jetpack', n => `+${n * 50}%`, n => `${12 + n * 6} s de voo com a bateria cheia`],
@@ -4745,7 +4765,7 @@ function usarFerr(n = 1) { const s = mao(); if (!J.criativo && s?.d) { s.d -= n;
 function emUso(id) { const s = mao(); return !s ? null : s.k === 'multi' ? Nucleo.ferramenta(J.j.mod, J.j.fixo || blocos[id]?.ferr || 'pic') : itens[s.k]; }
 // A multiferramenta evolui só pelos módulos: talentos valem para a mão e as ferramentas comuns.
 const bonus = (k, passo) => mao()?.k === 'multi' ? 0 : tal(k) * passo;
-function tempoDe(id) { const b = blocos[id], it = emUso(id), certo = b.ferr && it?.ferr === b.ferr; return b.dureza * (certo ? 1 / it.vel : b.nivel ? 2.4 : 1) / (1 + bonus('minerar', .15)) * (J.subm ? 2.5 : 1) * .8; }
+function tempoDe(id) { const b = blocos[id], it = emUso(id), certo = b.ferr && it?.ferr === b.ferr; return b.dureza * (certo ? 1 / it.vel : b.nivel ? 2.4 : b.ferr ? 1.5 : 1) / (1 + bonus('minerar', .15)) * (J.subm ? 2.5 : 1) * .8; }
 const colhe = id => { const b = blocos[id], it = emUso(id); return !b.nivel || (it?.ferr === b.ferr && it.nivel >= b.nivel); };
 function quebrar(x, y, z, natural = false) {
   if (J.bau?.celulas.some(c => c[0] === x && c[1] === y && c[2] === z)) fimDoBau();
@@ -4972,6 +4992,9 @@ function faltaPara(id) {
   if (mao()?.k === 'multi') return J.j.mod.pic < n ? `Precisa da Broca Mk ${Nucleo.MK[n]}` : 'Troque para a Broca (Tab)';
   return `Precisa de picareta${n > 1 ? ` de ${['pedra', 'cuprel', 'ferrite'][n - 2]} ou melhor` : ''}`;
 }
+function mostrarRecarga() {
+  const e = $('#recarga'), v = J.recarga > 0 && J.recargaTot && !J.criativo ? 1 - J.recarga / J.recargaTot : 0; e.hidden = !v; if (v) e.style.setProperty('--p', (v * 100).toFixed(1) + '%');
+}
 function mostrarFalta() {
   const t = J.alvo && !J.alvoMob && !noLaser() ? faltaPara(J.alvo.id) : '', e = $('#mira');
   if (e.dataset.falta !== t) { e.dataset.falta = t; e.classList.toggle('falta', !!t); }
@@ -4994,9 +5017,41 @@ function minerar(dt) {
   if (J.golpe <= 0) J.golpe = 1; if (m.s <= 0) { m.s = .24; Som.bloco(a.id, false); estilhaco(a.x, a.y, a.z, a.id, 2, a.n); }
   if (m.p >= 1) { quebrar(a.x, a.y, a.z); usarFerr(itens[mao()?.k]?.ferr === 'esp' ? 2 : 1); gastar(.02); J.minera = null; }
 }
+// Cada arma tem peso: tempo de recuperação, quanto demora armando o braço (antes) e os golpes que alterna.
+const PESO = {
+  mao: { rec: .5, antes: .2, golpes: ['soco', 'gancho'] },
+  esp: { rec: .7, antes: .28, golpes: ['lado', 'reves', 'estoca'] },
+  pic: { rec: .9, antes: .38, golpes: ['cima', 'reves'] },
+  pa: { rec: .9, antes: .36, golpes: ['estoca', 'lado'] },
+  enx: { rec: .9, antes: .38, golpes: ['cima', 'lado'] },
+  mac: { rec: 1.1, antes: .45, golpes: ['cima', 'lado'] },
+};
+function armaDe(m) {
+  return mao()?.k === 'multi' ? Nucleo.ferramenta(J.j.mod, J.j.fixo && J.j.fixo !== 'las' ? J.j.fixo : m?.t === 'cascudo' ? 'pic' : 'esp') : mao() && itens[mao().k];
+}
+// Um golpe por recuperação, com alvo ou no ar. O dano só sai quando a arma chega, no fim da descida.
 function atacar() {
-  J.golpe = 1; const m = J.alvoMob; if (!m || J.recarga > 0) return; J.recarga = .38; const it = mao()?.k === 'multi' ? Nucleo.ferramenta(J.j.mod, J.j.fixo || (m.t === 'cascudo' ? 'pic' : 'esp')) : mao() && itens[mao().k]; let d = J.criativo ? 999 : (it?.ferr ? it.dano : 1) * (1 + bonus('forca', .12)); if (!J.j.chao && J.j.v[1] < -1) d *= 1.4; if (m.t === 'cascudo') d *= it?.ferr === 'pic' ? 2.4 : .6;
-  const f = frente(); ferirMob(m, d, f[0] * 6, f[2] * 6); usarFerr(it?.ferr === 'esp' ? 1 : 2); gastar(.1);
+  if (J.recarga > 0) return; const m = J.alvoMob, it = armaDe(m), p = PESO[it?.ferr] || PESO.mao;
+  J.recarga = J.recargaTot = J.criativo ? .3 : p.rec * (1 - bonus('forca', .06));
+  J.combo = performance.now() - (J.golpeu || 0) < 1600 ? (J.combo ?? -1) + 1 : 0; J.golpeu = performance.now();
+  const caindo = !J.j.chao && J.j.v[1] < -1, tipo = caindo && it?.ferr ? 'cima' : p.golpes[J.combo % p.golpes.length];
+  J.atq = { p: 0, dur: J.recarga * .9, antes: p.antes, fim: p.antes + .2, tipo, m, it, caindo, ferr: it?.ferr, parado: 0, soou: false, acertou: false };
+  J.golpe = J.golpeAnt = 1; // o som sai na descida, não no preparo
+}
+function acertar(a) {
+  const { m, it, caindo } = a; if (!m || !J.mobs.includes(m) || m.vida <= 0) return;
+  const o = olho(); if (Math.hypot(m.p[0] - o[0], m.p[1] + m.h / 2 - o[1], m.p[2] - o[2]) > 4.4 + m.l) return; // saiu do alcance enquanto o braço armava
+  let d = J.criativo ? 999 : (it?.ferr ? it.dano : 1) * (1 + bonus('forca', .06)); if (caindo) d *= 1.4; if (m.t === 'cascudo') d *= it?.ferr === 'pic' ? 2.4 : .6;
+  const f = frente(), forca = it?.ferr === 'mac' ? 9 : 6; ferirMob(m, d, f[0] * forca, f[2] * forca); usarFerr(it?.ferr === 'esp' ? 1 : 2); gastar(.1);
+  a.parado = a.antes * .18; // a arma trava um instante no impacto: quanto mais pesada, mais tempo
+}
+function andarGolpe(dt) {
+  const a = J.atq; if (!a) return; if (J.minera) { J.atq = null; return; }
+  if (a.parado > 0) { a.parado -= dt; return; }
+  a.p += dt / a.dur;
+  if (!a.soou && a.p >= a.antes) { a.soou = true; Som.golpe(a.ferr); }
+  if (!a.acertou && a.p >= a.fim) { a.acertou = true; acertar(a); }
+  if (a.p >= 1) J.atq = null; else J.golpe = Math.max(J.golpe, .02);
 }
 function usar() {
   const j = J.j, a = J.alvo, s = mao(), it = s && itens[s.k]; if (J.usou > 0 || J.bau?.alvo) return; J.usou = .24;
@@ -5370,6 +5425,23 @@ for (const k in itens) if (itens[k].base) COR_ITEM[k] = COR_ITEM[itens[k].base];
 const CABO = hex('#8a5f42').map(x => x * x);
 // Ponta da lâmina (e um ponto do meio) de cada ferramenta, para o rastro do golpe.
 const PONTA = { esp: [[0, .6, 0], [0, .4, 0]], mac: [[-.28, .48, 0], [-.28, .2, 0]], pic: [[-.39, .29, 0], [-.22, .39, 0]], pa: [[0, .62, 0], [0, .42, 0]], enx: [[-.24, .26, .1], [-.24, .3, -.05]] };
+// Movimentos de ataque: [armado, no impacto], somados à pose de repouso.
+const MOVIMENTOS = {
+  cima: [{ x: -.1, y: .24, z: .08, rx: .9, rz: -.15 }, { x: -.24, y: -.2, z: -.22, rx: -1.5, rz: .2 }],
+  lado: [{ x: .16, y: .1, z: .04, rx: -.15, ry: -.4, rz: -1.1 }, { x: -.62, y: .02, z: -.18, rx: -.75, ry: .5, rz: 1.45 }],
+  reves: [{ x: -.48, y: .06, z: -.04, rx: -.35, ry: .45, rz: 1.15 }, { x: .12, y: -.06, z: -.14, rx: -.65, ry: -.4, rz: -.95 }],
+  estoca: [{ x: .03, y: .02, z: .22, rx: -.6, rz: .2 }, { x: -.3, y: .1, z: -.42, rx: -1.05, rz: .55 }],
+  soco: [{ x: .06, y: -.02, z: .14 }, { x: -.34, y: .12, z: -.34 }],
+  gancho: [{ x: .18, y: .02, z: .06 }, { x: -.5, y: .08, z: -.2 }],
+};
+const suaveG = t => t * t * (3 - 2 * t);
+// Quanto o braço está no golpe: negativo armando, 1 no impacto.
+const forcaDoGolpe = a => { const p = a.p; return p < a.antes ? -.25 * suaveG(p / a.antes) : p < a.fim ? -.25 + 1.25 * ((p - a.antes) / (a.fim - a.antes)) ** 2 : 1 - suaveG((p - a.fim) / (1 - a.fim)); };
+function poseAtaque(a, p) {
+  const [A, B_] = MOVIMENTOS[a.tipo], o = {};
+  for (const e of ['x', 'y', 'z', 'rx', 'ry', 'rz']) { const u = A[e] || 0, v = B_[e] || 0; o[e] = p <= 0 || p >= 1 ? 0 : p < a.antes ? u * suaveG(p / a.antes) : p < a.fim ? u + (v - u) * ((p - a.antes) / (a.fim - a.antes)) ** 2 : v * (1 - suaveG((p - a.fim) / (1 - a.fim))); }
+  return o;
+}
 // Golpe em três tempos: arma, desce com força e volta. p vai de 0 a 1.
 const GOLPE = {
   corte: [{ x: .04, y: .1, z: .06, rx: .55, rz: -.2 }, { x: -.22, y: -.08, z: -.16, rx: -1.25, rz: .3 }],
@@ -6518,16 +6590,18 @@ function desenharMaos(t, s) {
   // Posição na tela: acompanha a proporção, para o item ficar sempre no canto de baixo.
   const lado = Math.tan(R.cam.fov * Math.PI / 360) * .6 * Math.min(R.cam.aspect, 2.4);
   if (esq) { const { p, r, e } = seguraDe('lanterna'), m = naTela(-lado * p[0] + bx, p[1] + by + Math.sin(t * 2.1) * .006, p[2], r[0], -r[1], r[2], e); pecaItem('lanterna', m, luz, true); segurar('lanterna', m, -1, luz); }
-  if (!dir) return bracoNaTela(v3().setFromMatrixPosition(naTela(lado * .62 + bx - g * .2, -.31 + by - desce - g * .02, -.62 - g * .2, 0, 0, 0, 1)), v3(-1, 0, 0).applyQuaternion(R.cam.quaternion), 1, luz); // vazia: polegar para dentro, dorso para cima, na linha do antebraço
+  const soco = !dir && J.atq ? poseAtaque(J.atq, J.atq.p) : { x: -g * .2, y: -g * .02, z: -g * .2 };
+  if (!dir) return bracoNaTela(v3().setFromMatrixPosition(naTela(lado * .62 + bx + soco.x, -.31 + by - desce + soco.y, -.62 + soco.z, 0, 0, 0, 1)), v3(-1, 0, 0).applyQuaternion(R.cam.quaternion), 1, luz); // vazia: polegar para dentro, dorso para cima, na linha do antebraço
   const k = dir.k, it = itens[k], { p, r, e } = seguraDe(k);
   if (k === 'multi') return multiNaTela(t, lado, bx, by - desce, co, g, luz);
   if (it.ferr) {
     // O golpe das ferramentas tem pose própria, sem o balanço genérico da mão.
-    const pose = q => { const o = poseGolpe(it.ferr, q); return naTela(lado * p[0] + o.x + bx - co * .22, p[1] + o.y + by - desce, p[2] + o.z, r[0] + o.rx, r[1], r[2] + o.rz, e); }, q = J.golpe > 0 ? 1 - J.golpe : 0, agora = pose(q); pecaItem(k, agora, luz, true); segurar(k, agora, 1, luz);
+    const atq = J.atq, pose = q => { const o = atq ? poseAtaque(atq, q) : poseGolpe(it.ferr, q); return naTela(lado * p[0] + o.x + bx - co * .22, p[1] + o.y + by - desce, p[2] + o.z, r[0] + o.rx, r[1] + (o.ry || 0), r[2] + o.rz, e); }, q = atq ? atq.p : J.golpe > 0 ? 1 - J.golpe : 0, agora = pose(q);
+    const de0 = atq ? atq.antes : .22, ate0 = atq ? atq.fim + .2 : .8; pecaItem(k, agora, luz, true); segurar(k, agora, 1, luz);
     // Rastro: liga as posições anteriores da ponta, afinando.
-    if (q > .28 && q < .8) { const cor = COR_MAT[it.mat].map(v => Math.min(1, v * .8 + .25)), [p0, p1] = PONTA[it.ferr];
+    if (q > de0 + .06 && q < ate0) { const cor = COR_MAT[it.mat].map(v => Math.min(1, v * .8 + .25)), [p0, p1] = PONTA[it.ferr];
       for (let n = 0; n < 4; n++) { const ponto = p0.map((v, i) => v + (p1[i] - v) * n / 4); let de = v3(...ponto).applyMatrix4(agora);
-        for (let i = 1; i <= 9 && q - i * .03 > .22; i++) { const ate = v3(...ponto).applyMatrix4(pose(q - i * .03)), d = ate.clone().sub(de), L = d.length(); if (L > .001) { const x = (.034 - n * .006) * (1 - i / 10); mC.compose(de.clone().addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L * 1.1, x, x)); R.peca(mC, cor, luz, { mao: true, redondo: .6, brilho: (1 - i / 10) * .5 }); } de = ate; } } }
+        for (let i = 1; i <= 9 && q - i * .03 > de0; i++) { const ate = v3(...ponto).applyMatrix4(pose(q - i * .03)), d = ate.clone().sub(de), L = d.length(); if (L > .001) { const x = (.034 - n * .006) * (1 - i / 10); mC.compose(de.clone().addScaledVector(d, .5), qA.setFromUnitVectors(v3(1, 0, 0), d.normalize()), vB.set(L * 1.1, x, x)); R.peca(mC, cor, luz, { mao: true, redondo: .6, brilho: (1 - i / 10) * .5 }); } de = ate; } } }
     return;
   }
   let m; const x = bx - g * .16, y = by - desce - g * .06;
@@ -6543,6 +6617,7 @@ function desenharMaos(t, s) {
 // A multiferramenta aponta para a frente; ao trabalhar, treme e solta um feixe até o alvo.
 function multiNaTela(t, lado, bx, by, co, g, luz) {
   const { p, r, e } = SEGURA.multi, a = J.alvo, feixe = !!J.minera && a && J.modo !== 'esp' && J.modo !== 'las', tr = feixe ? Math.sin(t * 61) * .005 : 0, corte = J.modo === 'esp' ? g : 0;
+  if (J.atq && !feixe) { const o = poseAtaque(J.atq, J.atq.p), m = naTela(lado * p[0] + bx - co * .22 + o.x, p[1] + by + o.y, p[2] + o.z, r[0] + o.rx * .7, r[1] + (o.ry || 0), r[2] + o.rz * .7, e); pecaItem('multi', m, luz, true); return segurar('multi', m, 1, luz); }
   const pose = naTela(lado * p[0] + bx - co * .22 + tr - corte * .18, p[1] + by + tr, p[2] - g * .05, r[0] - corte * .7, r[1] + corte * 1.1, r[2] - corte * .5, e); pecaItem('multi', pose, luz, true); segurar('multi', pose, 1, luz);
   if (!feixe) return;
   const de = v3(0, 0, -.46).applyMatrix4(pose), ate = v3(a.x + .5 + a.n[0] * .5, a.y + .5 + a.n[1] * .5, a.z + .5 + a.n[2] * .5), d = ate.sub(de), L = d.length();
@@ -6652,7 +6727,7 @@ function desenharPecas(dt) {
   if (J.golpe > (J.golpeAnt || 0) + .01) Som.golpe(ferrMao); J.golpeAnt = J.golpe;
   J.troca = Math.min(1, (J.troca ?? 1) + dt * 5); if (J.kMao !== (s?.k || '')) { J.kMao = s?.k || ''; J.troca = 0; }
   if (FOTO.ativo && FOTO.esconde()) return;
-  if (vistaAtual()) return desenharViajante(t, s === naEsquerda() ? null : s, J.golpe > 0 ? Math.sin((1 - J.golpe) * Math.PI) : 0, dt);
+  if (vistaAtual()) return desenharViajante(t, s === naEsquerda() ? null : s, J.atq ? forcaDoGolpe(J.atq) : J.golpe > 0 ? Math.sin((1 - J.golpe) * Math.PI) : 0, dt);
   if (!J.dorme) desenharMaos(t, s);
 }
 
@@ -6928,7 +7003,7 @@ function atualizarTela() {
   if (!J.tela || ['diario', 'mapa', 'placa', 'criativo', 'troca'].includes(J.tela.t)) return; const j = J.j;
   document.querySelectorAll('#tela .esp').forEach(e => { const l = e.dataset.l, i = +e.dataset.i; pintarEspaco(e, LISTAS[l]()[i], (l === 'veste' || l === 'mao2' ? ROTULO[l] : l === 'cont' && J.tela.t === 'forno' ? ROTULO.forno : l === 'cont' && J.tela.t === 'ger' ? ROTULO.ger : [])[i]); });
   pintarEspaco($('#cursor'), cursor); const def = j.veste.reduce((s, v) => s + Nucleo.defesaDe(v), 0);
-  const it = mao()?.k === 'multi' ? Nucleo.ferramenta(j.mod, 'esp') : mao() && itens[mao().k], dano = (it?.ferr ? it.dano : 1) * (1 + bonus('forca', .12)), linha = (n, v) => `<span><i style="color:${ICO_FICHA[n]?.[1]}">${ICO_FICHA[n]?.[0] || ''}</i>${n}<b>${v}</b></span>`;
+  const it = mao()?.k === 'multi' ? Nucleo.ferramenta(j.mod, 'esp') : mao() && itens[mao().k], dano = (it?.ferr ? it.dano : 1) * (1 + bonus('forca', .06)), linha = (n, v) => `<span><i style="color:${ICO_FICHA[n]?.[1]}">${ICO_FICHA[n]?.[0] || ''}</i>${n}<b>${v}</b></span>`;
   const ficha = `<span class="nivel" style="--v:${(j.xp / xpPara(j.nivel)).toFixed(2)}">Nível ${j.nivel}<b>${Math.floor(j.xp)} de ${xpPara(j.nivel)} XP</b></span>` + linha('Vida', `${Math.ceil(j.vida)}/${vidaMax()}`) + linha('Fome', `${Math.ceil(j.fome)}/20`) + linha('Proteção', `${Math.round(Math.min(.75, def * .055) * 100)}%`) + linha('Dano', +dano.toFixed(1)) + linha('Vencidas', j.abates) + linha('Talentos', j.pontos ? `<mark>${j.pontos} livre${j.pontos > 1 ? 's' : ''}</mark>` : 'em dia');
   const f = $('.ficha'); if (f.dataset.h !== ficha) { f.dataset.h = ficha; f.innerHTML = ficha; }
   $('#ocupado').textContent = `${j.inv.slice(BARRA).filter(Boolean).length} de ${ESPACOS - BARRA}`;
@@ -7350,7 +7425,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { J.tecla[e.code] = false; if (e.code === 'Tab') fecharRoda(true); });
 $('#jogo').addEventListener('mousedown', e => {
   if (J.estado !== 'jogo' || J.roda || J.dorme) return; if (!document.pointerLockElement) { travar(); if (!J.semTrava) return; } if (e.button === 1) { e.preventDefault(); if (J.criativo) copiarBloco(); return; }
-  J.rato[e.button] = true; if (e.button === 0 && noLaser()) atirarLaser(); else if (e.button === 0) { if (J.alvoMob) atacar(); else if (!recolherBarco()) J.golpe = 1; } if (e.button === 2) { J.usou = 0; usar(); }
+  J.rato[e.button] = true; if (e.button === 0 && noLaser()) atirarLaser(); else if (e.button === 0) { if (J.alvoMob) atacar(); else if (!recolherBarco()) { if (J.alvo || J.pesca) J.golpe = 1; else atacar(); } } if (e.button === 2) { J.usou = 0; usar(); }
 });
 addEventListener('mouseup', e => { J.rato[e.button] = false; });
 addEventListener('contextmenu', e => e.preventDefault());
@@ -13680,7 +13755,7 @@ let relAgua = 0, relLava = 0, relForno = 0, relPovo = 0, relSalva = 0, relHud = 
 function simular(dt) {
   const j = J.j; if (!J.pronto) return; if (J.chegada) chegar(); J.t += dt / DIA * (J.criativo ? J.clima.ritmo ?? 1 : 1); if (J.t >= 1) { J.t -= 1; J.dia++; }
   const n = Math.max(1, Math.ceil(dt * 60)); for (let i = 0; i < n && J.estado !== 'morto'; i++) jogador(dt / n); mobs(dt); quedas(dt); soltos(dt); particulas(dt);
-  J.usou = Math.max(0, (J.usou || 0) - dt); J.recarga = Math.max(0, (J.recarga || 0) - dt); J.golpe = Math.max(0, (J.golpe || 0) - dt * 3.3); J.solta = Math.max(0, (J.solta || 0) - dt * 3.5); R.dano = Math.max(j.vida <= 5 && J.estado !== 'morto' ? .35 + .15 * Math.sin(U.uTempo.value * 5) : 0, R.dano - dt * 2.2);
+  J.usou = Math.max(0, (J.usou || 0) - dt); J.recarga = Math.max(0, (J.recarga || 0) - dt); J.golpe = Math.max(0, (J.golpe || 0) - dt * 3.3); andarGolpe(dt); mostrarRecarga(); J.solta = Math.max(0, (J.solta || 0) - dt * 3.5); R.dano = Math.max(j.vida <= 5 && J.estado !== 'morto' ? .35 + .15 * Math.sin(U.uTempo.value * 5) : 0, R.dano - dt * 2.2);
   if (J.estado === 'jogo') {
     const o = olho(), f = frente(); J.alvo = mirar(o, f, 5); J.alvoMob = null; let perto = Math.min(3.6, J.alvo?.t ?? 9); for (const m of J.mobs) { const h = raioCaixa(o, f, [m.p[0] - m.l, m.p[1], m.p[2] - m.l, m.p[0] + m.l, m.p[1] + m.h, m.p[2] + m.l]); if (h && h.t < perto) { perto = h.t; J.alvoMob = m; } }
     minerar(dt); atirarLaser(); comer(dt); carregarTiro(dt); if (J.rato[2] && !J.comendo) usar();

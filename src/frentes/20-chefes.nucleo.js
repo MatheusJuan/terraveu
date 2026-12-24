@@ -99,7 +99,7 @@
     },
     itens({ item, itens }) {
       delete itens.sino_areia; itens.costela.achado = 'costelas do sino, nas Dunas';
-      item('presa_sandworm', 'Presa do Sandworm', { max: 1, ferr: 'esp', mat: 'presa', nivel: 1, vel: 9, dano: 12, dur: 1600, achado: 'Sandworm', info: 'Lâmina deixada pelo Sandworm. Corta mais que o prisma.' });
+      item('presa_sandworm', 'Presa do Sandworm', { max: 1, ferr: 'esp', mat: 'presa', nivel: 1, vel: 9, dano: 18, dur: 1600, achado: 'Sandworm', info: 'Lâmina deixada pelo Sandworm. Corta mais que o prisma.' });
       item('manto_coruja', 'Manto do Urso-coruja', { max: 1, veste: 1, def: 6.4, dur: 2000, mat: 'coruja', achado: 'Urso-coruja', info: 'Penas que seguram a queda: nenhuma tira mais de 3 de vida' });
     },
     gerar(g) {

@@ -156,7 +156,7 @@ ok('todo item é alcançável a partir das mãos vazias', () => {
   for (const k of Object.keys(QUEIMA)) assert.ok(itens[k], k);
 });
 ok('multiferramenta: módulos, fogueira e conversão de mundos antigos', () => {
-  const mod = N.modulosNovos(); assert.deepEqual(N.ferramenta(mod, 'pic'), { ferr: 'pic', mat: 'madeira', nivel: 1, vel: 2, dano: 2 });
+  const mod = N.modulosNovos(); assert.deepEqual(N.ferramenta(mod, 'pic'), { ferr: 'pic', mat: 'madeira', nivel: 1, vel: 1, dano: 2 });
   const inv = [N.novo('pic_ferro'), N.novo('pao', 2), N.novo('mac_pedra')], bau = [N.novo('pic_cobre'), N.novo('esp_prisma')];
   assert.equal(N.converter(mod, [inv, bau]), 4); assert.deepEqual([mod.pic, mod.mac, mod.esp, mod.pa], [4, 2, 5, 1]); assert.deepEqual(inv.map(s => s?.k), ['pic_ferro', 'pao', 'mac_pedra']);
   assert.ok(N.aceitaForno({ fogueira: true }, 'carne_crua') && N.aceitaForno({ fogueira: true }, 'tronco_mar')); assert.ok(!N.aceitaForno({ fogueira: true }, 'ferro_bruto') && N.aceitaForno({ fab: true }, 'ferro_bruto'));

@@ -4,6 +4,19 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.58.0 | 24/12/2026 | Golpes com peso
+
+### Adicionado
+- Cada arma tem movimentos próprios, que se alternam: golpe de lado, revés, por cima, estocada e soco. No ar, caindo, o golpe é sempre por cima.
+- Todo golpe de arma branca tem tempo de recuperação, mostrado num arco em volta da mira: mão 0,5 s, lâmina 0,7 s, picareta, pá e enxada 0,9 s, machado 1,1 s.
+- O dano sai quando a arma chega, depois do preparo; as armas pesadas demoram mais.
+
+### Ajustado
+- Lâminas, machados e a Presa do Sandworm causam mais dano, para acompanhar o ritmo novo.
+- Força: agora dá +6% de dano e −6% de recuperação por nível. Continua sem valer para a multiferramenta.
+- Ferramentas começam mais lentas e cada material é um salto que se sente. Cavar e cortar com a mão ficou mais demorado.
+- Ferramentas fabricadas rendem 15% mais que o mesmo nível da multiferramenta, mas continuam quebrando.
+
 ## 1.57.1 | 24/12/2026 | Covis de chefe consertados
 
 ### Corrigido

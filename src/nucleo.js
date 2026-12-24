@@ -284,13 +284,18 @@ item('veneno', 'Frasco de veneno', { info: 'Base para preparados tóxicos' });
 item('carga_toxica', 'Carga tóxica', { carga: 30, info: 'Use com o botão direito: os próximos 30 tiros do laser envenenam' });
 Object.assign(itens.cogu_amargo, { come: 1, sac: 0, venenoso: true, info: 'Venenoso. Não coma: serve para fazer veneno' });
 const MATERIAIS = {
-  madeira: { n: 'madeira', nivel: 1, vel: 2, dano: 0, dur: 60, base: 'tabua' },
-  pedra: { n: 'pedra', nivel: 2, vel: 3.6, dano: 1, dur: 130, base: 'pedra' },
-  cobre: { n: 'cuprel', nivel: 3, vel: 5, dano: 2, dur: 210, base: 'cobre' },
-  ferro: { n: 'ferrite', nivel: 4, vel: 6.5, dano: 3, dur: 380, base: 'ferro' },
-  prisma: { n: 'prisma', nivel: 5, vel: 9, dano: 5, dur: 1100, base: 'prisma' },
+  madeira: { n: 'madeira', nivel: 1, vel: 1, dano: 0, dur: 60, base: 'tabua' },
+  pedra: { n: 'pedra', nivel: 2, vel: 1.6, dano: 1, dur: 130, base: 'pedra' },
+  cobre: { n: 'cuprel', nivel: 3, vel: 2.5, dano: 2, dur: 210, base: 'cobre' },
+  ferro: { n: 'ferrite', nivel: 4, vel: 3.5, dano: 3, dur: 380, base: 'ferro' },
+  prisma: { n: 'prisma', nivel: 5, vel: 5, dano: 5, dur: 1100, base: 'prisma' },
 };
 const FERR = { pic: ['Picareta', 2, 3], mac: ['Machado', 4, 3], pa: ['Pá', 1.5, 1], esp: ['Lâmina', 5, 2], enx: ['Enxada', 1, 2] };
+// Armas de corte têm dano próprio por material; as outras somam o do material ao da ferramenta.
+const CORTE = { esp: [6, 8, 10, 12, 14], mac: [7, 9, 11, 13, 16] };
+const danoDe = (f, d) => CORTE[f]?.[d.nivel - 1] ?? FERR[f][1] + d.dano;
+// A ferramenta fabricada rende 15% mais que o mesmo nível da multiferramenta, mas quebra.
+const FABRICADA = 1.15, fab = v => Math.round(v * FABRICADA * 100) / 100;
 const receitas = [];
 const receita = (k, n, usa, em = 'mao', grupo = 'Básico') => receitas.push({ k, n, usa, em, grupo });
 // Tinturas saem das flores e colorem o traje.
@@ -320,7 +325,7 @@ receita('tijolo', 4, { rocha: 4 }, 'bancada', 'Casa'); receita('viga', 4, { tabu
 receita('lume', 1, { lasca: 4, essencia: 1 }, 'bancada', 'Casa');
 for (const [m, d] of Object.entries(MATERIAIS)) {
   for (const [f, [nome, dano, custo]] of Object.entries(FERR)) {
-    item(f + '_' + m, `${nome} de ${d.n}`, { max: 1, ferr: f, mat: m, nivel: d.nivel, vel: d.vel, dano: dano + d.dano, dur: d.dur });
+    item(f + '_' + m, `${nome} de ${d.n}`, { max: 1, ferr: f, mat: m, nivel: d.nivel, vel: fab(d.vel), dano: fab(danoDe(f, d)), dur: d.dur });
     receita(f + '_' + m, 1, { [d.base]: custo, graveto: f === 'esp' ? 1 : 2 }, 'bancada', 'Ferramentas');
   }
 }
@@ -397,7 +402,7 @@ const modulosNovos = () => Object.fromEntries(Object.keys(MODULOS).map(m => [m, 
 function ferramenta(mod, modo) {
   if (modo === 'las') return { ferr: 'las', nivel: 0, vel: 1, dano: ARMA.dano[(mod?.las || 1) - 1] };
   const mat = Object.keys(MATERIAIS)[(mod?.[modo] || 1) - 1], d = MATERIAIS[mat];
-  return { ferr: modo, mat, nivel: d.nivel, vel: d.vel, dano: FERR[modo][1] + d.dano };
+  return { ferr: modo, mat, nivel: d.nivel, vel: d.vel, dano: danoDe(modo, d) };
 }
 // Mundos antigos: cada ferramenta guardada libera o mesmo nível no módulo, e continua com o jogador.
 function converter(mod, listas) {
