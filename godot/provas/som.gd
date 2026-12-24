@@ -4,6 +4,7 @@ func _init() -> void: _vai.call_deferred()
 func _vai() -> void:
 	var no := Node.new()
 	root.add_child(no)
+	Salvar.pasta = "user://prova-tela"
 	Som.monta(no)
 	var pedidos := {}
 	var re := RegEx.create_from_string("efeito\\(\"(\\w+)\"")

@@ -107,6 +107,13 @@ func _vai() -> void:
 	await clica("#fpainel [data-g=barras] [data-v='2.39']")
 	await quadros(20)
 	await foto("14-fotografia-veu")
+	Foto.pasta = pasta + "salvas"
+	Foto.res = 2
+	await clica("#fpainel [data-g=hora] [data-v='.48']")
+	await clica("#fpainel [data-f=nopers]")
+	await quadros(30)
+	await Foto.foto()
+	print("foto em arquivo: ", DirAccess.get_files_at(Foto.pasta))
 	await tecla(KEY_F2)
 	await quadros(5)
 	await tecla(KEY_TAB, true)

@@ -37,6 +37,7 @@ func _vai() -> void:
 	var args := Array(OS.get_cmdline_user_args())
 	var detalha := args.has("tudo")
 	args.erase("tudo")
+	Salvar.pasta = "user://prova-tela" # nunca a pasta de quem joga
 	Blocos.carregar()
 	Texturas.info = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/texturas/info.json"))
 	J.OP.merge({"mini": 1, "miniZoom": 2, "miniGira": 1, "miniForma": 0, "miniTam": 1, "guia": 1, "bussola": 1, "dist": 0, "qual": "media"}, true)
