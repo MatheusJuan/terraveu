@@ -92,7 +92,7 @@ func _roda() -> void:
 		var nos := 0
 		for u in alfa.terreno.mundo.c.values(): if u.no: for n in ["planta", "arv", "arvL"]:
 			nos += 1
-			com += int(u.no.get_node(n).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+			com += int(u.no.get_node(n).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 		ve("sombra das plantas na %s" % q, nos > 0 and com == (nos if q in ["alta", "ultra"] else 0), "%d de %d" % [com, nos])
 	J.OP.qual = "media"
 	alfa.aplicar_qualidade()

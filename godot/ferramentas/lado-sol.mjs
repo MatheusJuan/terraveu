@@ -8,7 +8,9 @@ export const CENAS = [
   cena('nascer', {}), cena('nascer-alta', { qual: 'alta' }), cena('nascer-baixa', { qual: 'baixa' }), cena('por', { giro: POE, hora: .455 }), cena('por-alta', { giro: POE, hora: .455, qual: 'alta' }),
   cena('copas', { giro: -1.95, olhar: .5, hora: .1 }), cena('copas-alta', { giro: -1.95, olhar: .5, hora: .1, qual: 'alta' }), cena('lateral-alta', { giro: -1.1, olhar: .02, hora: .055, qual: 'alta' }),
   cena('manha-alta', { giro: -1.6, olhar: .2, hora: .13, qual: 'alta' }), cena('oculto', { giro: NASCE + Math.PI }), cena('oculto-alta', { giro: NASCE + Math.PI, qual: 'alta' }), cena('fechado', { chuva: 3 }), cena('agua', { p: [-200.5, 37.3, -115.5], giro: POE, olhar: -.04, hora: .462 }), cena('agua-alta', { p: [-200.5, 37.3, -115.5], giro: POE, olhar: -.04, hora: .462, qual: 'alta' }),
-  cena('gira', { giro: NASCE - .5, quadros: 5, gira: .2 }), cena('gira-alta', { giro: NASCE - .5, quadros: 5, gira: .2, qual: 'alta' }), cena('ultra', { qual: 'ultra' }), cena('meio-dia', { giro: .6, olhar: -.05, hora: .2 }),
+  cena('gira', { giro: NASCE - .5, quadros: 5, gira: .2 }), cena('gira-alta', { giro: NASCE - .5, quadros: 5, gira: .2, qual: 'alta' }), cena('ultra', { qual: 'ultra' }),
+  // O pico da luz no ar: sol rente ao horizonte, de frente e entre os troncos.
+  ...['media', 'alta'].flatMap(q => [cena('aurora-' + q, { hora: .018, olhar: 0, qual: q }), cena('crepusculo-' + q, { giro: POE, hora: .484, olhar: 0, qual: q }), cena('troncos-' + q, { p: [14.5, 44, -14.5], giro: POE + .15, hora: .476, olhar: .02, qual: q })]), cena('meio-dia', { giro: .6, olhar: -.05, hora: .2 }),
 ].filter(c => !quais.length || quais.includes(c.nome));
 for (const d of ['jogo', 'godot']) fs.mkdirSync(path.join(S, d), { recursive: true });
 const NO_JOGO = c => `(async()=>{ const {J,R,OP}=T, c=${JSON.stringify(c)}, dorme=ms=>new Promise(f=>setTimeout(f,ms));

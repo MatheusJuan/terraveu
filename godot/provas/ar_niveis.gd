@@ -85,5 +85,5 @@ func _roda() -> void:
 	quit()
 
 func _sombra() -> bool:
-	for q in alfa.terreno.mundo.c.values(): if q.no: return q.no.get_node("arv").cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for q in alfa.terreno.mundo.c.values(): if q.no: return q.no.get_node("arv").cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return false

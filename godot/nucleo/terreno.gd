@@ -242,7 +242,7 @@ func _entra(r: Dictionary) -> void:
 func _peca(m: ArrayMesh, sombra: bool) -> MeshInstance3D:
 	var i := MeshInstance3D.new()
 	i.mesh = m
-	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # planta e árvore só fazem sombra na Alta e na Ultra, como no jogo
+	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # planta e árvore só fazem sombra na Alta e na Ultra, como no jogo
 	return i
 
 func _instala(r: Dictionary) -> void:
@@ -278,7 +278,7 @@ static func sombra_das_plantas() -> bool: return Tela.QUAL.get(J.OP.qual, Tela.Q
 
 func mudar_qualidade(nova_dist: int, com_mato: bool, longe: float) -> void:
 	alcance = longe
-	var modo := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra_das_plantas() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var modo := GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if sombra_das_plantas() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for q: Mundo.Chunk in mundo.c.values():
 		if not q.no: continue
 		for n in PLANTAS:

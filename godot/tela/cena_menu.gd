@@ -77,7 +77,7 @@ static func _peca(p: Array) -> void:
 	i.mesh = m
 	i.position = Vector3(q.cx * 16, 0, q.cz * 16)
 	var planta: bool = MATERIAL[q.t] == "planta"
-	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q.t == "sol" or planta and Terreno.sombra_das_plantas() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if q.t == "sol" or planta and Terreno.sombra_das_plantas() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	i.extra_cull_margin = 8
 	no.add_child(i)
 	if q.t == "sol" or planta: MapaSol.espelha(i, "planta" if planta else "terreno")
