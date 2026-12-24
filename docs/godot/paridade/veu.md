@@ -4,7 +4,7 @@ Original: `src/frentes/70-inimigos-*.js` e `src/frentes/20-chefes*.js`, na 1.57.
 
 ## Como foi provado
 - **Lutas.** `node godot/ferramentas/provas-veu.mjs` roda oito lutas no jogo, no Node, e `provas/veu_lutas.gd` as refaz no Godot com o mesmo terreno, o mesmo caminho do jogador e os mesmos sorteios. Em todo quadro têm de bater o estado, o tempo nele, o número de sorteios gastos, os golpes no jogador e os recados. Resultado: 21.199 quadros iguais; lugar com até 0,1 mm de diferença, vida idêntica.
-- **Poses.** As matrizes de todas as juntas, a cada 15 quadros das mesmas lutas: 44.970 juntas, diferença de até 0,02 mm. No Urso-coruja, um antebraço chega a 17 mm num quadro da investida.
+- **Poses.** As matrizes de todas as juntas, a cada 15 quadros das mesmas lutas: 44.970 juntas, diferença de até 0,02 mm. No Urso-coruja, um antebraço chega a 17 mm no quadro em que ele volta a andar.
 - **Encaixe.** `provas/veu_encaixe.gd`: 21 conferências de sino, veneno, fuga, salvar no meio, recompensa pendente, ovo, modo Calmo, Manto e fio do Arauto.
 - **Imagem.** `ferramentas/veu-lado.mjs` desenha as seis criaturas no jogo e no Godot com as mesmas matrizes, câmera e luz: metade dos pontos difere em até 1 de 255, e 95% em até 15 (o resto é a borda da sombra e a nuvem). `ferramentas/veu-foto.mjs` fotografa nove momentos das lutas no Godot, vistos a olho.
 
