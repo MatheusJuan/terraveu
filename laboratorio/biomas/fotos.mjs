@@ -6,6 +6,7 @@ const CENAS = {
   ra: [2.4, .55, [['dia', .2, 'm.yaw += .45'], ['noite-canta', .72, 'm.canta = 9; m.yaw += .5; MAIS(4, o => { o.canta = 9; })'], ['dia-costas', .2, 'm.yaw += 2.6']]],
   salamandra: [2.9, .6, [['dia', .2, 'm.yaw += .75'], ['noite', .72, 'm.yaw += .9; ANDA = 1.1'], ['dia-assustada', .2, 'm.achata = 9; m.yaw += .5']]],
   eremita: [2.6, .6, [['gruta', .2, 'm.yaw += .5'], ['gruta-fechado', .2, 'm.fecha = 9; m.yaw += .55'], ['gruta-espia', .2, 'm.fecha = 9; m.espia = 9; m.yaw += .3']]],
+  golem: [5.2, 1.5, [['dia', .2, 'm.yaw += .5'], ['dia-dorme', .2, 'm.dorme = true; m.yaw += .6'], ['noite-pancada', .72, 'm.golpe = "pancada"; m.golpeT = 1; m.yaw += .35'], ['noite-costas', .72, 'm.yaw += 2.7']]],
   sanguessuga: [2.4, .75, [['dia-nada', .2, 'NAGUA(m, .42); m.nadando = true; m.yaw += 1; ANDA = 1.4'], ['dia-aviso', .2, 'NAGUA(m, .3); m.nadando = true; m.golpe = "bote"; m.golpeT = .5; m.yaw += .5'], ['noite-aviso', .72, 'NAGUA(m, .3); m.nadando = true; m.golpe = "bote"; m.golpeT = .5; m.yaw += .35']]],
   morcego: [2.3, .5, [['gruta-dorme', .2, 'm.p[1] = BI_T.teto(m.p[0], m.p[1] + 1, m.p[2]) - .52; m.dorme = true; m.yaw += .3'], ['gruta-voa', .2, 'm.p[1] += 1.6; m.chao = false; m.yaw += .55; ANDA = 1.5'], ['gruta-aviso', .2, 'm.p[1] += 1.6; m.chao = false; m.golpe = "rasante"; m.golpeT = .45; m.yaw += .35']]],
   peixelume: [2.6, .7, [['lago', .2, 'CARDUME(m, 9)'], ['lago-perto', .2, 'CARDUME(m, 1); j.p[1] -= .1']]],
