@@ -1,6 +1,6 @@
 /* ---------- onde cada um nasce, e a ligação com o jogo ---------- */
 // O cogumelo fujão não está aqui: ele sai dos cogumelos que nasceram com o mundo. Aranha e mariposa trazem a regra no próprio arquivo.
-const FA_PEDRAS = [B.rocha, B.rocha_musgo], FA_BIO = Nucleo.BIOMA;
+const FA_PEDRAS = [B.rocha, B.rocha_musgo, B.pedra, B.cascalho, B.basalto], FA_BIO = Nucleo.BIOMA;
 // Chorão do Bosque: a árvore do Véu (da 1.49 em diante) ou o tronco rubro dos mundos de antes.
 const FA_ehChorao = id => blocos[id].tronco === 'chorao' || id === B.tronco_rubro || id === B.tronco_rubro_musgo;
 const FA_troncoPerto = ({ x, y, z }) => { for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) if ((a || b) && (FA_ehChorao(J.m.get(x + a, y + 1, z + b)) || FA_ehChorao(J.m.get(x + a, y + 3, z + b)))) return true; return false; };

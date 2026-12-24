@@ -16,7 +16,7 @@ const TEX = ['relva_topo','relva_lado','ouro_topo','ouro_lado','neve','neve_lado
   'cen0','cen1','cen2','cen3','bat0','bat1','bat2','bat3','abo0','abo1','abo2','abo3','alg0','alg1','alg2','alg3','abobora_lado','abobora_topo','abobora_cara','folha_fruta','muda',
   'barro','musgo_topo','musgo_lado','espinho','espinho_ponta',
   'musgo_topo1','musgo_topo2','musgo_topo3','musgo_lado1','musgo_lado2','musgo_lado3','tabua_musgo0','tabua_musgo1','tabua_musgo2','viga_musgo0','viga_musgo1','viga_musgo2','casca_mar_musgo0','casca_mar_musgo1','casca_mar_musgo2','casca_rubra_musgo0','casca_rubra_musgo1','casca_rubra_musgo2',
-  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX, ...PL.TEX, 'brasa_flor','sol_seco','estrela_gelo','flor_fel','flor_abissal','chapeu_lume','talo_cogu','capim_baixo','capim_alto','capim_ouro_baixo','capim_ouro_alto', ...FR.flatMap(f => f.texturas || [])];
+  'lodo','alga','capim_mar','coral','casco','casco_luz','v_diamante','solar_topo','ger_carvite','ger_veu','ref2_lado','ref2_aceso', ...OB.TEX, ...PL.TEX, 'brasa_flor','sol_seco','estrela_gelo','flor_fel','flor_abissal','chapeu_lume','talo_cogu','capim_baixo','capim_alto','capim_ouro_baixo','capim_ouro_alto','mina_madeira','mina_ferro','mina_cobre', ...FR.flatMap(f => f.texturas || [])];
 const T = Object.fromEntries(TEX.map((n, i) => [n, i]));
 const TIPO = { NADA: 0, CUBO: 1, CRUZ: 2, LIQ: 3, MODELO: 4 };
 
@@ -210,9 +210,10 @@ for (const [c, nome, luz] of [['c', 'ciano', [0, 13]], ['v', 'violeta', [7, 10]]
   bloco('cristalao_' + c, 'Cristal ' + nome + ' gigante', 'cx_' + (c === 'c' ? 'ciano' : c === 'v' ? 'violeta' : 'ambar'), { ...CRUZ, arvore: 'cristal_' + c, dureza: 1.4, ferr: 'pic', drop: 'lasca', luz, xp: 3 });
   bloco('pendente_' + c, 'Cristal ' + nome + ' do teto', 'cx_' + (c === 'c' ? 'ciano' : c === 'v' ? 'violeta' : 'ambar'), { ...CRUZ, arvore: 'teto_' + c, dureza: 1.4, ferr: 'pic', drop: 'lasca', luz, xp: 3 });
 }
-bloco('trilho_x', 'Trilho', 'cx_ferro', { ...CRUZ, arvore: 'trilho_x', dureza: .4, ferr: 'pic', drop: null });
-bloco('trilho_z', 'Trilho', 'cx_ferro', { ...CRUZ, arvore: 'trilho_z', dureza: .4, ferr: 'pic', drop: null });
-bloco('vagonete', 'Vagonete abandonado', 'cx_ferro', { ...CRUZ, arvore: 'vagonete', dureza: 1.5, ferr: 'pic', drop: 'carvao' });
+// Cenário que se recolhe e se põe onde quiser; não há receita.
+bloco('trilho_x', 'Trilho', 'cx_ferro', { ...CRUZ, arvore: 'trilho_x', dureza: .4, ferr: 'pic', drop: 'trilho' });
+bloco('trilho_z', 'Trilho', 'cx_ferro', { ...CRUZ, arvore: 'trilho_z', dureza: .4, ferr: 'pic', drop: 'trilho' });
+bloco('vagonete', 'Vagonete', 'cx_ferro', { ...CRUZ, arvore: 'vagonete', dureza: 1.5, ferr: 'pic', drop: 'vagonete' });
 bloco('caixote', 'Caixote', 'cx_caixote', { dureza: 1, ferr: 'mac', drop: 'tabua' });
 // Flores do Véu e os cogumelos gigantes do sumidouro. Sobram poucos números de bloco (o mundo guarda um byte por bloco).
 for (const [k, nome, luz] of [['brasa_flor', 'Flor-brasa'], ['sol_seco', 'Sol-seco'], ['estrela_gelo', 'Estrela-de-gelo', 6], ['flor_fel', 'Flor-fel', 5], ['flor_abissal', 'Flor abissal', 10]]) bloco(k, nome, k, { ...CRUZ, ...(luz && { luz: [0, luz] }) });
@@ -242,10 +243,11 @@ const PILHA = 60;
 function item(k, n, o = {}) { itens[k] = { k, n, max: PILHA, ...o }; }
 for (const b of blocos) {
   if (b.vira && b.k !== b.vira.k) continue; // as outras direções não são itens
-  if (/^(ar|matriz|magma|fornalha_on|refinador_on|capim|cristal|gelo|arbusto.*|porta_.*|catre_.*|placa_.|bau_g.*|bau_ab|fogueira|fogueira_apagada|tocha_w.|letreiro_.|degrau_.*|escada_.*|cerca.*|arada.*|relva.*|folha_.*|v_.*|agua.*|magma[0-9]|alga|capim_mar|coral|trevo|samambaia|tufo_gelo|capim_seco|grama_praia|mix.*|arv_.*|caule_.*|grao.|(cenoura|batata|abobora|algodao)[0-3]|muda_fruta|cristalao_.|pendente_.|trilho_.|vagonete|caixote)$/.test(b.k)) continue;
+  if (/^(ar|matriz|magma|fornalha_on|refinador_on|capim|cristal|gelo|arbusto.*|porta_.*|catre_.*|placa_.|bau_g.*|bau_ab|fogueira|fogueira_apagada|tocha_w.|letreiro_.|degrau_.*|escada_.*|cerca.*|arada.*|relva.*|folha_.*|v_.*|agua.*|magma[0-9]|alga|capim_mar|coral|trevo|samambaia|tufo_gelo|capim_seco|grama_praia|mix.*|arv_.*|caule_.*|grao.|(cenoura|batata|abobora|algodao)[0-3]|muda_fruta|cristalao_.|pendente_.|trilho_.|caixote)$/.test(b.k)) continue;
   item(b.k, b.n, { bloco: B[b.k] });
 }
 item('porta', 'Porta', { bloco: B.porta_x });
+item('trilho', 'Trilho', { bloco: B.trilho_x, info: 'Cenário. Deita na direção para onde você olha.' });
 item('fogueira', 'Fogueira', { bloco: B.fogueira, info: 'Ilumina, cozinha e faz carvite. Marca o lugar na bússola e no mapa.' });
 item('ger_solar', 'Gerador solar', { bloco: B.ger_solar, info: 'Carrega o traje por perto, de dia e a céu aberto' });
 item('ger_carvite', 'Gerador de carvite', { bloco: B.ger_carvite, info: 'Queima carvite para carregar o traje por perto' });
@@ -571,23 +573,36 @@ function gerador(seed, versao = 3, protege = {}) {
     if (s && s.t < 1.28) return sumido(x, z, c, s);
     const v = perto('vul', x, z);
     if (v && v.t < 1.18) {
-      const t = v.t; let h, brasa = false, lava = 0;
+      const t = v.t; let h, brasa = false, lava = 0, rubro = false, agulha = false;
       if (t < .11) { h = MAR + 33; lava = MAR + 38; brasa = true; }
       else if (t < .56) {
         h = MAR + 5 + Math.round(Math.pow(1 - (t - .11) / .45, 1.45) * 37 + R.n2(x / 7, z / 7) * 1.6);
         const veio = Math.abs(Math.sin(v.a * 2.5 + R.n2(x / 19, z / 19) * 2.4)), largo = Math.cos(v.a - 1.9);
         if (veio < .1 + t * .12 || (largo > .93 && t > .2)) { h -= 1; brasa = true; }
+        else rubro = veio < .24 + t * .2 || (largo > .86 && t > .2);
       } else if (t < .88) {
         h = MAR + 4;
         // Chão rachado: a brasa corre nas divisas entre as placas.
         const P_ = 9, ci = Math.floor(x / P_), cj = Math.floor(z / P_); let d1 = 1e9, d2 = 1e9;
         for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const d = Math.hypot(x - (ci + a + acaso(seed + 401, ci + a, cj + b)) * P_, z - (cj + b + acaso(seed + 402, ci + a, cj + b)) * P_); if (d < d1) d2 = d1, d1 = d; else if (d < d2) d2 = d; }
-        if (d2 - d1 < 1.1 && R.n2(x / 40 + 60, z / 40) > -.25) brasa = true;
+        const quente = R.n2(x / 40 + 60, z / 40) > -.25;
+        if (d2 - d1 < 1.1 && quente) brasa = true; else rubro = quente && d2 - d1 < 2.1;
         // Agulhas de rocha em volta do cone.
         const G = 17, gi = Math.floor(x / G), gj = Math.floor(z / G);
-        if (acaso(seed + 403, gi, gj) < .3) { const d = Math.hypot(x - (gi + .5) * G, z - (gj + .5) * G), larg = 2.5 + acaso(seed + 404, gi, gj) * 2.5; if (d < larg) { h += Math.round((6 + acaso(seed + 405, gi, gj) * 13) * Math.pow(1 - d / larg, .8)); brasa = false; } }
+        if (acaso(seed + 403, gi, gj) < .3) { const d = Math.hypot(x - (gi + .5) * G, z - (gj + .5) * G), larg = 2.5 + acaso(seed + 404, gi, gj) * 2.5; if (d < larg) { h += Math.round((6 + acaso(seed + 405, gi, gj) * 13) * Math.pow(1 - d / larg, .8)); brasa = false; agulha = true; } }
       } else h = Math.round(lerp(MAR + 4, c.h, passo(.88, 1.18, t)));
-      if (t < 1.02) return { ...c, h: Math.max(6, Math.min(HA - 12, h)), bio: BIOMA.VULCAO, mis: 0, mar: false, mesa: 0, oasis: 0, frio: false, brasa, lava, vul: t, centro: [v.r.x, v.r.z] };
+      // Degradê do chão, do centro para a praia: preto, barro em brasa apagada, cinza de pedra, terra e areia. A lava não muda.
+      // Só escolhe entre blocos que já existem, então não mexe no relevo nem no que o jogador construiu.
+      const grao = (acaso(seed + 406, x, z) - .5) * .1, g = t + R.n2(x / 13 - 40, z / 13 + 9) * .13 + grao, mancha = R.n2(x / 6 + 17, z / 6 - 71) + grao * 2;
+      let solo;
+      if (agulha) solo = mancha > .42 ? 'rocha' : 'escoria';
+      else if (rubro) solo = mancha > 0 ? 'barro' : 'escoria';
+      else if (t < .56) { const faixa = Math.sin(v.a * 9 + R.n2(x / 11, z / 11) * 2) + mancha; solo = t > .22 && faixa > .95 ? 'rocha' : t > .34 && faixa < -.95 ? 'barro' : mancha > .3 ? 'cinza' : 'escoria'; }
+      else if (g < .74) solo = mancha > .5 ? 'barro' : mancha > .15 ? 'cinza' : 'escoria';
+      else if (g < .85) solo = mancha > .05 ? 'barro' : mancha > -.3 ? 'terra' : 'escoria';
+      else if (g < .95) solo = mancha > .18 ? 'rocha' : mancha > -.2 ? 'cascalho' : 'cinza';
+      else solo = h <= MAR + 2 ? (mancha > -.25 ? 'areia' : 'cascalho') : mancha > .2 ? 'cascalho' : mancha > -.2 ? 'terra' : 'rocha';
+      if (t < 1.02) return { ...c, solo, h: Math.max(6, Math.min(HA - 12, h)), bio: BIOMA.VULCAO, mis: 0, mar: false, mesa: 0, oasis: 0, frio: false, brasa, lava, vul: t, centro: [v.r.x, v.r.z] };
       return { ...c, h: Math.max(6, Math.min(HA - 12, h)) };
     }
     const p = perto('tox', x, z);
@@ -873,7 +888,7 @@ function gerador(seed, versao = 3, protege = {}) {
       const ruido9 = R.n2((x0 + x) / 11 - 5, (z0 + z) / 11 + 23);
       if (bio === BIOMA.TOXICO) { sub = B.rocha_toxica; chao = c.poca ? B.lodo_toxico : ruido9 > .02 || Math.abs(R.n2((x0 + x) / 29 + 200, (z0 + z) / 29)) < .07 ? B.rocha_toxica : B.limo; }
       else if (bio === BIOMA.SUMIDOURO) { sub = ruido9 > .08 ? B.rocha_musgo : B.rocha; chao = c.agua ? (ruido9 > 0 ? B.lodo : B.cascalho) : ruido9 > .3 ? B.rocha_musgo : B.relva; }
-      else if (bio === BIOMA.VULCAO) { sub = B.escoria; chao = c.brasa ? B.magma : h <= MAR + 2 ? B.cinza : ruido9 > .25 ? B.cinza : B.escoria; }
+      else if (bio === BIOMA.VULCAO) { sub = B.escoria; chao = c.brasa ? B.magma : B[c.solo]; }
       else if (c.mancha_t && ruido9 + c.mancha_t * .9 > .75) chao = ruido9 > .2 ? B.rocha_toxica : B.limo;
       // Manchas em degradê: relva, um anel de terra e o barro no miolo; musgo na pedra dos picos.
       const grao = (acaso(seed + 21, x0 + x, z0 + z) - .5) * .2, mancha = R.n2((x0 + x) / 27 + 311, (z0 + z) / 27 - 57) + grao;
@@ -888,6 +903,14 @@ function gerador(seed, versao = 3, protege = {}) {
       if (v3 && c.serra > .1 && h > MAR + 12 && bio < 6) {
         const incl = Math.max(...[cols[Math.max(0, x - 1) + z * 16], cols[Math.min(15, x + 1) + z * 16], cols[x + Math.max(0, z - 1) * 16], cols[x + Math.min(15, z + 1) * 16]].map(v => Math.abs(v.h - h)));
         if (incl >= 3) { chao = ruido9 > .18 ? B.rocha_musgo : B.rocha; sub = B.rocha; }
+      }
+      // Degradê da pedra nos picos e nas encostas: cascalho e musgo embaixo, pedra bruta no alto, veios raros de basalto. A neve fica.
+      if ((bio === BIOMA.PICO || (v3 && c.serra > .1 && bio < 6 && h > MAR + 12)) && (chao === B.rocha || chao === B.rocha_musgo)) {
+        const alto = passo(MAR + 26, MAR + 80, h) + R.n2((x0 + x) / 17 + 51, (z0 + z) / 17 - 23) * .3 + grao * .5, p = R.n2((x0 + x) / 10 - 91, (z0 + z) / 10 + 37) + grao;
+        if (R.n2((x0 + x) / 5 + 133, (z0 + z) / 5 - 147) > .68) chao = B.basalto;
+        else if (alto < .35) chao = p > -.02 ? B.rocha_musgo : p < -.3 ? B.cascalho : B.rocha;
+        else if (alto < .7) chao = p > .14 ? B.rocha_musgo : p > -.08 ? B.cascalho : p < -.34 ? B.pedra : B.rocha;
+        else chao = p > .36 ? B.rocha_musgo : p > .08 ? B.pedra : p < -.3 ? B.cascalho : B.rocha;
       }
       const faixaY = v3 && c.serra > .15 ? Math.round(R.n2((x0 + x) / 31, (z0 + z) / 31) * 4) : null;
       const fundo = bio === BIOMA.VULCAO || bio === BIOMA.TOXICO || bio === BIOMA.SUMIDOURO ? 40 : c.mesa ? 16 : 3 + (acaso(seed + 5, x0 + x, z0 + z) * 2 | 0), i0 = x | z << 4;
@@ -1098,6 +1121,25 @@ function gerador(seed, versao = 3, protege = {}) {
       }
       for (let y = H - 1; y > topo; y--) if (b[i | y << 8]) { topo = y; break; }
     }
+    // Degradê da pedra à vista nas cavernas e no sumidouro. Vem depois dos veios e das minas, então não tira minério de ninguém:
+    // só repinta a rocha a até 2 blocos de um vazio. Olhar 2 blocos evita listras na divisa entre chunks.
+    {
+      const vazio = (x, y, z) => x >= 0 && x < 16 && z >= 0 && z < 16 && !b[x | z << 4 | y << 8];
+      for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
+        const c = cols[x + z * 16], sumi = c.bio === BIOMA.SUMIDOURO, teto = Math.min(HA - 14, sumi ? Math.max(c.h, c.borda ?? c.h) + 1 : c.h - 3);
+        for (let y = 2; y < teto; y++) {
+          const i = x | z << 4 | y << 8; if (b[i] !== B.rocha) continue;
+          let visto = false; for (let d = 1; d <= 2 && !visto; d++) visto = vazio(x - d, y, z) || vazio(x + d, y, z) || vazio(x, y, z - d) || vazio(x, y, z + d) || vazio(x, y + d, z) || vazio(x, y - d, z);
+          if (!visto) continue;
+          const X = x0 + x, Z = z0 + z, grao = (acaso(seed + 407 + y, X, Z) - .5) * .14;
+          const alto = (sumi ? passo(c.fundo ?? 14, c.borda ?? MAR + 8, y) : passo(8, MAR + 8, y)) + R.n3(X / 19 + 61, y / 13, Z / 19 - 17) * .3 + grao, p = R.n3(X / 9 - 33, y / 8 + 5, Z / 9 + 29) + grao;
+          if (R.n3(X / 5 + 71, y / 5, Z / 5 - 53) > .66) b[i] = B.basalto;
+          else if (alto < .35) b[i] = p > .24 ? B.pedra : p < -.3 ? B.cascalho : B.rocha;
+          else if (alto < .7) b[i] = p > .3 ? B.rocha_musgo : p > .06 ? B.cascalho : p < -.3 ? B.pedra : B.rocha;
+          else b[i] = p > .02 ? B.rocha_musgo : p < -.3 ? B.cascalho : B.rocha;
+        }
+      }
+    }
     for (const f of FR) if (f.gerar) topo = Math.max(topo, f.gerar({ b, cx, cz, x0, z0, seed, versao, por, livre: livres.get(f), coluna, cavado, minasPerto, cavernasPerto, estruturasPerto, acaso, sorteio, mistura, ruido: R, B, H, MAR, BIOMA }) || 0);
     return { b, topo: Math.max(topo, copas) };
   }
@@ -1160,7 +1202,7 @@ function horizonte(g, px, pz, raio, furo) {
     const d = Math.hypot((i + .5) * S + ox - px, (j + .5) * S + oz - pz); if (d < furo || d > raio) return null;
     const c = [canto(i, j), canto(i + 1, j), canto(i, j + 1), canto(i + 1, j + 1)];
     const h = Math.round((c[0].h + c[1].h + c[2].h + c[3].h) / 4), bio = c[0].bio, agua = h < MAR && c[0].sumi === undefined;
-    const neve = c[0].neve ?? h > MAR + 36; const tex = agua ? T.agua : bio === 6 ? T.limo : bio === 7 ? (c[0].brasa ? T.magma : T.escoria) : bio === 2 || bio === 5 ? T.areia : bio === 3 ? T.neve : bio === 4 ? (neve ? T.neve : T.rocha) : bio === 1 ? T.ouro_topo : T.relva_topo;
+    const neve = c[0].neve ?? h > MAR + 36; const tex = agua ? T.agua : bio === 6 ? T.limo : bio === 7 ? (c[0].brasa ? T.magma : T[c[0].solo] ?? T.escoria) : bio === 2 || bio === 5 ? T.areia : bio === 3 ? T.neve : bio === 4 ? (neve ? T.neve : T.rocha) : bio === 1 ? T.ouro_topo : T.relva_topo;
     return { y: agua ? MAR + .85 : h + 1, tex, bio, agua };
   };
   const face = (d, x, y0, z, l, y1, tex, a) => {
@@ -1352,26 +1394,26 @@ class Saida {
 function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f, leve = false) {
   const sorte = k => acaso(k, X, Z);
   const gira = sorte(901) * 6.2832, esc = .86 + sorte(902) * .28, cg = Math.cos(gira), sg = Math.sin(gira);
-  const balanca = !/^(cristal_|teto_|trilho|vagonete)/.test(tipo); // cristal, trilho e vagonete ficam parados
+  const solida = /^(trilho|vagonete|cristal_|teto_)/.test(tipo), balanca = !solida; // cristal, trilho e vagonete ficam parados
   const P = p => [x + .5 + (p[0] * cg - p[2] * sg) * esc, y + p[1] * esc, z + .5 + (p[0] * sg + p[2] * cg) * esc];
   // centro: ponto de dentro da peça, para saber para que lado a face olha (e sombrear).
-  const tri = (a, b, c, tex, centro) => {
+  const tri = (a, b, c, tex, centro, uv = [0, 0, 16, 0, 8, 16]) => {
     const A = P(a), B_ = P(b), C = P(c), O = P(centro);
     const u = [B_[0] - A[0], B_[1] - A[1], B_[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
     let nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0]; const m = Math.hypot(nx, ny, nz) || 1;
     if (nx * ((A[0] + B_[0] + C[0]) / 3 - O[0]) + ny * ((A[1] + B_[1] + C[1]) / 3 - O[1]) + nz * ((A[2] + B_[2] + C[2]) / 3 - O[2]) < 0) nx = -nx, ny = -ny, nz = -nz;
-    const luz = Math.max(95, Math.min(255, 185 + 75 * (nx * .45 + ny * .8 + nz * .35) / m)) | 0, t = T[tex];
+    const luz = solida ? 235 : Math.max(95, Math.min(255, 185 + 75 * (nx * .45 + ny * .8 + nz * .35) / m)) | 0, t = T[tex];
     // nf leva o quanto o ponto balança (vB 8 a 23), pela altura acima da base: o pé fica preso e a copa é o que mais se move.
-    const V = (p, tu, tv) => pla.v(p[0], p[1], p[2], t, balanca ? 6 | 8 + Math.round(Math.max(0, Math.min(1, ((p[1] - y) / esc - 1) / 7)) * 15) << 3 : 6, tu, tv, s, q, f, luz);
-    V(A, 0, 0); V(B_, 16, 0); V(C, 8, 16); V(C, 8, 16);
+    const V = (p, tu, tv) => pla.v(p[0], p[1], p[2], t, solida ? 6 | 3 << 3 : balanca ? 6 | 8 + Math.round(Math.max(0, Math.min(1, ((p[1] - y) / esc - 1) / 7)) * 15) << 3 : 6, tu, tv, s, q, f, luz);
+    V(A, uv[0], uv[1]); V(B_, uv[2], uv[3]); V(C, uv[4], uv[5]); V(C, uv[4], uv[5]);
   };
   const anel = (c, r, n, giro) => Array.from({ length: n }, (_, k) => [c[0] + Math.cos(k / n * 6.2832 + giro) * r, c[1], c[2] + Math.sin(k / n * 6.2832 + giro) * r]);
   // Tubo facetado ao longo de pontos, com raio em cada um: tronco, galhos, raízes, cordões.
-  const tubo = (pts, raios, tex, n = 6) => {
+  const tubo = (pts, raios, tex, n = 6, inteiro = false) => {
     if (leve) { if (raios[0] < .05) return; n = 3; }
     for (let i = 0; i + 1 < pts.length; i++) {
       const a = anel(pts[i], raios[i], n, i * .25), b = anel(pts[i + 1], raios[i + 1], n, (i + 1) * .25), meio = pts[i].map((v, j) => (v + pts[i + 1][j]) / 2);
-      for (let k = 0; k < n; k++) { const l = (k + 1) % n; tri(a[k], a[l], b[k], tex, meio); tri(b[k], a[l], b[l], tex, meio); }
+      for (let k = 0; k < n; k++) { const l = (k + 1) % n; tri(a[k], a[l], b[k], tex, meio, inteiro ? [0, 0, 16, 0, 0, 16] : undefined); tri(b[k], a[l], b[l], tex, meio, inteiro ? [0, 16, 16, 0, 16, 16] : undefined); }
     }
   };
   // Bola de 80 faces levemente irregular: tufos de folhagem, frutos, vagens.
@@ -1395,20 +1437,53 @@ function desenharArvore(pla, tipo, x, y, z, X, Z, s, q, f, leve = false) {
     for (let k = 0; k < (leve ? 2 : 6); k++) {
       const a = k * 1.25 + sorte(k + 3) * 2, incl = k ? .35 + sorte(k + 11) * .5 : .08, alto = k ? 1 + sorte(k + 19) * 1.7 : 3 + sorte(5) * 2.2, r = k ? .16 + sorte(k + 27) * .14 : .42, dx = Math.cos(a) * incl, dz = Math.sin(a) * incl, o = k ? .28 : 0;
       const de = [Math.cos(a) * o, 0, Math.sin(a) * o], meio = [de[0] + dx * alto * .75, alto * .78, de[2] + dz * alto * .75], ponta = [de[0] + dx * alto, alto, de[2] + dz * alto];
-      tubo([V(de), V(meio), V(ponta)], [r * .8, r, .02], tex, 6);
+      tubo([V(de), V(meio), V(ponta)], [r * .8, r, .02], k % 2 ? tex + '2' : tex, 6, true);
     }
-  } else if (tipo.startsWith('trilho')) {
-    const g = tipo.at(-1) === 'x', p = (l, t) => g ? [l, t[1], t[0]] : [t[0], t[1], l];
-    const ang = Math.atan2(sg, cg); // o trilho não gira nem cresce: desfaz o sorteio da peça
-    const F = q_ => [(q_[0] * Math.cos(ang) + q_[2] * Math.sin(ang)) / esc, q_[1] / esc, (-q_[0] * Math.sin(ang) + q_[2] * Math.cos(ang)) / esc];
-    for (const l of [-.33, 0, .33]) tubo([F(p(l, [-.42, .05])), F(p(l, [.42, .05]))], [.07, .07], 'cx_madeira', 4);
-    for (const t of [-.27, .27]) tubo([F(p(-.5, [t, .14])), F(p(.5, [t, .14]))], [.045, .045], 'cx_ferro', 4);
-  } else if (tipo === 'vagonete') {
-    const cx_ = [[-.45, .35, -.32], [.45, .35, -.32], [.45, .35, .32], [-.45, .35, .32]], cima = cx_.map(([a, b, c]) => [a * 1.25, .95, c * 1.25]);
-    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; tri(cx_[i], cx_[j], cima[j], 'cx_ferro', [0, .6, 0]); tri(cx_[i], cima[j], cima[i], 'cx_ferro', [0, .6, 0]); tubo([cima[i], cima[j]], [.05, .05], 'cx_madeira', 4); }
-    tri(cx_[0], cx_[1], cx_[2], 'cx_ferro', [0, 1, 0]); tri(cx_[0], cx_[2], cx_[3], 'cx_ferro', [0, 1, 0]);
-    for (const a of [-.3, .3]) for (const c of [-.36, .36]) bola([a, .2, c], .16, .16, .07, 'cx_madeira', 2, false);
-    for (let k = 0; k < 6; k++) bola([(sorte(k) - .5) * .7, .9 + sorte(k + 4) * .1, (sorte(k + 8) - .5) * .45], .17, .14, .17, sorte(903) < .5 ? 'cx_ambar' : 'cx_ciano', 7 + k, false);
+  } else if (tipo.startsWith('trilho') || tipo.startsWith('vagonete')) {
+    // Peças retas não giram nem crescem com o sorteio: desfaz o giro e a escala. l corre ao longo do trilho, t atravessa.
+    const carro = tipo[0] === 'v', eixo = /_[xz]$/.test(tipo) ? tipo.at(-1) : carro && sorte(905) < .5 ? 'z' : 'x';
+    const F = (l, h, t) => { const X_ = eixo === 'x' ? l : t, Z_ = eixo === 'x' ? t : l; return [(X_ * cg + Z_ * sg) / esc, h / esc, (-X_ * sg + Z_ * cg) / esc]; };
+    const quad = (a, b_, c, d, tex, centro) => { tri(a, b_, c, tex, centro, [0, 0, 16, 0, 16, 16]); tri(a, c, d, tex, centro, [0, 0, 16, 16, 0, 16]); };
+    // sólido entre duas seções de quatro cantos (cada uma num ponto do comprimento)
+    const bloco_ = (l0, l1, s0, s1, tex) => {
+      const A = s0.map(([t, h]) => F(l0, h, t)), Bq = s1.map(([t, h]) => F(l1, h, t)), meio = [0, 1, 2].map(j => (A.reduce((v, p) => v + p[j], 0) + Bq.reduce((v, p) => v + p[j], 0)) / 8);
+      for (let k = 0; k < 4; k++) { const n_ = (k + 1) % 4; quad(A[k], Bq[k], Bq[n_], A[n_], tex, meio); } // o comprimento leva o u: os veios correm ao longo da peça
+      quad(A[0], A[1], A[2], A[3], tex, meio); quad(Bq[0], Bq[1], Bq[2], Bq[3], tex, meio);
+    };
+    const ret = (t0, t1, h0, h1) => [[t0, h0], [t1, h0], [t1, h1], [t0, h1]];
+    const caixa_ = (l0, l1, t0, t1, h0, h1, tex) => bloco_(l0, l1, ret(t0, t1, h0, h1), ret(t0, t1, h0, h1), tex);
+    if (tipo !== 'vagonete') {
+      // Trilho de mina: dormentes de tábua, dois trilhos de ferro e os pregos que os prendem.
+      for (const l of [-.34, 0, .34]) { bloco_(l - .09, l + .09, ret(-.43, .43, 0, .07), ret(-.43, .43, 0, .07), 'mina_madeira'); for (const t of [-.27, .27]) { caixa_(l - .1, l + .1, t - .085, t + .085, .068, .082, 'mina_ferro'); for (const o of [-.062, .062]) caixa_(l - .022, l + .022, t + o - .016, t + o + .016, .082, .104, 'mina_cobre'); } }
+      for (const t of [-.27, .27]) { caixa_(-.5, .5, t - .022, t + .022, .07, .125, 'mina_ferro'); caixa_(-.5, .5, t - .048, t + .048, .125, .17, 'mina_ferro'); }
+    }
+    if (carro) {
+      // Vagonete de mina: caçamba aberta de tábuas, cintas e aro de ferro, rodas de ferro e minério dentro.
+      for (const [h0, h1] of [[.3, .46], [.465, .625], [.63, .78]]) { const meia = h => .24 + (h - .3) / .48 * .16;
+        for (const s_ of [-1, 1]) { const tab = [[s_ * (meia(h0) - .04), h0], [s_ * meia(h0), h0], [s_ * meia(h1), h1], [s_ * (meia(h1) - .04), h1]]; bloco_(-.38, .38, tab, tab, 'mina_madeira'); }
+        for (const [a0, a1] of [[-.4, -.36], [.36, .4]]) { const tampa = [[-meia(h0), h0], [meia(h0), h0], [meia(h1), h1], [-meia(h1), h1]]; bloco_(a0, a1, tampa, tampa, 'mina_madeira'); } }
+      caixa_(-.38, .38, -.22, .22, .28, .33, 'mina_madeira');
+      caixa_(-.34, .34, -.17, .17, .22, .28, 'mina_ferro');
+      for (const l of [-.33, .33]) for (const s_ of [-1, 1]) { const cinta = [[s_ * .238, .29], [s_ * .258, .29], [s_ * .418, .78], [s_ * .398, .78]]; bloco_(l - .035, l + .035, cinta, cinta, 'mina_ferro'); }
+      for (const s_ of [-1, 1]) caixa_(-.42, .42, Math.min(s_ * .36, s_ * .43), Math.max(s_ * .36, s_ * .43), .77, .83, 'mina_ferro');
+      for (const l of [-.39, .39]) caixa_(l - .035, l + .035, -.43, .43, .77, .83, 'mina_ferro');
+      // rebites de cobre nas cintas
+      for (const l of [-.33, .33]) for (const s_ of [-1, 1]) for (const h of [.38, .54, .7]) { const t = s_ * (.248 + (h - .29) / .49 * .16); caixa_(l - .018, l + .018, t - .016, t + .016, h - .018, h + .018, 'mina_cobre'); }
+      for (const l of [-.39, .39]) for (const t of [-.395, .395]) caixa_(l - .022, l + .022, t - .022, t + .022, .825, .852, 'mina_cobre');
+      for (const l of [-.26, .26]) caixa_(l - .025, l + .025, -.33, .33, .265, .305, 'mina_ferro'); // eixos
+      for (const l of [-.26, .26]) for (const t of [-.3, .3]) {
+        const roda = [0, 1, 2, 3, 4, 5, 6, 7].map(k => [l + Math.cos(k * .7854) * .125, .29 + Math.sin(k * .7854) * .125]), f = t + Math.sign(t) * .045;
+        for (let k = 0; k < 8; k++) { const [l0, h0] = roda[k], [l1, h1] = roda[(k + 1) % 8]; quad(F(l0, h0, t - .04), F(l1, h1, t - .04), F(l1, h1, t + .04), F(l0, h0, t + .04), 'mina_ferro', F(l, .29, t)); tri(F(l0, h0, f), F(l1, h1, f), F(l, .29, f), 'mina_ferro', F(l, .29, t)); }
+        caixa_(l - .03, l + .03, f - .014, f + .014, .26, .32, 'mina_cobre');
+      }
+      // Montinho de minério: pedras escuras de carvite e, às vezes, um cristal.
+      for (let k = 0; k < 12; k++) {
+        const l = (sorte(k) - .5) * .56, t = (sorte(k + 12) - .5) * .44, r = .08 + sorte(k + 20) * .07, alto = .68 + sorte(k + 4) * .2;
+        const base = [F(l - r, .5, t), F(l, .5, t + r), F(l + r, .5, t), F(l, .5, t - r)], ponta = F(l + (sorte(k + 30) - .5) * .1, alto, t), meio = F(l, .56, t);
+        const tex_ = k === 4 ? 'cx_ambar' : k === 9 ? 'cx_ciano' : 'pl_ferro';
+        for (let j = 0; j < 4; j++) tri(base[j], base[(j + 1) % 4], ponta, tex_, meio);
+      }
+    }
   } else if (tipo === 'olho') {
     // Cabeça redonda com um furo escuro, sobre tentáculos que se enrolam.
     bola([0, .25, 0], .42, .32, .42, 'av_casca_duna', 41, false);
@@ -1535,7 +1610,9 @@ function malhar(P, mato = true) {
     const tipo = TIPOS[id], def = blocos[id];
     if (def.oca) continue;
     if (def.arvore) {
-      const a = [def.arvore, x, y, z, X0 + x, Z0 + z, (LS[i] || LS[i + 324]) * 17, LQ[i] * 17, LF[i] * 17];
+      // O vagonete se alinha ao trilho vizinho e ganha o pedaço de trilho por baixo.
+      const vizinho = k => blocos[b[i + k]]?.arvore, forma = def.arvore !== 'vagonete' ? def.arvore : vizinho(1) === 'trilho_x' || vizinho(-1) === 'trilho_x' ? 'vagonete_x' : vizinho(18) === 'trilho_z' || vizinho(-18) === 'trilho_z' ? 'vagonete_z' : 'vagonete';
+      const a = [forma, x, y, z, X0 + x, Z0 + z, (LS[i] || LS[i + 324]) * 17, LQ[i] * 17, LF[i] * 17];
       desenharArvore(def.tronco ? arv : pla, ...a); if (def.tronco) desenharArvore(arvL, ...a, true); continue;
     }
     if (tipo === 1) {

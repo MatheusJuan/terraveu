@@ -4,6 +4,23 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.60.0 | 24/12/2026 | Véu polido: minérios, cristais, lava e biomas em degradê
+
+### Adicionado
+- Trilho e vagonete agora são recolhidos e postos onde você quiser. São cenário e não têm receita.
+- Vagonete posto sobre um trilho se alinha a ele.
+
+### Ajustado
+- Minérios refeitos: peças lapidadas em camadas saltam da pedra, cada um com seu formato, entre pontinhos do próprio minério.
+- Cristais do subsolo, pequenos e gigantes, com pintura nova, facetas que recebem luz e reflexo.
+- Vulcão com degradê no chão: barro avermelhado junto da lava, faixas de pedra no cone e anéis de cinza, terra e areia até a praia.
+- Picos e encostas com degradê de pedra: cascalho e musgo embaixo, pedra bruta no alto e um pouco de basalto.
+- Cavernas e sumidouro com o mesmo degradê de pedra: pedra bruta e cascalho no fundo, musgo mais perto do alto, basalto raro.
+- A lava ganhou uma pintura nova, que escorre nas paredes e deriva nas poças.
+- Trilho de mina: dormentes de madeira, trilhos e cintas de ferro e rebites de cobre, no mesmo material das vigas.
+- Vagonete de mina: caçamba de madeira de viga com cintas de ferro e rebites de cobre, rodas de ferro e minério dentro. Os dois recebem sol e sombra.
+- O vagonete recolhido devolve o próprio vagonete, não mais carvite.
+
 ## 1.59.0 | 24/12/2026 | Capim em três alturas e árvores ao vento
 
 ### Adicionado

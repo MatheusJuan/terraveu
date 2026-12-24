@@ -3,7 +3,7 @@
 var Plantas = (() => {
 'use strict';
 // Texturas novas: sempre no fim da lista do núcleo.
-const TEX = ['fl_vermelha', 'fl_amarela', 'fl_branca', 'fl_verde', 'fl_ciano', 'fl_laranja', 'fl_violeta', 'pl_folha', 'pl_folha_clara', 'pl_caule', 'pl_palha', 'pl_grao', 'pl_laranja', 'pl_tuberculo', 'pl_branco', 'mi_carvite', 'mi_cuprel', 'mi_ferrite', 'mi_prisma', 'mi_adamante', 'pl_cristal', 'cx_ciano', 'cx_violeta', 'cx_ambar', 'cx_caixote', 'cx_ferro', 'cx_madeira', 'pl_cristal_lilas', 'pl_baga', 'pl_madeira', 'pl_ferro', 'cg_lume', 'cg_lume_ponto', 'cg_pao', 'cg_pao_base', 'cg_amargo', 'cg_amargo_ponto', 'cogu_pao', 'cogu_amargo', 'trevo', 'junco', 'samambaia', 'tufo_gelo', 'capim_seco', 'grama_praia', 'musgo_lume', 'trevo_lado', 'av_casca_mar', 'av_mar', 'av_mar2', 'av_lume', 'av_casca_rubra', 'av_rosa', 'av_rosa2', 'av_casca_gelo', 'av_gelo', 'av_gelo2', 'av_casca_duna', 'av_oliva', 'av_fruto', 'limo', 'musgo_toxico_lado', 'rocha_toxica', 'lodo_toxico', 'escoria', 'cinza', 'tox_pele', 'tox_pele2', 'tox_amarelo', 'tox_furo', 'tox_dedo', 'tox_ampola', 'tox_haste', 'mix011', 'mix012', 'mix013', 'mix021', 'mix022', 'mix023', 'mix031', 'mix032', 'mix033', 'mix121', 'mix122', 'mix123', 'mix131', 'mix132', 'mix133', 'mix231', 'mix232', 'mix233'];
+const TEX = ['fl_vermelha', 'fl_amarela', 'fl_branca', 'fl_verde', 'fl_ciano', 'fl_laranja', 'fl_violeta', 'pl_folha', 'pl_folha_clara', 'pl_caule', 'pl_palha', 'pl_grao', 'pl_laranja', 'pl_tuberculo', 'pl_branco', 'mi_carvite', 'mi_cuprel', 'mi_ferrite', 'mi_prisma', 'mi_adamante', 'mi_carvite2', 'mi_cuprel2', 'mi_ferrite2', 'mi_prisma2', 'mi_adamante2', 'pl_cristal2', 'pl_cristal_lilas2', 'cx_ciano2', 'cx_violeta2', 'cx_ambar2', 'pl_cristal', 'cx_ciano', 'cx_violeta', 'cx_ambar', 'cx_caixote', 'cx_ferro', 'cx_madeira', 'pl_cristal_lilas', 'pl_baga', 'pl_madeira', 'pl_ferro', 'cg_lume', 'cg_lume_ponto', 'cg_pao', 'cg_pao_base', 'cg_amargo', 'cg_amargo_ponto', 'cogu_pao', 'cogu_amargo', 'trevo', 'junco', 'samambaia', 'tufo_gelo', 'capim_seco', 'grama_praia', 'musgo_lume', 'trevo_lado', 'av_casca_mar', 'av_mar', 'av_mar2', 'av_lume', 'av_casca_rubra', 'av_rosa', 'av_rosa2', 'av_casca_gelo', 'av_gelo', 'av_gelo2', 'av_casca_duna', 'av_oliva', 'av_fruto', 'limo', 'musgo_toxico_lado', 'rocha_toxica', 'lodo_toxico', 'escoria', 'cinza', 'tox_pele', 'tox_pele2', 'tox_amarelo', 'tox_furo', 'tox_dedo', 'tox_ampola', 'tox_haste', 'mix011', 'mix012', 'mix013', 'mix021', 'mix022', 'mix023', 'mix031', 'mix032', 'mix033', 'mix121', 'mix122', 'mix123', 'mix131', 'mix132', 'mix133', 'mix231', 'mix232', 'mix233'];
 
 /* ---------- plantações ---------- */
 // Caixa na grade de 16: [x0,y0,z0,x1,y1,z1,textura]. Frente e fundo não importam: a malha gira o canteiro ao acaso.
@@ -94,11 +94,21 @@ function moldura(d, T) {
 /* ---------- veios ---------- */
 // Na face: [a, b, largura, altura, saliência], em 16 avos. Cada veio tem um feitio, para se reconhecer sem olhar a cor.
 const VEIOS = {
-  v_carvao: ['mi_carvite', [[[2, 3, 5, 4, 1.6], [3, 4, 3, 2, 2.6], [10, 9, 4, 5, 1.4], [9, 2, 3, 3, 1]], [[8, 3, 5, 5, 1.8], [9, 4, 3, 3, 2.8], [2, 10, 5, 3, 1.3]]]], // lascas angulosas
-  v_cobre: ['mi_cuprel', [[[3, 3, 4, 4, 1.4], [4, 4, 2, 2, 2.4], [9, 8, 5, 5, 1.6], [10.5, 9.5, 2, 2, 2.8], [3, 11, 3, 3, 1]], [[9, 2, 4, 4, 1.6], [10, 3, 2, 2, 2.6], [3, 8, 5, 4, 1.4], [11, 11, 3, 3, 1]]]], // pepitas em degrau
-  v_ferro: ['mi_ferrite', [[[2, 3, 8, 2.4, 1.4], [5, 6, 9, 2.4, 1.8], [3, 10.5, 7, 2.4, 1.2]], [[4, 2, 2.4, 8, 1.4], [8, 5, 2.4, 9, 1.8], [12, 3, 2, 6, 1.1]]]], // lâminas deitadas ou em pé
-  v_prisma: ['mi_prisma', [[[4, 4, 2.6, 2.6, 4], [4.8, 4.8, 1, 1, 5.4], [8.5, 7, 3, 3, 3], [9.5, 8, 1, 1, 4.6], [5, 10.5, 2, 2, 2.2]], [[9, 3, 2.8, 2.8, 4.2], [9.9, 3.9, 1, 1, 5.6], [3.5, 8, 2.6, 2.6, 3], [11, 11, 2, 2, 2.4]]]], // prismas finos e altos
-  v_diamante: ['mi_adamante', [[[5, 5, 6, 6, 1.4], [6, 6, 4, 4, 2.8], [7, 7, 2, 2, 4.4], [2, 2, 3, 3, 1.6], [12, 11, 2.4, 2.4, 2.4]], [[7, 6, 6, 6, 1.4], [8, 7, 4, 4, 2.8], [9, 8, 2, 2, 4.4], [2, 10, 3, 3, 2], [4, 2, 2.4, 2.4, 1.8]]]], // gema em pirâmide
+  v_carvao: ['mi_carvite', [ // placas largas em degraus
+    [[1.5, 1.5, 6.5, 4.5, 1.4], [2.8, 2.4, 4, 2.7, 2.8], [8.5, 9, 6.5, 4.5, 1.8], [10, 10.1, 3.6, 2.3, 3.2], [10.5, 2, 3.5, 3, 1.2]],
+    [[2, 7, 7, 6, 1.2], [3.1, 8.1, 4.8, 3.8, 2.4], [4.3, 9.2, 2.4, 1.6, 3.6], [9.5, 1.5, 5, 3.8, 1.8], [10.7, 2.5, 2.6, 1.8, 3], [11, 10.5, 3.5, 3, 1.4]]]],
+  v_cobre: ['mi_cuprel', [ // lingotes, com um cubo menor saltando do maior
+    [[2, 2, 5.6, 5.6, 1.8], [3.3, 3.3, 3, 3, 3.6], [8, 9, 6.6, 4.4, 2], [10, 2.5, 3.4, 3, 1.4]],
+    [[8, 2.5, 6, 4.6, 1.6], [1.5, 7.5, 5.4, 5.4, 2], [2.8, 8.8, 2.8, 2.8, 3.8], [9, 10, 4.6, 4.2, 1.8]]]],
+  v_ferro: ['mi_ferrite', [ // barras compridas
+    [[2, 3, 2.8, 10, 2], [6.8, 6, 2.8, 9, 2.6], [11.5, 1.5, 2.6, 8.5, 1.6], [11, 12, 3.6, 2.4, 1.2]],
+    [[1.5, 2, 9, 2.8, 2], [6, 7, 8.5, 2.8, 2.6], [2, 11.5, 8, 2.6, 1.6], [12, 2, 2.6, 3.4, 1.2]]]],
+  v_prisma: ['mi_prisma', [ // cubos acesos, uns saindo dos outros
+    [[2, 2, 4.2, 4.2, 3.2], [3, 3, 2.2, 2.2, 5], [8.5, 6, 4.6, 4.6, 3.6], [9.8, 7.3, 2, 2, 5.4], [3, 10.2, 3.4, 3.4, 2.6]],
+    [[9, 1.8, 4.2, 4.2, 3], [10, 2.8, 2.2, 2.2, 4.8], [2.5, 7, 4.8, 4.8, 3.6], [3.9, 8.4, 2, 2, 5.6], [10, 10.5, 3.4, 3.4, 2.4]]]],
+  v_diamante: ['mi_adamante', [ // pirâmide em degraus, com gemas soltas em volta
+    [[4, 3.8, 8.4, 8.4, 1.4], [5.3, 5.1, 5.8, 5.8, 2.8], [6.5, 6.3, 3.4, 3.4, 4.2], [7.4, 7.2, 1.6, 1.6, 5.4], [.8, .8, 3.2, 3.2, 2.4]],
+    [[6.5, 6, 8, 8, 1.4], [7.8, 7.3, 5.4, 5.4, 2.8], [9, 8.5, 3, 3, 4.4], [1.5, 1.5, 4, 4, 2.2], [2.5, 2.5, 2, 2, 3.6], [1.5, 11.5, 3, 3, 1.8]]]],
 };
 // Quarto de volta em torno do eixo do bloco.
 const girado = c => [16 - c[5], c[1], c[0], 16 - c[2], c[4], c[3], c[6]];
@@ -110,11 +120,12 @@ function naFace([a, b, w, h, s], d, t) {
 }
 function montar({ blocos, B, T }) {
   const textura = c => [...c.slice(0, 6), T[c[6]]];
+  const variado = (c, i) => textura(/^pl_cristal/.test(c[6]) && (i / 3 | 0) % 2 ? [...c.slice(0, 6), c[6] + '2'] : c);
   for (const [k, fazer] of Object.entries(CULTIVOS)) for (let e = 0; e < 4; e++) {
     let voltas = fazer(e).map(textura); const def = blocos[B[k + e]]; def.malha = [voltas];
     for (let q = 1; q < 4; q++) def.malha.push(voltas = voltas.map(girado));
   }
-  const cristal = blocos[B.cristal]; let volta = CRISTAL.map(textura); cristal.firme = true; cristal.malha = [volta];
+  const cristal = blocos[B.cristal]; let volta = CRISTAL.map(variado); cristal.firme = true; cristal.malha = [volta];
   for (let q = 1; q < 4; q++) cristal.malha.push(volta = volta.map(girado));
   blocos[B.arbusto].frutos = BAGAS.map(textura);
   for (const k in COGUMELOS) { const def = blocos[B[k]]; let v = COGUMELOS[k].map(textura); def.firme = true; def.malha = [v]; for (let q = 1; q < 4; q++) def.malha.push(v = v.map(girado)); }
@@ -123,7 +134,7 @@ function montar({ blocos, B, T }) {
   // relevo[d]: dois feitios, cada um em quatro giros na própria face.
   for (const [k, [t, feitios]] of Object.entries(VEIOS)) blocos[B[k]].relevo = [0, 1, 2, 3, 4, 5].map(d => feitios.flatMap(f => {
     const voltas = []; let atual = f;
-    for (let q = 0; q < 4; q++) { voltas.push(atual.map(c => naFace(c, d, T[t]))); atual = atual.map(([a, b, w, h, s]) => [16 - b - h, a, h, w, s]); }
+    for (let q = 0; q < 4; q++) { voltas.push(atual.map((c, i) => naFace(c, d, T[i % 2 ? t + '2' : t]))); atual = atual.map(([a, b, w, h, s]) => [16 - b - h, a, h, w, s]); }
     return voltas;
   }));
 }

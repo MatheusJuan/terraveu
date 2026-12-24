@@ -1066,6 +1066,8 @@ function usar() {
   if (it?.come && (j.fome < 20 || it.cura)) { J.comendo = { k: s.k, t: 0 }; return; }
   if (it?.tiro) { if (J.tiro) return; if (!J.criativo && !contar(j.inv, 'lasca')) return recado('O estilingue usa lascas'); J.tiro = { t: 0, cheio: false }; efeito('estica'); return; }
   if (it?.veste !== undefined) { const v = j.veste[it.veste]; j.veste[it.veste] = s; j.inv[j.sel] = v; efeito('mover'); return; }
+  // Vagonete apontado para um trilho toma o lugar dele (o desenho já traz o trilho por baixo); o trilho volta para a mochila.
+  if (s?.k === 'vagonete' && a && /^trilho_/.test(blocos[a.id].k)) { if (por(a.x, a.y, a.z, B.vagonete)) { if (!J.criativo) soltar(novo('trilho', 1), [a.x + .5, a.y + 1.1, a.z + .5]); gastarMao(); efeito('colocar'); J.golpe = 1; } return; }
   if (it?.bloco && a) {
     const troca = blocos[a.id].troca, x = a.x + (troca ? 0 : a.n[0]), y = a.y + (troca ? 0 : a.n[1]), z = a.z + (troca ? 0 : a.n[2]), la = J.m.get(x, y, z); let id = it.bloco;
     if (la && TIPOS[la] !== 3 && !blocos[la].troca) return; if (TIPOS[id] === 2 && id !== B.corda && !SOLIDO[J.m.get(x, y - 1, z)]) return;
@@ -1083,6 +1085,7 @@ function usar() {
     if (blocos[id].vira) celulas[0][3] = id = B[Objetos.nome(s.k, dirFrente() ^ 1)]; // a frente olha para quem coloca
     if (s.k.startsWith('escada_')) celulas[0][3] = id = B[s.k + dirFrente()];
     if (s.k === 'letreiro') celulas[0][3] = id = Math.abs(Math.sin(j.yaw)) > .7 ? B.letreiro_x : B.letreiro_z;
+    if (s.k === 'trilho') celulas[0][3] = id = Math.abs(Math.sin(j.yaw)) > .7 ? B.trilho_x : B.trilho_z;
     // Lanterna apontada para uma parede vira tocha de parede.
     if (s.k === 'lanterna' && (a.n[0] || a.n[2]) && Nucleo.OP[a.id]) celulas[0][3] = id = B['tocha_w' + CAMA.findIndex(([dx, dz]) => dx === -a.n[0] && dz === -a.n[2])];
     for (const [X, Y, Z] of celulas) {
@@ -1479,6 +1482,12 @@ function pecaItem(k, base, luz, naMao, alvo) {
   if (k === 'bau_grande') { p(0, -.06, 0, 1, .34, .46, 0, [1, 1, 1], { lado: Nucleo.T.bau_topo, redondo: .04 }); p(0, .16, 0, 1, .14, .46, 0, [1, 1, 1], { lado: Nucleo.T.bau_topo, redondo: .1 }); p(0, .05, .24, .12, .14, .04, 0, COR_MAT.madeira, { brilho: .3 }); return; }
   if (k === 'catre') { p(0, -.14, 0, .9, .12, .55, 0, CABO, {}); p(-.06, -.02, 0, .74, .14, .5, 0, C.creme, {}); p(-.16, .07, 0, .52, .08, .52, 0, hex('#c4566f').map(v => v * v), {}); p(.24, .1, 0, .2, .12, .4, 0, C.creme, { redondo: .5 }); p(.44, .02, 0, .07, .45, .58, 0, CABO, {}); return; }
   if (k.startsWith('degrau_') || k.startsWith('escada_')) { const l = blocos[it.bloco].tex[1], o = { lado: l, redondo: .02 }; p(0, -.17, 0, .8, .34, .8, 0, [1, 1, 1], o); if (k.startsWith('escada_')) p(.2, .17, 0, .4, .34, .8, 0, [1, 1, 1], o); return; }
+  if (k === 'trilho' || k === 'vagonete') {
+    const madeira = hex('#7d553c').map(v => v * v), ferro = hex('#4a4350').map(v => v * v), escuro = hex('#2a2632').map(v => v * v);
+    if (k === 'trilho') { for (const x of [-.27, 0, .27]) p(x, -.06, 0, .14, .08, .7, 0, madeira); for (const z of [-.22, .22]) p(0, .02, z, .82, .08, .08, 0, ferro, { brilho: .1 }); return; }
+    p(0, .02, 0, .64, .36, .46, 0, madeira, { redondo: .02 }); for (const x of [-.22, .22]) p(x, .02, 0, .08, .38, .5, 0, ferro); p(0, .22, 0, .72, .07, .54, 0, ferro);
+    for (const x of [-.22, .22]) for (const z of [-.27, .27]) p(x, -.22, z, .18, .18, .08, 0, escuro, { redondo: .5 }); for (const [x, z] of [[-.16, .05], [.08, -.08], [.2, .1]]) p(x, .29, z, .2, .16, .2, 0, escuro, { redondo: .6 }); return;
+  }
   if (k === 'cerca') { for (const x of [-.28, .28]) p(x, 0, 0, .16, .8, .16, 0, CABO); for (const y of [.18, -.1]) p(0, y, 0, .62, .1, .08, 0, CABO); return; }
   if (k === 'letreiro') { p(0, -.25, 0, .1, .4, .1, 0, CABO); p(0, .12, 0, .8, .46, .1, 0, [1, 1, 1], { lado: Nucleo.T.tabua, redondo: .03 }); return; }
   if (k === 'barco') { for (const [x, y, z, a, b, c, cor] of CASCO) p(x * .5, y * .5, z * .5, a * .5, b * .5, c * .5, 0, cor); return; }
@@ -1591,6 +1600,8 @@ function icone(k) {
   else if (k === 'fogueira') { f('#8d93a8', [6, 50], [18, 44], [28, 52], [16, 58]); f('#6f748a', [58, 50], [46, 44], [36, 52], [48, 58]); tr('#8a5f42', 7, [14, 42], [50, 54]); tr('#a4744f', 7, [50, 42], [14, 54]); f('#ff8a3d', [32, 6], [42, 22], [48, 34], [40, 46], [24, 46], [16, 34], [24, 26]); f('#ffd84d', [32, 22], [40, 36], [34, 45], [26, 44], [24, 34]); }
   else if (k === 'bau_grande') { f('#5a3f5e', [4, 22], [60, 22], [60, 50], [4, 50]); f('#755683', [4, 16], [60, 16], [60, 30], [4, 30]); for (const x of [4, 16, 44, 56]) f('#c67b4a', [x, 16], [x + 4, 16], [x + 4, 50], [x, 50]); f('#c67b4a', [4, 29], [60, 29], [60, 33], [4, 33]); el2('#8ff0dc', 32, 33, 6, 6); }
   else if (k.startsWith('degrau_') || k.startsWith('escada_')) { const t = telas[b.tex[1]], peca = (x, y, w, h) => { c.drawImage(t, x, y, w, h, x, y, w, h); c.strokeStyle = 'rgba(16,10,40,.75)'; c.lineWidth = 2.5; c.strokeRect(x, y, w, h); }; peca(6, 34, 52, 22); if (k.startsWith('escada_')) peca(32, 10, 26, 24); }
+  else if (k === 'trilho') { tr('#7d553c', 9, [10, 44], [30, 56]); tr('#7d553c', 9, [22, 30], [44, 43]); tr('#7d553c', 9, [36, 17], [56, 29]); tr('#4a4350', 5, [13, 42], [43, 8]); tr('#4a4350', 5, [27, 57], [57, 22]); for (const [x, y] of [[20, 34], [34, 49], [33, 19], [47, 35]]) el2('#d9995f', x, y, 2, 2); }
+  else if (k === 'vagonete') { for (const [x, y] of [[22, 17], [33, 13], [44, 18]]) el2('#3a3a46', x, y, 9, 7); f('#7d553c', [8, 22], [56, 22], [48, 46], [16, 46]); tr('#3f281f', 2, [11, 30], [53, 30]); tr('#3f281f', 2, [13, 38], [51, 38]); tr('#2a2632', 6, [17, 22], [22, 46]); tr('#2a2632', 6, [47, 22], [42, 46]); f('#4a4350', [7, 18], [57, 18], [56, 24], [8, 24]); for (const [x, y] of [[18, 29], [20, 39], [46, 29], [44, 39]]) el2('#d9995f', x, y, 2, 2); el2('#2a2632', 21, 49, 8, 8); el2('#2a2632', 43, 49, 8, 8); el2('#d9995f', 21, 49, 3, 3); el2('#d9995f', 43, 49, 3, 3); }
   else if (k === 'cerca') { for (const y of [20, 36]) f('#a5764e', [6, y], [58, y], [58, y + 8], [6, y + 8]); for (const x of [12, 42]) { f('#7c5638', [x, 10], [x + 10, 10], [x + 10, 56], [x, 56]); f('#b98a5c', [x, 10], [x + 4, 10], [x + 4, 56], [x, 56]); } }
   else if (k === 'letreiro') { f('#7c5638', [28, 34], [36, 34], [36, 58], [28, 58]); f('#b98a5c', [8, 10], [56, 10], [56, 36], [8, 36]); tr('#5a3f2c', 3, [15, 19], [49, 19]); tr('#5a3f2c', 3, [15, 27], [40, 27]); }
   else if (k === 'barco') { f('#8a5f42', [4, 30], [60, 30], [50, 50], [14, 50]); f('#b98a5c', [4, 30], [60, 30], [57, 37], [8, 37]); tr('#5a3f2c', 2, [11, 43], [53, 43]); }

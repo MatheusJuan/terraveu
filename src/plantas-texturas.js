@@ -15,11 +15,13 @@ P.fl_laranja = pintaCaixa('#a8500c', '#ffb24a', 680, .3, .08); P.fl_violeta = pi
 P.chapeu_lume = pintaCaixa('#14788a', '#7ff6e6', 681, .7, .55, .05); P.talo_cogu = pintaCaixa('#8d7fa6', '#e8ddf2', 683, .15, .06, .03);
 P.pl_madeira = (u, v) => { const g = vn(u * 7, v * 3, 999, 641), q = suave(0, .12, Math.min(u, v, 1 - u, 1 - v)); return { c: mescla(hex('#4a2f22'), mescla(hex('#72503a'), hex('#a57855'), g), .35 + .65 * q), h: q + g * .2, e: .1 }; };
 P.pl_ferro = pintaCaixa('#1f1c26', '#565060', 643, .6, 0, .12);
+// Mina: as mesmas três matérias da viga (P.viga): madeira escura, cinta de ferro e rebite de cobre.
+P.mina_madeira = tabuas('#55372a', '#8c6043', 285, 1);
+P.mina_ferro = (u, v) => { const n = vfbm(u, v, 9, 283), q = suave(0, .12, Math.min(u, v, 1 - u, 1 - v)); return { c: mescla(hex('#1f1c26'), hex('#4a4350'), n * .6 + q * .4), h: .85 * q + n * .1, e: .55 }; };
+P.mina_cobre = pintaCaixa('#8a5a34', '#d9995f', 681, .8, 0, .2);
 P.cg_lume = pintaCaixa('#0f6f80', '#4fd8e6', 651, .9, .28, .2); P.cg_lume_ponto = pintaCaixa('#8fe9f2', '#eaffff', 653, .8, .55, .2);
 P.cg_pao = pintaCaixa('#6e4222', '#c8894a', 655, .2, 0, .2); P.cg_pao_base = pintaCaixa('#b9986a', '#eed9ad', 657, .1, 0, .1);
 P.cg_amargo = pintaCaixa('#3c1a5c', '#8b47b8', 659, .5, .05, .2); P.cg_amargo_ponto = pintaCaixa('#6d9a1e', '#cdf25a', 661, .7, .22, .25);
-P.mi_carvite = pintaCaixa('#0c0d14', '#3f4358', 621, .7, 0, .18); P.mi_cuprel = pintaCaixa('#7a3320', '#ffab74', 623, .9, 0, .16); P.mi_ferrite = pintaCaixa('#8a746f', '#fdf0e4', 625, .8, 0, .2);
-P.mi_prisma = pintaCaixa('#14776c', '#d4fff6', 627, .95, .35, .22); P.mi_adamante = pintaCaixa('#3f9fd0', '#ffffff', 629, .95, .3, .22);
 
 {
   // Árvores do Véu. Folhagem em pinceladas largas: manchas suaves e poucas folhas claras. l: luz própria (o Lume acende à noite).
