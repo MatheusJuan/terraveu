@@ -7,8 +7,8 @@ var recados := []
 func confere(nome: String, ok: bool, info = "") -> void:
 	print("ok     " if ok else "FALHOU ", nome, " ", info)
 	if not ok: ruins += 1
-func v3(a) -> Vector3: return Vector3(a[0], a[1], a[2])
-func mundo(quem: String) -> Dictionary:
+static func v3(a) -> Vector3: return Vector3(a[0], a[1], a[2])
+static func mundo(quem: String) -> Dictionary:
 	var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/provas/magia/%s-luta.json" % quem))
 	var bruto := FileAccess.get_file_as_bytes("res://gerado/provas/magia/%s-mundo.bin" % quem)
 	J.m = Mundo.new()

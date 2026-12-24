@@ -58,6 +58,7 @@ func _initialize() -> void:
 	G = Dados.inteiros(JSON.parse_string(FileAccess.get_file_as_string(PASTA + "contas.json")))
 	bytes = FileAccess.get_file_as_bytes(PASTA + "mundo.bin")
 	Blocos.carregar()
+	if not Texturas.info: Texturas.info = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/texturas/info.json")) # a cor dos estilhaços
 	Partes.carregar()
 	dubles()
 	for q in [Oficios, Fazenda, Mercado]:

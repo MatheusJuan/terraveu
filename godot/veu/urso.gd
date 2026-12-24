@@ -151,7 +151,7 @@ static func CH_vigiaToca(dt: float) -> void:
 		var k := Chefes.CH_alto(n, 30)
 		Chefes.CH_som.tom(46, 62, 1.3, .34 * k, "sawtooth")
 		Chefes.CH_som.sopro(140, 300, 1.4, .3 * k)
-		(Engine.get_main_loop() as SceneTree).create_timer(1.5).timeout.connect(func(): Chefes.CH_som.sopro(260, 130, 1.5, .22 * k))
+		(Engine.get_main_loop() as SceneTree).create_timer(1.5).timeout.connect(Chefes.CH_som.sopro.bind(260, 130, 1.5, .22 * k))
 		for i in 4: Ve.part(n.x + t.dx * 2.8 + _s(-.3, .3), n.y + 1.2, n.z + t.dz * 2.8 + _s(-.3, .3), Vector3(.8, .9, 1), {"v": Vector3(t.dx * _s(.5, 1), _s(.2, .5), t.dz * _s(.5, 1)), "g": 0, "vida": 1.6, "tam": .18, "brilho": .2})
 	# Acorda com passos a 9 blocos, com quem se abaixa a 4, ou com um tiro. No Calmo, dorme sempre.
 	var tiro := false
@@ -173,12 +173,13 @@ static func CH_montaUrso(m: Dictionary, centro: Vector3) -> Dictionary:
 	var casa = t if t and Ve.hip(t.x - centro.x, t.z - centro.z) < 60 else null
 	Chefes.CH.m = m
 	m.p.y += .5
-	Chefes.CH_chefe(m, {"estado": "acorda", "t": 0.0, "toca": casa, "centro": centro, "pose": {"dorme": 1}, "golpe": null, "vez": 0, "fase": 0, "fora": 0.0, "preso": 0.0, "aberto": false, "pegou": false, "fatal": false, "vel": 0.0, "bateu": false, "antes": 0.0, "voa": false, "onda": null, "freia": null, "ordem": null, "seguidas": 0, "andou": 0.0, "ferir": func(d, _i): CH_fereUrso(m, d)})
+	Chefes.CH_chefe(m, {"estado": "acorda", "t": 0.0, "toca": casa, "centro": centro, "pose": {"dorme": 1}, "golpe": null, "vez": 0, "fase": 0, "fora": 0.0, "preso": 0.0, "aberto": false, "pegou": false, "fatal": false, "vel": 0.0, "bateu": false, "antes": 0.0, "voa": false, "onda": null, "freia": null, "ordem": null, "seguidas": 0, "andou": 0.0, "ferir": _fere.bind(m)})
 	m.yaw = atan2(-casa.dx, -casa.dz) if casa else Ve.sorte(6.28)
 	m.alvoYaw = m.yaw
 	m.erase("_v")
 	Ve.visual(m, 0, ritmo).qdorme = 1.0
 	return m
+static func _fere(d: float, _i: int, m: Dictionary) -> void: CH_fereUrso(m, d)
 static func CH_fereUrso(m: Dictionary, d: float) -> void:
 	var c: Dictionary = m.ch
 	if c.fatal or c.estado == "acorda" and c.t < 1: return

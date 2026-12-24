@@ -80,6 +80,14 @@ static func svg(e: Elem, w: float, h: float) -> Texture2D:
 		_svgs[k] = ImageTexture.create_from_image(i) if i.load_svg_from_string(texto.replace("currentColor", hex(tom)), 1.0) == OK and not i.is_empty() else null
 	return _svgs[k]
 
+static func svg_solto(texto: String, tom: Color, px: int) -> Texture2D: # sem elemento: ícones do mapa
+	var k := "%s|%s|%d" % [texto, tom, px]
+	if not _svgs.has(k):
+		var i := Image.new()
+		var f := texto.replace("<svg ", "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\" " % [px, px]).replace("currentColor", hex(tom))
+		_svgs[k] = ImageTexture.create_from_image(i) if i.load_svg_from_string(f, 1.0) == OK and not i.is_empty() else null
+	return _svgs[k]
+
 # ---------- fundo ----------
 static var _camadas := {}
 # Cada camada: {t: tipo, a: ângulo, c: centro, r: raios, s: [[cor, posição em texto]], rep, pos, tam, nr}

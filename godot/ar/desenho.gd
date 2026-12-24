@@ -58,6 +58,7 @@ static func soltar() -> void:
 	_maos = null
 	_mat = {}
 	_modelos = {}
+	_fila = null
 	_vivos = []
 	_antes = []
 
@@ -104,6 +105,16 @@ static func fim_do_quadro() -> void:
 		g.n = 0
 	_antes = _vivos
 	_vivos = []
+
+# aquecer() de src/itens3d.js: no menu, um modelo por quadro, desenhado com tamanho zero, para a placa já conhecer a malha quando ela aparecer no mundo.
+static var _fila = null
+static func aquecer() -> void:
+	if not _pai: return
+	if _fila == null: _fila = _indice.keys()
+	if _fila.is_empty(): return
+	var m: String = _fila.pop_front()
+	for p in _indice[m].partes: for jeito in [NO_MUNDO, NA_MAO] if m in ["itens", "multi", "viajante"] else [NO_MUNDO]: parte(m, p, PONTO, Vector3.ZERO, jeito)
+const PONTO := Transform3D(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 
 static func tem(modelo: String, nome := "") -> bool:
 	return _modelos.has(modelo) and (not nome or _modelos[modelo].partes.has(nome)) or _indice.has(modelo) and (not nome or _indice[modelo].partes.has(nome) or _indice[modelo].juntas.has(nome))

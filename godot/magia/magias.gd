@@ -63,18 +63,19 @@ static func MG_lanca(tipo: String, p: Vector3, o := {}) -> Dictionary:
 	return m
 
 # O portal apanha por uma criatura invisível no lugar dele, fora de MOB e do diário, como os aros do Sandworm.
+static func _apanha(_corpo: Dictionary, d: float, _kx: float, _kz: float, m: Dictionary) -> float:
+	m.forca -= d
+	m.dor = 1.0
+	MagiaFora.tom([1500, 700, .16, .3, "triangle"])
+	MagiaFora.chiado([2600, .1, .25, 3])
+	if m.forca <= 0:
+		MG_encerra(m)
+		MG_som("quebra", 1)
+	return 0.0
 static func MG_alvoPortal(m: Dictionary) -> void:
-	var apanha := func(_b, d: float):
-		m.forca -= d
-		m.dor = 1.0
-		MagiaFora.tom([1500, 700, .16, .3, "triangle"])
-		MagiaFora.chiado([2600, .1, .25, 3])
-		if m.forca <= 0:
-			MG_encerra(m)
-			MG_som("quebra", 1)
-		return 0
 	m.corpo = {"t": "portal_veu", "de": m, "oculto": true, "p": m.p, "v": Vector3.ZERO, "l": .8, "h": m.r * 2 + .3, "vida": 1.0, "yaw": 0.0, "alvoYaw": 0.0, "pensa": 0.0, "anda": 0.0, "fase": 0.0, "dor": 0.0, "espera": 0.0, "medo": 0.0, "chao": true,
-		"d": {"n": "Portal do Véu", "vida": 1, "l": .8, "h": 3, "xp": 0, "voz": [300, 200], "cai": [], "pecas": [], "ia": func(_m = null, _dt = null): return true, "aoFerir": apanha}}
+		"d": {"n": "Portal do Véu", "vida": 1, "l": .8, "h": 3, "xp": 0, "voz": [300, 200], "cai": [], "pecas": [], "desenha": true, "ia": MagiaFora.parado, "aoFerir": _apanha.bind(m)}}
+	m.corpo.merge(Vida.CAMPOS) # quem percorre J.mobs lê campos que toda criatura tem
 	J.mobs.append(m.corpo)
 
 # Sai do portal sem XP nem itens, e nunca com mais de quatro invocadas vivas: não vira fazenda.

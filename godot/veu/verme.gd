@@ -360,11 +360,12 @@ static func CH_montaVerme(m: Dictionary, centro: Vector3) -> Dictionary:
 	var dor := []
 	dor.resize(CH_NA)
 	dor.fill(0.0)
-	var c := Chefes.CH_chefe(m, {"estado": "chega", "t": 0.0, "centro": centro, "toca": [j.p[0] + cos(a) * 30, j.p[2] + sin(a) * 30], "vel": [0.0, 0.0], "corpo": CH_novoCorpo(), "dor": dor, "golpe": null, "vez": 0, "fila": [], "fase": 0, "sem": 0.0, "longe": 0.0, "pegou": false, "gira": 1 if Ve.rnd() < .5 else -1, "passo": 0.0, "busca": null, "fatal": false, "aberto": false, "emenda": false, "bate": false, "antes": 0.0, "ant": null, "re": 0.0, "arfa": 0.0, "ferir": func(d, i): CH_fereVerme(m, d, i)})
+	var c := Chefes.CH_chefe(m, {"estado": "chega", "t": 0.0, "centro": centro, "toca": [j.p[0] + cos(a) * 30, j.p[2] + sin(a) * 30], "vel": [0.0, 0.0], "corpo": CH_novoCorpo(), "dor": dor, "golpe": null, "vez": 0, "fila": [], "fase": 0, "sem": 0.0, "longe": 0.0, "pegou": false, "gira": 1 if Ve.rnd() < .5 else -1, "passo": 0.0, "busca": null, "fatal": false, "aberto": false, "emenda": false, "bate": false, "antes": 0.0, "ant": null, "re": 0.0, "arfa": 0.0, "ferir": _fere.bind(m)})
 	c.partes = []
 	for i in range(1, CH_NA): c.partes.append(Chefes.CH_pedaco(m, i))
 	J.mobs.append_array(c.partes)
 	return m
+static func _fere(d: float, i: int, m: Dictionary) -> void: CH_fereVerme(m, d, i)
 static func CH_fereVerme(m: Dictionary, d: float, i: int) -> void:
 	var c: Dictionary = m.ch
 	var q: Dictionary = c.corpo.a[i]
