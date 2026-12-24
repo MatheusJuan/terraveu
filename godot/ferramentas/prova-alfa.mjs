@@ -31,7 +31,10 @@ await sessao(async m => {
 });
 confere('o mundo ficou gravado', fs.readdirSync(path.join(S, 'salvo'), { recursive: true }).length > 0, fs.readdirSync(path.join(S, 'salvo'), { recursive: true }));
 await sessao(async m => {
-  await m.ate(e => e.estado === 'menu'); await m.clica('Jogar'); await dorme(500); const b = m.e.botoes.map(b => b[0]); await m.clica(b.find(t => /Mundo novo/.test(t)) ?? b.find(t => /^(Entrar|Jogar|Continuar)/.test(t)) ?? 'Mundo novo'); confere('o mundo salvo abre', await m.ate(e => e.pronto && e.p && e.estado === 'jogo', 40), [b, m.e.estado]); await dorme(400);
+  await m.ate(e => e.estado === 'menu'); await m.clica('Jogar'); await dorme(500); const b = m.e.botoes.map(b => b[0]); confere('importar e exportar mundos à vista', ['Importar', 'Exportar'].every(t => b.some(x => x.startsWith(t))), b); await m.clica(b.find(t => /Mundo novo/.test(t)) ?? b.find(t => /^(Entrar|Jogar|Continuar)/.test(t)) ?? 'Mundo novo'); confere('o mundo salvo abre', await m.ate(e => e.pronto && e.p && e.estado === 'jogo', 40), [b, m.e.estado]); await dorme(400);
   confere('no mesmo lugar', m.e.p.every((v, i) => Math.abs(v - antes.p[i]) < .6), [antes.p, m.e.p]); confere('com a mesma mochila', JSON.stringify(m.e.inv) === JSON.stringify(antes.inv), m.e.inv); confere('com as mesmas trocas', m.e.trocas >= antes.trocas, [antes.trocas, m.e.trocas]);
 });
+// Dois jeitos de sair que já derrubaram o programa: com o cenário do menu carregando, e pelo botão.
+console.log('fechar assim que abre:'); await sessao(async () => {});
+console.log('sair pelo botão do menu:'); await sessao(async m => { await m.ate(e => e.estado === 'menu'); await dorme(1500); await m.clica('Sair do jogo'); await dorme(1500); });
 console.log(falhas.length ? falhas.length + ' falha(s): ' + falhas.join('; ') : 'executável da alfa: tudo certo'); process.exit(falhas.length ? 1 : 0);
