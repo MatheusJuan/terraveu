@@ -57,7 +57,7 @@ func _roda() -> void:
 	ve("chove", Clima.no.visible and Clima.no.multimesh.visible_instance_count > 1000, Clima.no.multimesh.visible_instance_count)
 	await foto("chuva")
 	var toca := func(nome: String) -> float: return Som._lacos[nome].volume_db if Som._lacos.has(nome) and Som._lacos[nome].playing else -99.0
-	ve("a chuva e o vento tocam", toca.call("laco:chuva") > -30 and toca.call("leito:vento") > -45, "%.0f e %.0f dB" % [toca.call("laco:chuva"), toca.call("leito:vento")])
+	ve("a chuva e o vento tocam", toca.call("laco:chuva") > -30 and toca.call("tempestade") > -45, "%.0f e %.0f dB" % [toca.call("laco:chuva"), toca.call("tempestade")])
 	ve("o trovão existe", Som.tem("trovao"))
 
 	# Um modelo que ninguém viu ainda, inteiro, na frente da câmera.
@@ -80,7 +80,22 @@ func _roda() -> void:
 	await quadros(30)
 	await foto("teto")
 	var o := Clima.ouvida()
-	print("debaixo do teto: ganho %.2f, corte %.0f Hz pedidos ao som" % o)
+	var ini := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - ini < 1800: await process_frame # o filtro desce em um quarto de segundo por vez
+	var corte: float = (AudioServer.get_bus_effect(AudioServer.get_bus_index("Chuva"), 0) as AudioEffectFilter).cutoff_hz
+	ve("debaixo do teto a chuva abafa", absf(corte - 620) < 60, "%.0f Hz no barramento, %.0f pedidos" % [corte, o[1]])
+	# Só Alta e Ultra põem planta e árvore no mapa de sombra.
+	for q in Tela.QUAL:
+		J.OP.qual = q
+		alfa.aplicar_qualidade()
+		var com := 0
+		var nos := 0
+		for u in alfa.terreno.mundo.c.values(): if u.no: for n in ["planta", "arv", "arvL"]:
+			nos += 1
+			com += int(u.no.get_node(n).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+		ve("sombra das plantas na %s" % q, nos > 0 and com == (nos if q in ["alta", "ultra"] else 0), "%d de %d" % [com, nos])
+	J.OP.qual = "media"
+	alfa.aplicar_qualidade()
 
 	var era = J.m
 	Salvar.criarMundo("Outro", "100", 1)

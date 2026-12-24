@@ -38,6 +38,8 @@ static func monta(pai: Node) -> void:
 	_eco.wet = 0
 	_eco.dry = 1
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("Efeitos"), _eco)
+	_barra("Chuva", AudioEffectLowPassFilter.new(), pow(10, .3 / 20)) # o Q do navegador é em dB no passa-baixa
+	_barra("Ventania", AudioEffectBandPassFilter.new(), 1.4 / 2) # e o passa-faixa do Godot dobra o Q
 	_multi = _varios("Efeitos", 40)
 	_amb = _varios("Ambiente", 24)
 	_tema = AudioStreamPlayer.new()
@@ -50,6 +52,19 @@ static func monta(pai: Node) -> void:
 		_info = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/som/som.json"))
 		_bytes = FileAccess.get_file_as_bytes("res://gerado/som/som.gz").decompress(int(_info.bytes), FileAccess.COMPRESSION_GZIP)
 	volumes()
+# Barramento de um som só, que passa por um filtro antes de chegar aos efeitos.
+static func _barra(nome: String, filtro: AudioEffectFilter, q: float) -> void:
+	if AudioServer.get_bus_index(nome) >= 0: return
+	AudioServer.add_bus()
+	var i := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(i, nome)
+	AudioServer.set_bus_send(i, "Efeitos")
+	filtro.resonance = q
+	AudioServer.add_bus_effect(i, filtro)
+static func _corta(barra: String, hz: float, tau: float) -> void: # leva o filtro até lá, no passo de setTargetAtTime
+	var f: AudioEffectFilter = AudioServer.get_bus_effect(AudioServer.get_bus_index(barra), 0)
+	f.cutoff_hz += (hz - f.cutoff_hz) * _passo(tau)
+static func _passo(tau: float) -> float: return 1 - exp(-no.get_process_delta_time() / tau)
 static func desmonta() -> void:
 	_encerra(true)
 	no = null
@@ -256,12 +271,7 @@ static func _filtro(c: PackedFloat64Array, tipo: String, f: float, q: float) -> 
 static func _laco(nome: String, vol: float, barra: String, passo: float) -> void: # leva o volume até lá, aos poucos
 	if not _lacos.has(nome):
 		if vol <= 0 or not tem(nome): return
-		var p := AudioStreamPlayer.new()
-		p.stream = _onda(nome)
-		p.bus = barra
-		p.volume_db = DB_MUDO
-		no.add_child(p)
-		_lacos[nome] = p
+		_tocador(nome, _onda(nome), barra)
 	var p: AudioStreamPlayer = _lacos[nome]
 	var v := db_to_linear(p.volume_db) if p.playing else 0.0
 	v += (vol - v) * passo
@@ -271,6 +281,13 @@ static func _laco(nome: String, vol: float, barra: String, passo: float) -> void
 		return
 	p.volume_db = linear_to_db(maxf(v, .0001))
 	if not p.playing: p.play()
+static func _tocador(nome: String, onda: AudioStreamWAV, barra: String) -> void:
+	var p := AudioStreamPlayer.new()
+	p.stream = onda
+	p.bus = barra
+	p.volume_db = DB_MUDO
+	no.add_child(p)
+	_lacos[nome] = p
 static func jato(v = 0.0) -> void: _laco("laco:jato", v, "Efeitos", .35)
 
 # ---------- música ----------
@@ -392,5 +409,22 @@ static func _ambiente(dt: float) -> void:
 			_espera[v[0]] = v[1] * Base.sorte(.5, 1.6)
 			_toca(_onda("amb:" + v[0]), 1.0, _amb)
 # Chuva e vento (src/frentes/40-clima.js): a frente do ar diz a força a cada quadro. O teto abafa: corta e baixa o volume.
-static func chuva(forte = 0.0, _corte = null) -> void: _laco("laco:chuva", clampf(forte, 0, 1.4), "Efeitos", .05)
-static func vento(forte = 0.0, _freq = null) -> void: _laco("leito:vento", clampf(forte, 0, 1.0), "Efeitos", .04)
+# Tempestade: os filtros de CL_ligarSom (src/frentes/40-clima.js) e de criarTempo (src/jogo.js). corte e freq em Hz; quem os calcula é o Ar.
+static func chuva(forte := 0.0, corte := 9000.0) -> void:
+	if not no: return
+	_corta("Chuva", corte, .25)
+	_laco("laco:chuva", clampf(forte, 0, 1.4), "Chuva", _passo(.3))
+# O vento sai do ruído cru, como lá; o de leito:vento já foi filtrado, e é do som ambiente.
+static func vento(forte := 0.0, freq := 380.0) -> void:
+	if not no: return
+	if not _lacos.has("tempestade"):
+		if forte <= 0: return
+		var w := AudioStreamWAV.new()
+		w.mix_rate = 48000
+		w.format = AudioStreamWAV.FORMAT_16_BITS
+		w.data = Crypto.new().generate_random_bytes(48000 * 2 * 2) # dois segundos de amostras sorteadas
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_end = 48000 * 2
+		_tocador("tempestade", w, "Ventania")
+	_corta("Ventania", freq, .3)
+	_laco("tempestade", clampf(forte, 0, 1) / sqrt(2.4), "Ventania", _passo(.5)) # o passa-faixa do Godot tem pico raiz de (Q + 1); o do navegador, 1
