@@ -7,7 +7,18 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 import { abrir } from '../../laboratorio/fauna/edge.mjs'; import { pegar } from '../../laboratorio/magias/trava.mjs'; import { RAIZ, GERADO, gravar } from './comum.mjs';
 const fonte = fs.readFileSync(path.join(RAIZ, 'src/pagina.html'), 'utf8'), corpo = fonte.replace(/^[\s\S]*?(?=<body)/, '').replace(/<\/body>[\s\S]*$/, '').replace(/data:image\/[^"')\s]+/, 'estudio').replace('@@LOGO@@', 'logo').replace('id="abLogo"', 'id="abLogo" src="logo"').replace('id="logo"', 'id="logo" src="logo"').replace(/<script[\s\S]*?<\/script>/g, '');
 const pagina = (css, mais = {}) => gravar('tela/pagina.json', JSON.stringify({ css, corpo, mudancas: fs.readFileSync(path.join(RAIZ, 'CHANGELOG.md'), 'utf8'), ...mais }));
-if (process.argv.includes('--pagina')) { pagina(fonte.match(/<style>([\s\S]*?)<\/style>/)[1]); console.log('página lida, sem navegador'); process.exit(0); }
+// Textos e tabelas das telas, já com as contas feitas: o que no jogo é função de um número pequeno vira lista.
+async function tabelas() {
+  const T = await jogoNoNode(), a = x => T.avalia(x), TAL = a('TAL'), t = {};
+  for (const n of ['EQUIP_ICO', 'ICO_FICHA', 'CLIMA_ICO', 'RUMOS', 'ZOOMS', 'TAMANHOS', 'VEIOS', 'GANHO', 'CORES', 'ICONES', 'BAT', 'PERIGO', 'NOME_BIOMA', 'BICHOS', 'RODA', 'GITHUB']) t[n] = a(n);
+  t.QUAL = Object.fromEntries(Object.entries(a('QUAL')).map(([k, q]) => [k, { nome: q.nome, dist: q.dist }])); t.FAIXAS = a('FAIXAS').map(f => f.slice(0, 5)); t.ROTULO = a('ROTULO');
+  t.TAL = Object.fromEntries(Object.entries(TAL).map(([k, [nome, ic, d, pct, extra]]) => [k, { nome, ic, d, pct: [0, 1, 2, 3, 4, 5, 6].map(n => pct(n)), extra: [0, 1, 2, 3, 4, 5].map(n => extra(n)) }]));
+  for (const n of ['CAP_GERADOR', 'T_FUSAO', 'VEL_MK2']) t[n] = a('Nucleo.' + n); const vivo = a('J').j; a("J").j ??= a('novoJogador')([0, 60, 0]); t.PASSOS = a('PASSOS').map(p => [p[0], p[2]()]); t.manual = a('telaManual()'); a('J').j = vivo;
+  t.MERCADORES = Object.fromEntries(Object.entries(a('MERCADORES')).map(([k, m]) => [k, { n: m.n, cor: m.cor, icone: m.icone }])); t.AMIGO = a('AMIGO'); t.MAR = a('Nucleo.MAR'); t.H = a('Nucleo.H'); t.CAMA = a('CAMA'); t.BAU_LADOS = [0, 1, 2, 3].map(v => a('Objetos').nome('bau', v)); t.OPACO = Array.from(a('Nucleo.OP'), Number); t.TIPOS = Array.from(a('TIPOS')); gravar('tela/tabelas.json', JSON.stringify(t)); return Object.keys(t).length;
+}
+const jogoNoNode = async () => (await import('./comum.mjs')).abrirJogo();
+if (process.argv.includes('--pagina')) { console.log(await tabelas(), 'tabelas'); let antes = {}; try { antes = JSON.parse(fs.readFileSync(path.join(GERADO, 'tela/pagina.json'), 'utf8')); } catch {} // o CSS que as frentes juntam só o navegador vê: se já veio, fica
+  antes.aparencia ? pagina(antes.css, { aparencia: antes.aparencia }) : pagina(fonte.match(/<style>([\s\S]*?)<\/style>/)[1]); console.log('página lida, sem navegador'); process.exit(0); }
 const FOTOS = process.argv.includes('--fotos'), TAMANHOS = [[1280, 720], [1920, 1080]];
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'terraveu-telas-')), jogo = path.join(pasta, 'jogo.html'); process.on('exit', () => fs.rmSync(pasta, { recursive: true, force: true }));
 execFileSync(process.execPath, [path.join(RAIZ, 'montar.cjs'), jogo], { windowsHide: true });
@@ -33,7 +44,7 @@ window.PV=(()=>{
   return {J,OP,novo,itens,pausa,colher,mede,corpo,congela,solta,troca,$};
 })()`;
 // O estado de prova: o mesmo vai para o Godot (estado.json), que tem de montar o mesmo HTML.
-const ESTADO = String.raw`(()=>{ const {J,OP,novo,itens}=PV, j=J.j;
+const ESTADO = String.raw`(()=>{ const {J,OP,novo,itens}=PV, j=J.j; J.pronto=false; document.querySelector('#recado').classList.remove('on'); // parado: vida, XP e missões não andam enquanto se mede
   Object.assign(OP,{mini:1,miniZoom:2,miniGira:1,miniForma:0,miniTam:1,guia:1,bussola:1,dist:0,sens:1,som:.7,musica:.5,ambiente:.7,fov:74,brilho:1}); J.dif=0; J.mobs.length=0; J.clima.i=0; J.dia=3; J.t=.2;
   const p=(k,n=1,o={})=>Object.assign(novo(k,n),o), inv=Array(33).fill(null);
   [[0,p('multi')],[1,p('tabua',32)],[2,p('lanterna',7)],[3,p('carne_assada',4)],[4,p('estilingue')],[5,p('celula',1,{c:40})],[8,p('terra',60)],[9,p('pedra',60)],[10,p('carvao',18)],[11,p('ferro_bruto',9)],[12,p('cobre_bruto',5)],[13,p('ferro',6)],[14,p('cobre',12)],[17,p('felpa',3)],[20,p('pic_ferro',1,{d:12})],[25,p('sopa_abobora',2)],[32,p('essencia',5)]].forEach(([i,s])=>inv[i]=s);
@@ -43,6 +54,7 @@ const ESTADO = String.raw`(()=>{ const {J,OP,novo,itens}=PV, j=J.j;
   const vagas=(n,l)=>{ const a=Array(n).fill(null); l.forEach(([i,s])=>a[i]=s); return a; };
   J.cont.set('1,1,1',{t:'bau',slots:vagas(24,[[0,p('trigo' in itens?'trigo':'espiga',9)],[1,p('tijolo',60)],[7,p('mac_pedra',1,{d:30})],[23,p('diamante',2)]])}); J.cont.set('2,1,1',{t:'bau',slots:vagas(48,[[0,p('vidro',12)],[47,p('tijolo',3)]])});
   J.cont.set('3,1,1',{t:'forno',slots:[p('ferro_bruto',4),p('carvao',3),p('ferro',2)],fogo:12.4,total:20,prog:2.5,xp:0}); J.cont.set('4,1,1',{t:'forno',mk2:true,slots:[p('ferro_bruto',4),null,null,p('cobre_bruto',2),null],fogo:0,total:0,prog:0,prog2:0,xp:0});
+  j.sac=6; j.exa=0; j.feito={}; J.criativo=false; j.lugar=null; j.p=[.5,42.0001,.5];
   return {seed:J.seed,j:JSON.parse(JSON.stringify(j)),cont:[...J.cont],dia:J.dia,t:J.t}; })()`;
 const CENAS = {
   inicio: `AV("estado('menu')"); AV("mostrar('inicio')")`, mundos: `localStorage.setItem(AV('PREF')+'mundos',JSON.stringify([{id:'a',nome:'Mundo novo',dia:3,nivel:4,dif:1,em:1766500000000},{id:'b',nome:'Vale das <luzes>',dia:12,nivel:0,criativo:true,dif:0,em:1766000000000}])); AV("mostrar('mundos')")`,
@@ -67,13 +79,13 @@ try {
   for (const [L, A] of TAMANHOS) {
     await a.cmd('Emulation.setDeviceMetricsOverride', { width: L, height: A, deviceScaleFactor: 1, mobile: false });
     for (const [n, faz] of Object.entries(CENAS)) try {
-      await a.js(`(async()=>{ PV.solta(); document.querySelector('#carga').hidden=true; document.querySelector('#abertura').hidden=true; ${/^(inicio|mundos|novo|opcoes|controles|personagem|atualizacoes|hud|roda|pausa|morte|abertura|carga)$/.test(n) ? `if(T.J.tela) AV("fecharTela()"); ` : ''} if(T.J.roda) AV("fecharRoda(false)"); ${faz}; await PV.pausa(${FOTOS ? 700 : 120}); })()`);
+      await a.js(`(async()=>{ PV.solta(); document.querySelector('#carga').hidden=true; document.querySelector('#abertura').hidden=true; ${/^(inicio|mundos|novo|opcoes|controles|personagem|atualizacoes|hud|roda|pausa|morte|abertura|carga)$/.test(n) ? `if(T.J.tela) AV("fecharTela()"); ` : ''} if(T.J.roda) AV("fecharRoda(false)"); if(T.J.j) ${ESTADO}; ${faz}; await PV.pausa(${FOTOS ? 700 : 120}); })()`);
       if (FOTOS) await a.foto(path.join(GERADO, `provas/tela/${n}-${L}.png`));
       saida[`${n}-${L}`] = await a.js(`(async()=>{ PV.congela(); await PV.pausa(60); return {L:${L},A:${A},corpo:PV.corpo(),caixas:PV.mede()}; })()`);
     } catch (e) { erros.push(n + ': ' + e.message.split('\n')[0]); }
   }
   erros.push(...a.erros);
 } finally { await a.fechar(); solta(); }
-for (const k in saida) gravar(`provas/tela/${k}.json`, JSON.stringify(saida[k]));
+await tabelas(); for (const k in saida) gravar(`provas/tela/${k}.json`, JSON.stringify(saida[k]));
 console.log(Object.keys(saida).length, 'telas medidas;', erros.length ? 'erros: ' + [...new Set(erros)].slice(0, 12).join(' | ') : 'sem erro');
 process.exit(0);
