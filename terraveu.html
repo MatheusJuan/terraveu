@@ -5888,9 +5888,10 @@ function esculpirPeixe(e) {
 const cardume = new Map(); // esculpido na primeira vez que a espécie aparece
 function desenharPeixes() {
   for (const f of J.peixes) {
-    let F = cardume.get(f.e.nome); if (!F) { const malhas = esculpirPeixe(f.e); cardume.set(f.e.nome, F = prepararModelo({ malhas: () => malhas, juntas: Object.fromEntries(Object.keys(malhas).map(k => [k, k])), max: 60 })); }
+    let F = cardume.get(f.e.nome); if (!F) { const malhas = (f.e.molde || esculpirPeixe)(f.e); cardume.set(f.e.nome, F = prepararModelo({ malhas: () => malhas, juntas: Object.fromEntries(Object.keys(malhas).map(k => [k, k])), max: 60 })); }
     const [, , lz] = f.e.t, r = Math.sin(f.fase), por = F.por; monta(mA, ...f.p, 0, f.yaw, 0, f.tam, f.tam, f.tam);
-    if (f.e.chao) { const onda = Math.sin(f.fase * .6); por('corpo', null, 0, onda * .02, 0, onda * .04, 0, 0); por('asaD', 'corpo', .06, 0, 0, 0, 0, onda * .38); por('asaE', 'corpo', -.06, 0, 0, 0, 0, onda * -.38); por('rabo', 'corpo', 0, .01, lz * .48, Math.sin(f.fase * .6 - 1) * .1, r * .16, 0); }
+    if (f.e.pose) f.e.pose(f, por);
+    else if (f.e.chao) { const onda = Math.sin(f.fase * .6); por('corpo', null, 0, onda * .02, 0, onda * .04, 0, 0); por('asaD', 'corpo', .06, 0, 0, 0, 0, onda * .38); por('asaE', 'corpo', -.06, 0, 0, 0, 0, onda * -.38); por('rabo', 'corpo', 0, .01, lz * .48, Math.sin(f.fase * .6 - 1) * .1, r * .16, 0); }
     else { por('corpo', null, 0, 0, 0, 0, r * .1, 0); por('rabo', 'corpo', 0, 0, lz * .47, 0, Math.sin(f.fase - .7) * -.45, 0); }
     desenharJuntas(F, mA, luzEm(f.p));
   }
@@ -10304,6 +10305,527 @@ novaFrente({
 });
 if (TESTE) queueMicrotask(() => Object.assign(window.T, { MG, MG_T, MG_lanca, MG_fase, MG_aviso, MG_encerra, MG_dentro, MG_campo, MG_chao, MG_acesas: () => MG_acesas, MG_VEU, MG_limpa }));
 
+/* ====================== FAUNA DOS BIOMAS NOVOS: BASE ====================== */
+// Oito criaturas do brejo, do pântano, do vulcão, das cavernas grandes e do mar fundo. Caça, golpe e passeio são os da fauna (FA_).
+// Lugar pelo clima do terreno, em c = J.g.coluna(x, z). O gerador registra o brejo do Bosque como Praia: quem o separa são os pesos, que o relevo da 1ª geração não traz.
+const BI_BIO = Nucleo.BIOMA, BI_MAR = Nucleo.MAR;
+const BI_ehBrejo = c => c.bio === BI_BIO.PRAIA && !!c.pesos && !c.mar && !c.frio && c.pesos[1] > .5;
+const BI_ehPantano = c => c.bio === BI_BIO.TOXICO;
+// A cratera e a subida ficam para a Fênix: criatura ali entraria numa luta já medida.
+const BI_ehVulcao = c => c.bio === BI_BIO.VULCAO && !c.lava && c.vul > .42;
+// Em cima do terreno, e não de uma construção nem da arena da Fênix, que se ergue sobre ele.
+const BI_chaoNatural = l => l.fundo >= -1 && l.fundo <= 1;
+// O sumidouro é das Lúmias.
+const BI_fora = (x, z) => !J.g.sumidouro?.(x, z);
+// Algum ponto em volta, a até r blocos, que sirva. Anéis de dois em dois, do mais perto para o mais longe.
+function BI_perto(x, z, r, f) { for (let q = 0; q <= r; q += 2) for (let i = 0; i < (q ? 8 : 1); i++) { const X = Math.round(x + Math.cos(i * .7854) * q), Z = Math.round(z + Math.sin(i * .7854) * q); if (f(X, Z)) return [X, Z]; } return null; }
+// A superfície do líquido na coluna, perto da altura y: o y do ar logo acima dela, ou nada. tab: NIVEL (água) ou LAVA.
+function BI_tona(x, y, z, tab = NIVEL) { x = Math.floor(x); z = Math.floor(z); let q = Math.floor(y) + 3; const fim = q - 7; while (q > fim && !tab[J.m.get(x, q, z)]) q--; return tab[J.m.get(x, q, z)] && !tab[J.m.get(x, q + 1, z)] ? q + 1 : null; }
+// O corpo está dentro do líquido? O nada do jogo mede 30 cm acima do pé, bem na linha em que quem boia fica, e piscaria.
+const BI_molhado = (m, tab = NIVEL) => !!tab[J.m.get(Math.floor(m.p[0]), Math.floor(m.p[1] + .05), Math.floor(m.p[2]))];
+// Voo e queda livres: anda o que a velocidade manda e diz onde encostou. Quem usa decide o que fazer com isso.
+function BI_andar(m, dt) { const topou = [false, false, false], cai = m.v[1]; for (const i of [0, 2, 1]) if (eixo(m, i, m.v[i] * dt)) { topou[i] = true; m.v[i] = 0; } m.chao = topou[1] && cai < 0; return topou; }
+const BI_virar = (m, dt, gira) => { m.yaw += voltas(m.alvoYaw - m.yaw) * Math.min(1, dt * gira); };
+// Boia com o corpo a tanto da superfície e nada para onde está virado. Encostou no barranco: quem quer sair ganha impulso para subir, e fica fora da conta do líquido até passar. Devolve true se topou.
+function BI_boiar(m, dt, tona, { vel, fundo, sai, gira = 5 }) {
+  BI_virar(m, dt, gira); const k = Math.min(1, dt * 3), sx = -Math.sin(m.yaw), sz = -Math.cos(m.yaw); m.v[0] += (sx * vel - m.v[0]) * k; m.v[2] += (sz * vel - m.v[2]) * k; m.v[1] += ((tona - fundo - m.p[1]) * 5 - m.v[1]) * Math.min(1, dt * 7);
+  const topou = BI_andar(m, dt); m.chao = true; if (!topou[0] && !topou[2]) return false;
+  if (sai) { m.sobe = .45; m.boia = m.chao = false; m.v = [sx * 2.4, SOLIDO[J.m.get(Math.floor(m.p[0] + sx * .8), Math.floor(tona) + 1, Math.floor(m.p[2] + sz * .8))] ? 8.6 : 6.6, sz * 2.4]; } return true;
+}
+// Quem não teme fogo nem lava: as contas da fauna rodam como sempre, com as fagulhas, e a vida volta ao que era.
+function BI_ileso(m, f) { const v = m.vida; m.vida = 99; f(); m.vida = v; m.fogo = 0; }
+// Fase que só cresce: o relógio da pose é o do jogo inteiro, e multiplicá-lo por algo que muda faz a peça saltar.
+const BI_fase = (e, n, dt, v) => e[n] = (e[n] || 0) + dt * v;
+// Lasca de cristal de a até b: seis faces, com a ponta mais clara.
+const BI_lasca = (a, b, w, m, escuro, claro, ref = [0, 0, 1]) => haste([[...a, w * .8, w * .8], [...a.map((v, i) => v + (b[i] - v) * .62), w, w], [...b, 0, 0]], (i, k) => i ? claro : k % 2 ? m : escuro, HEX6, ref);
+// Quem vive na água ou no teto não cabe no sorteio de povoar(), que só acha chão seco: cada uma põe aqui a própria busca. tenta() devolve a criatura, ou nada.
+const BI_NASCEM = [];
+// Nado de verdade, nas três direções: antes de andar confere se o próximo ponto ainda serve. Devolve true se bateu num limite.
+const BI_naAgua = (x, y, z) => !!NIVEL[J.m.get(Math.floor(x), Math.floor(y), Math.floor(z))];
+function BI_nadar(m, dt, quer, { ganho = 3, gira = 4, folga = .5, pode = BI_naAgua } = {}) {
+  const k = Math.min(1, dt * ganho); let limite = false; for (let i = 0; i < 3; i++) m.v[i] += (quer[i] - m.v[i]) * k; if (Math.hypot(m.v[0], m.v[2]) > .2) m.alvoYaw = Math.atan2(-m.v[0], -m.v[2]); BI_virar(m, dt, gira);
+  for (const i of [0, 2]) { const q = [...m.p]; q[i] += Math.sign(m.v[i]) * folga + m.v[i] * dt; if (!pode(...q)) { m.v[i] = 0; limite = true; } } const alto = m.p[1] + m.h * .7 + m.v[1] * dt; if (m.v[1] > 0 && !BI_naAgua(m.p[0], alto, m.p[2])) m.v[1] = 0;
+  const t = BI_andar(m, dt); m.chao = false; return limite || t[0] || t[2];
+}
+
+/* ---------- Rã-lanterna: o papo acende quando ela canta ---------- */
+const BI_RA = materia('#2f9178', 'limo', { varia: .1 }), BI_RA_E = materia('#1d5f5c', 'limo', { varia: .12 }), BI_RA_C = materia('#6cc489', 'musgo_topo', { varia: .08 }), BI_RA_V = materia('#f4e3b0', 'catre_lencol', { varia: .05, topo: .05 }), BI_RA_B = materia('#4a2338', null, { varia: 0, topo: 0 }), BI_LUME = materia('#ffb62e', null, { luz: .42, varia: .14, topo: 0 }), BI_LUME_F = materia('#e8953a', 'catre_lencol', { luz: .2, varia: .06, topo: 0 }), BI_IRIS = materia('#ffb63a', null, { luz: .12, varia: .05, topo: 0 });
+const BI_MODELO_RA = () => {
+  // Perfil achatado em cima e largo embaixo: a rã lê como uma almofada, não como uma bola.
+  const P = [[-.5, -.06], [-.4, .3], [-.18, .5], [.18, .5], [.4, .3], [.5, -.06], [.34, -.46], [-.34, -.46]], pele = (i, k) => k === 2 ? BI_RA_E : k === 1 || k === 3 ? BI_RA : k === 0 || k === 4 ? BI_RA_C : BI_RA_V;
+  const dedo = (x, z, a, l) => haste([[x, .018, z, .05, .035], [x + Math.sin(a) * l * .6, .016, z - Math.cos(a) * l * .6, .04, .03], [x + Math.sin(a) * l, .02, z - Math.cos(a) * l, .062, .042], [x + Math.sin(a) * (l + .03), .018, z - Math.cos(a) * (l + .03), .03, .025]], (i, k) => i > 1 ? BI_LUME_F : BI_RA_C, OITAVO, [0, 1, 0]);
+  return {
+    corpo: [...loft('z', [[0, -.04, .31, .16, .1], [0, -.01, .24, .4, .27], [0, .02, .08, .6, .4], [0, .04, -.1, .64, .4]], P, pele),
+      // Duas fileiras de lanternas no lombo, menores para trás.
+      ...dois([[.13, .225, -.03, .075], [.17, .2, .09, .062], [.14, .15, .2, .05]].flatMap(([x, y, z, r]) => bloco(x, y, z, r, .045, r, BI_LUME, BI_LUME, { b: .014, topo: .7 })))],
+    // Cabeça larga com a boca de ponta a ponta. O lábio escuro é o que se lê de longe.
+    cabeca: [...loft('z', [[0, .0, .1, .64, .4], [0, .01, -.06, .66, .37], [0, .0, -.17, .54, .29], [0, -.015, -.24, .32, .17]], [[-.5, -.14], [-.42, .28], [-.2, .5], [.2, .5], [.42, .28], [.5, -.14], [.36, -.2], [-.36, -.2]], (i, k) => k === 2 ? BI_RA_E : k === 1 || k === 3 ? BI_RA : BI_RA_C),
+      ...loft('y', [[0, -.085, -.03, .62, .4], [0, -.055, -.03, .665, .435]], chanfro(.3), BI_RA_B), ...dois(bloco(.055, .06, -.228, .026, .02, .02, BI_RA_B, BI_RA_B, { b: .005 }))],
+    queixo: [...loft('z', [[0, -.02, .12, .58, .14], [0, -.03, -.04, .62, .15], [0, -.02, -.15, .5, .12], [0, -.005, -.215, .3, .07]], CAIXA, (i, k) => k > 1 && k < 4 ? BI_RA_B : BI_RA_V)],
+    // Papo cheio: gomos claros com o miolo aceso. O papo murcho é outra peça, sem luz.
+    papo: loft('y', [[0, -.175, 0, .12, .11], [0, -.14, 0, .26, .24], [0, -.05, 0, .37, .34], [0, .05, 0, .37, .34], [0, .13, 0, .27, .25], [0, .165, 0, .13, .12]], OITAVO, (i, k) => k % 2 ? BI_LUME : BI_LUME_F),
+    prega: loft('y', [[0, -.09, 0, .12, .08], [0, -.04, 0, .3, .17], [0, .05, 0, .3, .17], [0, .09, 0, .16, .1]], OITAVO, (i, k) => k % 2 ? BI_LUME_F : BI_RA_V),
+    olho: [...loft('y', [[0, -.09, 0, .15, .15], [0, .0, 0, .2, .19], [0, .075, .005, .17, .16], [0, .11, .01, .08, .08]], OITAVO, (i, k) => i > 1 ? BI_RA_E : BI_RA), ...haste([[.03, .012, -.07, .15, .15], [.045, .012, -.108, .13, .13]], BI_IRIS, OITAVO, [0, 1, 0]), ...olhao(.047, .012, -.106, .1, .115, [.35, .02, -1])],
+    coxa: haste([[0, .05, 0, .1, .1], [0, -.03, 0, .165, .18], [0, -.15, 0, .13, .13], [0, -.23, 0, .08, .08]], (i, k) => k > 2 && k < 6 ? BI_RA_C : BI_RA, OITAVO, [0, 0, 1]),
+    canela: haste([[0, .03, 0, .08, .08], [0, -.06, 0, .095, .1], [0, -.17, 0, .065, .065], [0, -.23, 0, .055, .055]], (i, k) => i === 1 && k % 2 ? BI_RA_E : BI_RA_C, OITAVO, [0, 0, 1]),
+    pe: [...loft('z', [[0, .028, .07, .06, .05], [0, .022, -.02, .1, .045], [0, .014, -.12, .2, .022]], CAIXA, BI_RA_C), ...dedo(-.06, -.06, -.5, .13), ...dedo(0, -.07, 0, .16), ...dedo(.06, -.06, .5, .13)],
+    braco: haste([[0, .05, 0, .09, .09], [0, -.02, -.01, .105, .105], [0, -.13, -.02, .075, .075], [0, -.17, -.025, .07, .07]], (i, k) => k > 2 && k < 6 ? BI_RA_V : BI_RA_C, OITAVO, [0, 0, 1]),
+    mao: [...dedo(-.015, .02, -.55, .08), ...dedo(0, .01, 0, .1), ...dedo(.015, .02, .55, .08)],
+  };
+};
+function BI_poseRa(e, m, t, por, M) {
+  const dt = FA_passou(e, t), s = e.s, noar = e.ar, canta = FA_mola(e, 'canta', m.canta > 0 ? 1 : 0, dt, 150, 13), agacha = seguir(e, 'agacha', m.prepara > 0 ? 1 : 0, 26, dt), boia = seguir(e, 'boia', m.boia ? 1 : 0, 9, dt), solta = seguir(e, 'solta', noar > .5 ? 1 : 0, 11, dt), folego = Math.sin(t * 2.3 + s), vy = seguir(e, 'vy', m.v?.[1] || 0, 13, dt);
+  const coaxo = canta > .02 ? Math.sin(BI_fase(e, 'coaxo', dt, 15)) * canta : 0, arfa = mistura(.2, trava(vy * .09, -.55, .6), noar) * (1 - boia), chuta = boia ? Math.sin(BI_fase(e, 'nado', dt, 2.5 + e.v * 5)) : 0;
+  const poe = sobe => por('corpo', null, 0, sobe + .235 + canta * .035 + folego * .006 * (1 - noar) - agacha * .07 - e.pouso * .05 + noar * .05 - boia * .05, .02, arfa + agacha * .1 + canta * .2 - e.dor * .2, 0, 0, [1 + folego * .008 + e.pouso * .06, 1 - e.pouso * .1, 1]);
+  // As pernas empurram: o corpo sobe o que faltar para o ponto mais baixo delas ficar no chão, tanto no impulso quanto no pouso.
+  const perna = l => { const chuta_ = boia * mistura(.5, 1, chuta * l * .5 + .5), H = vA.set(l * .2, -.05, .15).applyMatrix4(M.corpo), hx = H.x, hy = H.y, hz = H.z, vira = suave(0, 1, Math.max(solta, chuta_)), [s1, s2] = dobrar(hy, hz, .02, hz - .075 - agacha * .03, .23, .23, 1), a1 = mistura(s1, -1.12, vira), a2 = mistura(s2, -1.38, vira), joelho = hy - .23 * Math.cos(a1), pe = joelho - .23 * Math.cos(a2); return { hx, hy, hz, vira, a1, a2, baixo: Math.min(joelho - .105, pe, pe - Math.sin(vira * 2.7) * .27) }; };
+  if (m.chao) e.y0 = m.p[1]; poe(0); const pernas = [perna(1), perna(-1)], sobe = boia < .5 ? trava(-Math.min(...pernas.map(p => p.baixo)) - (m.p[1] - (e.y0 ?? m.p[1])), 0, .5) : 0; poe(sobe);
+  por('cabeca', 'corpo', 0, .045, -.12, -arfa * .55 + coaxo * .02 + tique(t, s, 2.1) * .04, tique(t, s + 2, 2.6, 33) * .12 * (1 - canta), 0); por('queixo', 'cabeca', 0, -.1, .0, -canta * .1 - e.dor * .35, 0, 0);
+  // Cheio é grande e aceso; vazio, uma prega que só respira.
+  const cheio = canta > .28, k = trava(canta, 0, 1.25); por('papo', 'cabeca', 0, -.13 + k * .015, -.1 - k * .1, -canta * .2, 0, 0, .42 + k * .56 + coaxo * .05); por('prega', 'cabeca', 0, -.12, -.09, .1, 0, 0, [1, 1 + folego * .07, 1 + Math.abs(folego) * .1]);
+  for (const [l, n] of [[1, 'D'], [-1, 'E']]) {
+    por('olho' + n, 'cabeca', l * .2, .19, -.04, 0, 0, 0, [l, piscar(t, s + (l > 0 ? 1 : 1.02)) * (1 - e.dor * .5) * (1 - canta * .22), 1]);
+    // Perna dobrada de lado quando sentada, esticada para trás no salto e no nado. Entre as duas misturam-se os ângulos: o tornozelo passaria por dentro do quadril.
+    const { hx, hy, hz, vira, a1, a2 } = pernas[l > 0 ? 0 : 1], fora = mistura(.62, .22, Math.max(solta, boia));
+    por('q' + n, null, hx, hy + sobe, hz, 0, -l * fora, 0); por('x' + n, 'q' + n, 0, 0, 0, a1, 0, 0); por('c' + n, 'x' + n, 0, -.23, 0, a2 - a1, 0, 0); por('p' + n, 'c' + n, 0, -.23, 0, -a2 - vira * 2.7, -l * .12, 0);
+    const bx = l * .235, giro = mistura(-.05, noar ? trava(-vy * .16, -1, 1) - .25 : -1.1, Math.max(noar, boia)); por('b' + n, 'corpo', bx, -.05, -.13, giro - arfa - agacha * .3, 0, l * .2); por('m' + n, 'b' + n, 0, -.175, -.02, -giro * (1 - noar * .5), 0, -l * .2);
+  }
+  return { papo: !cheio, prega: cheio };
+}
+const BI_RA_LADOS = ['D', 'E'];
+ESCULPIDOS.ra = { malhas: BI_MODELO_RA, pose: BI_poseRa, ritmo: () => 1, juntas: { corpo: 'corpo', cabeca: 'cabeca', queixo: 'queixo', papo: 'papo', prega: 'prega', ...Object.fromEntries(BI_RA_LADOS.flatMap(n => [['olho' + n, 'olho'], ['x' + n, 'coxa'], ['c' + n, 'canela'], ['p' + n, 'pe'], ['b' + n, 'braco'], ['m' + n, 'mao']])) } };
+// Água por perto que ela aceite: funda ou rasa, mas de brejo. Guardada por um tempo, porque procurar é caro.
+function BI_poca(m) { let melhor = null; for (let i = 0; i < 14; i++) { const a = sorte(6.28), d = sorte(1, 9), x = m.p[0] + Math.cos(a) * d, z = m.p[2] + Math.sin(a) * d, y = BI_tona(x, m.p[1], z); if (y !== null && BI_ehBrejo(J.g.coluna(Math.floor(x), Math.floor(z))) && (!melhor || d < melhor[3])) melhor = [x, y, z, d]; } return melhor; }
+function BI_iaRa(m, dt, c) {
+  const perto = c.dist < (J.j.agacha ? 1.7 : 3.6), susto = m.medo > 0 || perto; if (perto && !(m.medo > 0)) m.medo = 1.8; if (susto) m.pulo = Math.min(m.pulo ?? 0, .3);
+  m.canta = susto ? 0 : Math.max(0, (m.canta || 0) - dt); m.pulo = (m.pulo ?? sorte(.6, 2.5)) - dt; if ((m.acha = (m.acha || 0) - dt) <= 0) { m.acha = sorte(1.5, 3); m.poca = BI_poca(m); }
+  // Uma começa e as vizinhas respondem. De dia o coro é raro.
+  if (!susto && (m.coro = (m.coro ?? sorte(2, 9)) - dt) <= 0) { m.coro = R.noite > .4 ? sorte(4, 9) : sorte(12, 26); m.canta = sorte(1.4, 2.4); if (c.dist < 26) efeito('ra', .8 * (1 - c.dist / 28)); for (const o of J.mobs) if (o.t === 'ra' && o !== m && !(o.canta > 0) && o.coro > .9 && Math.hypot(o.p[0] - m.p[0], o.p[2] - m.p[2]) < 13) o.coro = sorte(.35, .9); }
+  m.sobe = (m.sobe || 0) - dt; const tona = BI_molhado(m) && !(m.sobe > 0) ? BI_tona(...m.p) : null; m.boia = tona !== null;
+  if (m.boia) { // na água só os olhos e o lombo ficam de fora; depois de um tempo, volta para a beira
+    m.molho = (m.molho ?? sorte(4, 10)) - dt; if ((m.busca = (m.busca || 0) - dt) <= 0) { m.busca = .7; m.margem = acharMargem(m); } let vel = .35;
+    if (susto) { vel = 2.4; m.alvoYaw = Math.atan2(c.dx, c.dz); } else if (m.molho <= 0 && m.margem) { vel = 1.3; m.alvoYaw = Math.atan2(m.p[0] - m.margem[0], m.p[2] - m.margem[1]); } else if (m.pensa <= 0) { m.pensa = sorte(1.5, 4); m.alvoYaw = sorte(6.28); }
+    if (BI_boiar(m, dt, tona, { vel, fundo: .3, sai: susto || m.molho <= 0 }) && m.boia) m.alvoYaw += 2.2; FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
+  }
+  BI_virar(m, dt, m.chao ? 9 : 2);
+  if (m.chao) {
+    m.molho = null; m.v[0] = m.v[2] = 0;
+    if (m.prepara > 0) { if ((m.prepara -= dt) <= 0) { const f = susto ? 5.2 : sorte(1.7, 2.7); m.v = [-Math.sin(m.yaw) * f, m.barrado ? 8 : susto ? 6.4 : sorte(4.4, 5.4), -Math.cos(m.yaw) * f]; m.barrado = false; m.pulo = susto ? sorte(.05, .16) : sorte(1.4, 4.5); m.pulou = true; } }
+    else if (m.pulo <= 0 && !(m.canta > 0)) {
+      const longe = m.poca ? m.poca[3] : 99, paraAgua = m.poca && Math.atan2(m.p[0] - m.poca[0], m.p[2] - m.poca[2]); m.alvoYaw = susto ? (m.poca && Math.abs(voltas(paraAgua - Math.atan2(c.dx, c.dz))) < 1.9 ? paraAgua : Math.atan2(c.dx, c.dz) + sorte(-.5, .5)) : longe > 4 && m.poca ? paraAgua + sorte(-.5, .5) : m.yaw + sorte(-1.6, 1.6);
+      if (susto && m.barrado) m.alvoYaw += sorte(-1.5, 1.5); m.prepara = susto ? .09 : .2;
+    }
+  }
+  const noar = !m.chao || m.pulou; m.pulou = false; m.v[1] = Math.max(-40, m.v[1] - 26 * dt); const topou = BI_andar(m, dt); if (noar && (topou[0] || topou[2])) { m.barrado = true; if (!susto && Math.random() < .5) m.alvoYaw += sorte(1.4, 2.6); } FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
+}
+// Beira de verdade: chão seco com água de brejo ou lodo a até quatro blocos.
+const BI_naBeira = l => { const c = J.g.coluna(l.x, l.z); if (NIVEL[J.m.get(l.x, l.y - 1, l.z)] || !BI_fora(l.x, l.z)) return false; if (BI_ehPantano(c)) return !!BI_perto(l.x, l.z, 4, (x, z) => J.m.get(x, J.g.coluna(x, z).h, z) === B.lodo_toxico); return !!BI_perto(l.x, l.z, 4, (x, z) => NIVEL[J.m.get(x, BI_MAR, z)] && BI_ehBrejo(J.g.coluna(x, z))); };
+FA_criar('ra', { n: 'Rã-lanterna', um: 'uma Rã-lanterna', teto: 7, bando: [2, 4], vida: 5, l: .28, h: .5, vel: 1.6, xp: 2, voz: [190, 150], cai: [['musgo_lume', 0, 1], ['carne_crua', 0, 1]], ia: BI_iaRa, nasce: l => BI_naBeira(l) ? 3 : 0, pecas: FA_cores('#2f9178', '#6cc489', '#ffcf3f') }, 'Quando uma canta, o papo acende e o brejo inteiro responde. Some na água ao primeiro passo mais forte.', 'Beira dos brejos do Bosque e do lodo do Pântano');
+
+/* ---------- Salamandra de brasa: as guelras são chamas, e a lava é a banheira dela ---------- */
+const BI_CARVAO = materia('#4a3540', 'basalto', { varia: .16 }), BI_CARVAO_E = materia('#2f2230', 'basalto', { varia: .16 }), BI_CARVAO_C = materia('#6d4c50', 'escoria', { varia: .14 }), BI_FERRUGEM = materia('#ff9a4e', 'barro', { varia: .08, luz: .06 }), BI_CREME = materia('#ffcf94', 'barro', { varia: .06 }), BI_CHAMA = materia('#f4430c', null, { luz: .5, varia: .12, topo: 0 }), BI_CHAMA_C = materia('#ff9d1f', null, { luz: .55, varia: .1, topo: 0 }), BI_FRIA = materia('#7a5a5c', 'escoria', { varia: .14 });
+const BI_SALAMANDRA = () => {
+  const pele = (i, k) => k === 2 ? BI_CARVAO_E : k === 1 || k === 3 ? BI_CARVAO : k === 0 || k === 4 ? BI_CARVAO_C : BI_CREME, pinta = (x, y, z, r) => bloco(x, y, z, r, .035, r * 1.25, BI_CHAMA_C, BI_CHAMA, { b: .014, topo: .6 });
+  // Um tufo de cada lado: três línguas, a do meio maior. Acesa e apagada têm a mesma forma.
+  const tufo = (fora, meio) => [[.1, .16, .03, .15, .075], [.17, .09, .06, .2, .085], [.14, -.015, .07, .15, .07]].flatMap(([x, y, z, l, w]) => haste([[0, y * .25, 0, w * .55, w * .5], [x * .45, y * .6, z * .4, w, w * .7], [x, y, z, w * .7, w * .5], [x + l * .4, y + l * .42, z + l * .55, 0, 0]], (i, k) => i === 0 || k % 2 ? fora : meio, LOSANGO, [0, 0, 1]));
+  return {
+    peito: [...loft('z', [[0, 0, .07, .25, .17], [0, .005, -.06, .31, .205], [0, .012, -.19, .3, .2], [0, .015, -.31, .2, .15]], OITAVO, pele), ...pinta(0, .1, -.02, .07), ...dois([...pinta(.085, .088, -.11, .055), ...pinta(.09, .078, .03, .045)])],
+    quadril: [...loft('z', [[0, 0, -.06, .26, .17], [0, 0, .08, .27, .18], [0, 0, .2, .2, .155], [0, .002, .27, .15, .13]], OITAVO, pele), ...pinta(0, .087, .11, .06), ...dois(pinta(.075, .075, .17, .04))],
+    // Cabeça achatada, mais larga que o corpo, com um sorriso escuro de canto a canto.
+    cabeca: [...loft('z', [[0, .0, .1, .22, .15], [0, .016, .0, .42, .22], [0, .02, -.13, .49, .225], [0, .012, -.25, .4, .18], [0, .0, -.32, .2, .1]], [[-.5, -.18], [-.42, .26], [-.2, .5], [.2, .5], [.42, .26], [.5, -.18], [.36, -.24], [-.36, -.24]], (i, k) => k === 2 ? BI_CARVAO_E : k === 1 || k === 3 ? BI_CARVAO : BI_CARVAO_C), ...loft('y', [[0, -.045, -.1, .43, .4], [0, -.02, -.1, .475, .44]], chanfro(.3), BI_RA_B), ...dois(haste([[.2, -.034, -.17, .035, .03], [.235, .0, -.12, .03, .026], [.238, .03, -.09, 0, 0]], BI_RA_B, OITAVO, [1, 0, 0])), ...dois(bloco(.045, .03, -.312, .022, .016, .02, BI_RA_B, BI_RA_B, { b: .004 })), ...pinta(0, .125, -.05, .05)],
+    queixo: loft('z', [[0, -.03, .08, .2, .08], [0, -.035, -.02, .4, .11], [0, -.03, -.14, .44, .1], [0, -.02, -.26, .3, .07]], CAIXA, BI_CREME),
+    olho: [...loft('y', [[0, -.05, 0, .12, .13], [0, .02, 0, .145, .15], [0, .068, .004, .08, .09]], OITAVO, (i, k) => i ? BI_CARVAO_E : BI_CARVAO), ...haste([[.045, .012, -.03, .125, .125], [.063, .012, -.045, .108, .108]], BI_IRIS, OITAVO, [0, 1, 0]), ...olhao(.066, .012, -.046, .085, .096, [1, .05, -.75])],
+    guelra: tufo(BI_CHAMA, BI_CHAMA_C), guelraF: tufo(BI_FRIA, BI_CARVAO_C),
+    rabo1: [...loft('z', [[0, 0, -.04, .14, .125], [0, .004, .1, .135, .14], [0, .01, .24, .1, .13]], OITAVO, pele), ...pinta(0, .068, .1, .045)],
+    ...Object.fromEntries([['', BI_CHAMA, BI_CHAMA_C], ['F', BI_FRIA, BI_CARVAO_C]].flatMap(([f, fora, meio]) => [
+    // A ponta vira nadadeira em chama: escura no meio, acesa na borda. Na água vale a apagada.
+    ['rabo2' + f, [...loft('z', [[0, .01, -.04, .105, .13], [0, .015, .1, .085, .125], [0, .02, .22, .055, .1]], OITAVO, pele), ...haste([[0, .07, -.02, .03, 0], [0, .12, .1, .035, .1], [0, .13, .24, .03, .12], [0, .2, .36, 0, 0]], (i, k) => i > 1 ? meio : fora, LOSANGO, [0, 1, 0])]],
+    ['rabo3' + f, [...haste([[0, .02, -.04, .05, .09], [0, .03, .1, .055, .2], [0, .05, .22, .045, .16], [0, .1, .4, 0, 0]], (i, k) => i > 1 ? meio : k % 2 ? fora : BI_CARVAO, LOSANGO, [0, 1, 0])]]])),
+    coxa: haste([[0, .03, 0, .07, .07], [0, -.03, 0, .095, .1], [0, -.12, 0, .07, .075]], (i, k) => k > 2 && k < 6 ? BI_CARVAO_C : BI_CARVAO, OITAVO, [0, 0, 1]), canela: haste([[0, .025, 0, .07, .07], [0, -.05, 0, .065, .07], [0, -.115, 0, .05, .055]], (i, k) => i ? BI_FERRUGEM : BI_CARVAO_C, OITAVO, [0, 0, 1]),
+    pe: [...loft('z', [[0, .022, .045, .05, .036], [0, .02, -.02, .085, .04], [0, .013, -.075, .1, .026]], CAIXA, BI_FERRUGEM), ...[-.45, 0, .45].flatMap(a => haste([[Math.sin(a) * .05, .014, -.05, .036, .026], [Math.sin(a) * .12, .013, -.05 - Math.cos(a) * .07, .042, .028], [Math.sin(a) * .135, .012, -.05 - Math.cos(a) * .09, .02, .018]], BI_CREME, OITAVO, [0, 1, 0]))],
+  };
+};
+function BI_poseSalamandra(e, m, t, por, M) {
+  const dt = FA_passou(e, t), s = e.s, anda = suave(.08, .8, e.v), corre = suave(2.6, 4, e.v), ph = e.fase, chapa = FA_mola(e, 'chapa', m.achata > 0 ? 1 : 0, dt, 300, 20), boia = seguir(e, 'boia', m.boia ? 1 : 0, 7, dt), fria = m.apaga > 0, folego = Math.sin(t * 1.7 + s), nado = BI_fase(e, 'nado', dt, 2 + e.v * 3), rema = Math.sin(nado);
+  // Uma onda de lado corre do focinho à cauda, cada vez mais larga: é ela que empurra o corpo.
+  const onda = k => Math.sin(VOLTA * ph - k) * anda * (.2 + corre * .06) * (1 - boia) + Math.sin(nado * .8 - k) * boia * .2 + Math.sin(t * .9 + s - k) * .05 * (1 - anda) * (1 - boia), a0 = onda(0) * .7, a1 = onda(1.15), a2 = onda(2.1) * 1.5, a3 = onda(3) * 1.9, a4 = onda(3.8) * 2.2;
+  por('peito', null, 0, .17 + folego * .004 - chapa * .075 - e.pouso * .05 + corre * .015 - boia * .02, 0, boia * .12 + e.ar * trava((m.v?.[1] || 0) * .06, -.4, .4), a0, onda(.6) * -.25, [1 + chapa * .16, 1 - chapa * .22 + folego * .012, 1]); por('quadril', 'peito', 0, -.004, .05, -boia * .1, a1 - a0, 0);
+  const olha = (1 - anda) * (1 - chapa); por('cabeca', 'peito', 0, .02, -.31, -boia * .22 - chapa * .04 + olha * (tique(t, s, 2.3) * .1 - .05) + e.dor * .3, -a0 * .9 + olha * tique(t, s + 1, 1.9, 53) * .4, olha * tique(t, s + 3, 2.9, 59) * .12, 1.1); por('queixo', 'cabeca', 0, -.005, 0, -.03 - e.dor * .3 - Math.max(0, folego) * .02 - chapa * .05, 0, 0);
+  for (const [l, n] of [[1, 'D'], [-1, 'E']]) {
+    por('olho' + n, 'cabeca', l * .165, .105, -.12, 0, 0, 0, [l, piscar(t, s + (l > 0 ? 0 : .03)) * (1 - e.dor * .5), 1]);
+    // Labareda: duas ondas de ritmo fixo, uma lenta e uma rápida. Assustada, elas se abrem.
+    const lab = Math.sin(t * 7.3 + s + l) * .06 + Math.sin(t * 12.1 + s * 2 + l * 2) * .04, g = [l * (1 + lab + chapa * .35 - anda * .06), 1 + lab * 1.6 + chapa * .4, 1 + Math.sin(t * 5 + l) * .06]; por((fria ? 'gf' : 'g') + n, 'cabeca', l * .17, .03, .05, -.1 - corre * .3 + chapa * .25, l * (-.15 - corre * .45 + chapa * .15), 0, fria ? [l * .85, .7, .9] : g);
+  }
+  por('rabo1', 'quadril', 0, .0, .26, .03 - chapa * .06 + boia * .06, a2 - a1, 0); const f = fria ? 'F' : ''; por('rabo2' + f, 'rabo1', 0, .008, .24, -.04 + folego * .02, a3 - a2, 0); por('rabo3' + f, 'rabo2' + f, 0, .01, .22, -.1 + Math.sin(t * 1.3 + s) * .06, a4 - a3, 0, [1, 1 + Math.sin(t * 8 + s) * .07, 1 + Math.sin(t * 6 + s) * .05]);
+  for (const [l, r] of quatroPatas) {
+    // Patas em diagonal. O pé fica fincado enquanto apoia; o joelho aponta para fora, como em todo lagarto.
+    const n = r + '' + l, q = passo(ph + (r === (l > 0 ? 1 : 0) ? .5 : 0), .58, e.passada * .58), H = vA.set(l * .11, -.03, r ? .15 : -.17).applyMatrix4(M[r ? 'quadril' : 'peito']), hx = H.x, hy = H.y, hz = H.z, vai = Math.sin(nado + (r ? 1.6 : 0) + (l > 0 ? 0 : Math.PI)), x = l * mistura(.27 + chapa * .05, .26, boia), z = mistura((r ? .2 : -.24) + q.z, (r ? .24 : -.14) + vai * .1, boia), y = mistura(.02 + q.y * mistura(.055, .08, corre) * anda, hy - .1 + rema * .02, Math.max(boia, e.ar * .8)), dx = x - hx, dz = z - hz, [b1, b2] = dobrar(hy, 0, y, -Math.hypot(dx, dz), .115, .115, 1), rumo = Math.atan2(-dx, -dz);
+    por('q' + n, null, hx, hy, hz, 0, rumo, 0); por('u' + n, 'q' + n, 0, 0, 0, b1, 0, 0); por('c' + n, 'u' + n, 0, -.115, 0, b2 - b1, 0, 0); por('p' + n, null, hx - Math.sin(rumo) * (Math.sin(b1) + Math.sin(b2)) * .115 * 1, hy - (Math.cos(b1) + Math.cos(b2)) * .115 - .018, hz - Math.cos(rumo) * (Math.sin(b1) + Math.sin(b2)) * .115, (q.chao ? 0 : -Math.sin(q.k * Math.PI) * .5) * anda * (1 - boia) - boia * .6, -l * .5 + (r ? -l * .25 : 0), 0);
+  }
+  return fria ? { gD: 1, gE: 1, rabo2: 1, rabo3: 1 } : { gfD: 1, gfE: 1, rabo2F: 1, rabo3F: 1 };
+}
+ESCULPIDOS.salamandra = { malhas: BI_SALAMANDRA, pose: BI_poseSalamandra, ritmo: v => 2.3 + v * 1.25, juntas: { peito: 'peito', quadril: 'quadril', cabeca: 'cabeca', queixo: 'queixo', olhoD: 'olho', olhoE: 'olho', gD: 'guelra', gE: 'guelra', gfD: 'guelraF', gfE: 'guelraF', rabo1: 'rabo1', rabo2: 'rabo2', rabo3: 'rabo3', rabo2F: 'rabo2F', rabo3F: 'rabo3F', ...Object.fromEntries(quatroPatas.flatMap(([l, r]) => [['u' + r + l, 'coxa'], ['c' + r + l, 'canela'], ['p' + r + l, 'pe']])) } };
+// Um pé de lava por perto, para o banho e para a fuga.
+function BI_banheira(m) { let melhor = null; for (let i = 0; i < 16; i++) { const a = sorte(6.28), d = sorte(1, 10), x = m.p[0] + Math.cos(a) * d, z = m.p[2] + Math.sin(a) * d, y = BI_tona(x, m.p[1], z, LAVA); if (y !== null && Math.abs(y - m.p[1]) < 3 && (!melhor || d < melhor[3])) melhor = [x, y, z, d]; } return melhor; }
+function BI_iaSalamandra(m, dt, c) {
+  m.apaga = Math.max(0, (m.apaga || 0) - dt); m.achata = Math.max(0, (m.achata || 0) - dt); m.sobe = (m.sobe || 0) - dt; const agua = BI_molhado(m), lava = !agua && BI_molhado(m, LAVA) && !(m.sobe > 0) ? BI_tona(...m.p, LAVA) : null; m.boia = lava !== null;
+  // Na água ela se apaga, fica cinzenta e só pensa em sair.
+  if (agua) { if (!(m.apaga > 11)) { if (!m.apaga && c.dist < 20) efeito('apaga', .5); for (let i = 0; i < 6; i++) part(m.p[0] + sorte(-.3, .3), m.p[1] + .3, m.p[2] + sorte(-.3, .3), [.7, .7, .74], { v: [0, 1.4, 0], g: 0, vida: 1, tam: .14 }); } m.apaga = 12; m.medo = 1; }
+  if ((m.acha = (m.acha || 0) - dt) <= 0) { m.acha = sorte(2, 4); m.lava = BI_banheira(m); }
+  const perto = c.dist < (J.j.agacha ? 1.6 : 3.4); if (perto && !(m.medo > 0) && !m.boia) { m.medo = 2.6; m.achata = .32; m.zig = 1; }
+  if (m.boia) return BI_ileso(m, () => { // só o lombo e as guelras de fora
+    m.banho = (m.banho ?? sorte(5, 11)) - dt; m.apaga = 0; if ((m.busca = (m.busca || 0) - dt) <= 0) { m.busca = .8; m.margem = acharMargem(m); } const sai = m.banho <= 0 && m.margem && c.dist > 5; if (sai) m.alvoYaw = Math.atan2(m.p[0] - m.margem[0], m.p[2] - m.margem[1]); else if (m.pensa <= 0) { m.pensa = sorte(2, 5); m.alvoYaw = sorte(6.28); }
+    if (BI_boiar(m, dt, lava, { vel: sai ? 1.2 : .3, fundo: .2, sai }) && m.boia) m.alvoYaw += 2.4; FA_corpo(m, dt, c.cx, c.cy, c.cz);
+  }), true;
+  if (m.chao) m.banho = null; let vel = 0;
+  if (m.achata > 0) vel = 0; else if (m.medo > 0) { // corre em zigue-zague, para a lava se houver uma do lado certo
+    if ((m.troca = (m.troca || 0) - dt) <= 0) { m.troca = sorte(.25, .45); m.zig = -(m.zig || 1); const foge = Math.atan2(c.dx, c.dz), casa = m.lava && Math.atan2(m.p[0] - m.lava[0], m.p[2] - m.lava[2]); m.alvoYaw = (casa !== null && casa !== undefined && !agua && Math.abs(voltas(casa - foge)) < 1.8 ? casa : foge) + m.zig * .45; } vel = m.d.vel * 2.6;
+  } else { if (!m.quer && m.lava && Math.random() < dt * .05) m.quer = 12; m.quer = Math.max(0, (m.quer || 0) - dt); if (m.quer && m.lava) { m.alvoYaw = Math.atan2(m.p[0] - m.lava[0], m.p[2] - m.lava[2]); vel = m.d.vel; if (m.lava[3] > .5 && Math.hypot(m.p[0] - m.lava[0], m.p[2] - m.lava[2]) < .4) m.quer = 0; } else vel = FA_passeio(m, .5); }
+  // Fagulhas de quem está acesa, poucas.
+  if (!m.apaga && Math.random() < dt * 1.6) part(m.p[0] - Math.sin(m.yaw) * .4 + sorte(-.2, .2), m.p[1] + .38, m.p[2] - Math.cos(m.yaw) * .4 + sorte(-.2, .2), C.brasa, { v: [sorte(-.2, .2), .8, sorte(-.2, .2)], g: 0, vida: .7, tam: .04, brilho: 1.3 });
+  if (!agua && vel && m.medo <= 0 && NIVEL[J.m.get(Math.floor(m.p[0] - Math.sin(m.yaw)), Math.floor(m.p[1] - .5), Math.floor(m.p[2] - Math.cos(m.yaw)))]) { vel = 0; m.alvoYaw += 2.2; m.pensa = 1; }
+  BI_ileso(m, () => FA_mover(m, dt, vel, c, { gira: m.medo > 0 ? 11 : 5, borda: m.quer || m.medo > 0 ? 0 : 3 })); return true;
+}
+FA_criar('salamandra', { n: 'Salamandra de brasa', um: 'uma Salamandra de brasa', teto: 5, bando: [1, 2], vida: 7, l: .24, h: .36, vel: 1.3, xp: 3, voz: [420, 620], cai: [['carvao', 1, 2], ['brasa_flor', 0, 1]], ia: BI_iaSalamandra, nasce: l => BI_chaoNatural(l) && BI_ehVulcao(J.g.coluna(l.x, l.z)) && [B.escoria, B.cinza, B.basalto].includes(l.base) ? 2 : 0, pecas: FA_cores('#ff5a14', '#ffc62e', '#4a3540') }, 'As guelras são brasas acesas. Toma banho de lava como quem entra na banheira, e a água a apaga por um tempo.', 'Ilhas vulcânicas');
+
+/* ---------- Eremita de cristal: um geodo com inquilino ---------- */
+const BI_PEDRA = materia('#947b86', 'rocha', { varia: .14 }), BI_PEDRA_E = materia('#5c4659', 'rocha', { varia: .16 }), BI_PEDRA_C = materia('#b9a296', 'rocha', { varia: .1 }), BI_MARFIM = materia('#f3dfc2', 'areia', { varia: .06 }), BI_CASCO = materia('#f1c9ae', 'casca_mar', { varia: .08 }), BI_CASCO_E = materia('#cf8f86', 'casca_mar', { varia: .1 }), BI_AMEIXA = materia('#7a4a66', 'casca_rubra', { varia: .12 }), BI_ROSA = materia('#ff86ad', 'gelo', { luz: .3, varia: .35, topo: .1 }), BI_ROSA_E = materia('#c94f8c', 'gelo', { luz: .16, varia: .35, topo: .1 }), BI_ROSA_C = materia('#ffb0ca', 'gelo', { luz: .24, varia: .2, topo: .06 });
+const BI_EREMITA = () => {
+  const cristal = (a, b, w) => BI_lasca(a, b, w, BI_ROSA, BI_ROSA_E, BI_ROSA_C);
+  return {
+    // A concha manda na silhueta: três voltas de pedra tombadas para trás, cada uma com o seu sulco, e o geodo aberto de um lado.
+    concha: [...loft('y', [[0, -.13, .02, .3, .3], [0, -.05, .05, .56, .54], [.01, .06, .08, .66, .62], [.015, .15, .11, .5, .47], [.0, .2, .13, .54, .5], [-.015, .29, .17, .48, .44], [-.01, .35, .2, .32, .3], [.0, .39, .22, .34, .32], [.01, .47, .26, .25, .23], [.005, .56, .31, .1, .1], [0, .61, .34, 0, 0]], OITAVO, (i, k) => i === 2 || i === 3 || i === 5 || i === 6 ? BI_PEDRA_E : k % 2 ? BI_PEDRA_C : BI_PEDRA),
+      // Boca da concha: um lábio claro em volta do escuro.
+      ...loft('z', [[0, .0, -.06, .5, .44], [0, .0, -.21, .47, .42], [0, .0, -.25, .4, .35]], OITAVO, (i, k) => i > 0 ? BI_PEDRA_C : BI_PEDRA), ...loft('z', [[0, 0, -.2, .3, .26], [0, 0, -.262, .33, .29]], OITAVO, OCO),
+      ...cristal([.16, .12, .14], [.44, .42, .2], .15), ...cristal([.2, .02, .16], [.5, .14, .26], .12), ...cristal([.1, .22, .16], [.27, .58, .22], .13), ...cristal([.18, .1, .02], [.4, .24, -.04], .09), ...cristal([-.14, .22, .2], [-.34, .46, .3], .11), ...cristal([-.18, .06, .22], [-.38, .16, .38], .09), ...cristal([.03, .3, .28], [.08, .5, .5], .1)],
+    corpo: [...loft('z', [[0, .0, .14, .22, .2], [0, .0, .02, .3, .25], [0, -.005, -.09, .29, .22], [0, -.02, -.17, .17, .13]], OITAVO, (i, k) => k > 4 ? BI_MARFIM : k === 2 ? BI_CASCO_E : BI_CASCO), ...dois(bloco(.05, .075, -.09, .05, .03, .05, BI_CASCO_E, BI_CASCO_E, { b: .01 })), ...dois(haste([[.03, -.06, -.17, .025, .03], [.035, -.1, -.19, .02, .02], [.02, -.13, -.18, 0, 0]], BI_AMEIXA, OITAVO, [0, 0, 1]))],
+    // Olhos altos e juntos, com íris: o caranguejo da costa tem duas bolas pretas.
+    olho: [...loft('y', [[0, -.03, 0, .035, .035], [0, .12, 0, .03, .03]], OITAVO, BI_CASCO_E), ...loft('y', [[0, .105, 0, .06, .06], [0, .135, 0, .115, .11], [0, .19, 0, .115, .11], [0, .225, 0, .05, .05]], OITAVO, BI_CASCO), ...haste([[0, .162, -.04, .1, .1], [0, .162, -.062, .088, .088]], BI_ROSA_E, OITAVO, [0, 1, 0]), ...olhao(0, .162, -.062, .066, .076, [.1, .02, -1])],
+    antena: haste([[0, 0, 0, .02, .02], [.05, .12, -.08, .016, .016], [.13, .19, -.2, .013, .013], [.2, .17, -.34, 0, 0]], (i, k) => i % 2 ? BI_CASCO_E : BI_AMEIXA, OITAVO, [0, 1, 0]),
+    // Garra-porta: um escudo redondo do tamanho da boca da concha, com a pinça na borda.
+    porta: [...loft('z', [[0, .0, .05, .16, .14], [0, .0, .0, .27, .25], [0, .0, -.045, .29, .27], [0, .0, -.075, .2, .19]], OITAVO, (i, k) => i > 1 ? BI_MARFIM : k % 2 ? BI_CASCO_E : BI_CASCO), ...haste([[.05, -.12, -.03, .08, .07], [.02, -.2, -.05, .07, .06], [-.05, -.24, -.05, 0, 0]], BI_MARFIM, OITAVO, [0, 0, 1]), ...haste([[-.06, -.11, -.03, .06, .06], [-.09, -.18, -.045, .05, .045], [-.05, -.235, -.05, 0, 0]], BI_CASCO, OITAVO, [0, 0, 1]), ...bloco(.0, .03, -.08, .07, .07, .03, BI_CASCO_E, BI_CASCO_E, { b: .015, topo: .7 })],
+    pinca: [...loft('z', [[0, 0, .03, .07, .07], [0, 0, -.05, .12, .1], [0, 0, -.12, .08, .07]], OITAVO, BI_CASCO), ...haste([[.02, .01, -.1, .045, .045], [.03, .01, -.17, .035, .035], [.005, .0, -.22, 0, 0]], BI_MARFIM, OITAVO, [0, 1, 0]), ...haste([[-.025, -.01, -.1, .035, .035], [-.03, -.01, -.16, .03, .03], [-.005, -.005, -.21, 0, 0]], BI_CASCO_E, OITAVO, [0, 1, 0])],
+    braco: haste([[0, 0, .02, .06, .06], [0, 0, -.06, .075, .075], [0, 0, -.14, .06, .06]], BI_AMEIXA, OITAVO, [0, 1, 0]),
+    coxa: haste([[0, .02, 0, .05, .05], [0, -.05, 0, .07, .08], [0, -.17, 0, .055, .06]], (i, k) => k % 3 ? BI_AMEIXA : BI_CASCO_E, OITAVO, [0, 0, 1]), pata: haste([[0, .02, 0, .05, .055], [0, -.07, 0, .05, .055], [0, -.16, 0, .03, .035], [0, -.23, 0, 0, 0]], (i, k) => i > 1 ? BI_MARFIM : i ? BI_CASCO : BI_AMEIXA, OITAVO, [0, 0, 1]),
+  };
+};
+const BI_QUATRO = [[1, 0], [-1, 0], [1, 1], [-1, 1]];
+function BI_poseEremita(e, m, t, por, M) {
+  const dt = FA_passou(e, t), s = e.s, anda = suave(.05, .5, e.v), ph = e.fase, fecha = FA_mola(e, 'fecha', m.fecha > 0 ? 1 : 0, dt, 260, 24), espia = seguir(e, 'espia', m.espia > 0 ? 1 : 0, 6, dt), dentro = trava(fecha - espia * .32, 0, 1), folego = Math.sin(t * 1.8 + s), bam = Math.sin(VOLTA * ph * 2), lustra = (1 - anda) * (1 - dentro) * suave(.35, .7, Math.sin(t * .43 + s * 2));
+  // Ao se fechar, a concha desce até o chão e o corpo some dentro dela. Andando, ela balança atrasada, como carga nas costas.
+  por('concha', null, bam * .012 * anda, .215 + dentro * .008 - e.pouso * .04 + Math.abs(bam) * .018 * anda, .06, .1 + dentro * .1 + Math.sin(VOLTA * ph * 2 - .9) * .05 * anda + e.dor * .1, 0, Math.sin(VOLTA * ph - .5) * .07 * anda + e.dor * Math.sin(t * 40) * .04);
+  const k = 1 - dentro * .3; por('corpo', null, 0, .185 - dentro * .02 + folego * .004 * (1 - dentro) + Math.abs(bam) * .01 * anda, -.17 + dentro * .27, .06 * (1 - dentro) + lustra * -.12, Math.sin(VOLTA * ph) * .05 * anda, 0, k);
+  for (const [l, n] of [[1, 'D'], [-1, 'E']]) {
+    const q = tique(t, s + l * 2, 1.5, 61); por('olho' + n, 'corpo', l * .072, .08 + espia * .06, -.08 - espia * .16, -.1 - q * .2 - dentro * .9 + espia * .68 + e.dor * .5, q * .25, l * (-.1 - q * .06) * (1 - dentro), [l, (1 - e.dor * .4) * piscar(t, s + (l > 0 ? 0 : .04)), 1]);
+    por('antena' + n, 'corpo', l * .035, .05, -.16, .1 + Math.sin(t * 1.9 + s + l * 1.3) * .16 + Math.sin(t * 3.7 + l) * .05 - dentro * .6, l * -.12 + Math.sin(t * 1.3 + s) * .1, 0, [l * (1 - dentro * .6), 1 - dentro * .6, 1 - dentro * .75]);
+  }
+  // A garra grande fica dobrada na frente do peito e, na hora de fechar, tampa a boca da concha.
+  por('bG', 'corpo', .15 * (1 - dentro), -.03, -.1, .1, -.75 * (1 - dentro), 0); const A = vA.set(0, 0, -.15).applyMatrix4(M.bG), gx = mistura(A.x + .015, 0, dentro), gy = mistura(A.y - .015 + anda * Math.max(0, Math.sin(VOLTA * ph)) * .02, .205 - espia * .05, dentro), gz = mistura(A.z, -.225, dentro); por('porta', null, gx, gy, gz, mistura(.1 + folego * .03, .02, dentro), mistura(-.35, 0, dentro), mistura(.15, 1.5, dentro), .78 + dentro * .38);
+  por('bP', 'corpo', -.12, -.03, -.09, .05 + lustra * .5, .55 - lustra * .25, 0, 1 - dentro * .5); por('pinca', 'bP', 0, 0, -.13, .1 + lustra * (.5 + Math.sin(t * 9) * .25), -.6 - lustra * .3, 0);
+  for (const [l, r] of BI_QUATRO) { // duas de cada lado, e ele anda para a frente
+    const n = r + '' + l, q = passo(ph + (r === (l > 0 ? 1 : 0) ? .5 : 0), .6, e.passada * .6), H = vA.set(l * .1, -.05, r ? .03 : -.07).applyMatrix4(M.corpo), hx = H.x, hy = H.y, hz = H.z, x = l * mistura(r ? .33 : .27, .1, dentro), z = mistura((r ? .02 : -.3) + q.z, -.06, dentro), y = q.y * .05 * anda + dentro * .1, dx = x - hx, dz = z - hz, [a1, a2] = dobrar(hy, 0, y, -Math.hypot(dx, dz), .17, .23, 1);
+    por('r' + n, null, hx, hy, hz, 0, Math.atan2(-dx, -dz), 0); por('f' + n, 'r' + n, 0, 0, 0, a1, 0, 0); por('t' + n, 'f' + n, 0, -.17, 0, a2 - a1, 0, 0);
+  }
+  const fora = {}; if (dentro > .55) for (const [l, r] of BI_QUATRO) fora['f' + r + l] = fora['t' + r + l] = 1; if (dentro > .75) Object.assign(fora, { olhoD: 1, olhoE: 1, antenaD: 1, antenaE: 1, bP: 1, pinca: 1, bG: 1 }); return fora;
+}
+ESCULPIDOS.eremita = { malhas: BI_EREMITA, pose: BI_poseEremita, ritmo: v => 2.6 + v * 1.6, juntas: { concha: 'concha', corpo: 'corpo', olhoD: 'olho', olhoE: 'olho', antenaD: 'antena', antenaE: 'antena', bG: 'braco', porta: 'porta', bP: 'braco', pinca: 'pinca', ...Object.fromEntries(BI_QUATRO.flatMap(([l, r]) => [['f' + r + l, 'coxa'], ['t' + r + l, 'pata']])) } };
+// Fecha a porta quando alguém chega. Se a pessoa fica parada, espia; se ela vai embora, segue a vida.
+function BI_iaEremita(m, dt, c) {
+  if (c.nada) return false; const perto = c.dist < (J.j.agacha ? 1.3 : 2.9), quieto = Math.hypot(J.j.v[0], J.j.v[2]) < .6; m.espia = Math.max(0, (m.espia || 0) - dt);
+  if (perto && !(m.fecha > 0) || m.medo > 0) { if (!(m.fecha > 0) && c.dist < 16) Som.tom(240, 120, .09, .16, 'square'); m.fecha = Math.max(m.fecha || 0, 3.2); m.quieto = 0; m.medo = 0; } else if (m.fecha > 0) { m.quieto = quieto || c.dist > 6 ? (m.quieto || 0) + dt : 0; if (c.dist > 4.6 || m.espia > 0) m.fecha -= dt; if (m.quieto > 1.8 && c.dist > 1.6 && !(m.espia > 0)) m.espia = 2.6; if (!quieto && c.dist < 4) { m.espia = 0; m.fecha = Math.max(m.fecha, 1.5); } }
+  let vel = 0; if (!(m.fecha > 0)) { m.espia = 0; vel = FA_passeio(m, .55) * 1.6; if (vel && !caminhoSeco(m, m.alvoYaw)) { m.alvoYaw += 1.7; vel = 0; } } FA_mover(m, dt, vel, c, { gira: 3, borda: 2 }); return true;
+}
+FA_criar('eremita', { n: 'Eremita de cristal', um: 'um Eremita de cristal', gruta: true, teto: 4, bando: [1, 2], vida: 9, l: .3, h: .7, vel: .9, xp: 3, voz: [240, 160], cai: [['lasca', 1, 3], ['peixe_cru', 0, 1]], ia: BI_iaEremita, aoFerir: (m, d) => m.fecha > 0 && !(m.espia > 0) ? d * .25 : d, nasce: l => FA_naGruta(l.x, l.y, l.z) ? 2.6 : 0, pecas: FA_cores('#ff86ad', '#f1c9ae', '#b59b8c') }, 'Carrega um geodo nas costas e fecha a porta com a garra. Espere quieto e ele espia para ver se você já foi.', 'Cavernas de cristal');
+
+/* ---------- Peixe-lume: acende os lagos do fundo da terra ---------- */
+// Não é criatura solta: é uma espécie da lista PEIXES, em vida.js, que usa os ganchos opcionais onde, molde, pose e pescou. MOB.peixelume guarda só a ficha do diário e do ovo.
+const BI_ANIL = materia('#34459c', 'areia', { luz: .1, varia: .14, esc: 2.6 }), BI_ANIL_E = materia('#1d2560', 'areia', { luz: .08, varia: .14, esc: 2.6 }), BI_ANIL_C = materia('#7aa6e8', 'areia', { luz: .16, varia: .1, esc: 2.6 }), BI_AGUA = materia('#5ff0d0', null, { luz: .55, varia: .12, topo: 0 }), BI_AGUA_C = materia('#c9fff0', null, { luz: .7, varia: .06, topo: 0 }), BI_VEU_P = materia('#5b7fe0', 'gelo', { luz: .24, varia: .3 });
+// Redondo e cabeçudo, com um farolzinho na testa, uma fileira de luzes de cada lado e cauda de véu.
+function BI_moldeLume() {
+  const boia = (x, y, z, r) => bloco(x, y, z, r * .6, r, r, BI_AGUA_C, BI_AGUA, { b: r * .22 });
+  return {
+    corpo: [...loft('z', [[0, -.01, -.2, .07, .08], [0, .0, -.165, .16, .17], [0, .0, -.08, .205, .225], [0, .0, .02, .19, .21], [0, .005, .12, .11, .13], [0, .005, .19, .045, .07]], OITAVO, (i, k) => k === 2 ? BI_ANIL_E : k > 4 ? BI_ANIL_C : BI_ANIL),
+      ...dois([...haste([[.07, .025, -.125, .1, .1], [.098, .025, -.137, .088, .088]], BI_AGUA, OITAVO, [0, 1, 0]), ...olhao(.098, .025, -.137, .068, .076, [1, .05, -.75])]),
+      ...dois([[.101, -.02, -.02, .034], [.094, -.012, .045, .03], [.07, -.004, .1, .026], [.045, .002, .145, .02]].flatMap(q => boia(...q))),
+      // O farol: haste curva saindo da testa, com a gota acesa na ponta.
+      ...haste([[0, .1, -.1, .022, .022], [0, .17, -.15, .016, .016], [0, .19, -.225, .012, .012], [0, .16, -.27, .01, .01]], BI_ANIL_E, OITAVO, [1, 0, 0]), ...loft('y', [[0, .1, -.275, .02, .02], [0, .125, -.275, .066, .066], [0, .155, -.275, .05, .05], [0, .18, -.275, .012, .012]], OITAVO, (i, k) => k % 2 ? BI_AGUA_C : BI_AGUA),
+      ...haste([[0, .09, -.02, .02, .1], [0, .15, .05, .016, .08], [0, .17, .12, 0, 0]], BI_VEU_P, LOSANGO, [0, 0, 1]), ...bloco(0, -.035, -.2, .06, .02, .02, BI_ANIL_E, BI_ANIL_E, { b: .005 }),
+      ...dois(haste([[.09, -.04, -.03, .016, .05], [.16, -.075, .03, .012, .075], [.19, -.1, .09, 0, 0]], BI_VEU_P, LOSANGO, [0, 1, 0]))],
+    rabo: [...ponta([0, 0, -.02], [0, 0, .08], .05, .035, BI_ANIL, [1, 0, 0]), ...[[1, .13], [-1, .12]].flatMap(([l, h]) => haste([[0, l * .01, 0, .03, .04], [0, l * h * .55, .09, .022, .085], [0, l * h, .2, .014, .06], [0, l * h * .85, .27, 0, 0]], (i, k) => i > 1 ? BI_AGUA : BI_VEU_P, LOSANGO, [0, 1, 0])), ...haste([[0, 0, .02, .02, .05], [0, 0, .13, .016, .06], [0, 0, .2, 0, 0]], BI_VEU_P, LOSANGO, [0, 1, 0])],
+  };
+}
+// Lago de caverna a qualquer hora; mar aberto e fundo só à noite. l: { x, z, prof, gruta }.
+const BI_ondeLume = l => l.gruta ? !!J.g.cavernasPerto?.(l.x, l.z).some(s => s.tipo === 'lago' && Math.hypot((l.x - s.x) / s.ax, (l.z - s.z) / s.az) < 1) : R.noite > .5 && l.prof >= 9 && !!J.g.coluna(l.x, l.z).mar;
+const BI_poseLume = (f, por) => { por('corpo', null, 0, Math.sin(f.fase * .37) * .03, 0, Math.sin(f.fase * .29) * .06, Math.sin(f.fase) * .09, Math.sin(f.fase * .5) * .05); por('rabo', 'corpo', 0, .004, .18, Math.sin(f.fase * .6) * .08, Math.sin(f.fase - .8) * -.5, 0); };
+const BI_pescouLume = () => { registrar('peixelume').vencidos++; ganhar(4); recado('Você pescou: Peixe-lume'); };
+ESCULPIDOS.peixelume = { malhas: BI_moldeLume, pose: (e, m, t, por) => { por('corpo', null, 0, .2, 0, 0, 0, 0); por('rabo', 'corpo', 0, .004, .18, 0, Math.sin(t * 5) * .4, 0); }, ritmo: () => 1, juntas: { corpo: 'corpo', rabo: 'rabo' } };
+// O ovo do Construtor solta um peixe de verdade na água; em terra ele só pula e se vai.
+function BI_iaPeixelume(m, dt, c) {
+  if (BI_molhado(m)) { J.peixes.push({ p: [m.p[0], m.p[1] + .1, m.p[2]], e: PEIXES.find(e => e.nome === 'lume'), yaw: m.yaw, fase: sorte(9), tam: 1, vira: 1, solto: true }); FA_sumir(m); return true; }
+  if ((m.fora = (m.fora || 0) + dt) > 6) { FA_sumir(m); return true; } if (m.chao && m.pensa <= 0) { m.pensa = sorte(.5, .9); m.v = [sorte(-1.2, 1.2), 3.4, sorte(-1.2, 1.2)]; m.alvoYaw = sorte(6.28); } BI_virar(m, dt, 6); m.v[1] = Math.max(-40, m.v[1] - 26 * dt); if (BI_andar(m, dt) && m.chao) m.v[0] = m.v[2] = 0; FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
+}
+FA_criar('peixelume', { n: 'Peixe-lume', um: 'um Peixe-lume', teto: 0, vida: 2, l: .12, h: .3, vel: 1, xp: 1, voz: [900, 1300], cai: [['peixe_cru', 1, 1]], ia: BI_iaPeixelume, pecas: FA_cores('#5ff0d0', '#34459c', '#7aa6e8') }, 'Leva o próprio farol na testa. O cardume desenha os lagos do fundo no escuro, e de noite sobe do mar aberto. Dá para pescar.', 'Lagos subterrâneos; mar fundo, à noite');
+// Quem chega a 7 blocos do cardume anota no diário. De manhã, os do mar afundam e somem.
+function BI_cuidarLume(dt) {
+  const o = olho(); J.peixes = J.peixes.filter(f => { if (f.e.nome !== 'lume') return true; if (!J.j.diario.peixelume && Math.hypot(...f.p.map((v, i) => v - o[i])) < 7) registrar('peixelume'); if (f.solto || f.p[1] < BI_MAR - 14 || R.noite > .35) return true; f.p[1] -= dt * .5; return (f.tam -= dt * .12) > .15; });
+}
+
+/* ---------- Morcego de prisma: pendurado, passa por cristal do teto ---------- */
+const BI_PELO = materia('#76508f', 'catre_lencol', { varia: .1 }), BI_PELO_E = materia('#4d3568', 'catre_lencol', { varia: .12 }), BI_PELO_C = materia('#bd8ec2', 'catre_lencol', { varia: .08 }), BI_OSSO = materia('#33224a', 'casca_rubra', { varia: .1 }), BI_VID1 = materia('#6c4be6', 'gelo', { luz: .3, varia: .3, topo: .05 }), BI_VID2 = materia('#e04fbf', 'gelo', { luz: .3, varia: .3, topo: .05 }), BI_VID3 = materia('#ffa348', 'gelo', { luz: .3, varia: .25, topo: .05 }), BI_AMBAR = materia('#ffb84a', null, { luz: .3, varia: .05, topo: 0 }), BI_OUVE = materia('#f26fb8', 'catre_lencol', { luz: .12, varia: .08 }), BI_DENTE = materia('#fff3e2', null, { varia: 0 });
+// Placa fina com as duas faces: cada gomo da asa é um vidro de cor própria, do violeta da raiz ao dourado da ponta.
+const BI_placa = (pts, m, e = .014) => { const c = pts[0].map((_, i) => pts.reduce((s, p) => s + p[i], 0) / pts.length), t = []; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; t.push({ v: [a, b, c], m }, { v: [c, b, a].map(p => [p[0], p[1] - e, p[2]]), m }); }); return t; };
+const BI_MORCEGO = () => {
+  const osso = (a, b, w = .028) => haste([[...a, w, w], [...a.map((v, i) => (v + b[i]) / 2 + (i === 1 ? .012 : 0)), w * .8, w * .8], [...b, w * .35, w * .35]], BI_OSSO, OITAVO, [0, 1, 0]);
+  return {
+    corpo: [...loft('z', [[0, 0, .2, .07, .08], [0, .0, .12, .17, .17], [0, .0, .0, .24, .23], [0, .01, -.1, .25, .25], [0, .015, -.17, .15, .16]], OITAVO, (i, k) => k > 4 ? BI_PELO_C : k === 2 ? BI_PELO_E : BI_PELO), ...[[-.08, .1], [0, .12], [.08, .1]].flatMap(([x, r]) => ponta([x, -.05, -.13], [x * 1.2, -.15, -.08], r, .05, BI_PELO_C, [0, 0, 1])), ...dois(haste([[.05, -.06, .15, .04, .04], [.06, -.12, .2, .03, .03], [.055, -.15, .17, 0, 0]], BI_OSSO, OITAVO, [1, 0, 0]))],
+    cabeca: [...loft('z', [[0, .0, .06, .18, .18], [0, .015, -.03, .31, .27], [0, .005, -.12, .26, .21], [0, -.025, -.18, .13, .11]], OITAVO, (i, k) => k > 4 ? BI_PELO_C : k === 2 ? BI_PELO_E : BI_PELO),
+      // Focinho curto com uma folha de cristal, e dois dentes que aparecem sempre.
+      ...haste([[0, -.01, -.18, .06, .03], [0, .04, -.2, .07, .03], [0, .095, -.185, 0, 0]], BI_AMBAR, LOSANGO, [0, 0, 1]), ...dois(ponta([.03, -.07, -.165], [.032, -.125, -.17], .028, .024, BI_DENTE, [0, 0, 1])), ...bloco(0, -.025, -.19, .05, .03, .02, BI_OSSO, BI_OSSO, { b: .006 })],
+    olhos: dois([...haste([[.09, 0, -.1, .125, .125], [.116, 0, -.13, .11, .11]], BI_AMBAR, OITAVO, [0, 1, 0]), ...olhao(.116, 0, -.129, .072, .086, [.75, .05, -1])]),
+    orelha: [...haste([[0, -.02, 0, .1, .05], [.03, .09, .0, .19, .06], [.075, .22, .015, .17, .045], [.12, .36, .04, 0, 0]], (i, k) => k < 2 ? BI_PELO_E : BI_PELO, LOSANGO, [.2, 0, 1]), ...haste([[.012, .02, -.03, .05, .015], [.036, .1, -.038, .11, .02], [.075, .21, -.018, .095, .018], [.112, .32, .018, 0, 0]], BI_OUVE, LOSANGO, [.2, 0, 1])],
+    asa1: [...osso([0, 0, 0], [.32, .05, -.06], .042), ...BI_placa([[0, 0, -.02], [.16, .03, -.045], [.17, .01, .17], [.02, -.005, .16]], BI_VID1), ...BI_placa([[.16, .03, -.045], [.32, .05, -.06], [.33, .015, .22], [.17, .01, .17]], BI_VID1), ...osso([.32, .05, -.06], [.33, .02, .22], .02)],
+    asa2: [...osso([0, 0, 0], [.4, .0, -.02], .034), ...osso([0, 0, 0], [.36, -.02, .2], .022), ...osso([0, 0, 0], [.2, -.03, .3], .02), ...BI_placa([[0, 0, 0], [.4, 0, -.02], [.43, -.01, .09], [.36, -.02, .2]], BI_VID3), ...BI_placa([[0, 0, 0], [.36, -.02, .2], [.27, -.03, .22], [.2, -.03, .3]], BI_VID2), ...BI_placa([[0, 0, 0], [.2, -.03, .3], [.1, -.035, .24], [.01, -.03, .28]], BI_VID2), ...ponta([0, .005, -.02], [.03, .06, -.07], .03, .03, BI_DENTE, [0, 1, 0])],
+  };
+};
+function BI_poseMorcego(e, m, t, por) {
+  const dt = FA_passou(e, t), s = e.s, dorme = seguir(e, 'dorme', m.dorme ? 1 : 0, m.dorme ? 5 : 9, dt), g = m.golpe ? m.d.golpes[m.golpe] : null, avisa = seguir(e, 'avisa', g && m.golpeT < g.arma ? 1 : 0, 14, dt), mergulha = seguir(e, 'mergulha', g && m.golpeT >= g.arma && m.golpeT < g.arma + g.corre ? 1 : 0, 12, dt), solto = (1 - dorme), folego = Math.sin(t * 1.3 + s), vy = seguir(e, 'vy', m.v?.[1] || 0, 8, dt), vira = seguir(e, 'vira', trava(voltas((m.alvoYaw ?? m.yaw ?? 0) - (m.yaw ?? 0)), -1, 1), 6, dt);
+  // Bate asa somando a fase; no mergulho as asas param recolhidas, no aviso ficam abertas e altas.
+  const f = BI_fase(e, 'batida', dt, 12.5 + avisa * 3) + s, bate = Math.sin(f) * .72 * (1 - mergulha * .9) * (1 - avisa * .35) + .12 + avisa * .55 - mergulha * .15, ponta_ = Math.sin(f - 1.05) * .6 * (1 - mergulha) + avisa * .3;
+  por('raiz', null, 0, mistura(.24 - Math.sin(f) * .045 * (1 - mergulha), .5 + folego * .004, dorme), 0, mistura(avisa * .55 - mergulha * .3 - vy * .05, 0, dorme), 0, mistura(vira * -.45, Math.PI, dorme)); por('corpo', 'raiz', 0, 0, 0, mistura(.12, 1.45, dorme), 0, Math.sin(t * .9 + s) * .06 * dorme, [1 + folego * .012, 1, 1]);
+  por('cabeca', 'corpo', 0, .03, -.17, mistura(-.1 - avisa * .2 + mergulha * .15, -1.15, dorme) + solto * tique(t, s, 1.2) * .08 + e.dor * .3, solto * (tique(t, s + 1, 1, 47) * .3 - vira * .4), 0);
+  por('olhos', 'cabeca', 0, .04, 0, 0, 0, 0, [1, Math.max(.1, piscar(t, s) * (1 - dorme * .9) * (1 - e.dor * .5)), 1]);
+  for (const [l, n] of [[1, 'D'], [-1, 'E']]) {
+    por('orelha' + n, 'cabeca', l * .085, .095, .0, -mergulha * .8 + avisa * .2 - dorme * .3 + Math.max(0, tique(t, s + l * 2, .8, 37)) * -.25 * solto, l * tique(t, s + l, 1.1, 39) * .3, l * -(.12 + mergulha * .2), [l * (1 + avisa * .12), 1 + avisa * .15, 1]);
+    // Pendurado, as asas dão a volta no corpo e fecham na frente: é o casulo de cristal.
+    por('a' + n, 'corpo', l * .1, .045, -.05, mistura(mergulha * .15, -.25, dorme), l * mistura(-mergulha * .75, .35 + folego * .015, dorme), l * mistura(bate, -1.12, dorme), [l, 1, 1]); por('b' + n, 'a' + n, .32, .05, -.06, 0, mistura(-mergulha * .7, .3, dorme), mistura(ponta_ - .1, -1.75, dorme));
+  }
+}
+ESCULPIDOS.morcego = { malhas: BI_MORCEGO, pose: BI_poseMorcego, ritmo: () => 1, juntas: { corpo: 'corpo', cabeca: 'cabeca', olhos: 'olhos', orelhaD: 'orelha', orelhaE: 'orelha', aD: 'asa1', aE: 'asa1', bD: 'asa2', bE: 'asa2' } };
+// Teto logo acima deste ponto, até tantos blocos: o y do bloco sólido.
+function BI_tetoEm(x, y, z, max = 40) { x = Math.floor(x); z = Math.floor(z); for (let q = Math.floor(y); q < y + max; q++) if (SOLIDO[J.m.get(x, q, z)]) return q; return null; }
+function BI_iaMorcego(m, dt, c) {
+  const j = J.j; m.susto = Math.max(0, (m.susto || 0) - dt);
+  if (m.dorme) { // só acorda com gente perto, pancada ou o grito de outro
+    m.oculto = true; m.chao = true; m.v = [0, 0, 0]; const ve = !J.criativo && J.estado !== 'morto' && c.dh < (j.agacha ? 4 : 8.5) && Math.abs(c.dy) < 26, solto = !SOLIDO[J.m.get(c.cx, Math.floor(m.p[1] + m.h + .15), c.cz)];
+    if (ve || m.bravo || m.dor > 0 || solto) { m.dorme = false; m.oculto = false; m.raiva = 9; m.bravo = false; m.espera = 1.6; m.v[1] = -1; if (c.dist < 26) efeito('morcego', .8); for (const o of J.mobs) if (o.t === 'morcego' && o.dorme && Math.hypot(...o.p.map((v, i) => v - m.p[i])) < 7) { o.dorme = o.oculto = false; o.raiva = 9; o.espera = sorte(2, 3.6); } } FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
+  }
+  m.oculto = false; const caca = FA_caca(m, dt, c, 15, 34, 7), g = m.golpe && m.d.golpes[m.golpe];
+  if (g) { // aviso parado no ar. A linha fica marcada um pouco antes do fim dele: quem sai do lugar escapa. Depois risca reto, passa e sobe
+    if (m.golpeT < g.arma) { FA_voar(m, dt, [0, .25, 0], c, { ganho: 6, gira: 9 }); if (m.golpeT < g.arma - .24) FA_olhar(m, c.dx, c.dz); if (m.golpeT < g.arma - .24 || !m.risco) { const q = [c.dx, c.dy + .9 - m.h * .5, c.dz], n = Math.hypot(...q) || 1; m.risco = q.map(v => v / n * 11); } } else if (m.golpeT < g.arma + g.corre) { if (FA_voar(m, dt, m.risco, c, { ganho: 14, gira: 12 })) m.golpeT = g.arma + g.corre; } else FA_voar(m, dt, [-Math.sin(m.yaw) * 3, 3.4, -Math.cos(m.yaw) * 3], c, { ganho: 3, gira: 3 });
+    FA_golpear(m, dt, c); return true;
+  }
+  if (caca) {
+    m.volta = (m.volta ?? sorte(6.28)) + dt * 1.15; const R_ = 5.2, quer = [Math.cos(m.volta) * R_ + c.dx, 2.9 + Math.sin(m.volta * 2) * .5 + c.dy, Math.sin(m.volta) * R_ + c.dz], n = Math.hypot(...quer) || 1; FA_voar(m, dt, quer.map(v => v / n * Math.min(m.d.vel, n * 2)), c, { ganho: 3, gira: 5 });
+    // Um por vez: os outros esperam rodando.
+    if (m.espera <= 0 && c.dist < 9 && Math.abs(c.dy) < 5 && FA_alcanca(m) && !J.mobs.some(o => o !== m && o.t === 'morcego' && o.golpe)) { FA_armar(m, 'rasante'); if (c.dist < 20) efeito('morcego', .7); } return true;
+  }
+  // Perdeu a presa: sobe até o teto e se pendura de novo.
+  const y = BI_tetoEm(...m.p); if (y === null) { FA_voar(m, dt, [Math.cos(m.fase * .3) * 2, .6, Math.sin(m.fase * .3) * 2], c); if ((m.perdido = (m.perdido || 0) + dt) > 14 && c.dist > 20) FA_sumir(m); return true; }
+  m.perdido = 0; m.v = [m.v[0] * .9, 2.6, m.v[2] * .9]; if (BI_andar(m, dt)[1]) { m.dorme = m.chao = true; m.v = [0, 0, 0]; } FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
+}
+FA_criar('morcego', { n: 'Morcego de prisma', um: 'um Morcego de prisma', mau: true, aguentaSol: true, voa: true, teto: 4, vida: 9, l: .24, h: .5, vel: 5, dano: 3, xp: 7, voz: [2400, 1500], cai: [['lasca', 1, 2], ['couro', 0, 1]], ia: BI_iaMorcego, golpes: { rasante: { arma: .7, corre: .75, volta: 1.5, alcance: 1.05, dano: 3, empurra: 5, pausa: 1.4 } }, pecas: FA_cores('#e04fbf', '#6c4be6', '#ffae57') }, 'Pendurado, parece um cristal do teto. Quando para no ar com as asas abertas, saia da linha: o rasante vem reto.', 'Teto das cavernas de cristal e dos lagos subterrâneos');
+// Dois ou três no teto de um salão, longe do jogador e de luz de gente. A vila subterrânea fica sem eles.
+BI_NASCEM.push({ t: 'morcego', tenta() {
+  const j = J.j, s = J.g.cavernasPerto(j.p[0], j.p[2]).find(s => s.tipo !== 'vila' && Math.hypot((j.p[0] - s.x) / s.ax, (j.p[2] - s.z) / s.az) < 1.5 && j.p[1] < s.y + s.alto + 8); if (!s || Math.random() > .3) return null;
+  const a = sorte(6.28), d = Math.sqrt(Math.random()) * .8, x0 = s.x + Math.cos(a) * s.ax * d, z0 = s.z + Math.sin(a) * s.az * d; let nasceu = null; for (let i = 0, n = 2 + (Math.random() < .5); i < n; i++) {
+    const x = Math.floor(x0 + (i && sorte(-2.5, 2.5))), z = Math.floor(z0 + (i && sorte(-2.5, 2.5))); if (!J.m.chunk(x >> 4, z >> 4)) continue; const y = BI_tetoEm(x, s.y + 6, z, s.alto + 4), p = y && [x + .5, y - .52, z + .5]; if (!p || y < s.y + 9 || y > s.y + s.alto + 2 || Math.hypot(...p.map((v, k) => v - j.p[k])) < 15 || J.m.get(x, y - 1, z) || J.m.get(x, y - 2, z) || FA_luzDeGente(x, y - 3, z)) continue;
+    const m = criarMob('morcego', p); m.dorme = m.oculto = true; m.chao = true; nasceu = m; } return nasceu;
+} });
+
+/* ---------- Sanguessuga do brejo: ergue a boca da água antes de saltar ---------- */
+const BI_VINHO = materia('#7a2f49', 'lodo', { varia: .12 }), BI_VINHO_E = materia('#451a36', 'lodo', { varia: .14 }), BI_VINHO_C = materia('#c9667a', 'catre_lencol', { varia: .08 }), BI_FAIXA = materia('#f0a035', 'catre_lencol', { luz: .1, varia: .08 }), BI_GULA = materia('#ff8d8f', 'catre_lencol', { luz: .08, varia: .06 });
+const BI_SANGUESSUGA = () => {
+  // Anel gordo no meio: visto de longe, o corpo é uma fileira de gomos, e a faixa âmbar corre dos dois lados.
+  const P = chanfro(.36), pele = (i, k) => k === 0 || k === 4 ? BI_FAIXA : k > 4 ? BI_VINHO_C : k === 2 ? BI_VINHO_E : BI_VINHO, anel = (z, r, l) => loft('z', [[0, 0, z - l * .5, r * 1.6, r * 1.45], [0, 0, z - l * .18, r * 2.1, r * 1.9], [0, 0, z + l * .18, r * 2.1, r * 1.9], [0, 0, z + l * .5, r * 1.6, r * 1.45]], P, pele);
+  return {
+    cabeca: [...loft('z', [[0, 0, .1, .19, .17], [0, 0, .0, .245, .22], [0, 0, -.1, .25, .23], [0, 0, -.17, .29, .27], [0, 0, -.2, .27, .25]], P, (i, k) => i === 3 ? BI_VINHO_C : pele(i, k)), ...loft('z', [[0, 0, -.12, .12, .11], [0, 0, -.203, .22, .2]], OITAVO, BI_GULA), ...loft('z', [[0, 0, -.13, .08, .075], [0, 0, -.206, .1, .095]], OITAVO, OCO),
+      // Coroa de dentes virada para dentro.
+      ...Array.from({ length: 8 }, (_, i) => { const a = i * .7854 + .39, x = Math.sin(a), y = Math.cos(a); return ponta([x * .108, y * .1, -.2], [x * .05, y * .046, -.225], .035, .026, BI_DENTE, [0, 0, 1]); }).flat(),
+      ...dois([...bloco(.075, .105, -.06, .07, .05, .07, BI_VINHO_E, BI_VINHO_E, { b: .016, topo: .8 }), ...olhao(.09, .125, -.08, .052, .06, [.7, .5, -1])])],
+    gomo: [...anel(.0, .105, .13), ...anel(.12, .1, .12)],
+    rabo: [...anel(.0, .078, .12), ...loft('z', [[0, 0, .05, .11, .1], [0, 0, .12, .08, .07], [0, 0, .16, .15, .14], [0, 0, .185, .13, .12]], P, (i, k) => i > 1 ? BI_VINHO_C : pele(i, k))],
+  };
+};
+const BI_GOMOS = ['g1', 'g2', 'g3'];
+function BI_poseSanguessuga(e, m, t, por) {
+  const dt = FA_passou(e, t), s = e.s, g = m.golpe ? m.d.golpes[m.golpe] : null, ergue = FA_mola(e, 'ergue', g && m.golpeT < g.arma ? 1 : 0, dt, 170, 16), salta = seguir(e, 'salta', g && m.golpeT >= g.arma && m.golpeT < g.arma + g.corre ? 1 : 0, 14, dt), presa = seguir(e, 'presa', m.presa > 0 ? 1 : 0, 9, dt), cheia = seguir(e, 'cheia', m.cheia || 0, 3, dt), nada = seguir(e, 'nadando', m.nadando ? 1 : 0, 5, dt) * (1 - presa), seca = 1 - Math.max(nada, presa);
+  // A onda é de cima para baixo e cresce para a cauda. No fundo ela só respira, como uma sanfona.
+  const f = BI_fase(e, 'onda', dt, 3 + e.v * 2.6 + ergue * 3), onda = k => Math.sin(f - k) * (nada * .3 + .05) * (1 - ergue * .5) * (1 - salta * .8), gole = BI_fase(e, 'gole', dt, 7), incha = k => 1 + cheia * .35 + presa * Math.max(0, Math.sin(gole - k)) * .16 + seca * Math.sin(t * 1.6 + s - k) * .04;
+  por('cabeca', null, 0, .14 + ergue * .2 + onda(-.6) * .12 * nada, -.26 + ergue * .16, ergue * .75 + salta * .1 + onda(0) * .7 - presa * .15 + e.dor * .4, Math.sin(t * .8 + s) * .1 * (1 - presa), 0, 1 + ergue * .12 + Math.sin(t * 17) * .025 * ergue);
+  // A escala do pai passa para o filho: cada gomo desconta a do anterior.
+  let pai = 'cabeca', antes = 1; BI_GOMOS.forEach((n, i) => { const q = incha(i * .9) * (1 - i * .07), k = q / antes; antes = q; por(n, pai, 0, 0, i ? .24 : .14, onda(.9 + i * .9) - (i === 0 ? ergue * .1 : i === 1 ? ergue * .22 : i === 2 ? ergue * .3 : 0) + presa * (i ? .3 : .15) + salta * -.05, Math.sin(t * .8 + s - i) * .1 * seca, 0, [k, k, 1]); pai = n; });
+  por('rabo', pai, 0, 0, .22, onda(3.6) * 1.2 + presa * .3, Math.sin(t * .8 + s - 3) * .14 * seca, 0, [1 / antes, 1 / antes, 1]);
+}
+ESCULPIDOS.sanguessuga = { malhas: BI_SANGUESSUGA, pose: BI_poseSanguessuga, ritmo: () => 1, juntas: { cabeca: 'cabeca', g1: 'gomo', g2: 'gomo', g3: 'gomo', rabo: 'rabo' } };
+function BI_soltar(m) { m.presa = 0; m.golpe = null; m.espera = 3; m.farta = sorte(4, 7); const j = J.j; m.v = [Math.sin(j.yaw) * -3, 2.5, Math.cos(j.yaw) * -3]; }
+function BI_iaSanguessuga(m, dt, c) {
+  const j = J.j, agua = BI_molhado(m), tona = agua ? BI_tona(...m.p) : null; m.nadando = agua; m.farta = Math.max(0, (m.farta || 0) - dt); m.cheia = Math.max(0, (m.cheia || 0) - (m.presa > 0 ? 0 : dt * .06));
+  if (m.presa > 0) { // grudada no peito: bebe uma vez por segundo. Bater nela, sair da água por um tempo ou esperar ela encher solta
+    m.presa -= dt; m.seca = NIVEL[J.m.get(Math.floor(j.p[0]), Math.floor(j.p[1] + .2), Math.floor(j.p[2]))] ? 0 : (m.seca || 0) + dt; const s = Math.sin(j.yaw), k = Math.cos(j.yaw); m.p = [j.p[0] - s * .55 + k * .22, j.p[1] + .85, j.p[2] - k * .55 - s * .22]; m.v = [0, 0, 0]; m.yaw = m.alvoYaw = j.yaw + Math.PI;
+    if ((m.gole = (m.gole || 0) - dt) <= 0) { m.gole = 1; const v = j.vida; ferir(1, 'foi vencido por uma Sanguessuga do brejo'); if (j.vida < v) { m.vida = Math.min(m.d.vida, m.vida + 1); m.cheia = Math.min(1, (m.cheia || 0) + .26); } }
+    if (m.dor > 0 || m.presa <= 0 || m.seca > 2.2 || J.estado === 'morto' || J.criativo) BI_soltar(m); FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
+  }
+  const g = m.golpe && m.d.golpes[m.golpe], molhado = NIVEL[J.m.get(Math.floor(j.p[0]), Math.floor(j.p[1] + .1), Math.floor(j.p[2]))], alcanca = j.barco == null && !m.farta && (molhado || c.dh < 2.6 && Math.abs(c.dy) < 1.8), caca = FA_caca(m, dt, c, 10, 18, 4) && alcanca;
+  if (g) { // boca para fora d'água e bolhas: é o aviso. Depois salta reto para onde a presa estava
+    if (m.golpeT < g.arma) { if (m.golpeT < g.arma - .2) FA_olhar(m, c.dx, c.dz); BI_virar(m, dt, 9); m.v = [m.v[0] * .9, tona !== null ? (tona - .32 - m.p[1]) * 6 : m.v[1] - 20 * dt, m.v[2] * .9]; BI_andar(m, dt); if (tona !== null && Math.random() < dt * 26) part(m.p[0] + sorte(-.3, .3), tona + .03, m.p[2] + sorte(-.3, .3), [.85, .95, 1], { v: [0, sorte(.5, 1.5), 0], g: 5, vida: .5, tam: .07, brilho: .3 }); const n = Math.hypot(c.dx, c.dz) || 1; if (m.golpeT < g.arma - .2 || !m.risco) m.risco = [c.dx / n, c.dz / n, trava(n * 1.9, 3.2, 6.5)]; } else { if (!m.saltou) { m.saltou = true; m.v = [m.risco[0] * m.risco[2], trava(c.dy * 2 + 4.4, 3.4, 6.5), m.risco[1] * m.risco[2]]; if (c.dist < 18) efeito('pescou', .35); } m.v[1] -= (BI_molhado(m) && m.golpeT > g.arma + .15 ? 6 : 15) * dt; BI_andar(m, dt); }
+    FA_golpear(m, dt, c); if (!m.golpe) m.saltou = false; FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
+  }
+  if (!agua) { // em terra ela se arrasta para a água mais perto
+    if ((m.busca = (m.busca || 0) - dt) <= 0) { m.busca = 1; m.poca = null; for (let i = 0, d = 99; i < 24; i++) { const a = sorte(6.28), r = sorte(1, 12), x = m.p[0] + Math.cos(a) * r, z = m.p[2] + Math.sin(a) * r; if (r < d && BI_tona(x, m.p[1], z) !== null) { d = r; m.poca = [x, z]; } } } if (m.poca) m.alvoYaw = Math.atan2(m.p[0] - m.poca[0], m.p[2] - m.poca[1]); FA_mover(m, dt, m.poca ? .8 : 0, { ...c, nada: false }, { gira: 4 }); return true;
+  }
+  let quer; if (caca) { const n = Math.hypot(c.dx, c.dz) || 1, vel = n > 1.9 ? m.d.vel : -.6; quer = [c.dx / n * vel, trava((Math.min(tona ?? m.p[1], j.p[1] + .8) - .6 - m.p[1]) * 2, -1.5, 1.5), c.dz / n * vel]; if (m.espera <= 0 && n < 3.4 && Math.abs(c.dy) < 2.2 && FA_alcanca(m)) { FA_armar(m, 'bote'); m.risco = null; if (c.dist < 16) efeito('sanguessuga', .7); } }
+  else { if (m.pensa <= 0) { m.pensa = sorte(2.5, 6); m.passeia = Math.random() < .6 || m.farta > 0; m.rumo = m.farta > 0 ? Math.atan2(c.dx, c.dz) : sorte(6.28); } const v = m.passeia ? .7 + (m.farta > 0 ? 1.6 : 0) : 0; quer = [-Math.sin(m.rumo || 0) * v, -.8, -Math.cos(m.rumo || 0) * v]; }
+  if (BI_nadar(m, dt, quer, { gira: caca ? 6 : 2.5 }) && !caca) { m.rumo = (m.rumo || 0) + 2.1; m.pensa = Math.max(m.pensa, 1); } FA_corpo(m, dt, c.cx, c.cy, c.cz); return true;
+}
+FA_criar('sanguessuga', { n: 'Sanguessuga do brejo', um: 'uma Sanguessuga do brejo', mau: true, aguentaSol: true, teto: 4, vida: 8, l: .2, h: .36, vel: 2.3, dano: 2, xp: 6, voz: [160, 90], cai: [['essencia', 0, 1], ['couro', 0, 1]], ia: BI_iaSanguessuga, golpes: { bote: { arma: .85, corre: .7, volta: 1.5, alcance: .95, dano: 1, empurra: 0, pausa: 1.6, efeito: m => { m.presa = 5.2; m.gole = 1; m.seca = 0; m.golpe = null; } } }, pecas: FA_cores('#7a2f49', '#f0a035', '#c9667a') }, 'Ergue a boca para fora da água antes de saltar. Se grudar, bata nela ou saia do brejo: fora da água ela não aguenta.', 'Água dos brejos do Bosque rubro');
+// No fundo dos brejos, longe da vista. De noite há mais.
+BI_NASCEM.push({ t: 'sanguessuga', tenta() {
+  if (Math.random() > (R.noite > .4 ? .5 : .2)) return null; const j = J.j; for (let i = 0; i < 5; i++) { const a = sorte(6.28), d = sorte(16, 36), x = Math.floor(j.p[0] + Math.cos(a) * d), z = Math.floor(j.p[2] + Math.sin(a) * d); if (!J.m.chunk(x >> 4, z >> 4)) continue; const c = J.g.coluna(x, z), y = c.h + 1; if (!BI_ehBrejo(c) || c.h > BI_MAR - 2 || !BI_naAgua(x, y, z) || !BI_naAgua(x, y + 1, z) || Math.hypot(x + .5 - j.p[0], y - j.p[1], z + .5 - j.p[2]) < 15) continue; return criarMob('sanguessuga', [x + .5, y + .05, z + .5]); } return null;
+} });
+
+/* ---------- Golem de obsidiana: dorme como um monte de pedra ---------- */
+const BI_OBS = materia('#3b3033', 'fx_obsidiana', { varia: .3, topo: .22 }), BI_OBS_E = materia('#1e181b', 'fx_obsidiana', { varia: .3 }), BI_OBS_C = materia('#8a7168', 'fx_obsidiana', { varia: .3, topo: .2 }), BI_CROSTA = materia('#5a4650', 'escoria', { varia: .2 }), BI_MAGMA = materia('#ff5214', null, { luz: .6, varia: .1, topo: 0 }), BI_MAGMA_C = materia('#ffa22a', null, { luz: .7, varia: .06, topo: 0 });
+const BI_GOLEM = () => {
+  const pedra = (x, y, z, w, h, d, o) => bloco(x, y, z, w, h, d, BI_OBS, BI_OBS_C, { b: .045, ...o }), lasca = (a, b, w) => haste([[...a, w * .8, w * .6], [...a.map((v, i) => v + (b[i] - v) * .4), w, w * .75], [...b, 0, 0]], (i, k) => k % 2 ? BI_OBS_C : i ? BI_OBS : BI_OBS_E, LOSANGO, [0, .3, 1]), veio = l => haste(l.map((p, i) => [...p, i && i < l.length - 1 ? .05 : .012, .03]), BI_MAGMA, LOSANGO, [0, 0, 1]);
+  return {
+    pelve: [...pedra(0, .0, .0, .52, .26, .38), ...bloco(0, .14, 0, .34, .1, .26, BI_MAGMA, BI_MAGMA, { b: .02 }), ...dois(lasca([.2, .0, .1], [.36, -.18, .16], .16))],
+    // Tronco em V, com o peito rachado e o coração exposto nas costas: é ali que dói.
+    torso: [...loft('y', [[0, 0, 0, .44, .34], [0, .16, -.01, .74, .5], [0, .44, -.03, 1.06, .64], [0, .68, .0, 1.0, .58], [0, .8, .03, .6, .38]], CAIXA, (i, k) => k % 2 ? BI_OBS_C : i === 1 ? BI_OBS_E : BI_OBS),
+      ...veio([[-.3, .62, -.33], [-.12, .47, -.352], [-.02, .26, -.29], [.02, .1, -.23]]), ...veio([[.33, .56, -.33], [.16, .42, -.352], [.0, .3, -.3]]), ...veio([[-.12, .47, -.354], [.02, .55, -.352], [.1, .7, -.31]]),
+      ...bloco(0, .44, .28, .34, .34, .12, BI_MAGMA_C, BI_MAGMA, { b: .06 }), ...[[-.24, .6, .22, -.34, .86, .42], [.24, .62, .22, .3, .9, .46], [-.22, .3, .24, -.36, .2, .46], [.22, .28, .24, .36, .16, .44]].flatMap(([a, b, c, d, e, f]) => lasca([a, b, c], [d, e, f], .17)),
+      ...bloco(-.45, .66, .02, .34, .12, .34, BI_MAGMA, BI_MAGMA, { b: .05 }),
+      // Ombro esquerdo coroado de lascas, direito com uma laje: a silhueta não é igual dos dois lados.
+      ...lasca([-.46, .6, .02], [-.72, 1.18, .08], .26), ...lasca([-.36, .66, .08], [-.44, 1.32, .2], .22), ...lasca([-.54, .5, -.04], [-.94, .92, -.06], .2), ...lasca([-.3, .7, -.08], [-.3, 1.08, -.1], .16), ...move3(pedra(0, 0, 0, .52, .2, .56, { topo: .8 }), .46, .72, .0, 0, 0, -.32), ...lasca([.5, .72, .1], [.66, .98, .18], .16)],
+    // Cabeça pequena, enterrada entre os ombros, com dois olhos em brasa sob a testa.
+    cabeca: [...pedra(0, .08, .0, .4, .32, .36, { topo: .86 }), ...pedra(0, .2, -.09, .46, .12, .3, { b: .03, topo: .8 }), ...bloco(0, .09, -.17, .32, .1, .04, OCO, OCO, { b: .01 }), ...dois(bloco(.085, .092, -.188, .085, .055, .03, BI_MAGMA_C, BI_MAGMA_C, { b: .012 })), ...pedra(0, -.08, -.05, .34, .14, .3, { b: .03, fundo: .8 }), ...lasca([.08, .22, .05], [.12, .44, .14], .12), ...lasca([-.06, .22, .08], [-.12, .36, .18], .1)],
+    braco: [...bloco(0, .02, 0, .26, .22, .26, BI_MAGMA, BI_MAGMA, { b: .05 }), ...loft('y', [[0, .1, 0, .26, .28], [0, -.02, 0, .34, .36], [0, -.28, 0, .28, .3], [0, -.4, 0, .22, .24]], CAIXA, (i, k) => k % 2 ? BI_OBS_C : BI_OBS)],
+    antebraco: [...bloco(0, .0, 0, .2, .16, .2, BI_MAGMA, BI_MAGMA, { b: .04 }), ...loft('y', [[0, .04, 0, .26, .26], [0, -.1, .0, .4, .4], [0, -.4, -.01, .48, .5], [0, -.5, -.01, .4, .42]], CAIXA, (i, k) => k % 2 ? BI_OBS_C : i ? BI_OBS : BI_OBS_E), ...lasca([.14, -.16, .12], [.3, .1, .2], .16)],
+    punho: [...pedra(0, -.16, -.02, .52, .34, .52, { fundo: .86 }), ...[-.17, 0, .17].flatMap(x => pedra(x, -.24, -.27, .15, .18, .12, { b: .025 })), ...veio([[-.2, -.02, -.285], [0, -.07, -.29], [.2, -.02, -.285]])],
+    coxa: [...bloco(0, .0, 0, .2, .16, .22, BI_MAGMA, BI_MAGMA, { b: .04 }), ...pedra(0, -.13, 0, .3, .3, .34, { fundo: .9 })], canela: [...pedra(0, -.12, 0, .34, .3, .36, { topo: .86 }), ...lasca([0, -.02, -.15], [0, .12, -.28], .14)],
+    pe: [...pedra(0, .09, -.05, .42, .18, .54, { b: .035, topo: .86 }), ...[-.12, .02, .15].flatMap(x => pedra(x, .06, -.33, .12, .12, .1, { b: .022 }))],
+  };
+};
+function BI_poseGolem(e, m, t, por, M) {
+  const dt = FA_passou(e, t), s = e.s, anda = suave(.1, .8, e.v), ph = e.fase, dorme = seguir(e, 'dorme', m.dorme ? 1 : 0, m.dorme ? 3 : 2.6, dt), g = m.golpe ? m.d.golpes[m.golpe] : null, arma = n => m.golpe === n && m.golpeT < g.arma ? suave(0, g.arma * .7, m.golpeT) : 0, bate = n => m.golpe === n && m.golpeT >= g.arma ? 1 : 0;
+  const soco = seguir(e, 'soco', arma('soco'), 11, dt), socou = seguir(e, 'socou', bate('soco') * (m.golpeT < (g?.arma || 0) + .4 ? 1 : 0), 13, dt), ergue = seguir(e, 'ergue', arma('pancada'), 9, dt), caiu = seguir(e, 'caiu', bate('pancada') * (m.golpeT < (g?.arma || 0) + (g?.volta || 0) * .75 ? 1 : 0), bate('pancada') ? 26 : 5, dt), folego = Math.sin(t * 1.1 + s), passada = Math.sin(VOLTA * ph), tremor = ergue > .6 ? Math.sin(t * 38) * .012 : 0;
+  // Dormindo ele se fecha: joelhos no chão, tronco dobrado, punhos na frente.
+  const y = .64 - dorme * .24 - caiu * .16 + ergue * .03 + Math.abs(Math.cos(VOLTA * ph)) * .045 * anda - e.pouso * .1; por('pelve', null, tremor, y, dorme * .1 + caiu * .05, -dorme * .2 - caiu * .15, passada * .1 * anda, passada * .05 * anda);
+  por('torso', 'pelve', 0, .16, -.02, -.12 - dorme * .92 - caiu * .72 + ergue * .4 + soco * .08 - socou * .28 - folego * .012 * (1 - dorme * .6) + e.dor * .12, passada * .16 * anda - soco * .55 + socou * .6, passada * -.04 * anda, [1 + folego * .008, 1, 1]);
+  por('cabeca', 'torso', 0, .7 - dorme * .1, -.3 + dorme * .06, .12 + dorme * .3 + caiu * .5 - ergue * .3 + tique(t, s, 2.8) * .06 * (1 - dorme), (1 - dorme) * tique(t, s + 1, 2.4, 51) * .3 * (1 - anda * .6) + soco * .4 - socou * .4, 0);
+  for (const [l, n] of [[1, 'D'], [-1, 'E']]) {
+    const eu = l > 0 ? 1 : 0, bal = passada * l * .42 * anda, so = soco * eu, sd = socou * eu; por('b' + n, 'torso', l * .62, .52, -.02, bal + .12 + dorme * 1.42 + ergue * 2.45 + caiu * 1.18 - so * .9 + sd * 1.65 + folego * .01, l * dorme * -.3, l * (.16 - dorme * .1 + ergue * -.1 + so * .3 - (ergue + caiu) * .16));
+    por('a' + n, 'b' + n, 0, -.4, 0, .22 + Math.max(0, bal) * .5 + dorme * 1.1 + ergue * .35 + caiu * .68 + so * 1.35 - sd * .15, 0, 0); por('m' + n, 'a' + n, 0, -.47, 0, -.1 - dorme * 1.35 - caiu * 1.1, 0, 0);
+    const q = passo(ph + (l > 0 ? 0 : .5), .62, e.passada * .62), H = vA.set(l * .19, -.06, 0).applyMatrix4(M.pelve), hx = H.x, hy = H.y, hz = H.z, chao = .17, ay = chao + q.y * .13 * anda, az = q.z + dorme * -.02 + caiu * (l > 0 ? -.12 : .14), [a1, a2] = dobrar(hy, hz, ay, az, .27, .27, 1); por('c' + n, null, hx, hy, hz, a1, 0, l * .04); por('n' + n, 'c' + n, 0, -.27, 0, a2 - a1, 0, 0); por('p' + n, null, hx + l * .02, ay - chao, az, (q.chao ? 0 : -Math.sin(q.k * Math.PI) * .25) * anda, 0, 0);
+  }
+}
+ESCULPIDOS.golem = { malhas: BI_GOLEM, pose: BI_poseGolem, ritmo: v => .85 + v * .22, juntas: { pelve: 'pelve', torso: 'torso', cabeca: 'cabeca', ...Object.fromEntries(['D', 'E'].flatMap(n => [['b' + n, 'braco'], ['a' + n, 'antebraco'], ['m' + n, 'punho'], ['c' + n, 'coxa'], ['n' + n, 'canela'], ['p' + n, 'pe']])) } };
+// A pancada acerta em volta quem está com o pé no chão: pular na hora certa escapa.
+function BI_pancada(m) {
+  const j = J.j, dx = j.p[0] - m.p[0], dz = j.p[2] - m.p[2], dh = Math.hypot(dx, dz), [x, y, z] = m.p; if (dh < 26) efeito('guardiao', .22 * (1 - dh / 28)); for (let i = 0; i < 26; i++) { const a = i * .2417, r = sorte(.8, 3); part(x + Math.cos(a) * r, y + .15, z + Math.sin(a) * r, i % 3 ? [.3, .24, .3] : C.brasa, { v: [Math.cos(a) * 2.4, sorte(1.5, 4), Math.sin(a) * 2.4], g: 11, vida: .8, tam: sorte(.07, .15), brilho: i % 3 ? 0 : 1.2 }); }
+  if (dh < 3.5 && Math.abs(j.p[1] - y) < 1.3 && (j.chao || j.v[1] <= 0 && j.p[1] - y < .2) && FA_alcanca(m)) FA_acertar(m, m.d.golpes.pancada, dx, dz, dh);
+}
+function BI_iaGolem(m, dt, c) {
+  const j = J.j; m.dorme ??= true; m.oculto = !!m.dorme; if (FA_recolhe(m, c.dist)) return true;
+  if (m.dorme) { // só um monte de pedra, até alguém chegar perto ou bater
+    if (!J.criativo && J.estado !== 'morto' && c.dist < (j.agacha ? 3 : 6.5) || m.bravo || m.dor > 0) { m.dorme = false; m.acorda = 1.3; m.raiva = 8; m.bravo = false; if (c.dist < 24) efeito('cascudo', .7); for (let i = 0; i < 10; i++) part(m.p[0] + sorte(-.6, .6), m.p[1] + sorte(.4, 1.4), m.p[2] + sorte(-.6, .6), [.32, .26, .32], { v: [sorte(-1, 1), 1.4, sorte(-1, 1)], g: 9, vida: .8, tam: .1 }); } BI_ileso(m, () => FA_mover(m, dt, 0, c, { gira: 0 })); return true;
+  }
+  if (m.acorda > 0) { m.acorda -= dt; FA_olhar(m, c.dx, c.dz); BI_ileso(m, () => FA_mover(m, dt, 0, c, { gira: 1.5 })); return true; }
+  if (FA_golpear(m, dt, c)) { const g = m.d.golpes[m.golpe]; if (g && m.golpeT < g.arma - .2) FA_olhar(m, c.dx, c.dz); BI_ileso(m, () => FA_mover(m, dt, 0, c, { gira: g && m.golpeT < g.arma - .2 ? 3 : 0 })); return true; }
+  const caca = FA_caca(m, dt, c, 13, 22, 6); let vel = 0;
+  if (caca) { FA_olhar(m, c.dx, c.dz); const virado = Math.abs(voltas(m.alvoYaw - m.yaw)) < .5; if (m.espera <= 0 && virado && Math.abs(c.dy) < 2.4 && c.dh < 2.6) { m.vez = (m.vez || 0) + 1; FA_armar(m, m.vez % 3 === 0 || c.dh < 1.1 ? 'pancada' : 'soco'); if (c.dist < 20) efeito('golem', .8); } else vel = c.dh > 2 ? m.d.vel : 0; m.parado = 0; }
+  else { vel = FA_passeio(m, .35) * .8; m.parado = (m.parado || 0) + dt; if (m.parado > 14 && c.dist > 9 && m.chao) { m.dorme = true; m.parado = 0; } }
+  // Não sai da ilha nem sobe na cratera, e não entra na água. Na lava, anda como se fosse poça.
+  if (vel) { const x = m.p[0] - Math.sin(m.alvoYaw) * 1.3, z = m.p[2] - Math.cos(m.alvoYaw) * 1.3; if (!BI_ehVulcao(J.g.coluna(Math.floor(x), Math.floor(z))) || [0, 1, 2].some(q => NIVEL[J.m.get(Math.floor(x), Math.floor(m.p[1]) - q, Math.floor(z))])) { vel = 0; if (!caca) { m.alvoYaw += 2.4; m.pensa = 1.5; } } }
+  BI_ileso(m, () => FA_mover(m, dt, vel, c, { gira: 3, salto: 8.6 })); const passo_ = Math.floor((visual.get(m)?.fase || 0) * 2); if (vel && passo_ !== m.pisou) { m.pisou = passo_; if (c.dist < 14) Som.tom(58, 38, .16, .16 * (1 - c.dist / 15), 'triangle'); } return true;
+}
+FA_criar('golem', { n: 'Golem de obsidiana', um: 'um Golem de obsidiana', mau: true, aguentaSol: true, claro: true, teto: 2, bando: [1, 1], vida: 46, l: .58, h: 2.1, vel: 1.7, dano: 6, xp: 22, voz: [95, 55], cai: [['basalto', 2, 4], ['carvao', 1, 3], ['essencia', 0, 1]], ia: BI_iaGolem,
+  // De frente a obsidiana segura quase metade. Depois da pancada ele fica curvado, com o coração aberto.
+  aoFerir: (m, d, kx, kz) => { const g = m.golpe === 'pancada' && m.golpeT > m.d.golpes.pancada.arma, costas = -Math.sin(m.yaw) * kx - Math.cos(m.yaw) * kz > .3 * Math.hypot(kx, kz) && Math.hypot(kx, kz) > .1; return m.dorme ? d : g || costas ? d * 1.35 : d * .6; },
+  golpes: { soco: { arma: .8, volta: .9, alcance: 2.7, dano: 5, cone: .45, alto: 2.4, empurra: 9, pausa: .7 }, pancada: { arma: 1.2, volta: 1.9, alcance: 0, dano: 7, empurra: 8, pausa: .6, solta: m => BI_pancada(m) } },
+  nasce: l => BI_chaoNatural(l) && l.ceu > 8 && BI_ehVulcao(J.g.coluna(l.x, l.z)) && [B.escoria, B.cinza, B.basalto].includes(l.base) ? R.noite > .4 ? .5 : .3 : 0, pecas: FA_cores('#3b3033', '#ff5214', '#8a7168') }, 'Parece um monte de pedra até você chegar perto. Quando ergue os dois punhos, pule: a pancada corre pelo chão. O coração fica nas costas.', 'Ilhas vulcânicas');
+
+/* ---------- Serpente marinha: a barbatana ronda, o pescoço sobe, e só então vem o bote ---------- */
+const BI_ESCAMA = materia('#1f7784', 'folha_gelo', { varia: .12 }), BI_ESCAMA_E = materia('#124a5e', 'folha_gelo', { varia: .14 }), BI_ESCAMA_C = materia('#46b39c', 'folha_gelo', { varia: .1 }), BI_BARRIGA = materia('#e9efc8', 'areia', { varia: .06 }), BI_LEQUE = materia('#ff7f5e', 'catre_lencol', { luz: .08, varia: .1 }), BI_LEQUE_E = materia('#c94a4c', 'catre_lencol', { luz: .04, varia: .1 }), BI_LUZ_MAR = materia('#8dffe0', null, { luz: .6, varia: .08, topo: 0 }), BI_BOCA = materia('#a8325a', 'catre_lencol', { varia: .08 });
+const BI_ANEIS = 11, BI_PASSO_S = .8;
+const BI_SERPENTE = () => {
+  const P = [[0, .5], [.36, .34], [.5, 0], [.36, -.36], [.14, -.5], [-.14, -.5], [-.36, -.36], [-.5, 0], [-.36, .34]], pele = (i, k) => k === 0 || k === 8 ? BI_ESCAMA_E : k === 1 || k === 7 ? BI_ESCAMA : k === 2 || k === 6 ? BI_ESCAMA_C : BI_BARRIGA;
+  // Leque de espinhos ligados por pele: serve de crista, de barbatana e de cauda.
+  const leque = (l, e = .045) => l.slice(0, -1).flatMap(([a, b], i) => { const [c, d] = l[i + 1]; return [...haste([[...a, e, e * .8], [...a.map((v, q) => v + (b[q] - v) * .6), e * .8, e * .6], [...b, 0, 0]], BI_LEQUE_E, LOSANGO, [1, 0, 0]), ...[1, -1].map(s => ({ v: s > 0 ? [a, b, c] : [c, b, a], m: BI_LEQUE })), ...[1, -1].map(s => ({ v: s > 0 ? [b, d.map((v, q) => (v + b[q]) / 2 * .97 + c[q] * .03), c] : [c, d.map((v, q) => (v + b[q]) / 2 * .97 + c[q] * .03), b], m: BI_LEQUE })), ...[1, -1].map(s => ({ v: s > 0 ? [d.map((v, q) => (v + b[q]) / 2 * .97 + c[q] * .03), d, c] : [c, d, d.map((v, q) => (v + b[q]) / 2 * .97 + c[q] * .03)], m: BI_LEQUE }))]; });
+  return {
+    cabeca: [...loft('z', [[0, 0, .42, .5, .52], [0, .03, .15, .66, .6], [0, .06, -.15, .7, .56], [0, .04, -.45, .52, .38], [0, .0, -.75, .4, .27], [0, -.02, -.93, .26, .18]], [[0, .5], [.36, .38], [.5, .02], [.42, -.42], [-.42, -.42], [-.5, .02], [-.36, .38]], (i, k) => k === 0 || k === 6 ? BI_ESCAMA_E : k === 1 || k === 5 ? BI_ESCAMA : BI_ESCAMA_C),
+      ...loft('y', [[0, -.17, -.4, .5, .92], [0, -.125, -.4, .53, .96]], chanfro(.3), BI_BOCA), ...[-.85, -.7, -.55].flatMap((z, i) => dois(ponta([.1 + i * .045, -.14, z], [.1 + i * .04, -.3 + i * .02, z + .02], .055, .05, BI_DENTE, [0, 0, 1]))),
+      // Olhos grandes de peixe do fundo, com um aro aceso, e sobrancelhas de coral.
+      ...dois([...haste([[.27, .12, -.24, .24, .22], [.325, .12, -.27, .21, .19]], BI_LUZ_MAR, OITAVO, [0, 1, 0]), ...olhao(.325, .12, -.27, .15, .16, [1, .08, -.6]), ...ponta([.24, .27, -.3], [.36, .36, .06], .1, .06, BI_LEQUE_E, [0, 1, 0])]), ...dois(bloco(.09, .07, -.88, .05, .035, .04, OCO, OCO, { b: .01 })),
+      ...dois(haste([[.13, -.1, -.86, .045, .045], [.3, -.2, -.98, .035, .035], [.42, -.42, -.86, .025, .025], [.4, -.6, -.66, 0, 0]], BI_ESCAMA_C, OITAVO, [0, 0, 1]))],
+    crista: leque([[[0, .02, -.18], [0, .3, -.12]], [[0, .05, -.02], [0, .56, .12]], [[0, .04, .16], [0, .62, .42]], [[0, .0, .32], [0, .5, .66]], [[0, -.05, .42], [0, .26, .78]]]),
+    guelra: leque([[[0, .12, 0], [.24, .32, .1]], [[0, .02, .03], [.42, .12, .2]], [[0, -.1, .03], [.38, -.14, .24]], [[0, -.2, 0], [.2, -.34, .18]]], .04),
+    queixo: [...loft('z', [[0, -.02, .12, .5, .16], [0, -.05, -.15, .5, .2], [0, -.04, -.5, .36, .15], [0, -.01, -.78, .2, .08]], CAIXA, (i, k) => k === 2 ? BI_BOCA : BI_BARRIGA), ...[-.68, -.5].flatMap((z, i) => dois(ponta([.09 + i * .05, .02, z], [.09 + i * .045, .15, z], .045, .04, BI_DENTE, [0, 0, 1])))],
+    // As pontas entram no gomo vizinho: na curva do pescoço, o ventre não abre.
+    anel: [...loft('z', [[0, 0, -.6, .5, .54], [0, .01, -.2, .68, .72], [0, .01, .2, .68, .72], [0, 0, .6, .5, .54]], P, pele), ...dois(bloco(.335, .03, 0, .05, .09, .13, BI_LUZ_MAR, BI_LUZ_MAR, { b: .02 }))],
+    vela: leque([[[0, .3, -.4], [0, .56, -.3]], [[0, .34, -.14], [0, .86, .02]], [[0, .34, .14], [0, .9, .34]], [[0, .3, .4], [0, .6, .62]]]),
+    remo: leque([[[0, .05, -.1], [.5, -.12, -.1]], [[0, .02, .06], [.78, -.24, .22]], [[0, -.02, .2], [.7, -.3, .56]], [[0, -.05, .3], [.4, -.24, .7]]]),
+    cauda: [...loft('z', [[0, 0, -.4, .5, .56], [0, 0, .1, .3, .38], [0, 0, .5, .1, .16]], P, pele), ...leque([[[0, .12, .1], [0, .62, .5]], [[0, .08, .34], [0, .8, 1.05]], [[0, .02, .5], [0, .36, 1.2]], [[0, -.02, .52], [0, -.1, 1.12]], [[0, -.06, .44], [0, -.52, .98]], [[0, -.1, .2], [0, -.42, .5]]])],
+  };
+};
+// Ponto do rastro a tantos blocos atrás da cabeça, no espaço dela. Sem rastro (laboratório e retrato), o corpo ondula reto para trás.
+function BI_rastro(m, d) {
+  const T = m.trilha; if (!T || T.length < 2) return [0, 0, d]; let a = m.p, r = d; for (const b of T) { const n = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); if (n >= r && n > 1e-4) { const k = r / n; a = a.map((v, i) => v + (b[i] - v) * k); r = 0; break; } r -= n; a = b; }
+  if (r > 0) { const u = T.at(-1), w = T.at(-2), n = Math.hypot(u[0] - w[0], u[1] - w[1], u[2] - w[2]) || 1; a = a.map((v, i) => v + (u[i] - w[i]) / n * r); }
+  const x = a[0] - m.p[0], z = a[2] - m.p[2], s = Math.sin(m.yaw), c = Math.cos(m.yaw); return [x * c - z * s, a[1] - m.p[1], x * s + z * c];
+}
+function BI_poseSerpente(e, m, t, por) {
+  const dt = FA_passou(e, t), s = e.s, g = m.golpe ? m.d.golpes[m.golpe] : null, ergue = seguir(e, 'ergue', g && m.golpeT < g.arma ? 1 : 0, g ? 5 : 3, dt), bote = seguir(e, 'bote_', g && m.golpeT >= g.arma && m.golpeT < g.arma + g.corre ? 1 : 0, 13, dt), f = BI_fase(e, 'onda', dt, 1.6 + e.v * .55), alto = trava(ergue + bote * .25, 0, 1), sil = Math.sin(t * 2.1 + s), abre = trava(ergue * 1.2 + bote, 0, 1);
+  // O que sobe no pescoço sai do comprimento do corpo: sem o desconto, abriria um vão entre os dois.
+  const pts = [[0, .34 + alto * 2.15, -.35 - bote * .5 + ergue * .1]]; for (let i = 0; i < BI_ANEIS; i++) { const p = BI_rastro(m, .52 + i * BI_PASSO_S - (i > 3 ? alto * 1.5 : 0)), w = Math.min(1, (i + 1) / 4), q = [p[0] + Math.sin(f - i * .62) * .2 * w * (1 - alto * .5), p[1] + .34 + Math.sin(f * .7 - i * .5) * .07 * w, p[2]]; if (i < 4 && alto > .001) { const r = BI_rastro(m, [.12, .36, .78, 1.42][i]), N = [r[0], [1.72, 1.02, .38, -.08][i], r[2]], sw = Math.sin(t * 1.6 + s - i * .7) * .12; for (let k = 0; k < 3; k++) q[k] = mistura(q[k], N[k] + (k === 0 ? sw * (1 - i / 3) : k === 1 ? .34 : 0), alto); } pts.push(q); }
+  const olha = Math.sin(t * .7 + s) * .12 * (1 - ergue); por('cabeca', null, pts[0][0], pts[0][1], pts[0][2], ergue * -.12 + sil * .03 + e.dor * .3, olha + Math.sin(f) * .08, 0); por('crista', 'cabeca', 0, .27, .02, (1 - abre) * .75, 0, 0, [1, .55 + abre * .55 + sil * .03, 1]); por('queixo', 'cabeca', 0, -.17, .0, -(ergue * .42 + bote * .75 + Math.max(0, sil) * .04 + e.dor * .3), 0, 0);
+  for (const [l, n] of [[1, 'D'], [-1, 'E']]) por('guelra' + n, 'cabeca', l * .3, .0, .3, 0, l * (.5 - abre * .75 + sil * .05), 0, [l * (.7 + abre * .45), .8 + abre * .35, 1]);
+  for (let i = 0; i < BI_ANEIS; i++) {
+    const a = pts[i], b = pts[i + 1], d = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], n = Math.hypot(...d) || 1, k = [.86, .94, 1, 1, .98, .92, .84, .75, .66, .56, .47][i], rx = Math.asin(trava(d[1] / n, -1, 1)), ry = Math.atan2(-d[0], -d[2]); por(i === BI_ANEIS - 1 ? 'cauda' : 's' + i, null, b[0], b[1], b[2], rx, ry, 0, [k, k, Math.max(k, .82)]);
+    if (i < 8 && i % 2 === 1) por('v' + i, 's' + i, 0, 0, 0, 0, 0, Math.sin(f - i) * .06); if (i === 2) for (const [l, q] of [[1, 'D'], [-1, 'E']]) por('r' + q, 's2', l * .3, -.08, 0, Math.sin(f * 1.3) * .2, l * -.1, l * Math.sin(f * 1.3 + 1) * .35, [l, 1, 1]);
+  }
+}
+ESCULPIDOS.serpente = { malhas: BI_SERPENTE, pose: BI_poseSerpente, ritmo: () => 1, juntas: { cabeca: 'cabeca', crista: 'crista', queixo: 'queixo', guelraD: 'guelra', guelraE: 'guelra', ...Object.fromEntries(Array.from({ length: BI_ANEIS - 1 }, (_, i) => ['s' + i, 'anel'])), v1: 'vela', v3: 'vela', v5: 'vela', v7: 'vela', rD: 'remo', rE: 'remo', cauda: 'cauda' } };
+// Mar fundo de verdade: nove blocos de água no ponto e em toda a volta. Praia, enseada e lago ficam de fora.
+const BI_fundoAqui = (x, z, f = 8) => { const c = J.g.coluna(Math.floor(x), Math.floor(z)); return !!c.mar && c.h <= BI_MAR - f; }, BI_marFundo = (x, z, r = 10) => { for (let i = 0; i < 17; i++) if (!BI_fundoAqui(x + (i ? Math.cos(i * .3927) * r : 0), z + (i ? Math.sin(i * .3927) * r : 0), i ? 8 : 9)) return false; return true; };
+// Vezes por segundo que ela aparece para quem navega no fundo: em média a cada sete, três ou um minuto. Hualter escolhe na prévia.
+const BI_FREQ = { opcoes: { rara: 1 / 420, media: 1 / 180, frequente: 1 / 60 }, qual: 'media', espera: 0 };
+const BI_nadando = () => J.j.barco != null || !!NIVEL[J.m.get(Math.floor(J.j.p[0]), Math.floor(J.j.p[1] + .1), Math.floor(J.j.p[2]))];
+function BI_iaSerpente(m, dt, c) {
+  const j = J.j, tona = BI_MAR + 1, pode = (x, y, z) => BI_naAgua(x, y, z) && BI_fundoAqui(x, z); m.trilha ||= []; const rastro = () => { const u = m.trilha[0]; if (!u || Math.hypot(...m.p.map((v, i) => v - u[i])) > .22) { m.trilha.unshift([...m.p]); if (m.trilha.length > 60) m.trilha.length = 60; } FA_corpo(m, dt, c.cx, c.cy, c.cz); return true; };
+  if (!pode(...m.p)) { // fora do lugar, pelo ovo do Construtor: se debate um pouco e some
+    m.fora = (m.fora || 0) + dt; if (m.fora > 5) { for (let i = 0; i < 14; i++) part(m.p[0] + sorte(-.6, .6), m.p[1] + sorte(1), m.p[2] + sorte(-.6, .6), [.6, .85, 1], { v: [sorte(-1, 1), 2.4, sorte(-1, 1)], g: 6, vida: .8, tam: .1 }); FA_sumir(m); return true; } if (m.pensa <= 0) { m.pensa = .8; m.alvoYaw = sorte(6.28); } FA_mover(m, dt, 0, { ...c, nada: false }, { gira: 4 }); return rastro();
+  }
+  m.fora = 0; const g = m.golpe && m.d.golpes[m.golpe], presa = !J.criativo && J.estado !== 'morto' && BI_nadando() && j.p[1] < tona + 3 && c.dist < 46 && BI_marFundo(j.p[0], j.p[2], 6); m.h = g && m.golpeT < g.arma + g.corre ? 2.7 : 1.1;
+  if (g) {
+    if (m.golpeT < g.arma) { // para, sobe o pescoço e encara. A linha fica marcada um pouco antes do fim
+      if (m.golpeT < g.arma - .3) FA_olhar(m, c.dx, c.dz); BI_virar(m, dt, 5); m.v = [m.v[0] * .92, (tona - .55 - m.p[1]) * 3, m.v[2] * .92]; BI_nadar(m, dt, [0, (tona - .55 - m.p[1]) * 3, 0], { ganho: 6, gira: 0, pode }); if (m.golpeT < g.arma - .3 || !m.risco) { const n = c.dh || 1; m.risco = [c.dx / n, c.dz / n]; } if (Math.random() < dt * 30) part(m.p[0] + sorte(-.7, .7), tona + .05, m.p[2] + sorte(-.7, .7), [.85, .95, 1], { v: [sorte(-.5, .5), sorte(1, 2.6), sorte(-.5, .5)], g: 7, vida: .7, tam: .1, brilho: .3 });
+    } else if (m.golpeT < g.arma + g.corre) { m.alvoYaw = Math.atan2(-m.risco[0], -m.risco[1]); BI_nadar(m, dt, [m.risco[0] * 12.5, (tona - .6 - m.p[1]) * 3, m.risco[1] * 12.5], { ganho: 9, gira: 8, folga: .8, pode }); if (Math.random() < dt * 50) part(m.p[0] + sorte(-.6, .6), tona + .05, m.p[2] + sorte(-.6, .6), [.85, .95, 1], { v: [sorte(-1, 1), sorte(1.5, 3.5), sorte(-1, 1)], g: 8, vida: .7, tam: .12, brilho: .3 }); }
+    else BI_nadar(m, dt, [-Math.sin(m.yaw) * 6, -2.6, -Math.cos(m.yaw) * 6], { ganho: 2.5, gira: 3, folga: .8, pode });
+    FA_golpear(m, dt, c); if (!m.golpe) { m.botes = (m.botes || 0) + 1; m.ronda = 0; m.pressa = sorte(8, 13); m.risco = null; } return rastro();
+  }
+  if (!presa || m.botes >= 3 || m.vida < m.d.vida * .35 || m.indo) { // perdeu a presa, cansou ou apanhou demais: afunda e vai embora
+    m.indo = (m.indo || 0) + dt; if (presa && m.botes < 3 && m.vida >= m.d.vida * .35 && m.indo < 4) m.indo = 0; const n = c.dh || 1; if (BI_nadar(m, dt, [-c.dx / n * 5.5, m.p[1] > J.g.coluna(c.cx, c.cz).h + 3 ? -1.1 : 0, -c.dz / n * 5.5], { gira: 2.2, folga: .9, pode })) m.alvoYaw += dt * 5; if (m.indo > 7 && (c.dist > 26 || m.indo > 14)) FA_sumir(m); return J.mobs.includes(m) ? rastro() : true;
+  }
+  // Ronda em volta, cada vez mais perto, com a barbatana cortando a água.
+  m.ronda = (m.ronda || 0) + dt; m.pressa ??= sorte(9, 14); m.lado ??= Math.random() < .5 ? 1 : -1; const raio = mistura(16, 8.5, suave(0, m.pressa, m.ronda)); m.giro = (m.giro ?? Math.atan2(-c.dz, -c.dx)) + m.lado * dt * 5.4 / raio; const ax = j.p[0] + Math.cos(m.giro) * raio - m.p[0], az = j.p[2] + Math.sin(m.giro) * raio - m.p[2], n = Math.hypot(ax, az) || 1, vel = Math.min(m.d.vel, n * 1.6);
+  if (BI_nadar(m, dt, [ax / n * vel, (tona - 1.15 - m.p[1]) * 1.4, az / n * vel], { ganho: 2.4, gira: 3.4, folga: .9, pode })) m.lado *= Math.random() < dt * 4 ? -1 : 1; if (c.dist < 30 && (m.canto = (m.canto ?? 1) - dt) <= 0) { m.canto = sorte(6, 10); efeito('serpente', .8 * (1 - c.dist / 32)); }
+  if (m.ronda > m.pressa && c.dh > 4.5 && c.dh < 11 && Math.abs(c.dy) < 3 && FA_alcanca(m)) { FA_armar(m, 'bote'); efeito('serpente', 1); } return rastro();
+}
+FA_criar('serpente', { n: 'Serpente marinha', um: 'uma Serpente marinha', mau: true, aguentaSol: true, teto: 1, vida: 44, l: .5, h: 1.1, vel: 6.2, dano: 6, xp: 30, voz: [150, 62], cai: [['essencia', 1, 2], ['lasca', 2, 4], ['peixe_cru', 1, 3]], ia: BI_iaSerpente, golpes: { bote: { arma: 1.4, corre: .85, volta: 3, alcance: 1.75, dano: 6, empurra: 7, pausa: 1 } }, pecas: FA_cores('#1f7784', '#ff7f5e', '#8dffe0') }, 'A barbatana ronda em círculos cada vez menores. Quando o pescoço sai da água, saia da linha. Não quebra o barco nem chega à praia.', 'Mar aberto e fundo');
+BI_NASCEM.push({ t: 'serpente', tenta() {
+  const j = J.j; if ((BI_FREQ.espera = Math.max(0, BI_FREQ.espera - 1)) > 0 || !BI_nadando() || Math.random() > BI_FREQ.opcoes[BI_FREQ.qual] * (R.noite > .4 ? 1.6 : 1) || !BI_marFundo(j.p[0], j.p[2])) return null; return BI_chamarSerpente();
+} });
+function BI_chamarSerpente(perto = 24, longe = 36) { const j = J.j; for (let i = 0; i < 20; i++) { const a = sorte(6.28), d = sorte(perto, longe), x = j.p[0] + Math.cos(a) * d, z = j.p[2] + Math.sin(a) * d; if (!J.m.chunk(Math.floor(x) >> 4, Math.floor(z) >> 4) || !BI_marFundo(x, z)) continue; BI_FREQ.espera = 150; const m = criarMob('serpente', [x, BI_MAR - 4, z]); m.yaw = m.alvoYaw = Math.atan2(x - j.p[0], z - j.p[2]); m.trilha = Array.from({ length: 40 }, (_, q) => [x + Math.sin(m.yaw) * q * .25, BI_MAR - 4, z + Math.cos(m.yaw) * q * .25]); return m; } return null; }
+
+/* ---------- a ligação da fauna dos biomas com o jogo ---------- */
+// Uma vez por segundo, quem tem busca própria tenta nascer, com os mesmos limites de povoar().
+function BI_nascer() {
+  if (J.estado !== 'jogo' || J.gen < 2) return; let maus = 0; const ha = {}; for (const m of J.mobs) { ha[m.t] = (ha[m.t] || 0) + 1; if (m.d.mau) maus++; }
+  for (const { t, tenta } of BI_NASCEM) { const D = MOB[t]; if (D.mau && (!J.dif || J.criativo || maus >= (J.dif === 2 ? 16 : 10)) || (ha[t] || 0) >= (D.teto ?? 99)) continue; const m = tenta(ha[t] || 0); if (m && D.mau) maus++; }
+}
+novaFrente({ nome: 'biomas', nascer: BI_nascer, tick(dt) { BI_cuidarLume(dt); if ((J.biEspera = (J.biEspera ?? 1) - dt) <= 0) { J.biEspera = 1; BI_nascer(); } } });
+if (TESTE) queueMicrotask(() => { window.BI_T = { BI_ehBrejo, BI_ehPantano, BI_ehVulcao, BI_naBeira, BI_NASCEM, BI_nascer, teto: BI_tetoEm, marFundo: BI_marFundo, chamarSerpente: BI_chamarSerpente, FREQ: BI_FREQ, lume: () => PEIXES.find(e => e.nome === 'lume') }; });
+
 /* ====================== FÊNIX DE OBSIDIANA: O MODELO E AS POSES ====================== */
 // Uma ave de lâminas lascadas em volta de um miolo em brasa. O fogo não fica por fora: aparece nas frestas entre as placas e na garganta.
 // Tudo o que é brasa (peças com b na frente) é desenhado com cor própria por quadro: é o calor dela, que sobe antes do sopro e some na derrota.
@@ -10960,6 +11482,7 @@ function desenharAves(t) {
 
 /* ---------- peixes ---------- */
 // prof: fundura mínima e máxima da coluna d'água; t: largura, altura, comprimento; v: velocidade; n: tamanho do cardume.
+// Opcionais: onde({ x, z, prof, gruta }) decide o lugar (sem ele, só água a céu aberto), molde() e pose(f, por) trocam o desenho, pescou() responde quando esse peixe é o mais perto da boia.
 const PEIXES = [
   { nome: 'lambari', cor: [.62, .72, .78], rabo: [.9, .72, .25], t: [.07, .11, .24], v: 1.5, n: 6, prof: [2, 7], peso: 5 },
   { nome: 'tilapia', cor: [.34, .42, .30], rabo: [.45, .35, .28], t: [.13, .24, .40], v: .8, n: 3, prof: [2, 9], peso: 4 },
@@ -10969,21 +11492,22 @@ const PEIXES = [
   { nome: 'listrado', cor: [.9, .82, .35], faixa: [.08, .1, .14], rabo: [.9, .75, .2], t: [.09, .32, .30], v: 1, n: 3, prof: [3, 14], peso: 3 },
   { nome: 'baiacu', cor: [.75, .66, .28], rabo: [.55, .45, .2], t: [.3, .28, .3], v: .45, n: 1, prof: [4, 30], peso: 1, espinhos: true },
   { nome: 'arraia', cor: [.24, .20, .30], rabo: [.18, .15, .22], t: [.9, .07, .6], v: .7, n: 1, prof: [7, 30], peso: 2, chao: true },
+  { nome: 'lume', t: [.2, .22, .4], v: .6, n: 5, prof: [2, 30], peso: 5, onde: BI_ondeLume, molde: BI_moldeLume, pose: BI_poseLume, pescou: BI_pescouLume },
 ];
-function especiePara(prof) {
-  const l = PEIXES.filter(e => prof >= e.prof[0] && prof <= e.prof[1]); if (!l.length) return null;
+function especiePara(prof, lugar = {}) {
+  const l = PEIXES.filter(e => prof >= e.prof[0] && prof <= e.prof[1] && (e.onde ? e.onde({ ...lugar, prof }) : !lugar.gruta)); if (!l.length) return null;
   let s = sorte(l.reduce((a, e) => a + e.peso, 0)); return l.find(e => (s -= e.peso) < 0) || l[0];
 }
 // Peixe não vive em queda d'água: no sumidouro a única água nessa altura é a cascata.
 const naAgua = (x, y, z) => !!NIVEL[J.m.get(Math.floor(x), Math.floor(y), Math.floor(z))] && !J.g.sumidouro(x, z);
 function peixes(dt) {
-  const j = J.j;
+  const j = J.j, gruta = j.p[1] < Nucleo.MAR - 12 && !J.livre, alto = gruta ? Math.floor(j.p[1]) + 4 : Nucleo.MAR + 2, baixo = gruta ? alto - 16 : Nucleo.MAR - 6; // no fundo da terra a água procurada é a dos lagos dali
   if (J.peixes.length < 34) for (let i = 0; i < 6; i++) {
     const a = sorte(6.28), d = sorte(5, 34), x = j.p[0] + Math.cos(a) * d, z = j.p[2] + Math.sin(a) * d;
-    let y = Nucleo.MAR + 2; while (y > Nucleo.MAR - 6 && !naAgua(x, y, z)) y--;
+    let y = alto; while (y > baixo && !naAgua(x, y, z)) y--;
     if (!naAgua(x, y, z) || !naAgua(x, y - 1, z)) continue;
     let prof = 1; while (prof < 24 && naAgua(x, y - prof, z)) prof++;
-    const e = especiePara(prof); if (!e) continue;
+    const e = especiePara(prof, { x: Math.floor(x), z: Math.floor(z), gruta }); if (!e) continue;
     const nado = e.chao ? y - prof + 1.25 : y - sorte(.2, Math.max(.4, Math.min(prof - .6, 6))), yaw = sorte(6.28);
     for (let k = 0; k < e.n; k++) { const p = [x + (k && sorte(-1.2, 1.2)), Math.min(y - .1, nado + (k && sorte(-.4, .4))), z + (k && sorte(-1.2, 1.2))]; if (naAgua(...p)) J.peixes.push({ p, e, yaw: yaw + sorte(-.3, .3), fase: sorte(9), tam: sorte(.8, 1.2), vira: sorte(1, 3) }); }
     break;
@@ -11014,8 +11538,8 @@ function pescar() {
     J.pesca = null; efeito('escapou'); return;
   }
   const c = miraAgua(); if (!c) return recado('Mire na água para lançar a linha');
-  const perto = J.peixes.some(f => Math.hypot(f.p[0] - c[0], f.p[2] - c[2]) < 7);
-  J.pesca = { p: [c[0] + .5, c[1] + .9, c[2] + .5], t: sorte(3, 9) * (perto ? .6 : 1) * (J.clima.i > .5 ? .7 : 1), janela: 0, k: J.j.sel };
+  const longe = f => Math.hypot(f.p[0] - c[0], f.p[2] - c[2]), perto = J.peixes.filter(f => longe(f) < 7).sort((a, b) => longe(a) - longe(b))[0];
+  J.pesca = { p: [c[0] + .5, c[1] + .9, c[2] + .5], t: sorte(3, 9) * (perto ? .6 : 1) * (J.clima.i > .5 ? .7 : 1), janela: 0, k: J.j.sel, e: perto?.e };
   J.golpe = 1; efeito('lancar');
 }
 function linha(dt) {
@@ -11056,7 +11580,7 @@ function pegar(p) {
   const g = p.jogo, r = g.dentro / g.total, q = r >= .85 ? 2 : r >= .68 ? 1 : 0, k = 'peixe_cru' + SUFIXO[q], s = novo(k, 1);
   J.pesca = null; $('#pescaria').hidden = true; if (guardar(J.j.inv, s)) soltar(s, J.j.p);
   conta('peixes'); ganhar(3 + q * 2 + g.tipo); usarFerr(); efeito('pescou'); 
-  recado(`Você pescou: ${itens[k].n}`);
+  recado(`Você pescou: ${itens[k].n}`); p.e?.pescou?.(q);
 }
 function desenharLinha(t) {
   const p = J.pesca; if (!p) return; const y = p.p[1] + (p.janela > 0 ? -.18 + Math.sin(t * 30) * .06 : Math.sin(t * 2.5) * .025), luz = luzEm([p.p[0], p.p[1] + .5, p.p[2]]);
