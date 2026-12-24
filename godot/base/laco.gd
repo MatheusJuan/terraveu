@@ -42,6 +42,8 @@ static func simular(dt: float) -> void:
 	J.usou = maxf(0, J.usou - dt)
 	J.recarga = maxf(0, J.recarga - dt)
 	J.golpe = maxf(0, J.golpe - dt * 3.3)
+	Jogador_.andarGolpe(dt)
+	tente(Tela_, "mostrarRecarga")
 	J.solta = maxf(0, J.solta - dt * 3.5)
 	Corpo_.dano = maxf(.35 + .15 * sin(tempo * 5) if j.vida <= 5 and J.estado != "morto" else 0.0, Corpo_.dano - dt * 2.2)
 	if J.estado == "jogo":

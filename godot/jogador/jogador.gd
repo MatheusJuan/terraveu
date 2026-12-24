@@ -10,6 +10,7 @@ static var BAT: float = Dados.ler("BAT")
 static var RESERVA: float = Dados.ler("RESERVA")
 static var CUSTO_TIRO: float = Dados.ler("CUSTO_TIRO")
 static var TEMPO_TIRO: float = Dados.ler("TEMPO_TIRO")
+static var PESO: Dictionary = Dados.ler("PESO") # de cada arma: recuperação, preparo e os golpes que alterna
 static var DANO_DO_LUGAR: Array = Dados.ler("DANO_DO_LUGAR")
 static var GELO := cor(Dados.ler("C").gelo)
 
@@ -17,8 +18,9 @@ static var GELO := cor(Dados.ler("C").gelo)
 static var motivoMorte := "" # o texto de #morte p
 static var brigaAte := 0.0 # Trilha.brigaAte, no relógio de agora()
 
-# performance.now()
-static func agora() -> float: return Time.get_ticks_usec() / 1000.0
+# performance.now(). A prova fixa o valor, para o combo expirar na mesma hora que no original.
+static var relogioFixo := -1.0
+static func agora() -> float: return Time.get_ticks_usec() / 1000.0 if relogioFixo < 0 else relogioFixo
 static func cor(l) -> Vector3: return Vector3(l[0], l[1], l[2])
 static func v3(l) -> Vector3: return l if l is Vector3 else Vector3(l[0], l[1], l[2])
 static func _em(p: Vector3) -> int: return J.m.pegar(floori(p.x), floori(p.y), floori(p.z))
@@ -375,21 +377,58 @@ static func trocarEsquerda() -> void:
 		j.inv[i] = null
 	Som.efeito("mover")
 
+static func armaDe(m):
+	if _k() != "multi": return itens[_k()] if mao() else null
+	var fixo = J.j.get("fixo")
+	return Itens.ferramenta(J.j.mod, fixo if fixo and fixo != "las" else "pic" if m and m.t == "cascudo" else "esp")
+
+# Um golpe por recuperação, com alvo ou no ar. O dano só sai quando a arma chega, no fim da descida.
 static func atacar() -> void:
-	J.golpe = 1.0
+	if J.recarga > 0: return
 	var m = J.alvoMob
-	if not m or J.recarga > 0: return
-	J.recarga = .38
-	var casco: bool = m.t == "cascudo"
-	var it = Itens.ferramenta(J.j.mod, J.j.fixo if J.j.get("fixo") else "pic" if casco else "esp") if _k() == "multi" else itens[_k()] if mao() else null
+	var it = armaDe(m)
 	var ferr = it.get("ferr") if it else null
-	var d: float = 999.0 if J.criativo else (it.dano if ferr else 1) * (1 + Construir.bonus("forca", .12))
-	if not J.j.chao and J.j.v.y < -1: d *= 1.4
-	if casco: d *= 2.4 if ferr == "pic" else .6
-	var f := frente()
-	Vida.ferirMob(m, d, f.x * 6, f.z * 6)
-	Construir.usarFerr(1 if ferr == "esp" else 2)
+	var p: Dictionary = PESO.get(ferr, PESO.mao)
+	J.recargaTot = .3 if J.criativo else p.rec * (1 - Construir.bonus("forca", .06))
+	J.recarga = J.recargaTot
+	J.combo = (J.combo if J.combo != null else -1) + 1 if agora() - (J.golpeu if J.golpeu else 0.0) < 1600 else 0
+	J.golpeu = agora()
+	var caindo: bool = not J.j.chao and J.j.v.y < -1
+	J.atq = {"p": 0.0, "dur": J.recarga * .9, "antes": p.antes, "fim": p.antes + .2, "tipo": "cima" if caindo and ferr else p.golpes[J.combo % p.golpes.size()], "m": m, "it": it, "caindo": caindo, "ferr": ferr, "parado": 0.0, "soou": false, "acertou": false}
+	J.golpe = 1.0 # o som sai na descida, não no preparo
+	J.golpeAnt = 1.0
+
+static func acertar(a: Dictionary) -> void:
+	var m = a.m
+	if not m or not Lista.tem(J.mobs, m) or m.vida <= 0: return
+	if (m.p + Vector3(0, m.h / 2.0, 0)).distance_to(olho()) > 4.4 + m.l: return # saiu do alcance enquanto o braço armava
+	var d: float = 999.0 if J.criativo else (a.it.dano if a.ferr else 1) * (1 + Construir.bonus("forca", .06))
+	if a.caindo: d *= 1.4
+	if m.t == "cascudo": d *= 2.4 if a.ferr == "pic" else .6
+	var f := frente() * (9.0 if a.ferr == "mac" else 6.0)
+	Vida.ferirMob(m, d, f.x, f.z)
+	Construir.usarFerr(1 if a.ferr == "esp" else 2)
 	gastar(.1)
+	a.parado = a.antes * .18 # a arma trava um instante no impacto: quanto mais pesada, mais tempo
+
+static func andarGolpe(dt: float) -> void:
+	var a = J.atq
+	if not a: return
+	if J.minera:
+		J.atq = null
+		return
+	if a.parado > 0:
+		a.parado -= dt
+		return
+	a.p += dt / a.dur
+	if not a.soou and a.p >= a.antes:
+		a.soou = true
+		Som.golpe(a.ferr)
+	if not a.acertou and a.p >= a.fim:
+		a.acertou = true
+		acertar(a)
+	if a.p >= 1: J.atq = null
+	else: J.golpe = maxf(J.golpe, .02)
 
 static func usar() -> void:
 	var j: Dictionary = J.j
@@ -433,6 +472,14 @@ static func usar() -> void:
 		j.veste[it.veste] = s
 		j.inv[j.sel] = v
 		Som.efeito("mover")
+		return
+	# Vagonete apontado para um trilho toma o lugar dele (o desenho já traz o trilho por baixo); o trilho volta para a mochila.
+	if s and s.k == "vagonete" and a and blocos[a.id].k.begins_with("trilho_"):
+		if not Blocar.por(a.x, a.y, a.z, B.vagonete): return
+		if not J.criativo: soltar(Itens.novo("trilho", 1), Vector3(a.x + .5, a.y + 1.1, a.z + .5))
+		gastarMao()
+		Som.efeito("colocar")
+		J.golpe = 1.0
 		return
 	if it.get("bloco") and a: _colocar(a, s, it)
 
@@ -550,6 +597,7 @@ static func _colocar(a, s, it) -> void:
 	if blocos[id].get("vira"): id = B[_virado(s.k, dirFrente() ^ 1)] # a frente olha para quem coloca
 	if s.k.begins_with("escada_"): id = B[s.k + str(dirFrente())]
 	if s.k == "letreiro": id = B.letreiro_x if deLado else B.letreiro_z
+	if s.k == "trilho": id = B.trilho_x if deLado else B.trilho_z
 	# Lanterna apontada para uma parede vira tocha de parede.
 	if s.k == "lanterna" and (a.n[0] or a.n[2]) and blocos[a.id].get("op"):
 		id = B["tocha_w%d" % CAMA.find([-a.n[0], -a.n[2]])]

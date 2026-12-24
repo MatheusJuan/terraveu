@@ -95,8 +95,8 @@ func lugar(p := [0, 11.0001, 0], o := {}) -> Dictionary:
 
 # ---------- 1 ----------
 func tabelas() -> void:
-	for id in 256:
-		igual("colisão %d" % id, Blocos.lista[id].colisao, G.colisao[id] if id < G.colisao.size() else [])
+	for id in Blocos.lista.size():
+		igual("colisão %d" % id, Blocos.lista[id].colisao, G.colisao[id])
 		if id: igual("mira %d" % id, Blocos.lista[id].mira, G.mira[id])
 
 # ---------- 2 ----------
@@ -447,19 +447,60 @@ func golpes() -> void:
 				if n % 5: continue
 				igual("minerar com %s em %s, quadro %d" % [q[0], str(p), n], [id, J.minera.p if J.minera else null, J.golpe, J.modo, j.inv[0].get("d") if j.inv[0] else null, j.exa], q[3][i])
 				i += 1
-	for q in G.atacar:
-		var j := lugar([0, 11.0001, 0], q[1])
-		j.inv[0] = Itens.novo(q[0]) if q[0] else null
-		j.v.y = q[3]
-		j.chao = q[4]
-		var d: Dictionary = Dados.ler("MOB")[q[2]].duplicate()
-		d.vida = 5000
-		var m := {"t": q[2], "d": d, "p": Vector3(0, 11.0001, -2), "v": Vector3.ZERO, "l": d.l, "h": d.h, "vida": 5000.0, "yaw": 0.0, "alvoYaw": 0.0, "pensa": 0.0, "anda": 0.0, "fase": 0.0, "dor": 0.0, "espera": 0.0, "medo": 0.0, "chao": false}
-		J.mobs.append(m)
-		J.alvoMob = m
-		Jogador_.atacar()
-		Jogador_.atacar()
-		igual("atacar %s com %s" % [q[2], q[0]], [5000 - m.vida, J.recarga, j.inv[0].get("d") if j.inv[0] else null, j.exa], q.slice(5))
+	for c in G.golpes: _luta(c)
+
+func _luta(c: Dictionary) -> void:
+	var j := lugar([0, 11.0001, 0], c.o)
+	j.inv[0] = Itens.novo(c.k) if c.k else null
+	J.atq = null
+	J.combo = null
+	J.golpeu = null
+	J.recarga = 0.0
+	J.recargaTot = 0.0
+	J.golpe = 0.0
+	J.minera = null
+	Jogador_.relogioFixo = 1e6
+	var d: Dictionary = Dados.ler("MOB")[c.t].duplicate()
+	d.vida = 50000
+	d.erase("aoFerir") # a prova é do golpe, não da reação da criatura
+	var m := {"t": c.t, "d": d, "p": Vector3(0, 11.0001, -2), "v": Vector3.ZERO, "l": d.l, "h": d.h, "vida": 50000.0, "yaw": 0.0, "alvoYaw": 0.0, "pensa": 0.0, "anda": 0.0, "fase": 0.0, "dor": 0.0, "espera": 0.0, "medo": 0.0, "chao": false}
+	J.mobs = [m]
+	J.alvoMob = m
+	var sons := 0
+	var antes := daParte
+	for q in c.n:
+		Jogador_.relogioFixo += 1000.0 / 60
+		for e in c.faz.get(str(q), []):
+			match e[0]:
+				"foge": m.p = Jogador_.v3(e[1])
+				"mira": J.alvoMob = m if e[1] else null
+				"some": J.mobs = []
+				"morre": m.vida = 0.0
+				"cai":
+					j.chao = false
+					j.v.y = e[1]
+				"pisa":
+					j.chao = true
+					j.v.y = 0
+				"espera": Jogador_.relogioFixo += e[1]
+				"minera": J.minera = {"k": "x", "p": 0.0, "s": 0.0} if e[1] else null
+				"mao": j.inv[0] = Itens.novo(e[1]) if e[1] else null
+				"fixo": j.fixo = e[1]
+				"gasta": j.inv[0].d = e[1]
+		var soou: bool = J.atq != null and J.atq.soou
+		if q % c.bate == 0: Jogador_.atacar()
+		if J.atq and not J.atq.soou: soou = false
+		J.recarga = maxf(0, J.recarga - 1 / 60.0)
+		J.golpe = maxf(0, J.golpe - 3.3 / 60)
+		var este = J.atq
+		Jogador_.andarGolpe(1 / 60.0)
+		if este and este.soou and not soou: sons += 1
+		if q % 3 or daParte > antes: continue
+		var a = J.atq
+		igual("%s, %s em %s, quadro %d" % [c.nome, c.k, c.t, q], [[a.p, a.dur, a.antes, a.fim, a.tipo, a.ferr, a.parado, a.caindo, a.soou, a.acertou] if a else null, 50000 - m.vida] + v(m.v) + [J.recarga, J.recargaTot, J.golpe, J.combo, j.inv[0].get("d") if j.inv[0] else null, j.exa, sons], c.l[q / 3], 2e-3)
+	Jogador_.relogioFixo = -1.0
+	J.atq = null
+	J.minera = null
 
 func sono() -> void:
 	for q in G.nascer:
@@ -506,7 +547,8 @@ func mundos() -> void:
 			for f in DirAccess.get_files_at(d): DirAccess.remove_absolute(d.path_join(f))
 	var texto := FileAccess.get_file_as_string(PASTA + "exportado.json")
 	var de: Dictionary = Dados.inteiros(JSON.parse_string(texto))
-	for q in [["{ quebrado", "O arquivo não é um JSON válido."], ["[1]", "O arquivo não tem mundos do Terravéu."], [texto.replace('"jogo":"1.57.0"', '"jogo":"1.58.0"'), "Estes mundos são da versão 1.58.0, mais nova que esta (1.57.0). Atualize o jogo antes de importar."], [texto.replace('"cont":[', '"cont_":['), "Há um mundo incompleto no arquivo. Nada foi importado."]]:
+	var aqui: String = Dados.ler("VERSAO")
+	for q in [["{ quebrado", "O arquivo não é um JSON válido."], ["[1]", "O arquivo não tem mundos do Terravéu."], [texto.replace('"jogo":"%s"' % aqui, '"jogo":"9.0.0"'), "Estes mundos são da versão 9.0.0, mais nova que esta (%s). Atualize o jogo antes de importar." % aqui], [texto.replace('"cont":[', '"cont_":['), "Há um mundo incompleto no arquivo. Nada foi importado."]]:
 		igual("recusa", Salvar.importar(q[0]), {"n": 0, "erro": q[1]})
 	igual("recusado não grava", Salvar.ler("mundos", []), [])
 	igual("importar", Salvar.importar(texto), {"n": de.mundos.size(), "erro": ""})
@@ -528,6 +570,18 @@ func mundos() -> void:
 	J.ed.clear()
 	igual("salvar em segundo plano", Salvar.ler("m:" + J.id), antes)
 	igual("exportar", Salvar.exportarPara(PASTA + "volta.json"), true)
+	# O mundo da 1.57, feito pelo jogo da 1.57: aberto e regravado aqui, dá o mesmo arquivo que a 1.61 original grava.
+	Salvar.pasta = "user://prova-jogador-157"
+	if DirAccess.dir_exists_absolute(Salvar.pasta.path_join("saves")):
+		for f in DirAccess.get_files_at(Salvar.pasta.path_join("saves")): DirAccess.remove_absolute(Salvar.pasta.path_join("saves").path_join(f))
+	igual("importar 1.57", Salvar.importar(FileAccess.get_file_as_string(PASTA + "mundo157.json")), {"n": 1, "erro": ""})
+	var velho: String = Salvar.ler("mundos", [])[0].id
+	igual("abrir 1.57", Salvar.carregar(velho), true)
+	J.estado = "jogo"
+	Salvar.salvar()
+	igual("mundo da 1.57 regravado", Salvar.ler("m:" + velho), Dados.inteiros(JSON.parse_string(FileAccess.get_file_as_string(PASTA + "regravado157.json"))), 1e-4)
+	igual("exportar 1.57", Salvar.exportarPara(PASTA + "volta157.json"), true)
+	Salvar.pasta = "user://prova-jogador"
 	# Arquivo estragado: a cópia anterior assume, e o estragado fica guardado ao lado.
 	var a := Salvar.arquivo("m:" + lista[0].id)
 	FileAccess.open(a, FileAccess.WRITE).store_string("{ caiu a luz")
