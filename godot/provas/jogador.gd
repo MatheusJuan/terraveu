@@ -30,8 +30,7 @@ func _initialize() -> void:
 		ruins += daParte
 		print("%-9s %6d comparações, %d diferenças, maior desvio %.6f, %d ms" % [p, contas, daParte, maior, Time.get_ticks_msec() - t])
 	print("jogador: ", "TUDO IGUAL" if not ruins else "%d DIFERENÇAS" % ruins)
-	Frentes.lista.clear() # Callables de classe vivos no fechamento derrubam o Godot
-	J.mobs = []
+	Fecho.soltar()
 	quit(1 if ruins else 0)
 
 func erro(onde: String, a, b) -> void:
