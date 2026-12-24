@@ -3,10 +3,12 @@ extends Node
 # Cada cena: { nome, p: [x, y, z] do pé, giro, olhar, hora, tempo, campo?, camera?: { p, giro, olhar }, bichos?: [{ tipo, p, giro, clipe, t }] }.
 
 var jogo
+var trava := 0.0
 
 func _ready() -> void:
 	var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(jogo.op.bancada))
 	DirAccess.make_dir_recursive_absolute(r.saida)
+	trava = r.get("trava", 0.0) if r.get("trava") else 0.0
 	if r.has("janela"): get_window().size = Vector2i(r.janela[0], r.janela[1])
 	jogo.parado = true
 	jogo.hora = .2
@@ -30,7 +32,7 @@ func _ready() -> void:
 	f.store_string(JSON.stringify(saida, "\t"))
 	f.close()
 	print("bancada: feita")
-	if r.get("espera", 0): await get_tree().create_timer(r.espera).timeout
+	if r.get("espera"): await get_tree().create_timer(r.espera).timeout
 	get_tree().quit()
 
 func _ir(c: Dictionary) -> void:
@@ -79,6 +81,7 @@ func _ir(c: Dictionary) -> void:
 
 func _mede(n: int) -> Dictionary:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = int(trava) # 0: sem trava
 	var l := PackedFloat32Array()
 	for i in 30: await get_tree().process_frame
 	var ant := Time.get_ticks_usec()

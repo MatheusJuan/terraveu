@@ -1,11 +1,11 @@
 // O jogo de verdade (cópia do EXE 1.56.0, em Electron, com dados à parte), nas mesmas cenas da bancada do Godot: fotos e tempos de quadro.
 // Nada do jogo é alterado: as cenas são montadas pelos ganchos que ele já oferece em --teste.
-import fs from 'node:fs'; import path from 'node:path'; import { abrir } from '../../desktop/cdp.mjs'; import { GODOT } from './comum.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import { abrir } from '../../desktop/cdp.mjs'; import { AQUI, GODOT } from './comum.mjs';
 export const EXE_JOGO = process.env.TERRAVEU_EXE || path.join(GODOT, 'saida/exe/Terraveu-win32-x64/Terraveu.exe');
 const PREPARO = r => `
   const {J,R,U,Nucleo:N}=T, relogio=window.relogio??=(()=>{ const r=performance.now.bind(performance), o={mais:0}; performance.now=()=>r()+o.mais; return o; })(), pausa=ms=>new Promise(f=>setTimeout(f,ms)), Q=${JSON.stringify(r.qualidade || 'media')};
   Object.assign(T.OP,{qual:Q,dist:0,relevo:1,fov:74,brilho:1,som:0,musica:0,ambiente:0,volume:0,particulas:0,mini:0,bussola:0,guia:0}); R.qualidade(Q); T.aplicarOpcoes(); R.ajustar=()=>{};
-  if(!J.id){ T.criarMundo('POC','100',1); J.semTrava=true; Math.random=()=>.9999; /* sem gás e fagulha sorteados */ for(const e of document.querySelectorAll('#hud,#recado,#carga,#aviso')) e.style.display='none'; }
+  if(!window.montou){ window.montou=1; if(!J.id) T.criarMundo('POC','100',1); J.semTrava=true; Math.random=()=>.9999; /* sem gás e fagulha sorteados */ for(const e of document.querySelectorAll('#hud,#recado,#carga,#aviso')) e.style.display='none'; }
   const limpar=()=>{ for(const k of ['mobs','part','peixes','solto','proj','quedas','raios','barcos']) J[k].length=0; J.rebanho=[]; J.aveC=null; J.clima.i=0; J.clima.chove=false; J.dif=0; T.RO.lista.length=0; };
   const bicho=b=>{ const nada={v:[0,0,0],anda:0,chao:true,bote:0,espera:0,dor:0,medo:0,fase:1.3+1/60,golpeT:9,filhote:0,pelado:0};
     if(b.tipo==='lenhador') return T.RO.lista.push({t:'lenhador',est:'trabalhando',slots:[{k:'tronco_mar',n:24}],op:{},_:{s:.3},bat:100,e:[0,-99,0],l:.34,h:.8,...nada,p:[...b.p],yaw:b.giro,tarefa:null});
@@ -24,12 +24,14 @@ const FOTO = (r, c) => `(async()=>{ ${PREPARO(r)} await ir(${JSON.stringify(c)})
 const RITMO = (r, c) => `(async()=>{ ${PREPARO(r)} await ir(${JSON.stringify(c)}); const l=[],n=${r.quadros || 600}; await new Promise(f=>{ let u=0,k=0; const p=t=>{ t=performance.now(); if(u&&k>30) l.push(t-u); u=t; ++k<n+31?requestAnimationFrame(p):f(); }; requestAnimationFrame(p); }); const s=l.reduce((a,b)=>a+b); l.sort((a,b)=>a-b); return {quadros:l.length,fps:1000*l.length/s,media:s/l.length,p50:l[l.length>>1],p95:l[Math.floor(l.length*.95)],p99:l[Math.floor(l.length*.99)],pior:l.at(-1),desenhos:R.r.info.render.calls,triangulos:R.r.info.render.triangles}; })()`;
 // durante: chamada com o processo aberto e a cena no ar, para medir memória e uso.
 export async function original(r, { durante } = {}) {
-  fs.mkdirSync(r.saida, { recursive: true }); const perfil = path.join(r.saida, 'dados'); fs.rmSync(perfil, { recursive: true, force: true });
-  const a = await abrir('exe', perfil, { exe: [EXE_JOGO, '--disable-gpu-vsync', '--disable-frame-rate-limit'], tela: true }), s = { partida_ms: a.partida, ritmo: {} };
+  fs.mkdirSync(r.saida, { recursive: true }); const perfil = path.join(r.saida, 'dados'); if (!r.manter) fs.rmSync(perfil, { recursive: true, force: true });
+  const a = await abrir('exe', perfil, { exe: [...(r.mesa ? [process.execPath, path.join(AQUI, 'na-mesa.mjs')] : []), EXE_JOGO, ...(r.trava ? [] : ['--disable-gpu-vsync', '--disable-frame-rate-limit'])], tela: true }), s = { partida_ms: a.partida, ritmo: {} };
   try {
+    // Abrir até jogar: a partida do programa mais criar o mundo e carregar tudo o que está à vista.
+    if (r.ritmo) s.mundo_ms = a.partida + await a.js(`(async()=>{ const t=performance.now(); Object.assign(T.OP,{qual:'${r.qualidade || 'media'}',dist:0}); T.R.qualidade(T.OP.qual); T.criarMundo('POC','100',1); T.J.semTrava=true; Object.assign(T.J.j,{p:${JSON.stringify(r.ritmo[0].p)},v:[0,0,0]}); T.J.lista=null; const D=T.R.q.dist; for(let i=0;i<3000;i++){ const J=T.J; if(J.pronto&&J.lista?.every(([x,z,d])=>{ if(d>D+.5) return true; const q=J.m.chunk(x,z); return q&&q.g; })) break; await new Promise(f=>setTimeout(f,10)); } return Math.round(performance.now()-t); })()`);
     if (r.janela) await a.cmd('Emulation.setDeviceMetricsOverride', { width: r.janela[0], height: r.janela[1], deviceScaleFactor: 1, mobile: false });
     for (const c of r.fotos || []) { fs.writeFileSync(path.join(r.saida, c.nome + '.png'), Buffer.from((await a.js(FOTO(r, c))).split(',')[1], 'base64')); console.log('original: foto', c.nome); }
-    for (const c of r.ritmo || []) { s.ritmo[c.nome] = await a.js(RITMO(r, c)); console.log('original:', c.nome, JSON.stringify(s.ritmo[c.nome])); }
+    for (const c of r.soAbrir ? [] : r.ritmo || []) { s.ritmo[c.nome] = await a.js(RITMO(r, c)); console.log('original:', c.nome, JSON.stringify(s.ritmo[c.nome])); }
     s.placa = await a.js(`(()=>{const g=T.R.r.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return g.getParameter(e.UNMASKED_RENDERER_WEBGL)})()`); if (durante) s.uso = await durante(a.processo.pid, perfil); s.erros = a.erros;
   } finally { await a.fechar(); }
   fs.writeFileSync(path.join(r.saida, 'medidas.json'), JSON.stringify(s, null, 1)); return s;
