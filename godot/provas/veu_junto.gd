@@ -12,6 +12,7 @@ func _init() -> void:
 	var quais := OS.get_cmdline_user_args() # uma cena por vez cabe em meio minuto
 	for cena in [["sandworm", 1500], ["inimigos", 1500], ["urso", 900]]:
 		if quais.is_empty() or quais == PackedStringArray(["so_estas"]) or cena[0] in quais: _roda(cena[0], cena[1])
+	Vida.solta() # sem isto as funções da tabela de criaturas derrubam o programa ao fechar
 	quit()
 func _roda(nome: String, n: int) -> void:
 	J.mobs = []
