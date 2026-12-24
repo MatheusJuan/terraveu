@@ -4,7 +4,7 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 
 | Item | Estado | Como foi provado |
 |---|---|---|
-| `Desenho.peca` (`R.peca`) | igual | Fotos: média 1,8 de dia, 3,6 de noite, 0,7 na mão. O que sobra é o halo do brilho |
+| `Desenho.peca` (`R.peca`) | igual | Fotos: média 1,5 de dia, 2,9 de noite, 0,7 na mão. O que sobra é o halo do brilho |
 | `Desenho.parte` (`porParte`) | igual | As mesmas fotos; 721 partes de 84 modelos com a geometria crua do jogo; `provas/ar_desenho.gd` |
 | Céu por hora (`Render.ceu`) | igual | Dez horas contra o Node, erro abaixo de 1e-6: `provas/ar_conta.gd` |
 | `arTempo`: céu fechado, névoa, luz | igual | Cinco tempestades contra o Node, erro abaixo de 1e-4; fotos |
@@ -25,9 +25,9 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 | Luz volumétrica | parcial | Mesma conta; a sombra vem do mapa do céu, e não do mapa de sombra, que o Godot não empresta. Foto `tarde`. Grão igual ao do jogo, 1,0 (era 3,25) |
 | Raios de sol | igual | Foto `sol`, de frente para ele: média 3,4. Grão por ponto: 0,75 contra 0,50 do jogo (era 2,75) |
 | Sombra do sol | igual | O mapa é o do motor; o viés é a conta de `sombra()`, posta no sombreador com `LIGHT_VERTEX`. Fotos: quatro criaturas na mesma pose a 2,4 de manhã e 1,6 à tarde; peças a 1,7; Alta e Ultra a 5,2 e 5,1 (eram 14,8), com planta e árvore fazendo sombra. **Depende da frente mundo:** ligar `cast_shadow` de `planta`, `arv` e `arvL` quando `Tela.QUAL[...].tapas > 6` |
-| Brilho em volta das luzes | parcial | É o do motor; o halo sai um pouco mais largo |
+| Brilho em volta das luzes | parcial | É o do motor, com força e pesos medidos contra as fotos. Peças acesas de noite: 2,9 (eram 3,6); de dia: 1,5 (era 1,8). O formato do halo ainda não é idêntico |
 | Contorno do bloco e rachadura | igual | Sombreador da POC; posição e progresso em `provas/ar_conta.gd` |
-| Qualidades, distância e resolução dinâmica | igual | Tabela `QUAL` comparada com a do jogo; queda e volta da resolução em `provas/ar_conta.gd` |
+| Qualidades, distância e resolução dinâmica | igual | Tabela `QUAL` comparada com a do jogo; queda e volta da resolução em `provas/ar_conta.gd`. Fotos do mesmo entardecer: Média 3,5, Baixa 5,1, Alta 5,2, Ultra 5,1 |
 | Som da chuva e do vento | falta | O ar já chama `Som.chuva(ganho, corte)` e `Som.vento(ganho, freq)`; quem toca é a frente tela |
 
 **Custo na CPU:** 1,4 ms por quadro num temporal andando, com a máquina ocupada (`provas/ar_custo.gd`).

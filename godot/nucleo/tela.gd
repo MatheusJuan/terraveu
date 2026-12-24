@@ -76,16 +76,16 @@ func _ready() -> void:
 	amb.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	amb.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	amb.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	# Bloom do jogo: cinco tamanhos somados, só do que passa de 0,85, com peso 0,22.
+	# Bloom do jogo: cinco tamanhos somados, só do que passa de 0,85, com peso 0,22. O do motor borra de outro jeito: força e pesos vêm de duas varreduras contra as fotos do jogo.
 	amb.glow_enabled = true
 	amb.glow_normalized = false
 	amb.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	amb.glow_hdr_threshold = .85
-	amb.glow_intensity = .22
+	amb.glow_intensity = .26
 	amb.glow_strength = 1.0
 	amb.glow_bloom = 0.0
 	amb.glow_hdr_scale = .6
-	for i in 7: amb.set_glow_level(i, [1.3, 1.15, 1.0, .7, .4, 0.0, 0.0][i]) # medido contra as fotos do jogo: o borrão do motor é mais largo que o de lá
+	for i in 7: amb.set_glow_level(i, [1.5, 1.3, 1.0, .6, .3, 0.0, 0.0][i]) # medido contra as fotos do jogo: o borrão do motor é mais largo que o de lá
 	camera.environment = amb
 	mundo.add_child(camera)
 	camera.current = true
