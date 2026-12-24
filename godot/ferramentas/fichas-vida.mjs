@@ -7,7 +7,17 @@ const G = 26, fica = (f, dur = 8) => ({ dur, volta: true, passo: (m, c) => { m.c
 const solto = (v, f, dur = 6) => ({ dur, volta: true, passo: (m, c) => { f?.(m, c); return v; } });
 const golpe = (k, nome, f) => { const g = MOB[k].golpes[nome]; return { dur: g.arma + g.volta, passo: (m, c) => { m.golpe = c >= 0 ? nome : null; m.golpeT = Math.max(0, c); m.acertou = c >= g.arma; m.bote = c >= g.arma ? Math.max(0, 1 - (c - g.arma) * 4) : 0; m.chao = true; m.v[1] = 0; return f?.(m, c, g) || 0; } }; };
 const noAr = (m, q, v) => { if (q > 0 && q < 2 * v / G) { m.chao = false; m.v[1] = v - G * q; } }, mob = o => () => ({ ...o });
-const ficha = (k, nome, fonte, clipes, o = {}) => ({ nome, altura: MOB[k].h, fonte, clipes, ...o });
+const ficha = (k, nome, fonte, clipes, o = {}) => ({ nome, altura: MOB[k].h, fonte, clipes, abre: abre(k), ...o });
+// O que a pose do jogo faz e o Godot não aceita:
+// - junta chamada 'raiz' (aranha e morcego): é o nome do osso que o exportador já cria, que viraria pai de si mesmo, e a importação nunca terminaria;
+// - lado esquerdo feito com escala -1: o Godot troca o sinal dos três eixos ao ler o repouso, e a peça sai virada. O espelho passa para a malha, e o osso fica direito.
+const abre = k => T => {
+  const O = T.prepararModelo(T.ESCULPIDOS[k]), n = j => j === 'raiz' ? 'eixo' : j, M = new Proxy(O.M, { get: (o, j) => o[n(j)] }), F = { ...O, juntas: { ...O.juntas }, partes: { ...O.partes } }, D = new T.THREE.Matrix4().makeScale(-1, 1, 1), viradas = new Set();
+  const posa = (m, t, dt, por) => O.pose(T.estadoVisual(m, dt, O.ritmo), m, t, (j, pai, ...a) => por(n(j), n(pai), ...a), M);
+  posa({ t: k, d: T.MOB[k], p: [0, 0, 0], v: [0, 0, 0], l: .5, h: 1, yaw: 0, fase: 1.3, anda: 0, chao: true, bote: 0, espera: 0, dor: 0, medo: 0, solta: true }, 0, 0, O.por); for (const j in O.M) if (O.M[j].determinant() < 0) viradas.add(j);
+  for (const j of viradas) { const p = O.juntas[j]; if (!p) continue; F.partes[p + '~'] ||= T.avalia('novaParte')(T.avalia('espelha')(O.partes[p].tris), 1); F.juntas[j] = p + '~'; }
+  return { F, pose: (m, t, dt) => { const fora = posa(m, t, dt, F.por); for (const j of viradas) F.M[j].multiply(D); return fora; } };
+};
 const FA = 'src/frentes/10-fauna-', BI = 'src/frentes/50-biomas-';
 
 // O Bolim tosado é outra junta: um clipe em que ela aparece basta para ela ir no GLB. Quem mostra uma ou outra é o Boneco.
