@@ -26,7 +26,7 @@ const vec3 TV[7] = vec3[7](vec3(0, 1, 0), vec3(0, 1, 0), vec3(0, 0, -1), vec3(0,
 void vertex() {
 	ivec4 d = ivec4(CUSTOM0 * 255. + .5); vN = d.y & 7; vB = d.y >> 3; vUv = vec3(vec2(d.zw) / 16., float(d.x)); vL = CUSTOM1;
 	vW = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; vec3 v = balanco(vB, vW);
-	vW += v; VERTEX += v; NORMAL = vN == 6 && vB != 3 || vB == 1 ? uLuz : NO[vN]; /* planta: a normal só serve ao viés do motor, que não pode empurrar a copa para fora da própria sombra; a peça sólida (3) fica fora disso */ // os chunks não giram: o que vale no mundo vale na malha
+	vW += v; VERTEX += v * mat3(MODEL_MATRIX); NORMAL = vN == 6 && vB != 3 || vB == 1 ? uLuz * mat3(MODEL_MATRIX) : NO[vN]; /* planta: a normal só serve ao viés do motor, que não pode empurrar a copa para fora da própria sombra; a peça sólida (3) fica fora disso */ // o vento e a luz são do mundo; os chunks não giram, mas a árvore que tomba gira
 }
 
 void fragment() {
