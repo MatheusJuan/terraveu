@@ -1,0 +1,14 @@
+# Paridade 1.61: covis e lutas
+
+Referência: 1.61.0 do Marmota (`8fc1906`). Só o que mudou desde a 1.57; o resto está em `../paridade/veu.md`, e os gabaritos dele foram refeitos com o código da 1.61.
+
+| Item | Estado | Prova ou falta |
+|---|---|---|
+| Chão de fronteira com metade de areia vale para o Sandworm (`CH_areia`, `CH_solo`) | igual | `provas/veu_encaixe.gd`: os mesmos sete blocos do original (areia e seis `mix`). `provas/veu_mundo.gd -- sino_fronteira`: sino da semente 7, jogador do lado da divisa, do terceiro toque à derrota, 2.507 quadros iguais. Na 1.57 ele desistia ali em 14 s |
+| Sino na divisa, pela cena principal | igual | `provas/veu_cena.gd -- fronteira`: jogador em chão `mix023`, três toques com a mão, luta, salvar e reabrir com a mesma vida |
+| Presa do Sandworm com 18 de dano | igual | vem de `gerado/dados/itens.json`, regerado da 1.61; usada na luta `golpe_urso` |
+| Cinco pedras para a fauna da serra (`FA_PEDRAS`) | igual | `provas/veu_encaixe.gd`: rocha, rocha com musgo, pedra, cascalho e basalto, na ordem do original |
+| Lutas dos chefes e dos inimigos do Véu | igual | doze lutas refeitas com o código da 1.61, em `provas/veu_lutas.gd` e `provas/veu_mundo.gd`: estados, sorteios, golpes, sons e poses |
+| Lutas em que quem fere é o jogador | igual | `provas/veu_golpe.gd`: mira, golpe com peso, dano no fim da descida e recuperação. Multiferramenta contra o Sandworm, 53 golpes em 4.801 quadros; Presa contra o Urso, 18 golpes em 3.122. As duas vão até a derrota. O som da arma é da frente jogador e ficou fora da comparação |
+| Observatório que se sobe a pé | falta prova | `provas/veu_covis.gd` pronta: doze observatórios, três faixas cada. No original, 35 das 36 subidas chegam ao pátio. Espera o gerador da sessão mundo (`sobeAPe`) |
+| Magma da Fênix com saída ao alcance | falta prova | na mesma prova: três crateras, do ponto mais longe da pedra. No original sai-se em 1,6 s com 8 a 11 de vida. Espera o gerador (`RAIO.ninho`) |
