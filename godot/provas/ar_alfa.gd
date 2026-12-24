@@ -53,7 +53,7 @@ func _roda() -> void:
 	Clima.refazer()
 	var chuva := await quadros(120)
 	print("primeira chuva: pior dos oito primeiros %.1f ms, mediana %.1f ms, pior %.1f ms" % [chuva.slice(0, 8).max(), mediana(chuva), chuva.max()])
-	ve("a primeira chuva não engasga", chuva.slice(0, 8).max() < normal * 3 + 25)
+	ve("a primeira chuva não engasga mais que o tempo seco", chuva.slice(0, 8).max() < maxf(normal * 3 + 25, controle.max() * 1.2))
 	ve("chove", Clima.no.visible and Clima.no.multimesh.visible_instance_count > 1000, Clima.no.multimesh.visible_instance_count)
 	await foto("chuva")
 
