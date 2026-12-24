@@ -19,13 +19,13 @@ function BI_poseMorcego(e, m, t, por) {
   const dt = FA_passou(e, t), s = e.s, dorme = seguir(e, 'dorme', m.dorme ? 1 : 0, m.dorme ? 5 : 9, dt), g = m.golpe ? m.d.golpes[m.golpe] : null, avisa = seguir(e, 'avisa', g && m.golpeT < g.arma ? 1 : 0, 14, dt), mergulha = seguir(e, 'mergulha', g && m.golpeT >= g.arma && m.golpeT < g.arma + g.corre ? 1 : 0, 12, dt), solto = (1 - dorme), folego = Math.sin(t * 1.3 + s), vy = seguir(e, 'vy', m.v?.[1] || 0, 8, dt), vira = seguir(e, 'vira', trava(voltas((m.alvoYaw ?? m.yaw ?? 0) - (m.yaw ?? 0)), -1, 1), 6, dt);
   // Bate asa somando a fase; no mergulho as asas param recolhidas, no aviso ficam abertas e altas.
   const f = BI_fase(e, 'batida', dt, 12.5 + avisa * 3) + s, bate = Math.sin(f) * .72 * (1 - mergulha * .9) * (1 - avisa * .35) + .12 + avisa * .55 - mergulha * .15, ponta_ = Math.sin(f - 1.05) * .6 * (1 - mergulha) + avisa * .3;
-  por('raiz', null, 0, mistura(.24 - Math.sin(f) * .045 * (1 - mergulha), .5 + folego * .004, dorme), 0, mistura(avisa * .55 - mergulha * .3 - vy * .05, 0, dorme), 0, mistura(vira * -.45, Math.PI, dorme)); por('corpo', 'raiz', 0, 0, 0, mistura(.12, 1.45, dorme), 0, Math.sin(t * .9 + s) * .06 * dorme, [1 + folego * .012, 1, 1]);
+  por('raiz', null, 0, mistura(.24 - Math.sin(f) * .045 * (1 - mergulha), .31 + folego * .004, dorme), 0, mistura(avisa * .55 - mergulha * .3 - vy * .05, 0, dorme), 0, mistura(vira * -.45, Math.PI, dorme)); por('corpo', 'raiz', 0, 0, 0, mistura(.12, 1.45, dorme), 0, Math.sin(t * .9 + s) * .06 * dorme, [1 + folego * .012, 1, 1]);
   por('cabeca', 'corpo', 0, .03, -.17, mistura(-.1 - avisa * .2 + mergulha * .15, -1.15, dorme) + solto * tique(t, s, 1.2) * .08 + e.dor * .3, solto * (tique(t, s + 1, 1, 47) * .3 - vira * .4), 0);
   por('olhos', 'cabeca', 0, .04, 0, 0, 0, 0, [1, Math.max(.1, piscar(t, s) * (1 - dorme * .9) * (1 - e.dor * .5)), 1]);
   for (const [l, n] of [[1, 'D'], [-1, 'E']]) {
     por('orelha' + n, 'cabeca', l * .085, .095, .0, -mergulha * .8 + avisa * .2 - dorme * .3 + Math.max(0, tique(t, s + l * 2, .8, 37)) * -.25 * solto, l * tique(t, s + l, 1.1, 39) * .3, l * -(.12 + mergulha * .2), [l * (1 + avisa * .12), 1 + avisa * .15, 1]);
-    // Pendurado, as asas dão a volta no corpo e fecham na frente: é o casulo de cristal.
-    por('a' + n, 'corpo', l * .1, .045, -.05, mistura(mergulha * .15, -.25, dorme), l * mistura(-mergulha * .75, .35 + folego * .015, dorme), l * mistura(bate, -1.12, dorme), [l, 1, 1]); por('b' + n, 'a' + n, .32, .05, -.06, 0, mistura(-mergulha * .7, .3, dorme), mistura(ponta_ - .1, -1.75, dorme));
+    // Pendurado, as asas dão a volta no corpo e fecham na frente: é o casulo de cristal. Pés e pontas param no teto, a .52 da base.
+    por('a' + n, 'corpo', l * .1, .045, -.05, mistura(mergulha * .15, .1, dorme), l * mistura(-mergulha * .75, .35 + folego * .015, dorme), l * mistura(bate, -1.12, dorme), [l, 1, 1]); por('b' + n, 'a' + n, .32, .05, -.06, 0, mistura(-mergulha * .7, .3, dorme), mistura(ponta_ - .1, -1.75, dorme));
   }
 }
 ESCULPIDOS.morcego = { malhas: BI_MORCEGO, pose: BI_poseMorcego, ritmo: () => 1, juntas: { corpo: 'corpo', cabeca: 'cabeca', olhos: 'olhos', orelhaD: 'orelha', orelhaE: 'orelha', aD: 'asa1', aE: 'asa1', bD: 'asa2', bE: 'asa2' } };
