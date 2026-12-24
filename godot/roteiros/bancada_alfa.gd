@@ -7,6 +7,7 @@ func _ready() -> void:
 	var s := {"placa": RenderingServer.get_video_adapter_name(), "motor": RenderingServer.get_current_rendering_method(), "menu_ms": Time.get_ticks_msec(), "ritmo": {}}
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
+	if r.get("tela"): get_window().size = Vector2i(r.tela[0], r.tela[1])
 	var t0 := Time.get_ticks_msec()
 	Salvar.criarMundo("Medida", "100", 1, true)
 	while not J.pronto: await get_tree().process_frame

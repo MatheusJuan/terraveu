@@ -40,6 +40,7 @@ var _fxaa := ShaderMaterial.new()
 var passos_raio := 10
 var volume := true # luz no ar: opção do jogador, fora da qualidade Baixa
 var sol_no_mapa := MapaSol.new()
+var sem := "" # só para provas: "raios", "volume" ou "bloom" tira aquele passe, para medir o que ele soma
 var _passes := {} # nome → [SubViewport, material, por quanto o tamanho é dividido]
 
 func _init() -> void:
@@ -267,14 +268,15 @@ func atualizar(dt: float, exposicao_alvo: float) -> void:
 	_nuvem.set_shader_parameter("cam", camera.global_position)
 	# Raios só com o sol à frente e fora da água, como no jogo.
 	var forca := 0.0
-	if not submersa and -camera.global_basis.z.dot(ceu.sol) > 0:
+	if not submersa and sem != "raios" and -camera.global_basis.z.dot(ceu.sol) > 0:
 		var u := camera.unproject_position(camera.global_position + ceu.sol * 300) / Vector2(mundo.size)
 		forca = (1.0 - smoothstep(.9, 1.5, maxf(absf(u.x * 2 - 1), absf(u.y * 2 - 1)))) * smoothstep(-.1, .08, ceu.sol.y)
 		_passes.raios[1].set_shader_parameter("uTela", Vector3(u.x, u.y, forca))
 		_passes.raios[1].set_shader_parameter("passos", passos_raio)
 	_usa("raios", forca > .001, "raia")
 	# Luz no ar: mais forte ao amanhecer, ao entardecer e de noite; de dia é um véu fino.
-	var ar := ceu_da_camera * (.13 + ceu.por * 1.5 + ceu.noite * .5) if volume and not submersa else 0.0
+	var ar := ceu_da_camera * (.13 + ceu.por * 1.5 + ceu.noite * .5) if volume and not submersa and sem != "volume" else 0.0
+	_passes.desce0[1].set_shader_parameter("uLim", 1e9 if sem == "bloom" else .85)
 	sol_no_mapa.atualizar(camera.global_position, ceu.luz, ar > .01)
 	_usa("volume", ar > .01, "uVol")
 	if ar > .01:

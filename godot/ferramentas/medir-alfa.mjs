@@ -2,13 +2,13 @@
 //   node godot/ferramentas/medir-alfa.mjs <executável da alfa> [media|baixa] [voltas]     Com jogos/_MEDINDO.txt criado, para ninguém mais rodar nada
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 import { AQUI, GODOT } from './comum.mjs'; import { EXE_JOGO } from './original.mjs'; import { rodar } from './abrir-godot.mjs'; import { abrir } from '../../desktop/cdp.mjs'; import { pegar } from '../../laboratorio/magias/trava.mjs';
-const exe = path.resolve(process.argv[2]), qual = process.argv[3] || 'media', voltas = +(process.argv[4] || 2), S = path.join(GODOT, 'saida/medidas-alfa'), SEG = 8, dorme = ms => new Promise(f => setTimeout(f, ms));
+const op = process.argv.filter(x => x.startsWith('--')), [, , exe0, qual = 'media', voltas = 2] = process.argv.filter(x => !x.startsWith('--')), exe = path.resolve(exe0), tela = (op.find(x => x.startsWith('--tela='))?.slice(7) || '1280x720').split('x').map(Number), so = op.find(x => x.startsWith('--so='))?.slice(5), marca = op.find(x => x.startsWith('--marca='))?.slice(8) || '', S = path.join(GODOT, 'saida/medidas-alfa'), SEG = 8, dorme = ms => new Promise(f => setTimeout(f, ms));
 const cena = (nome, o = {}) => ({ nome, giro: .6, olhar: -.1, hora: .2, chuva: 0, voo: 0, bichos: [], ...o });
-const CENAS = [cena('parado'), cena('doze-criaturas', { bichos: ['bolim', 'galhudo', 'pipoco', 'raposa', 'lobo', 'cabra', 'ra', 'golem', 'salamandra', 'tatu', 'espreita', 'cascudo'] }), cena('tempestade', { chuva: 3 }), cena('noite', { hora: .75 }), cena('voando', { voo: 12, olhar: -.35, giro: -Math.PI / 2 })];
+const CENAS = [cena('parado'), cena('doze-criaturas', { bichos: ['bolim', 'galhudo', 'pipoco', 'raposa', 'lobo', 'cabra', 'ra', 'golem', 'salamandra', 'tatu', 'espreita', 'cascudo'] }), cena('tempestade', { chuva: 3 }), cena('noite', { hora: .75 }), cena('sol-de-frente', { hora: .05, giro: -1.88, olhar: .06 }), cena('voando', { voo: 12, olhar: -.35, giro: -Math.PI / 2 })];
 const uso = pid => { try { return JSON.parse(execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(AQUI, 'uso.ps1'), '-raiz', pid, '-segundos', 3], { encoding: 'utf8', windowsHide: true })); } catch (e) { return { erro: e.message.slice(0, 200) }; } };
 async function ocupada() { const le = () => os.cpus().reduce((s, { times: t }) => [s[0] + t.idle, s[1] + t.idle + t.user + t.nice + t.sys + t.irq], [0, 0]), a = le(); await dorme(1500); const b = le(); return Math.round(100 * (1 - (b[0] - a[0]) / (b[1] - a[1]))); }
 async function godot(saida) {
-  const rot = path.join(saida, 'roteiro.json'); fs.writeFileSync(rot, JSON.stringify({ saida: saida.replace(/\\/g, '/'), segundos: SEG, cenas: CENAS, fotos: 1, espera: 6 })); let pid, u, s = '';
+  const rot = path.join(saida, 'roteiro.json'); fs.writeFileSync(rot, JSON.stringify({ saida: saida.replace(/\\/g, '/'), segundos: SEG, tela, cenas: CENAS, fotos: 1, espera: 6 })); let pid, u, s = '';
   const r = await rodar({ exe, mostra: false, limite: 170, args: ['--teste', '--qualidade=' + qual, '--pasta=' + saida.replace(/\\/g, '/') + '/salvo', '--bancada=' + rot], quando: p => p.stdout.on('data', d => { s += d; pid ||= +/mesa: processo (\d+)/.exec(s)?.[1] || undefined; if (!u && /bancada: feita/.test(s)) u = uso(pid); }) });
   if (!fs.existsSync(path.join(saida, 'medidas.json'))) throw new Error('a alfa saiu com ' + r.codigo + ' sem medir\n' + r.saida.slice(-800)); return { ...JSON.parse(fs.readFileSync(path.join(saida, 'medidas.json'), 'utf8')), uso: u, saiu: r.codigo };
 }
@@ -18,16 +18,16 @@ const NO_JOGO = c => `(async()=>{ const {J}=T, c=${JSON.stringify(c)}, casa=wind
   const n=l.length, s=l.reduce((a,b)=>a+b); l.sort((a,b)=>a-b); return {quadros:n,fps:1000*n/s,p50:l[n>>1],p95:l[Math.floor(n*.95)],p99:l[Math.floor(n*.99)],pior:l.at(-1),criaturas:J.mobs.length,x:J.j.p[0],estado:J.estado}; })()`;
 async function jogo(saida) {
   const solta = await pegar('medir-alfa'); let a; try {
-    a = await abrir('exe', path.join(saida, 'dados'), { exe: [process.execPath, path.join(AQUI, 'na-mesa.mjs'), EXE_JOGO, '--disable-gpu-vsync', '--disable-frame-rate-limit'], tela: true }); const s = { menu_ms: a.partida, ritmo: {} };
+    a = await abrir('exe', path.join(saida, 'dados'), { exe: [process.execPath, path.join(AQUI, 'na-mesa.mjs'), EXE_JOGO, '--disable-gpu-vsync', '--disable-frame-rate-limit'], tela: true }); await a.cmd('Emulation.setDeviceMetricsOverride', { width: tela[0], height: tela[1], deviceScaleFactor: 1, mobile: false }); const s = { menu_ms: a.partida, ritmo: {} };
     s.mundo_ms = await a.js(`(async()=>{ const t=performance.now(); T.OP.qual='${qual}'; T.R.qualidade('${qual}'); T.aplicarOpcoes(); T.R.ajustar=()=>{}; T.criarMundo('Medida','100',1,true); T.J.semTrava=true; while(!T.J.pronto) await new Promise(f=>setTimeout(f,5)); T.J.dif=0; window.casa=[...T.J.j.p]; return Math.round(performance.now()-t); })()`);
     for (const c of CENAS) { s.ritmo[c.nome] = await a.js(NO_JOGO(c)); const f = await a.cmd('Page.captureScreenshot', { format: 'png' }); if (f.result?.data) fs.writeFileSync(path.join(saida, c.nome + '.png'), Buffer.from(f.result.data, 'base64')); }
     s.uso = uso(a.processo.pid); s.erros = a.erros; return s;
   } finally { await a?.fechar(); solta(); }
 }
 fs.mkdirSync(S, { recursive: true }); const tudo = { quando: new Date().toISOString(), qualidade: qual, exe, voltas: [] };
-for (let v = 1; v <= voltas; v++) for (const quem of v % 2 ? ['jogo', 'godot'] : ['godot', 'jogo']) {
+for (let v = 1; v <= voltas; v++) for (const quem of so ? [so] : v % 2 ? ['jogo', 'godot'] : ['godot', 'jogo']) {
   const saida = path.join(S, `${qual}-${quem}-${v}-${Date.now()}`); fs.mkdirSync(saida, { recursive: true }); const o = await ocupada(), ram = +(os.freemem() / 2 ** 30).toFixed(1), r = await (quem === 'jogo' ? jogo : godot)(saida);
   console.log(`volta ${v}, ${quem}: máquina a ${o}% antes, ${ram} GB livres, mundo em ${r.mundo_ms} ms, uso ${JSON.stringify(r.uso)}`); for (const [c, q] of Object.entries(r.ritmo)) console.log('  ' + c.padEnd(16), `${q.fps.toFixed(1).padStart(6)} FPS   mediana ${q.p50.toFixed(1)}   P95 ${q.p95.toFixed(1)}   P99 ${q.p99.toFixed(1)}   pior ${q.pior.toFixed(1)} ms   criaturas ${q.criaturas}`);
-  tudo.voltas.push({ quem, volta: v, maquina_antes: o, livre_gb: ram, saida, ...r }); fs.writeFileSync(path.join(S, qual + '.json'), JSON.stringify(tudo, null, 1));
+  tudo.voltas.push({ quem, volta: v, maquina_antes: o, livre_gb: ram, saida, ...r }); fs.writeFileSync(path.join(S, `${qual}${tela[1] === 720 ? '' : '-' + tela[1]}${marca && '-' + marca}.json`), JSON.stringify(tudo, null, 1));
 }
 process.exit(0);
