@@ -55,6 +55,7 @@ func _initialize() -> void:
 		catalogo()
 		construtor()
 		await placa()
+		chefe()
 		desenho()
 	print("%d cenas, %d com diferença; %d comparações, %d diferenças, maior desvio aceito %.6f" % [G.cenas.size(), cenasRuins, contas, ruins, maior])
 	print("oficios: ", "TUDO IGUAL" if not ruins else "HÁ DIFERENÇAS")
@@ -293,6 +294,22 @@ func construtor() -> void:
 	igual("primeiro clique só pergunta", [Tela_.S("#tela [data-viajar]").texto, J.j.pontos], ["Confirmar viagem", 3])
 	clica("[data-viajar]")
 	igual("segundo clique viaja", [J.j.pontos, J.chegada, J.pronto], [1, [-29, 37, 12], false])
+
+# A barra é da cabeça, mesmo com os pedaços antes dela em J.mobs, e some quando a luta acaba.
+func chefe() -> void:
+	daCena = 0
+	lugar({})
+	var d: Dictionary = Dados.ler("MOB").sandworm
+	var cabeca := {"t": "sandworm", "d": d, "vida": d.vida / 4.0}
+	for i in 14: J.mobs.append({"t": "sandworm", "d": d, "vida": d.vida, "de": cabeca, "i": i})
+	J.mobs.append(cabeca)
+	Oficios.chefe()
+	var barra := Tela_.S("#chefe")
+	igual("barra do chefe", [barra.oculto, barra.achar("span").texto, float(barra.linha.get("--v", "-1"))], [false, d.n, .25])
+	J.mobs.pop_back()
+	Oficios.chefe()
+	igual("só pedaços, sem barra", barra.oculto, true)
+	J.mobs = []
 
 # Abrir a placa já deixa escrever; a tecla Enter e o botão gravam.
 func placa() -> void:
