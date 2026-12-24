@@ -6,6 +6,7 @@ const CENAS = {
   ra: [2.4, .55, [['dia', .2, 'm.yaw += .45'], ['noite-canta', .72, 'm.canta = 9; m.yaw += .5; MAIS(4, o => { o.canta = 9; })'], ['dia-costas', .2, 'm.yaw += 2.6']]],
   salamandra: [2.9, .6, [['dia', .2, 'm.yaw += .75'], ['noite', .72, 'm.yaw += .9; ANDA = 1.1'], ['dia-assustada', .2, 'm.achata = 9; m.yaw += .5']]],
   eremita: [2.6, .6, [['gruta', .2, 'm.yaw += .5'], ['gruta-fechado', .2, 'm.fecha = 9; m.yaw += .55'], ['gruta-espia', .2, 'm.fecha = 9; m.espia = 9; m.yaw += .3']]],
+  morcego: [2.3, .5, [['gruta-dorme', .2, 'm.p[1] = BI_T.teto(m.p[0], m.p[1] + 1, m.p[2]) - .52; m.dorme = true; m.yaw += .3'], ['gruta-voa', .2, 'm.p[1] += 1.6; m.chao = false; m.yaw += .55; ANDA = 1.5'], ['gruta-aviso', .2, 'm.p[1] += 1.6; m.chao = false; m.golpe = "rasante"; m.golpeT = .45; m.yaw += .35']]],
   peixelume: [2.6, .7, [['lago', .2, 'CARDUME(m, 9)'], ['lago-perto', .2, 'CARDUME(m, 1); j.p[1] -= .1']]],
 };
 const b = await mundo({ largura: 1600, altura: 900, qual: 'alta' }); try {

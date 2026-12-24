@@ -10,6 +10,7 @@
     salamandra: { f: c => c.bio === BI_BIO.VULCAO && c.vul > .58 && c.vul < .82 && c.brasa, n: 2, longe: 6, alvo: (x, y, z) => !!BI_perto(x, z, 4, (a, b) => LAVA[J.m.get(a, y - 1, b)]), dica: 'Espere um pouco: ela gosta de entrar na lava.' },
     eremita: { sala: 'cristal', n: 2, longe: 5, alvo: (x, y, z) => FA_naGruta(x, y, z), dica: 'Chegue perto e ele fecha a porta. Fique parado e ele espia.' },
     peixelume: { sala: 'lago', longe: 5, pe: (x, z, y0) => BI_tona(x, y0, z), alvo: (x, y, z) => !!NIVEL[J.m.get(x, y - 2, z)], poe: b => { for (let i = 0; i < 12; i++) { const p = [b.alvo[0] + sorte(-2.5, 2.5), b.alvo[1] - sorte(.3, 1.3), b.alvo[2] + sorte(-2.5, 2.5)]; if (naAgua(...p)) J.peixes.push({ p, e: PEIXES.find(e => e.nome === 'lume'), yaw: sorte(6.28), fase: sorte(9), tam: sorte(.8, 1.2), vira: sorte(1, 3) }); } }, dica: 'O cardume ilumina o lago. Com uma vara, dá para pescar.' },
+    morcego: { sala: 'cristal', longe: 10, pit: .62, alvo: (x, y, z) => { const t = BI_tetoEm(x, y + 1, z); return t && t - y > 9 && t - y < 22 && !J.m.get(x, t - 1, z) && !J.m.get(x, t - 2, z); }, poe: b => { for (let i = 0, n = 0; i < 40 && n < 3; i++) { const x = Math.floor(b.alvo[0] + (i && sorte(-2.5, 2.5))), z = Math.floor(b.alvo[2] + (i && sorte(-2.5, 2.5))), t = BI_tetoEm(x, b.alvo[1] + 1, z); if (!t || J.m.get(x, t - 1, z) || J.m.get(x, t - 2, z)) continue; const m = criarMob('morcego', [x + .5, t - .52, z + .5]); m.dorme = m.oculto = m.chao = true; n++; } }, dica: 'Estão no teto, dormindo. Acordam quando você chega perto; saia da linha no rasante.' },
   };
   // Salão mais perto de um tipo de caverna grande.
   const salao = tipo => { const [px, , pz] = J.j.p, v = new Map(); for (let x = px - 900; x <= px + 900; x += 176) for (let z = pz - 900; z <= pz + 900; z += 176) for (const s of J.g.cavernasPerto(x, z)) if (s.tipo === tipo) v.set(s.x + ',' + s.z, s); return [...v.values()].sort((a, c) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(c.x - px, c.z - pz))[0]; };
@@ -26,7 +27,7 @@
   async function ir(k) {
     if (viajando || !J.j) return; viajando = true; const v = VAI[k]; try {
       dizer('Procurando ' + MOB[k].n); await pausa(30); if (v.vai) { await v.vai(carrega); return; } const s = v.sala && salao(v.sala), q = v.sala ? s && [s.x, s.z] : espiral(v.f), h = s ? s.y + 2 : q && J.g.coluna(...q).h; if (!q) return dizer('Não há esse lugar perto daqui'); await carrega(q[0], h + 3, q[1]);
-      const b = vista(q[0], q[1], h, v); if (!b) return dizer('Não achei um ponto bom; tente de novo'); Object.assign(J.j, { p: [b.de[0] + .5, b.de[1] + .02, b.de[2] + .5], v: [0, 0, 0], yaw: b.yaw, pit: -.12, pico: b.de[1] });
+      const b = vista(q[0], q[1], h, v); if (!b) return dizer('Não achei um ponto bom; tente de novo'); Object.assign(J.j, { p: [b.de[0] + .5, b.de[1] + .02, b.de[2] + .5], v: [0, 0, 0], yaw: b.yaw, pit: v.pit ?? -.12, pico: b.de[1] });
       if (v.poe) v.poe(b); else for (let i = 0, n = 0; i < 60 && n < v.n; i++) { const x = Math.floor(b.alvo[0] + (i && sorte(-3.5, 3.5))), z = Math.floor(b.alvo[2] + (i && sorte(-3.5, 3.5))), y = topo(x, z, b.alvo[1] + 3); if (seco(x, y, z) && Math.abs(y - b.alvo[1]) < 3 && Math.hypot(x - b.de[0], z - b.de[2]) > 4) { criarMob(k, [x + .5, y + .02, z + .5]); n++; } }
       dizer(v.dica); await pausa(3500);
     } finally { viajando = false; await pausa(200); dizer(''); }

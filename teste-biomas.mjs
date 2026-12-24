@@ -5,7 +5,7 @@
 //   node teste-biomas.mjs regras                blocos, texturas, limites de população, Calmo, relevo antigo e as onze aprovadas intactas
 import { jogo } from './laboratorio/fenix/nodo.mjs';
 const [parte, ...args] = process.argv.slice(2), falhas = [], confere = (nome, ok, info = '') => { console.log(ok ? 'ok    ' : 'FALHOU', nome, typeof info === 'string' ? info : JSON.stringify(info)); if (!ok) falhas.push(nome); };
-export const NOVAS = ['ra', 'salamandra', 'eremita', 'peixelume'];
+export const NOVAS = ['ra', 'salamandra', 'eremita', 'peixelume', 'morcego'];
 const PEIXE = k => k === 'peixelume'; // é peixe da lista PEIXES: não nasce como criatura
 const T = await jogo(), { J, R, Nucleo: N, MOB } = T, { BIOMA, MAR, blocos, NIVEL, SOLIDO, B } = N; const hora = noite => { R.noite = noite ? 1 : 0; R.dia = noite ? 0 : 1; J.t = noite ? .72 : .2; };
 const acha = (f, passo = 8, max = 170, pula = 0) => { for (let r = 0; r < max; r++) for (let i = -r; i <= r; i++) for (const [a, b] of [[i, -r], [i, r], [-r, i], [r, i]]) { const x = a * passo, z = b * passo, c = J.g.coluna(x, z); if (f(c, x, z) && pula-- <= 0) return [x, z, c]; } return null; };
@@ -24,6 +24,7 @@ const entra = (s, f = .4) => { const x = Math.round(s.x + s.ax * f), z = Math.ro
 const JUIZ = {
   ra: (x, y, z, c) => !noSumidouro(x, z) && (c.bio === BIOMA.TOXICO ? em(x, z, 5, (a, b) => J.m.get(a, J.g.coluna(a, b).h, b) === B.lodo_toxico) : em(x, z, 5, (a, b) => NIVEL[J.m.get(a, MAR, b)] && brejo(J.g.coluna(a, b)))),
   eremita: (x, y, z) => { const s = noSalao(x, y, z); return s?.tipo === 'cristal'; },
+  morcego: (x, y, z) => { const s = noSalao(x, y, z); return !!s && s.tipo !== 'vila' && !!SOLIDO[J.m.get(x, y + 1, z)] && y > s.y + 6; },
   salamandra: (x, y, z, c) => c.bio === BIOMA.VULCAO && c.vul > .4 && !c.lava && y - c.h <= 2 && y - c.h >= 0,
 };
 const abre = (semente, o = {}) => T.mundo(N.sementeDe(semente), { gen: 4, ...o });
@@ -43,6 +44,8 @@ if (parte === 'nascer') {
 // Põe a criatura num lugar e roda só o laço das criaturas. ver(m, t) a cada passo.
 const roda = (seg, ver) => { for (let i = 0; i < seg * 60; i++) { J.j.inv0 = 0; T.mobs(1 / 60); if (ver?.(i / 60) === false) return i / 60; } return seg; };
 const dentro = m => { let n = 0; const q = m.l * .7; for (const [a, c] of [[-q, -q], [q, -q], [-q, q], [q, q]]) for (const h of [.12, m.h * .5, m.h * .9]) { const id = J.m.get(Math.floor(m.p[0] + a), Math.floor(m.p[1] + h), Math.floor(m.p[2] + c)); if (SOLIDO[id] && N.TIPOS[id] === 1) n = 1; } return n; };
+// Do primeiro sinal até o dano: o tempo de cada golpe que feriu, quanto tirou e quantos armavam ao mesmo tempo. poe(t) mantém o jogador no lugar.
+function lutar(l, seg, poe) { const j = J.j, avisos = []; let vida = 20, juntos = 0, golpes = 0; const era = l.map(() => null); j.vida = 20; j.envenenado = 0; roda(seg, t => { poe?.(t); j.v = [0, 0, 0]; l.forEach((m, i) => { if (m.golpe && !era[i]) golpes++; era[i] = m.golpe; }); juntos = Math.max(juntos, l.filter(m => m.golpe && !m.acertou).length); if (j.vida < vida - .3) { const q = l.find(m => m.golpe && m.acertou) || l.find(m => m.presa) || l.find(m => m.golpe); avisos.push([q?.golpe || (q?.presa ? 'presa' : null), +(q?.golpeT ?? 0).toFixed(2), +(vida - j.vida).toFixed(1)]); } if (j.vida < 9) j.vida = 20; vida = j.vida; }); return { golpes, feriu: avisos.length, menorAviso: avisos.length ? Math.min(...avisos.map(a => a[1])) : null, danos: [...new Set(avisos.map(a => a[2]))], semGolpe: avisos.filter(a => !a[0]).length, juntos }; }
 const JEITO = {
   ra() {
     abre('terra'); const [x, z] = acha(LUGARES['beira do brejo']), j = ir(x, z), poe = n => { J.mobs.length = 0; const l = []; for (let k = 0; l.length < n && k < 900; k++) { const X = x + Math.round((Math.random() - .5) * 14), Z = z + Math.round((Math.random() - .5) * 14), y = topo(X, Z); if (!NIVEL[J.m.get(X, y - 1, Z)] && em(X, Z, 3, (a, b) => NIVEL[J.m.get(a, MAR, b)])) l.push(T.criarMob('ra', [X + .5, y + .02, Z + .5])); } return l; };
@@ -74,6 +77,12 @@ const JEITO = {
     const m = acha(c => c.mar && c.h <= MAR - 12); ir(m[0], m[1], MAR + 1); const nd = conta(3, false), nn = conta(3, true); confere('peixe-lume: no mar fundo, só à noite, junto dos outros', !nd.lume && nn.lume > 0 && Object.keys(nn).length > 1, { dia: nd, noite: nn });
     hora(true); const antes = J.peixes.filter(f => f.e.nome === 'lume').length; for (let i = 0; i < 60 * 12; i++) { const p = [...J.j.p]; hora(false); T.simular(1); J.j.p = p; J.j.vida = 20; } confere('peixe-lume: de manhã os do mar somem', antes > 0 && !J.peixes.some(f => f.e.nome === 'lume'), { antes });
     J.mobs.length = 0; const o = T.criarMob('peixelume', [m[0] + .5, MAR - 1, m[1] + .5]); T.mobs(1 / 60); const virou = !J.mobs.includes(o) && J.peixes.some(f => f.e.nome === 'lume' && f.solto), g = acha(LUGARES.Campina); ir(g[0], g[1]); const s = T.criarMob('peixelume', [g[0] + 3.5, topo(g[0] + 3, g[1]) + .02, g[1] + .5]); roda(8); confere('peixe-lume: o ovo solta peixe na água e, em terra, ele se vai', virou && !J.mobs.includes(s), { virou });
+  },
+  morcego() {
+    abre('terra'); const s = salas('cristal')[0], j = entra(s, .3), pe = [...j.p]; const poe = (n, d = 0) => { J.mobs.length = 0; const l = []; for (let k = 0; l.length < n && k < 900; k++) { const X = Math.floor(pe[0] + d + (Math.random() - .5) * 8), Z = Math.floor(pe[2] + (Math.random() - .5) * 8); let y = Math.floor(pe[1]) + 6; while (y < s.y + s.alto + 5 && !SOLIDO[J.m.get(X, y, Z)]) y++; if (SOLIDO[J.m.get(X, y, Z)] && !J.m.get(X, y - 1, Z) && !J.m.get(X, y - 2, Z) && y > pe[1] + 7) { const m = T.criarMob('morcego', [X + .5, y - .52, Z + .5]); m.dorme = m.oculto = true; l.push(m); } } return l; };
+    { const l = poe(3); j.p = [pe[0] + 12, pe[1], pe[2]]; const p0 = l.map(m => [...m.p]); roda(10); const quieto = l.every((m, i) => m.dorme && m.oculto && Math.hypot(...m.p.map((v, k) => v - p0[i][k])) < .01); j.p = [...pe]; roda(1); confere('morcego: dorme camuflado de longe e acorda de perto', l.length === 3 && quieto && l.some(m => !m.dorme && !m.oculto), { quantos: l.length, quieto }); const r = lutar(l, 40, () => { j.p = [...pe]; }); let presa = 0; for (const m of l) presa += dentro(m); confere('morcego: fere, sempre avisa antes e ataca um por vez', r.feriu >= 3 && r.menorAviso >= .65 && !r.semGolpe && r.juntos === 1 && !presa, r); }
+    { const l = poe(2); j.p = [...pe]; roda(4); const caca = l.some(m => m.raiva > 0); j.p = [pe[0] + 46, pe[1], pe[2]]; let t = roda(40, () => { j.p = [pe[0] + 46, pe[1], pe[2]]; return !l.every(m => m.dorme || !J.mobs.includes(m)); }); confere('morcego: perde a presa e volta para o teto', caca && l.every(m => m.dorme ? SOLIDO[J.m.get(Math.floor(m.p[0]), Math.floor(m.p[1] + m.h + .15), Math.floor(m.p[2]))] : !J.mobs.includes(m)), { segundos: +t.toFixed(1), noTeto: l.filter(m => m.dorme).length }); }
+    { const l = poe(1), m = l[0]; j.p = [...pe]; roda(2); let desviou = 0, golpes = 0, era = null; for (let k = 0; k < 60 * 50; k++) { if (m.golpe && !era) golpes++; era = m.golpe; if (m.golpe && m.golpeT > .5 && m.golpeT < 1.4) { const yaw = Math.atan2(-(j.p[0] - m.p[0]), -(j.p[2] - m.p[2])); j.p[0] += Math.cos(yaw) * 4.3 / 60; j.p[2] -= Math.sin(yaw) * 4.3 / 60; } J.j.inv0 = 0; T.mobs(1 / 60); if (j.vida < 20) { desviou--; j.vida = 20; } if (!m.golpe) j.p = [...pe]; } confere('morcego: sair da linha no aviso evita o rasante', golpes >= 4 && golpes + desviou >= golpes * .6, { golpes, acertou: -desviou }); }
   },
 };
 if (parte === 'jeito') for (const k of args.length ? args : NOVAS) JEITO[k]();

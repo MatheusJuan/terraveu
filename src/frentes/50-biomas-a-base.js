@@ -31,3 +31,5 @@ function BI_ileso(m, f) { const v = m.vida; m.vida = 99; f(); m.vida = v; m.fogo
 const BI_fase = (e, n, dt, v) => e[n] = (e[n] || 0) + dt * v;
 // Lasca de cristal de a até b: seis faces, com a ponta mais clara.
 const BI_lasca = (a, b, w, m, escuro, claro, ref = [0, 0, 1]) => haste([[...a, w * .8, w * .8], [...a.map((v, i) => v + (b[i] - v) * .62), w, w], [...b, 0, 0]], (i, k) => i ? claro : k % 2 ? m : escuro, HEX6, ref);
+// Quem vive na água ou no teto não cabe no sorteio de povoar(), que só acha chão seco: cada uma põe aqui a própria busca. tenta() devolve a criatura, ou nada.
+const BI_NASCEM = [];
