@@ -77,8 +77,8 @@ const RO_solta = a => { const n = c => a.folhas.reduce(q => q + (Math.random() <
 // Solo de verdade: o que se cava com a pá, menos canteiro. Vale para areia, cinza, limo e os chãos de fronteira, sem lista de nomes.
 const RO_solo = id => { const b = blocos[id]; return b.ferr === 'pa' && !!Nucleo.OP[id] && !b.arada; }, RO_vazio = (x, y, z) => { const id = J.m.get(x, y, z), b = blocos[id]; return !id || !!b.troca && !NIVEL[id] && !(itens[b.k] && posto(x, y, z)); }; // mato vale como vazio; musgo-lume posto pelo jogador, não
 const RO_podePlantar = (x, y, z) => RO_vazio(x, y, z) && RO_solo(J.m.get(x, y - 1, z)), RO_ehMuda = k => k === 'muda_fruta' || !!blocos[itens[k]?.bloco]?.muda;
-// A madeira do corte. O Serrador entrega metade já em tábuas, pela receita de sempre; tronco sem receita de tábua sai inteiro.
-const RO_madeira = (r, a) => { const k = blocos[a.id].drop, n = a.troncos.length, t = RO_T(r).serra && receitas.find(q => q.k === 'tabua' && q.usa[k]), m = t ? n >> 1 : 0; return [[k, n - m], ...(m ? [['tabua', m * t.n]] : [])]; };
+// A madeira do corte. Com a chave ligada, o Serrador entrega em tábuas, na conta exata da receita de sempre; tronco sem receita de tábua sai como é.
+const RO_madeira = (r, a) => { const k = blocos[a.id].drop, n = a.troncos.length, t = RO_T(r).serra && r.op.tabua && receitas.find(q => q.k === 'tabua' && q.usa[k]); return [t ? ['tabua', n / t.usa[k] * t.n] : [k, n]]; };
 RO_TIPOS.lenhador = {
   n: 'Lenhador', cor: '#ff9a3c', vel: 2, tom: .7, slots: 9, precisaArea: true, op: { replanta: '1' },
   reserva: k => RO_ehMuda(k) ? 8 : 0,
@@ -96,8 +96,8 @@ RO_TIPOS.lenhador = {
     }
     return RO_descarregar(r) || (r.op.replanta && r.falta.length ? 'sem_muda' : foge ? 'bloqueado' : 'esperando');
   },
-  ficha: r => RO_T(r).serra ? [] : [['Tocos para replantar', 0, String(r.falta.length)]],
-  opcoes: () => [['replanta', 'Replantar', [['1', 'Sim'], ['', 'Não']]]],
+  ficha: r => [['Tocos para replantar', 0, String(r.falta.length)]],
+  opcoes: r => [['replanta', 'Replantar', [['1', 'Sim'], ['', 'Não']]], ...(RO_T(r).serra ? [['tabua', 'Entregar em tábuas', [['', 'Não'], ['1', 'Sim']]]] : [])],
 };
 Object.assign(RO_ACOES, {
   cortar: { alc: 1.6, durante(r, f, dt) { const v = r._; if ((v.lasca = (v.lasca || 0) - dt) > 0) return; v.lasca = .16; const [x, y, z] = f.p, id = J.m.get(x, y, z); if (!id) return; if (RO_dist(...r.p, J.j.p) < 30) estilhaco(x, y, z, id, 2, [Math.sign(r.p[0] - x - .5), 0, Math.sign(r.p[2] - z - .5)]); RO_som(r.p, q => Som.chiado(900 + Math.random() * 300, .13, .2 * q, 2)); },
@@ -107,7 +107,7 @@ Object.assign(RO_ACOES, {
       if (a.veu && perto) { tombarDoVeu(a.troncos, r.p, 0); RO_som(r.p, v => Som.tom(90, 45, 1.1, .3 * v, 'sawtooth')); } // sai inteira, com a cena da queda: o caule que sobrasse seria uma parede invisível
       else for (const [X, Y, Z] of [...a.troncos, ...a.folhas]) { pecas.push([X - x, Y - base, Z - z, J.m.get(X, Y, Z)]); por(X, Y, Z, 0, false); for (const [u, w] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) chaves.add(chave(X + u >> 4, Z + w >> 4)); }
       if (!a.veu && perto) { remalhar(chaves); const dx = x + .5 - r.p[0], dz = z + .5 - r.p[2]; J.quedas.push({ o: [x + .5, base, z + .5], dir: Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dz) || 1], pecas, t: 0, madeira: 0, tronco: madeiraDe(a.id), folhas: 0 }); RO_som(r.p, v => Som.tom(90, 45, 1.1, .3 * v, 'sawtooth')); } // só a cena da queda: a madeira já está com o robô
-      RO_por(r, l); if (!RO_T(r).serra && r.falta.length < 40) r.falta.push([x, base, z, a.muda]); r._.pensa = 1.7; // espera a árvore cair antes de mexer no toco
+      RO_por(r, l); if (r.falta.length < 40) r.falta.push([x, base, z, a.muda]); r._.pensa = 1.7; // espera a árvore cair antes de mexer no toco
     } },
   mudar: { alc: 1.6, dur: 1.2, gasto: .6, fim(r, { p: [x, y, z], k }) {
     if (!RO_podePlantar(x, y, z) || !RO_ehMuda(k) || !RO_tem(r, k)) return; tirar(r.slots, k, 1); por(x, y, z, itens[k].bloco, false); J.cresce.set(chaveDe(x, y, z), 240 * (RO_T(r).broto || 1)); RO.mudas.add(chaveDe(x, y, z)); r.falta = r.falta.filter(q => q[0] !== x || q[1] !== y || q[2] !== z); RO_som(r.p, v => Som.chiado(800, .12, .35 * v));

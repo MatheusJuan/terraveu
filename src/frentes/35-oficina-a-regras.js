@@ -90,7 +90,7 @@ function OF_lugarDe(g, x, y, z) {
 
 /* ---------- especializações ---------- */
 // Uma por robô, escolhida na mesa, com troca livre. Cada uma ganha de um lado e perde do outro; sem nenhuma, o robô é o de sempre.
-// muda: números e listas do ofício que ela troca; op: opções de partida; sem: opções que somem da tela; tempo: quanto cada ação demora em relação ao robô comum.
+// muda: números e listas do ofício que ela troca; op: opções de partida; sem: opções que somem da tela; tempo e gasto: quanto cada ação demora e gasta de bateria em relação ao robô comum.
 // usa: só material sem qualidade, carga nem desgaste, para a troca devolver exatamente o que saiu.
 const OF_ESP = {
   semeador: {
@@ -107,7 +107,7 @@ const OF_ESP = {
   },
   lenhador: {
     viveirista: { n: 'Viveirista', mais: 'A muda que ele planta cresce em metade do tempo', menos: 'Corta mais devagar', usa: { tijolo: 4, cobre: 2 }, muda: { broto: .5 }, tempo: { cortar: 1.6 } },
-    serrador: { n: 'Serrador', mais: 'Corta quase no dobro do ritmo e entrega metade da madeira em tábuas', menos: 'Não replanta', usa: { ferro: 5 }, muda: { serra: true }, op: { replanta: '' }, sem: ['replanta'], tempo: { cortar: .55 } },
+    serrador: { n: 'Serrador', mais: 'Corta quase no dobro do ritmo e, se você quiser, entrega em tábuas', menos: 'Gasta o dobro de bateria em cada corte', usa: { ferro: 5 }, muda: { serra: true }, op: { tabua: '' }, tempo: { cortar: .55 }, gasto: { cortar: 2 } },
   },
   carregador: {
     duplo: { n: 'Baú duplo', mais: 'Leva o dobro por viagem', menos: 'Anda mais devagar', usa: { tabua: 12, ferro: 3 }, muda: { slots: 12, vel: 2.1 } },

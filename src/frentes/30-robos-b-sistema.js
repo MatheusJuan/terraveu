@@ -18,7 +18,7 @@ const RO_em = k => RO.lista.find(r => r.k === k), RO_dono = r => J.j; // um joga
 const RO_donoAqui = 'local', RO_ligados = dono => RO.lista.filter(r => r.lig && r.dono === dono).length;
 const RO_vivo = r => (r._ = { pensa: sorte(.2, 1), evita: new Map(), rota: null, i: 0 }, r);
 // O tipo do robô, já com a especialização dele. Sem nenhuma, é o próprio RO_TIPOS.
-const RO_feitos = {}, RO_T = r => { const T = RO_TIPOS[r.t], e = OF_ESP[r.t]?.[r.esp]; return e ? RO_feitos[r.t + r.esp] ??= Object.assign(Object.create(T), e.muda, { esp: e, tempo: e.tempo, sem: e.sem, op: { ...T.op, ...e.op } }) : T; };
+const RO_feitos = {}, RO_T = r => { const T = RO_TIPOS[r.t], e = OF_ESP[r.t]?.[r.esp]; return e ? RO_feitos[r.t + r.esp] ??= Object.assign(Object.create(T), e.muda, { esp: e, tempo: e.tempo, gasto: e.gasto, sem: e.sem, op: { ...T.op, ...e.op } }) : T; };
 const RO_doca = r => [r.e[0] + .5, r.e[1] + RO_PISO, r.e[2] + .5], RO_naDoca = r => Math.hypot(r.p[0] - r.e[0] - .5, r.p[1] - r.e[1] - RO_PISO, r.p[2] - r.e[2] - .5) < .12;
 const RO_criar = (t, e, o) => { const T = RO_T({ t, ...o }), r = RO_vivo({ t, k: e.join(), e: [...e], p: [0, 0, 0], yaw: 0, bat: 50, vida: T.vida || 0, slots: Array(T.slots).fill(null), cel: [null], area: null, bau: null, de: null, para: null, lig: true, op: { ...T.op }, dono: RO_donoAqui, est: 'esperando', tarefa: null, falta: [], agua: 0, ...o }); r.p = RO_doca(r); RO.lista.push(r); J.mudou = true; return r; };
 // Som com distância: quem está longe não ouve o robô trabalhar.
@@ -158,7 +158,7 @@ function RO_executar(r, dt) {
     f.f = 1; f.t = 0; r.anda = 0; const k = RO_T(r).tempo?.[f.a]; if (k) f.dur = (f.dur ?? A.dur) * k; // o ritmo da especialização
   }
   if (f.p) RO_virar(r, f.p[0] + .5, f.p[2] + .5, dt); f.t += dt; A.durante?.(r, f, dt); if (f.t < (f.dur ?? A.dur)) return;
-  r.tarefa = null; v.rk = null; r.bat = Math.max(0, r.bat - (f.gasto ?? A.gasto ?? 0)); A.fim(r, f); J.mudou = true;
+  r.tarefa = null; v.rk = null; r.bat = Math.max(0, r.bat - (f.gasto ?? A.gasto ?? 0) * (RO_T(r).gasto?.[f.a] ?? 1)); A.fim(r, f); J.mudou = true;
 }
 // Quem anda não fica no ar se tirarem o chão dele. Caiu em água, em lava ou fundo demais: a estação o puxa de volta.
 function RO_afunda(r, dt) {
