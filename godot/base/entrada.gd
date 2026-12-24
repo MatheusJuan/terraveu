@@ -42,10 +42,16 @@ static func _tecla(e: InputEventKey) -> bool:
 		prender(true)
 		return true
 	if J.estado != "jogo" or J.dorme and k != "Escape": return false
-	if k in ["KeyV", "F5"] and nova: return _feito(Corpo_.trocarVista())
-	if k == "Tab": return _feito(Tela_.abrirRoda() if nova else null)
-	if k == "KeyR" and J.lz and J.lz.get("travado") and not J.criativo and nova: return _feito(Ar.ventilar())
-	if k == "Escape": return _feito(Tela_.pausar())
+	if k in ["KeyV", "F5"] and nova:
+		Corpo_.trocarVista()
+		return true
+	if k == "Tab": return _abre_roda(nova)
+	if k == "KeyR" and J.lz and J.lz.get("travado") and not J.criativo and nova:
+		Ar.ventilar()
+		return true
+	if k == "Escape":
+		Tela_.pausar()
+		return true
 	if k == "Space" and nova:
 		var agora := Time.get_ticks_msec()
 		if agora - ult_espaco < 300:
@@ -69,7 +75,9 @@ static func _tecla(e: InputEventKey) -> bool:
 			"F3", "KeyI": J.info = not J.info
 			"F2": Laco.tente(Tela_, "foto")
 	return true
-static func _feito(_v) -> bool: return true
+static func _abre_roda(nova: bool) -> bool:
+	if nova: Tela_.abrirRoda()
+	return true
 
 static func _botao(e: InputEventMouseButton) -> bool:
 	var b: int = {MOUSE_BUTTON_LEFT: 0, MOUSE_BUTTON_MIDDLE: 1, MOUSE_BUTTON_RIGHT: 2}.get(e.button_index, -1)
