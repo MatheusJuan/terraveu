@@ -13,11 +13,11 @@ Original: `src/jogo.js` e a parte de itens de `src/nucleo.js`, na 1.57.0. Porte:
 
 Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, escada, torre, água, lava, corda, espinheiro, árvores, porta, cama, baús e máquinas, e um pedaço em x = 5000.
 
-**Resultado:** zero diferenças no projeto inteiro, com `Blocar`, `J.g` do recorte, vida, aparência e telas das outras frentes, sem substituto nenhum. A prova não monta a página da tela, então `Tela_` avisa de página nula no caminho. Quatro números alterados de propósito foram todos percebidos.
+**Resultado:** zero diferenças no projeto inteiro, com blocos, gerador em C++, vida, aparência e telas das outras frentes, sem substituto nenhum. A prova não monta a página da tela, então `Tela_` avisa de página nula no caminho. Quatro números alterados de propósito foram todos percebidos.
 
 ## Pela cena da alfa
 
-`provas/jogador_alfa.gd` abre a cena principal sem janela e joga por tecla e botão: criar, andar, pular, quebrar, recolher, colocar, ir a 200 blocos e voltar, salvar e reabrir. Tudo certo. Ao fechar, o Godot cai (código 139), por isso vale a última linha, não o código de saída. Nada foi visto com imagem.
+`provas/jogador_alfa.gd` abre a cena principal sem janela e joga por tecla e botão: criar, andar, pular, quebrar, recolher, colocar, ir a 200 blocos e voltar, salvar e reabrir. Tudo certo. `provas/jogador_solto.gd` joga ao acaso por 900 quadros, sem erro de script nem estado impossível em três sementes. Ao fechar, o Godot cai (código 139) quando as frentes magia e vida estão ligadas: vale a última linha, não o código de saída. **Nada disso foi visto com imagem nem jogado por uma pessoa.**
 
 ## Itens
 
@@ -41,13 +41,13 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 | Receitas, baús por perto, `organizar`, reparos, módulos, armadura, talentos | igual | 40 mochilas sorteadas e 19 obras |
 | Bateria, laser, estilingue, comer, itens no chão, `largar`, mão esquerda | igual | Quadro a quadro |
 | `abrigo` | igual | Quatro casos |
-| `dormir`, `adormecer`, amanhecer | igual | Seis noites: de dia, livre, hostil perto e longe, manso perto e madrugada. O gerador é falso e devolve as alturas do original |
+| `dormir`, `adormecer`, amanhecer | igual | Seis noites: de dia, livre, hostil perto e longe, manso perto e madrugada |
 | `tingir` | igual | Em pé e agachado, com a aparência da frente oficios |
 | `salvar`, `carregar`, importar, exportar | igual | Quatro mundos exportados pelo original, abertos e regravados aqui e abertos de novo no original, sem diferença. Um deles leva oito robôs, oficina, chefes e Fênix, com as frentes ligadas. Aceita `edAlto` e mundo antigo |
 | Salvar sem parar o quadro, `Salvar.salvar(true)` | igual | Grava o mesmo arquivo. Num mundo com 300 chunks mexidos, segurou o quadro por 15 a 21 ms, contra 157 a 196 ms esperando o disco, na mesma volta e com a máquina ocupada |
 | Recusa de arquivo quebrado, incompleto ou de versão mais nova | igual | Mesmas mensagens de `desktop/mundos.cjs`. Nada é gravado |
 | Arquivo estragado no disco | igual | A cópia `.bak` assume, e o estragado fica guardado ao lado |
-| `criarMundo` | parcial | Cria, salva e reabre pela cena da alfa. `Blocar.gerador` ainda devolve o recorte da POC, então só a semente 100 tem terreno |
+| `criarMundo`, `abrirMundo` | igual | O lugar de nascer em cinco sementes e quatro gerações. Pela cena da alfa, cria, salva e reabre nas sementes 100 e “Marmota” |
 | Mundo antigo: módulos, fabricador, nono espaço da barra e cama | igual | Um mundo sem esses campos, conferido no original |
 
 ## Diferenças de propósito
