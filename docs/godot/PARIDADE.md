@@ -12,8 +12,8 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas em [paridad
 | [veu](paridade/veu.md) | 12 | 3 | 0 | 1 |
 | [magia](paridade/magia.md) | 22 | 4 | 0 | 0 |
 | [robos](paridade/robos.md) | 29 | 4 | 0 | 0 |
-| [tela](paridade/tela.md) | 18 | 5 | 0 | 0 |
-| **Total** | **177** | **28** | **0** | **1** |
+| [tela](paridade/tela.md) | 18 | 6 | 0 | 0 |
+| **Total** | **177** | **29** | **0** | **1** |
 
 ## Tudo o que não está igual
 
@@ -44,6 +44,7 @@ Gerada por `node godot/ferramentas/paridade.mjs` a partir das fichas em [paridad
 | robos | Sons | parcial | Chamam os mesmos `Som.tom`, `Som.chiado` e `Som.efeito`, com os mesmos números, mas as provas rodam mudas: ninguém ouviu |
 | robos | Custo com seis robôs à vista | parcial | Sem a trava de vídeo, na UHD, em Média: quadro mediano de 14,1 ms sem robô e 15,1 ms com seis, P95 de 15,1 e 16,4 ms. No processador, 0,4 ms para simular e 2,1 ms para desenhar os seis. Pior quadro de um robô trabalhando um minuto: de 1 a 16 ms, na derrubada de uma árvore (`provas/robos_custo.gd`). No jogo original, a mesma cena gasta 0,1 e 0,3 ms no processador: aqui são 2,1 ms a mais, preço da conta em GDScript |
 | tela | Dados técnicos | parcial | Mesmas linhas; os números são os do Godot |
+| tela | Botões do programa: Importar mundos, Exportar mundos, Sair do jogo; F11 | parcial | Ficam em `desktop/ponte.cjs`, fora da página, e faltavam no porte. Caixas iguais; exportar e importar pelo arquivo, sair e F11 provados no jogo. O seletor de arquivo do Windows não foi aberto em prova |
 | tela | Modo fotografia: câmera, ajustes, filtros, enquadramento, trajeto, foto | parcial | Aberto no jogo; filtro Véu, corte 2,39, hora do dia e foto em arquivo provados. Exposição e bloom entram no passe final, como no original, e mudam a luz da imagem. O desfoque é o do Godot, não o do original |
 | tela | Modo fotografia: gravar vídeo | parcial | Grava imagem e som do jogo, sem a tela por cima, a 30 quadros; o jogo não ficou mais lento. Sai em AVI (quadros JPEG), não em webm. Para sozinho perto de 2 GB, uns cinco minutos em 1280 × 720 (provado com teto de 2 MB), e o arquivo fecha direito se o jogo sair no meio. Conferido com `ffprobe` |
 | tela | Trilhas, ambiente, brisa, vento e chuva | parcial | Gravados do jogo em laço, com os mesmos níveis e a mesma escolha de faixa. Brisa, vento e chuva passam por filtro que se mexe, com as frequências do original. Medidos por barramento; ninguém ouviu a mistura |
