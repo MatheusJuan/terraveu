@@ -8,6 +8,14 @@ Guia para um Windows limpo, do zero ao executável. Foi testado em 24/12/2026 nu
 
 O que é escrito à mão no Godot: as regras em GDScript (`godot/<frente>/`), os sombreadores (`godot/shaders/`) e o gerador de mundo em C++ (`godot/nativo/`).
 
+## O projeto
+
+```powershell
+git clone --branch hualter/godot-1.61 https://github.com/MatheusJuan/terraveu.git
+```
+
+É uma branch separada. A `main` não tem nada do Godot. Dentro dela estão a 1.61.0 do original (`8fc1906`), sem mudança em `src/`, e tudo o que é preciso para refazer o resto.
+
 ## 1. Instalar
 
 | Programa | Para quê | Versão testada |
@@ -111,17 +119,13 @@ Mudou só um modelo? `node godot/ferramentas/modelos.mjs lobo`, depois `pipeline
 - **Mundos de verdade:** o jogo salva em `%APPDATA%\Terraveu-Godot`. As provas usam pasta temporária. Para isolar tudo, aponte `APPDATA` para outra pasta antes de rodar e copie os templates para lá.
 - **Medir desempenho com outra coisa aberta:** os números saem errados. O arquivo `_MEDINDO.txt`, na pasta acima do projeto, segura os outros testes enquanto existir.
 
-## O que precisa ser transferido
+## O que não vem no clone
 
-- **A branch `hualter/godot-1.61`.** Ela só existe no computador do Hualter; nada foi enviado ao GitHub. Contém a 1.61.0 do original (`8fc1906`) e tudo o que é preciso para refazer o resto. São cerca de 45 MB de Git.
-- **Nada mais é obrigatório.** `gerado/`, a DLL e o executável saem do pipeline.
+Nada do que falta impede de montar o jogo:
 
-Opcional:
-
-- O executável já provado, em `terraveu-previas/godot-alpha-0.2.0`, para comparar.
-- O executável do original, em Electron, só para repetir a comparação de desempenho: `medir-alfa.mjs` o lê da variável `TERRAVEU_EXE`.
-
-**Antes de enviar a branch:** 21 commits antigos têm o e-mail pessoal do Hualter como autor. É preciso trocar a autoria primeiro, o que muda os números dos commits citados nestes documentos.
+- **`gerado/`, `nucleo.dll` e o executável** saem do pipeline.
+- **O executável já provado e as capturas** estão no computador do Hualter, em `terraveu-previas/godot-alpha-0.2.0`. Não foram publicados.
+- **O executável do original, em Electron,** serve só para repetir a comparação de desempenho: `medir-alfa.mjs` o lê da variável `TERRAVEU_EXE`.
 
 ## Limites do que foi testado
 

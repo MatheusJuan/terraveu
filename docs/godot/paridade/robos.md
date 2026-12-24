@@ -16,7 +16,7 @@ Os cenários e os números esperados são os de `teste-robos.mjs` e `teste-ofici
 
 O resultado é a última linha, `robôs: N provas, 0 falhas`, e o código de saída.
 
-Tudo foi repetido com o `Blocar.por` da frente mundo (`19c2658`). `provas/ensaio_por.gd` só entra se ele estiver vazio.
+Tudo foi repetido com o `Blocar.por` da frente mundo (`5ad16c4`). `provas/ensaio_por.gd` só entra se ele estiver vazio.
 
 ## Itens
 

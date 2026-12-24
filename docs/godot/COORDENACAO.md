@@ -35,9 +35,9 @@ Pedido de Hualter, 24/12/2026, 01h53; prazo 7h30 a 8h. Regras no [CONTRATO.md](C
 - 02h45: junção 0 (ar, veu, magia, robos, oficios, jogador): 78 scripts compilam. `base.gd` e `J.R/OP/cursor/foto` prontos. Junta-se com `bash godot/ferramentas/juntar.sh <frentes>`, depois `node godot/jogador/dados.mjs`.
 - 02h50: na cena final, `Partes.cam = <Camera3D>`; `Corpo_.camera(dt)` conduz a câmera; menu entra por `Corpo_.cameraLivre`. A tela lê `Corpo_.ceu/dano/luzMao/preto`; campo de visão em `Corpo_.fov`. `Ar.fecha(dt)` depois de `Desenho.fim_do_quadro()`. Ícones: `node godot/corpo/icones.mjs` (abre Edge). A sessão mundo só começou às 2h50: estava presa medindo a POC.
 - **Medidas da POC descartadas:** a cena "campina com as seis criaturas", a tabela de uso a 60 quadros e o "1,2 a 1,8 vez". O lado do Electron desenhava duas criaturas em dobro. Valem só campina, água e magma, câmera parada: Godot de 1,2 a 1,7 vez. Falta medir andando. Não citar as outras ao Hualter.
-- 02h55: junção com jogador (`3b7aabc`), veu e magia: 94 scripts, zero erro, sete frentes ligadas. Cena principal escrita: `cenas/alfa.tscn` + `base/alfa.gd`, salvando em `%APPDATA%/Terraveu-Godot-Alfa`. Abrir: `node godot/ferramentas/abrir-godot.mjs cenas/alfa.tscn -- --direto --teste --quadros=120`. Só falta `Blocar.gerador(semente, geração, protege)` e `Blocar.por`, da frente mundo, para o primeiro teste.
+- 02h55: junção com jogador (`16cd3ba`), veu e magia: 94 scripts, zero erro, sete frentes ligadas. Cena principal escrita: `cenas/alfa.tscn` + `base/alfa.gd`, salvando em `%APPDATA%/Terraveu-Godot-Alfa`. Abrir: `node godot/ferramentas/abrir-godot.mjs cenas/alfa.tscn -- --direto --teste --quadros=120`. Só falta `Blocar.gerador(semente, geração, protege)` e `Blocar.por`, da frente mundo, para o primeiro teste.
 - 02h55: **a alfa abriu**: 105 scripts, 60 quadros a 33 FPS na Baixa, com terreno PROVISÓRIO (recorte da POC, em `Blocar.Recorte`). Quando a frente mundo entregar `blocar.gd`, ficar com o dela. Frentes sem `liga()` ainda: Vida, Ar, Oficios, Fazenda, Mercado.
-- 03h05: juntos mundo (`2448f6c`, ainda no recorte da semente 100; C++ a caminho) e ar completo. **Antes de qualquer push futuro:** `102dc62` (magia) e `df9ecb6` (jogador) saíram com o e-mail pessoal; reescrever a autoria primeiro.
+- 03h05: juntos mundo (`793a641`, ainda no recorte da semente 100; C++ a caminho) e ar completo.
 - 03h08: 120 scripts, zero erro, oito frentes juntas. `provas/jogador_alfa.gd` joga pela cena, sem janela: criar, andar, pular, quebrar, recolher, colocar, salvar, reabrir: 16 de 16. Rodar a cada junção. O programa cai DEPOIS de fechar (segfault na saída); a investigar.
 - 03h20: juntas as nove com telas e HUD. Emendas achadas pela cena, que as provas de cada frente não viam: criaturas entravam fora do mundo da Tela (`Boneco.raiz`), câmera procurada na janela errada (`Partes.camera()`), pássaros e fogo desenhados duas vezes, frentes desenhando no menu sem jogador.
 - 03h35: **mundo nativo em C++ na alfa**, qualquer semente. Som, telas dos ofícios e cenários do menu também.
@@ -51,7 +51,6 @@ Pedido de Hualter, 24/12/2026, 01h53; prazo 7h30 a 8h. Regras no [CONTRATO.md](C
 - Defeitos que só a cena mostrou nesta hora: renascer congelava o jogo (o terreno só avisava "pronto" uma vez); duas teclas no mesmo instante chegavam em dobro e ligavam o jetpack; mochila abre em 230 a 350 ms com a máquina ocupada (com a tela).
 - `/tmp/janela.sh <candidata> <media|baixa|nada> <voltas> "<nome da foto> <opções>"...` abre a janela exclusiva (`_MEDINDO.txt`) para prova, fotos e medida.
 - 04h47: até aqui a prova geral dizia "certo" para os quatro chefes sem que todos lutassem: o Urso nem acordava (não há toca perto do começo do mundo 100) e o Sandworm e a Fênix ainda estavam chegando. Agora ela leva o jogador à toca e ao sino, e só passa se cada chefe existir, mudar de estado e perder vida. Os quatro passam.
-- **E-mail:** o Git desta máquina grava com o pessoal por padrão, e 17 commits desta branch saíram assim. Quem grava fora do `juntar.sh` precisa exportar o `noreply`. Nada foi enviado; a autoria tem de ser reescrita antes de qualquer push, com as frentes paradas.
 - 04h57: **segunda candidata validada** (`c0457`): 175 scripts, zero erro; prova geral certa nas seis partes, com os quatro chefes lutando; jogador pela cena 3 de 3; executável 30 de 30. Matriz: 160 iguais, 40 parciais, 2 faltando. Duas falhas no caminho eram das provas: mirar num trevo, que não solta nada, e tentar pôr uma lasca, que não é bloco. Autorizado ao ar: sombra de árvore na Alta e filtros da chuva e do vento, para as 5h30.
 - 05h35: **terceira candidata validada** (`c0535`): 180 scripts, zero erro; prova geral certa; executável 31 de 31 em três mundos. Matriz: 177 iguais, 28 parciais, 0 faltando. Medida com a máquina parada (três voltas na Média, duas na Baixa) no `RELATORIO.md`; a das 3h55 foi descartada, com a máquina ocupada. Os mundos de teste foram movidos para `saves-de-prova-24-12`, na cópia privada do aplicativo. Conflito em `som.gd`: ficou a versão da tela, com o vento corrigido em 1,8 dB pela prova do ar.
 - 05h41: **quarta candidata validada** (`c0541`), sobre a terceira: sons a 48 kHz (o vento bate com o navegador até 0,1 dB), viagem que abre com os nove pedaços de perto e relevo distante sem pedido em curso, como no original. Prova geral certa; executável 31 de 31 em dois mundos. A medida de desempenho do relatório é da `c0515`; só mudaram som, vídeo, telas e a regra da carga depois dela.
@@ -59,7 +58,7 @@ Pedido de Hualter, 24/12/2026, 01h53; prazo 7h30 a 8h. Regras no [CONTRATO.md](C
 
 ## Porte da 1.61.0 (pedido de 24/12, 8h37)
 
-Integração em `terraveu-godot-161`, branch `hualter/godot-1.61`: a alfa com os raios de sol (`3835d45`) mais o `src/` do Marmota em `8fc1906`. A alfa e a prévia dos raios não recebem nada daqui.
+Integração em `terraveu-godot-161`, branch `hualter/godot-1.61`: a alfa com os raios de sol (`840fc04`) mais o `src/` do Marmota em `8fc1906`. A alfa e a prévia dos raios não recebem nada daqui.
 
 | Módulo | Branch, na pasta da frente | Sessão |
 |---|---|---|
@@ -76,11 +75,11 @@ Integração em `terraveu-godot-161`, branch `hualter/godot-1.61`: a alfa com os
 - **Versão (decisão do Hualter, 8h40):** a edição Godot é Alpha 0.2.0, com numeração própria: `project.godot`, `export_presets.cfg`, `godot/CHANGELOG.md` e o menu. `Dados.VERSAO` continua saindo do `CHANGELOG.md` da raiz (1.61.0): é a origem do acervo, vai no campo `jogo` dos saves e na checagem de importação. Mundos desta edição em `%APPDATA%/Terraveu-Godot`; as pastas `Terraveu-Godot-Alfa` e `Terraveu-Godot-Previa` ficam como estão.
 - **Visual dos raios aprovado pelo Hualter às 9h11.** Otimização não pode mudar a imagem: `lado-sol.mjs --isola` antes e depois.
 - **Prioridade:** fechar a paridade de todas as mecânicas, sem função nova; depois desempenho e estabilidade.
-- 10h26: seis frentes juntas em `ec3575e`; 194 scripts, zero erro. Branch da tela: `hualter/godot-161-tela-parciais`.
+- 10h26: seis frentes juntas em `ae363af`; 194 scripts, zero erro. Branch da tela: `hualter/godot-161-tela-parciais`.
 - **Junção:** "o mais novo vence" trouxe texturas, modelos e cenas do menu antigos três vezes. Agora texturas vêm sempre da ar, som e tela da tela, e a DLL, os modelos, as cenas e as tabelas são refeitos em `juntar.sh`.
 - **Medida:** até as 9h30 a bancada deixava a resolução do Godot cair sozinha; os números de 1080p de antes não valem. Agora ela é fixa e conta processador e placa por passe. O original precisa de `TERRAVEU_EXE`.
 - **Chão:** `Nativo.repartir()` separa as faces por direção; `Terreno._vira()` mostra só as que podem estar de frente. Quem procurava o nó `sol` do chunk acha `sombra`, `sol0` a `sol5` e `vaz`.
 - 10h44: aviso do Godot na tela do Hualter, por prova chamada errada. `vez.mjs` recusa. Causa e evidência em `ALPHA-0.2.0.md`.
-- **Alpha 0.2.0:** executável do commit `3331975`, entregue em `terraveu-previas/godot-alpha-0.2.0`.
-- **E-mail, contagem de agora:** 21 commits com o pessoal: os 17 da madrugada e quatro da frente véu de hoje (`9ec3070`, `e2ec6a0`, `c02a037`, `cd83678`). Trocar a autoria antes de qualquer envio.
+- **Alpha 0.2.0:** executável do commit `fb5bf83`, entregue em `terraveu-previas/godot-alpha-0.2.0`.
+- **12h14, envio autorizado pelo Hualter:** `hualter/godot-1.61` no GitHub, branch separada, sem merge na `main`. A autoria dos commits foi acertada antes, então os hashes daqui são os públicos.
 - **Outro computador:** [INSTALAR.md](INSTALAR.md). `pipeline.mjs` vai do clone limpo ao executável; testado num clone com `APPDATA` isolado, 36 de 36.

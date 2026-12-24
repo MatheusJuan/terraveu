@@ -1,8 +1,10 @@
 # Terravéu, edição Godot, Alpha 0.2.0
 
-Candidata de 24/12/2026. Traz para o Godot tudo o que o Marmota mudou da 1.57.0 (`150dabf`) à 1.61.0 (`8fc1906`), sobre a versão com os raios de sol. Nada foi publicado. A `main`, as branches do Marmota, o HTML, os mundos de quem joga e as candidatas anteriores não foram tocados.
+Candidata de 24/12/2026. Traz para o Godot tudo o que o Marmota mudou da 1.57.0 (`150dabf`) à 1.61.0 (`8fc1906`), sobre a versão com os raios de sol. O código está na branch `hualter/godot-1.61`, separada da `main`; o executável e as capturas não foram publicados. A `main`, as branches do Marmota, o HTML, os mundos de quem joga e as candidatas anteriores não foram tocados.
 
 ## Para abrir
+
+Para montar a partir do código: [INSTALAR.md](INSTALAR.md). O que segue é para quem recebeu a pasta da entrega.
 
 `executavel\Terraveu-Godot-Alpha-0.2.0.exe`, com os três arquivos da pasta juntos. O Windows pode avisar que o programa não é assinado.
 
@@ -31,7 +33,7 @@ Parciais que podem ser notados:
 
 ## Desempenho
 
-Intel UHD deste computador, máquina reservada, sem trava de vídeo, resolução fixa, uma volta de oito segundos por cena. "Original" é o executável 1.56.0: não há executável da 1.61.0 para comparar. "Raios" é a prévia anterior (`3835d45`). Entre parênteses, o P99: 99% dos quadros saem em até esse tempo.
+Intel UHD deste computador, máquina reservada, sem trava de vídeo, resolução fixa, uma volta de oito segundos por cena. "Original" é o executável 1.56.0: não há executável da 1.61.0 para comparar. "Raios" é a prévia anterior (`840fc04`). Entre parênteses, o P99: 99% dos quadros saem em até esse tempo.
 
 ### Quadros por segundo e P99
 
@@ -158,4 +160,4 @@ A prova dos blocos e do trilho é `prova-alfa.mjs --blocos=<pasta>`, numa cópia
 6. As paisagens da 1.61, fotografadas pelo executável entregue.
 7. Picos, dunas e geada, original e Godot, com o código final.
 
-A captura 1 foi refeita com o código final. A 2 é da frente de imagem, antes da junção final. O executável saiu do commit `3331975`; os commits seguintes mudam só ferramentas de teste e documentos.
+A captura 1 foi refeita com o código final. A 2 é da frente de imagem, antes da junção final. O executável saiu do commit `fb5bf83`; os commits seguintes mudam só ferramentas de teste e documentos.

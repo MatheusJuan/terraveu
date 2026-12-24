@@ -1,6 +1,6 @@
 # Raios de sol no Godot: o que faltava e o que mudou
 
-Prévia de 24/12/2026, separada da candidata `ca1b9c7`, que continua como estava. Base de comparação: Three.js 1.57.0, mesma semente, posição, câmera, hora e qualidade.
+Prévia de 24/12/2026, separada da candidata `d7caf12`, que continua como estava. Base de comparação: Three.js 1.57.0, mesma semente, posição, câmera, hora e qualidade.
 
 ## O que estava errado
 

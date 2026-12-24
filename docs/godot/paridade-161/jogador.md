@@ -18,11 +18,11 @@ Original: `git diff 150dabf..8fc1906 -- src/jogo.js src/nucleo.js`. Porte: `godo
 
 Prova inteira sobre os dados da 1.61: 17 grupos, nenhuma diferença acima da tolerância e nenhum erro de script fora de `tela/`. A prova geral não monta a página, então `Tela_` reclama disso no log; esses erros não contam.
 
-**Pela cena,** na integração `0d79f11`, com as seis frentes juntas: criar, andar, quebrar, colocar, golpear, deitar trilho, salvar, reabrir, morrer e renascer, em duas sementes; 900 quadros ao acaso; uma partida curta com 14 tarefas. Nenhum erro de script, e agora as provas reprovam se houver um. O machado de pedra acertou 0,65 s depois do clique; a conta do original dá 0,644 s, e a diferença é de um quadro.
+**Pela cena,** na integração `3a11096`, com as seis frentes juntas: criar, andar, quebrar, colocar, golpear, deitar trilho, salvar, reabrir, morrer e renascer, em duas sementes; 900 quadros ao acaso; uma partida curta com 14 tarefas. Nenhum erro de script, e agora as provas reprovam se houver um. O machado de pedra acertou 0,65 s depois do clique; a conta do original dá 0,644 s, e a diferença é de um quadro.
 
 ## Partida longa com a 1.61 inteira
 
-Na integração `94fa3da`, com tudo refeito pelo `pipeline.mjs`, sem janela. Uma sessão contínua de 5 minutos, quatro partes de 100 s com as 16 tarefas e três ciclos de 95 s, em oito sementes: 16 minutos e meio.
+Na integração `bbff57e`, com tudo refeito pelo `pipeline.mjs`, sem janela. Uma sessão contínua de 5 minutos, quatro partes de 100 s com as 16 tarefas e três ciclos de 95 s, em oito sementes: 16 minutos e meio.
 
 - **Quedas e erros de script:** nenhum. Todas fecharam sozinhas; o código 139 não apareceu.
 - **Mundo:** nada se perdeu ao salvar, reabrir e passar pelo menu.

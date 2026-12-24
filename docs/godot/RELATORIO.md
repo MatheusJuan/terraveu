@@ -60,5 +60,4 @@ O Godot faz de 1,5 a 1,7 vez os quadros do original na Média e cerca do dobro n
 
 ## Antes de qualquer publicação
 
-- Alguns commits locais saíram com o e-mail pessoal, porque é o padrão do Git desta máquina. A autoria precisa ser reescrita antes de um push.
 - Continuam pendentes os direitos da música, da logo e de 39 ícones.
