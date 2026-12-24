@@ -174,9 +174,7 @@ static func foto() -> void:
 	var L: int = 3840 if res is String else int(base.x * res)
 	var tam := Vector2i(L, roundi(float(L) * base.y / base.x))
 	# A mesma cena no tamanho pedido, e os ajustes por cima, numa janela só para isso.
-	tela.mundo.size = tam
-	tela._ldr.size = tam
-	tela._nuvens.size = Vector2i((Vector2(tam) / 3.0).ceil())
+	tela.tamanho(tam)
 	var v := SubViewport.new()
 	v.size = tam
 	v.render_target_update_mode = SubViewport.UPDATE_ALWAYS

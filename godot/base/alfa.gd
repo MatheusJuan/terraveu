@@ -31,6 +31,10 @@ func _ready() -> void:
 	if op.has("relato"):
 		Entrada.solto = true
 		add_child(load("res://roteiros/relato.gd").new())
+	if op.has("sol"):
+		var l: Node = load("res://roteiros/lado_sol.gd").new()
+		l.cena = self
+		return add_child(l)
 	if op.has("bancada"):
 		var b: Node = load("res://roteiros/bancada_alfa.gd").new()
 		b.cena = self

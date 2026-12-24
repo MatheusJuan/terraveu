@@ -28,6 +28,7 @@ class Grupo:
 		no.visible = false
 		if mao: no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pai.add_child(no)
+		if not mao: MapaSol.espelha(no)
 
 static var _pai: Node
 static var _mat := {}

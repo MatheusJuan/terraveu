@@ -266,8 +266,10 @@ func _instala(r: Dictionary) -> void:
 			i.name = n
 			q.no.add_child(i)
 		add_child(q.no)
+		for n in ["sol"] + PLANTAS: MapaSol.espelha(q.no.get_node(n), true)
 	var malhas: Array = _monta(r.r) if _sem_placa else r.malhas
 	for i in 6: q.no.get_child(i).mesh = malhas[i]
+	for n in ["sol"] + PLANTAS: MapaSol.refaz(q.no.get_node(n))
 	_mostra(q)
 
 # No jogo, planta e árvore só entram no mapa de sombra com mais de seis tapas: Alta e Ultra.
@@ -277,7 +279,11 @@ static func sombra_das_plantas() -> bool: return Tela.QUAL.get(J.OP.qual, Tela.Q
 func mudar_qualidade(nova_dist: int, com_mato: bool, longe: float) -> void:
 	alcance = longe
 	var modo := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra_das_plantas() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for q: Mundo.Chunk in mundo.c.values(): if q.no: for n in PLANTAS: q.no.get_node(n).cast_shadow = modo
+	for q: Mundo.Chunk in mundo.c.values():
+		if not q.no: continue
+		for n in PLANTAS:
+			q.no.get_node(n).cast_shadow = modo
+			MapaSol.refaz(q.no.get_node(n))
 	if com_mato != mato:
 		for q: Mundo.Chunk in mundo.c.values(): q.suja = true
 	mato = com_mato
