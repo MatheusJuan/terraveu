@@ -39,8 +39,6 @@ static func liga() -> void:
 	Frentes.nova({"nome": "robos", "tick": tick, "desenhar": desenhar, "usar": usar, "tela": tela, "aoMudar": aoMudar, "guardar": guardar, "abrir": abrir})
 
 # ---------- pequenas ----------
-# J.R e J.OP: o que no original mora fora do J. Enquanto não existirem no estado, devolve null.
-static func doJogo(n: String): return (load("res://base/estado.gd") as Script).get(n)
 static func problema(est) -> bool: return RO_ESTADOS.has(est) and RO_ESTADOS[est].size() > 4 and RO_ESTADOS[est][4] == 1
 static func deChave(k: String) -> Array: return Array(k.split(",")).map(func(v): return int(v))
 static func chaveDe(x, y, z) -> String: return "%d,%d,%d" % [x, y, z]

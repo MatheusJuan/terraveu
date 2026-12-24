@@ -113,10 +113,8 @@ static func RO_farol() -> void:
 				d = q
 				m = r
 	if m:
-		var R = Robos.doJogo("R")
-		if R is Dictionary:
-			R.uMao = maxf(R.get("uMao", 0.0), Robos.RO_T(m).get("farol", 1.0))
-			R.uMaoP = m.p + Vector3(0, .4, 0)
+		J.R.uMao = maxf(J.R.get("uMao", 0.0), Robos.RO_T(m).get("farol", 1.0))
+		J.R.uMaoP = m.p + Vector3(0, .4, 0)
 static func RO_desenharTiros() -> void:
 	for s in Robos.tiros:
 		var a: Vector3 = s.m.p + Vector3(0, s.m.h * .5, 0)

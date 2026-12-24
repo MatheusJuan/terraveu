@@ -1,0 +1,120 @@
+extends Node
+# Percurso pelas telas dentro da cena de verdade, com foto de cada passo.  Roda com a cena:  node godot/ferramentas/telas-jogo.mjs [passos]
+# Entra na cena principal como filho e aperta as mesmas teclas e botões de quem joga.
+var pasta := "res://gerado/provas/tela/jogo/"
+var tempos := []
+func _ready() -> void: _vai.call_deferred()
+func foto(n: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(pasta + n + ".png")
+	print("foto ", n, " · estado ", J.estado, " · ", Engine.get_frames_per_second(), " fps")
+func quadros(n: int) -> void: for i in n: await get_tree().process_frame
+func tecla(k: Key, segura := false) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = k
+	e.keycode = k
+	e.pressed = true
+	Input.parse_input_event(e)
+	if segura: return
+	await get_tree().process_frame
+	solta(k)
+func solta(k: Key) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = k
+	e.keycode = k
+	Input.parse_input_event(e)
+func clica(s: String) -> void:
+	var p := Tela_.pagina
+	var e := p.q(s)
+	if not e or Pagina._some(e):
+		print("NÃO ACHEI ", s)
+		return
+	var r := p.retangulo(e)
+	for a in [true, false]:
+		var m := InputEventMouseButton.new()
+		m.button_index = MOUSE_BUTTON_LEFT
+		m.pressed = a
+		m.position = r.get_center()
+		m.global_position = m.position
+		Input.parse_input_event(m)
+		await get_tree().process_frame
+func mede(n: String, f: Callable) -> void:
+	var t := Time.get_ticks_usec()
+	f.call()
+	Tela_.pagina.atualizar()
+	print("%s abriu em %.0f ms" % [n, (Time.get_ticks_usec() - t) / 1000.0])
+	Tela_.fecharTela()
+	Tela_.pagina.atualizar()
+func _vai() -> void:
+	DirAccess.make_dir_recursive_absolute(pasta)
+	await quadros(30)
+	await foto("01-menu")
+	await clica("#inicio [data-ir=opcoes]")
+	await quadros(20)
+	await foto("02-opcoes")
+	await clica("#opcoes [data-faz=voltar]")
+	await quadros(5)
+	await clica("#inicio [data-ir=mundos]")
+	await quadros(5)
+	await clica("#mundos [data-ir=novo]")
+	await quadros(20)
+	await foto("03-novo")
+	await clica("#novo form .forte")
+	await quadros(10)
+	await foto("04-carga")
+	for i in 1500:
+		await get_tree().process_frame
+		if J.pronto: break
+	print("mundo pronto: ", J.pronto, " estado ", J.estado)
+	await quadros(60)
+	await foto("05-abertura")
+	await clica("#acordar")
+	await quadros(90)
+	await foto("06-jogo")
+	for k in [["tabua", 32], ["pedra", 40], ["carvao", 12], ["ferro_bruto", 5], ["lanterna", 3], ["carne_assada", 4]]: Itens.guardar(J.j.inv, Itens.novo(k[0], k[1]))
+	await tecla(KEY_E)
+	await quadros(40)
+	await foto("07-mochila")
+	await clica("#tela [data-aba=talentos]")
+	await quadros(20)
+	await foto("08-talentos")
+	await tecla(KEY_E)
+	await quadros(10)
+	await tecla(KEY_M)
+	await quadros(40)
+	await foto("09-mapa")
+	await tecla(KEY_J)
+	await quadros(40)
+	await foto("10-diario")
+	await tecla(KEY_ESCAPE)
+	await quadros(10)
+	await tecla(KEY_TAB, true)
+	await quadros(20)
+	await foto("11-roda")
+	solta(KEY_TAB)
+	await quadros(10)
+	await tecla(KEY_ESCAPE)
+	await quadros(20)
+	await foto("12-pausa")
+	Tela_.estado("jogo")
+	for i in 2:
+		mede("mochila", func(): Tela_.abrirTela("mao"))
+		mede("diário", func(): Tela_.abrirTela("diario"))
+	var soma := {"hud": 0, "bussola": 0, "minimapa": 0, "pagina": 0}
+	for i in 60:
+		J.j.yaw += .03
+		var t := Time.get_ticks_usec()
+		Tela_.hud()
+		soma.hud += Time.get_ticks_usec() - t
+		t = Time.get_ticks_usec()
+		Tela_.bussola()
+		soma.bussola += Time.get_ticks_usec() - t
+		t = Time.get_ticks_usec()
+		Tela_.minimapa()
+		soma.minimapa += Time.get_ticks_usec() - t
+		t = Time.get_ticks_usec()
+		Tela_.pagina.atualizar()
+		soma.pagina += Time.get_ticks_usec() - t
+	for k in soma: print("%s: %.2f ms por quadro" % [k, soma[k] / 60000.0])
+	print("FALTAS: ", ", ".join(Falta.vistas.keys()))
+	get_tree().quit()
