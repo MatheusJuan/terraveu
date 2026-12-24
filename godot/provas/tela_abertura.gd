@@ -214,7 +214,4 @@ func _vai() -> void:
 			await foto("menu-troca")
 	diz(vistas.size() == 7, "%d regiões diferentes no menu" % vistas.size())
 	print("FALTAS: ", ", ".join(Falta.vistas.keys()))
-	await clica("#inicio [data-faz=fechar]")
-	await quadros(30)
-	print("  ERRO   Sair do jogo não fechou")
-	get_tree().quit()
+	p.clicar(p.q("#inicio [data-faz=fechar]")) # Sair do jogo; quem confere a saída é tela_sai.gd

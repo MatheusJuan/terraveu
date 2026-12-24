@@ -18,6 +18,7 @@ Original: `src/pagina.html`, as telas de `src/jogo.js`, `src/foto.js`, `src/pers
 | Sons | `node godot/ferramentas/vez.mjs leve provas/som.gd` |
 | Tempo de abrir cada tela | `node godot/ferramentas/vez.mjs leve provas/tela_tempo.gd` |
 | Percurso por todas as telas dentro do jogo, com foto | `JANELA=1280x720 PROVA=tela_jogo_cena.gd node godot/ferramentas/vez.mjs tela "node godot/ferramentas/telas-foto.mjs --teste"` |
+| Fechar sem cair, direto do menu, pelo botão e depois de jogar (código de saída 0) | `PROVA=tela_sai.gd node godot/ferramentas/vez.mjs tela "node godot/ferramentas/telas-foto.mjs menu"` (ou `botao`, `mundo`) |
 | Abertura sem atalho, teclado, busca, placa, morte, viagem, volta ao menu, reabrir, cenários e som medido, com o volume geral mudo | `JANELA=1280x720 PROVA=tela_abertura_cena.gd node godot/ferramentas/vez.mjs tela "node godot/ferramentas/telas-foto.mjs"` |
 
 - **Traçado:** 34 telas em 1280 × 720 e 1920 × 1080. 19.896 de 19.914 caixas e textos a até 1,6 px do que o Edge mede. Sobram 18, e nenhuma se vê: 12 são quebras de linha (`<br>`), que aqui não têm caixa, e 6 são textos de duas linhas em que a prova soma o espaço do fim. Largura de texto: erro médio de 0,04 px em 384 medidas.

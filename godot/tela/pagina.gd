@@ -91,8 +91,7 @@ func _exit_tree() -> void:
 			Foto.grav.espera()
 			Foto.grav = null
 		Tela_.pagina = null
-		CenaMenu._pula = Callable() # guardam elementos da página
-		CenaMenu._voo = Callable()
+		CenaMenu.larga()
 		Tela_.marcas.clear()
 		Cartografia._tex = null
 		Som.desmonta()
