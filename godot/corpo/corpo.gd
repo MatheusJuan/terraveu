@@ -129,6 +129,16 @@ static func poseGolpe(f: String, p: float) -> Dictionary:
 		o[e] = 0.0 if p <= 0 or p >= 1 else a * _s(p / .25) if p < .25 else a + (b - a) * pow((p - .25) / .3, 1.6) if p < .55 else b * (1 - _s((p - .55) / .45))
 	return o
 static func _s(x: float) -> float: return x * x * (3 - 2 * x)
+# Movimentos de ataque: arma até `antes`, chega em `fim` e volta. a é J.atq; p, o instante de 0 a 1, que o rastro também pede para trás.
+static func poseAtaque(a: Dictionary, p: float) -> Dictionary:
+	Partes.carregar()
+	var g: Array = Partes.info.MOVIMENTOS[a.tipo]
+	var o := {}
+	for e in ["x", "y", "z", "rx", "ry", "rz"]:
+		var u := float(g[0].get(e, 0))
+		var v := float(g[1].get(e, 0))
+		o[e] = 0.0 if p <= 0 or p >= 1 else u * _s(p / a.antes) if p < a.antes else u + (v - u) * ((p - a.antes) / (a.fim - a.antes)) ** 2 if p < a.fim else v * (1 - _s((p - a.fim) / (1 - a.fim)))
+	return o
 static func tinta(h: String) -> Vector3: return Gente.quad(h)
 static func corModo() -> Vector3:
 	Partes.carregar()
@@ -175,6 +185,18 @@ static func pecaItem(k: String, base: Transform3D, l: Vector3, naMao := false, a
 		var lado: int = bl(it.bloco).tex[1]
 		p.call(0, -.17, 0, .8, .34, .8, 0, Vector3.ONE, {"lado": lado, "redondo": .02})
 		if k.begins_with("escada_"): p.call(.2, .17, 0, .4, .34, .8, 0, Vector3.ONE, {"lado": lado, "redondo": .02})
+	elif k == "trilho":
+		for x in [-.27, 0, .27]: p.call(x, -.06, 0, .14, .08, .7, 0, tinta("#7d553c"))
+		for z in [-.22, .22]: p.call(0, .02, z, .82, .08, .08, 0, tinta("#4a4350"), {"brilho": .1})
+	elif k == "vagonete":
+		var ferro := tinta("#4a4350")
+		var escuro := tinta("#2a2632")
+		p.call(0, .02, 0, .64, .36, .46, 0, tinta("#7d553c"), {"redondo": .02})
+		for x in [-.22, .22]: p.call(x, .02, 0, .08, .38, .5, 0, ferro)
+		p.call(0, .22, 0, .72, .07, .54, 0, ferro)
+		for x in [-.22, .22]:
+			for z in [-.27, .27]: p.call(x, -.22, z, .18, .18, .08, 0, escuro, {"redondo": .5})
+		for q in [[-.16, .05], [.08, -.08], [.2, .1]]: p.call(q[0], .29, q[1], .2, .16, .2, 0, escuro, {"redondo": .6})
 	elif k == "cerca":
 		for x in [-.28, .28]: p.call(x, 0, 0, .16, .8, .16, 0, cabo)
 		for y in [.18, -.1]: p.call(0, y, 0, .62, .1, .08, 0, cabo)
@@ -337,6 +359,7 @@ static func desenharPecas(dt: float):
 	if vistaAtual(): desenharViajante(tempo, s, dt)
 	elif not J.dorme: Maos.desenharMaos(tempo, s)
 # O jogador local: copia o que importa do jogo para um estado simples.
+# O original também passa forcaDoGolpe(J.atq), mas não usa: em terceira pessoa o corpo segue só J.golpe.
 static func desenharViajante(tempo: float, s, dt: float) -> void:
 	var j = J.j
 	if (J.recuo if J.recuo != null else 4.0) < .8: return

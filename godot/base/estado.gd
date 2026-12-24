@@ -3,6 +3,7 @@ class_name J
 
 static var alvo
 static var alvoMob
+static var atq
 static var aveC
 static var barcos = []
 static var bau
