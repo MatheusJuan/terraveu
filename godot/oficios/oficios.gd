@@ -135,7 +135,7 @@ static func letreiros() -> void:
 			e.est("left", "%.2f%%" % r[i][1].x)
 			e.est("top", "%.2f%%" % r[i][1].y)
 		i += 1
-static func _camera() -> Camera3D: return (Engine.get_main_loop() as SceneTree).root.get_camera_3d()
+static func _camera() -> Camera3D: return Partes.camera() # a da Tela fica num SubViewport
 
 # ---------- clima ----------
 # 3 é a Geada e 4 os Picos (neva); 2 são as Dunas (não chove).

@@ -41,7 +41,7 @@ static func OF_atualizaPesquisa(ja := false) -> void:
 	var n: int = Itens.contar(J.j.inv, "registro_automato")
 	var o := Oficina.o
 	RoTela.poe(RoTela.q(".pesquisa .topo-tela span"), "%d registro%s na mochila: cada um termina um projeto na hora" % [n, "s" if n > 1 else ""] if n else "O estudo segue sozinho enquanto você joga")
-	for a in RoTela.pagina().todos(".of-proj"):
+	for a in RoTela.todos(".of-proj"):
 		var t: String = a.dado("t")
 		var v := Oficina.OF_ver(k, t)
 		var antes = OfRegras.OF_antes(t)
@@ -165,4 +165,4 @@ static func OF_telaNome(r: Dictionary) -> void:
 		ev.impede = true
 		if r.get("com"): Oficina.OF_batiza(r, RoTela.q("#nomeRobo").valor)
 		_sai())
-	if RoTela.pagina().has_method("focar"): RoTela.pagina().focar(RoTela.q("#nomeRobo"))
+	RoTela.pagina().focar(RoTela.q("#nomeRobo"))

@@ -76,3 +76,10 @@ if (aqui && process.argv[2] === 'tarefas') {
     const mapa = []; for (let y = -8; y <= 6; y++) for (let z = -12; z <= 12; z++) for (let x = -12; x <= 12; x++) mapa.push(J.m.get(X + x, Y + y, Z + z)); sai[n] = { t: +t.toFixed(2), l, mapa, baus: [...J.cont].map(([k, c]) => [k, c.slots]) }; console.log(n, t.toFixed(1) + ' s', l.length, 'tarefas'); }
   gravar('provas/robos/tarefas.json', JSON.stringify(sai)); process.exit(0);
 }
+// Onde cai o registro de autômato: os lugares do gerador e a resposta do jogo para o baú certo e para os vizinhos dele. node godot/ferramentas/fichas-robos.mjs lugares
+if (aqui && process.argv[2] === 'lugares') {
+  const { abrirJogo, gravar } = await import('./comum.mjs'), T = await abrirJogo(); T.mundo(2024, { gen: 4 }); const g = T.J.g, em = T.avalia('OF_lugarDe'), p = [], l = [], so = (o, ...k) => Object.fromEntries(k.map(q => [q, o[q]]));
+  for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { for (const s of g.estruturasPerto(i * 128, j * 128)) if (s.tipo === 'ruina') p.push([s.x - 2, s.h + 1, s.z - 2]); for (const m of g.minasPerto(i * 96, j * 96)) for (const s of m.seg) if (s.fim) p.push([s.x + s.dx * s.n, m.y + (s.sobe || 0), s.z + s.dz * s.n]); for (const s of g.cavernasPerto(i * 176, j * 176)) if (s.tipo === 'vila') p.push([s.x, s.y + 1, s.z - 17], [s.x + 17, s.y + 20, s.z + 17], [s.x + 18, s.y + 1, s.z]); }
+  const vistos = new Set(); for (const q of p) for (const d of [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, -1]]) { const [x, y, z] = q.map((v, i) => v + d[i]), k = [x, y, z].join(); if (vistos.has(k)) continue; vistos.add(k); l.push({ p: [x, y, z], r: em(g, x, y, z), e: g.estruturasPerto(x, z).map(s => so(s, 'tipo', 'x', 'h', 'z')), m: g.minasPerto(x, z).map(m => ({ y: m.y, seg: m.seg.map(s => so(s, 'x', 'z', 'dx', 'dz', 'n', 'fim', 'sobe')) })), c: g.cavernasPerto(x, z).map(s => so(s, 'tipo', 'x', 'y', 'z')) }); }
+  gravar('provas/robos/lugares.json', JSON.stringify(l)); console.log(l.length, 'pontos:', JSON.stringify(l.reduce((o, q) => (o[q.r] = (o[q.r] || 0) + 1, o), {}))); process.exit(0);
+}

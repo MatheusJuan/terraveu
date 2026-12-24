@@ -45,6 +45,7 @@ class Chao:
 		return {"h": h, "bio": finge if finge else Regiao.bioma(x, z), "poca": true}
 
 var terreno: Terreno
+var _nivel := ""
 func _abre_mundo() -> void:
 	Regiao.carregar()
 	Blocos.carregar()
@@ -61,6 +62,16 @@ func _abre_mundo() -> void:
 
 func _no_mundo(c: Dictionary) -> void:
 	terreno.visible = true
+	var nivel: String = c.get("qual", "media")
+	if nivel != _nivel:
+		_nivel = nivel
+		J.OP.qual = nivel
+		var q := tela.qualidade(nivel, 7)
+		tela._escala_cheia = 0.0
+		tela.escala = 1.0
+		tela.ajustar()
+		Malhas.preparar(q.relevo, q.ssr)
+		terreno.mudar_qualidade(7, q.mato, q.longe)
 	tela.camera.position = _v(c.p)
 	tela.camera.rotation = Vector3(c.olhar, c.giro, 0)
 	tela.camera.fov = 74
@@ -72,9 +83,12 @@ func _no_mundo(c: Dictionary) -> void:
 		terreno.atualizar(_v(c.pe))
 		await process_frame
 		if terreno.cheio and i > 12: break
+	for n in terreno.find_children("*", "MeshInstance3D", true, false): # planta e árvore fazem sombra na Alta e na Ultra (tapas acima de 6)
+		if str(n.name) in ["planta", "arv", "arvL"]: n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Tela.QUAL[_nivel].tapas > 6 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	J.clima = {"chove": true, "i": 1.0, "n": int(c.clima[1]), "t": 1e9, "tipo": c.clima[0]} if c.clima else {"chove": false, "i": 0.0, "n": 1, "t": 1e9}
 	Laco.tempo = c.tempo - 6
 	Clima.refazer()
+	Clima.molha = 0.0 # seco: a cena anterior pode ter sido um temporal
 	J.g.finge = int(c.get("finge", 0))
 	var olho := _v(c.p)
 	Corpo_.ceu = (Ar.luzEm(olho).x / 15) ** 2
