@@ -5,13 +5,15 @@
 // O gabarito guarda, por tela, o HTML já montado e a caixa de cada elemento e de cada pedaço de texto, sem animação nem transform.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { pathToFileURL } from 'node:url';
 import { abrir } from '../../laboratorio/fauna/edge.mjs'; import { pegar } from '../../laboratorio/magias/trava.mjs'; import { RAIZ, GERADO, gravar } from './comum.mjs';
-const BOTOES = { mundos: '<button class="op" data-faz="importar">Importar mundos</button><button class="op" data-faz="exportar">Exportar mundos</button><p role="status" style="margin:0 0 8px"></p>', sair: '<button class="op" data-faz="fechar">Sair do jogo</button>' }, PONTE_CSS = '#github{display:none!important}.creditos a{pointer-events:none}';
+const BOTOES = { mundos: '<button class="op" data-faz="importar">Importar mundos</button><button class="op" data-faz="exportar">Exportar mundos</button><p role="status" style="margin:0 0 8px"></p>', sair: '<button class="op" data-faz="fechar">Sair do jogo</button>' }, PONTE_CSS = '#github{display:none!important}.creditos a{pointer-events:none}',
+  // Só desta edição: em 1280 x 720, o tamanho em que a janela abre, o cartão das atualizações tapava "Sair do jogo". De 1080 de altura para cima, é o tamanho do original.
+  BAIXA_CSS = '#logo{width:min(560px,52vh)!important}#inicio p{margin:min(20px,1.7vh) 0 min(30px,2.3vh)!important}';
 const fonte = fs.readFileSync(path.join(RAIZ, 'src/pagina.html'), 'utf8'), corpo = fonte.replace(/^[\s\S]*?(?=<body)/, '').replace(/<\/body>[\s\S]*$/, '').replace(/data:image\/[^"')\s]+/, 'estudio').replace('@@LOGO@@', 'logo').replace('id="abLogo"', 'id="abLogo" src="logo"').replace('id="logo"', 'id="logo" src="logo"').replace(/<script[\s\S]*?<\/script>/g, '')
   // O que o programa acrescenta à página (desktop/ponte.cjs), no mesmo lugar.
   .replace(/(id="mundos"[\s\S]*?)(<button class="op" data-ir="inicio">)/, (_, a, b) => a + BOTOES.mundos + b).replace('<button id="versao"', x => BOTOES.sair + x);
 // A edição Godot tem numeração e histórico próprios. A versão da origem, que vai nos saves, é outra: Dados VERSAO.
 const MUDANCAS = fs.readFileSync(path.join(RAIZ, 'godot/CHANGELOG.md'), 'utf8');
-const pagina = (css, mais = {}) => gravar('tela/pagina.json', JSON.stringify({ css: css.replaceAll(PONTE_CSS, '') + PONTE_CSS, corpo, mudancas: MUDANCAS, ...mais }));
+const pagina = (css, mais = {}) => gravar('tela/pagina.json', JSON.stringify({ css: css.replaceAll(PONTE_CSS, '').replaceAll(BAIXA_CSS, '') + PONTE_CSS + BAIXA_CSS, corpo, mudancas: MUDANCAS, ...mais }));
 // Textos e tabelas das telas, já com as contas feitas: o que no jogo é função de um número pequeno vira lista.
 async function tabelas() {
   const T = await jogoNoNode(), a = x => T.avalia(x), TAL = a('TAL'), t = {};
