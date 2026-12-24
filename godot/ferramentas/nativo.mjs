@@ -8,6 +8,7 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url)), GODOT = path.join(AQU
 const VCVARS = process.env.VCVARS || 'C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Auxiliary\\Build\\vcvars64.bat';
 
 /* ---------- tabelas ---------- */
+if (process.argv[2] !== 'tabelas' && !fs.existsSync(VCVARS)) { console.error(`Compilador C++ não encontrado em ${VCVARS}. Instale o Visual Studio Build Tools 2022 com "Desenvolvimento para desktop com C++", ou defina VCVARS com o caminho do vcvars64.bat (docs/godot/INSTALAR.md).`); process.exit(2); }
 const { blocos, B, T } = N, n = blocos.length, L = [], num = v => Number.isInteger(v) ? String(v) : String(v), TB = 512, /* lugar para bloco de lote novo */ tab = (nome, tipo, f) => L.push(`static const ${tipo} ${nome}[TB] = {${Array.from({ length: TB }, (_, i) => i < n ? num(f(blocos[i], i)) : 0).join()}};`);
 if (n > TB) throw new Error(`mais de ${TB} blocos: aumente TB aqui`);
 L.push('// Gerado por godot/ferramentas/nativo.mjs a partir de src/. Não edite.', '#pragma once', '#include <cstdint>', `static const int TB = ${TB}; // tamanho das tabelas por bloco`);
@@ -31,7 +32,7 @@ fs.mkdirSync(NAT, { recursive: true }); fs.writeFileSync(path.join(NAT, 'tabelas
 if (process.argv[2] === 'tabelas') process.exit(0);
 
 /* ---------- interface do Godot e compilação ---------- */
-const { EXE } = await import('./comum.mjs').catch(() => ({ EXE: process.env.GODOT }));
+const { EXE } = await import('./comum-caminhos.mjs');
 if (!fs.existsSync(path.join(NAT, 'gdextension_interface.h'))) spawnSync(EXE, ['--headless', '--dump-gdextension-interface'], { cwd: NAT, windowsHide: true });
 const obra = path.join(NAT, 'obra'); fs.mkdirSync(obra, { recursive: true }); fs.writeFileSync(path.join(obra, '.gdignore'), '');
 const compila = (fonte, saida, extra) => { const bat = path.join(obra, saida + '.bat'); fs.writeFileSync(bat, `@echo off\r\ncall "${VCVARS}" >nul\r\ncd /d "${obra}"\r\ncl /nologo /utf-8 /O2 /std:c++17 /EHsc /fp:precise /W1 ${extra} "..\\${fonte}" /Fe:${saida}\r\n`); const r = spawnSync('cmd', ['/c', bat], { encoding: 'latin1', windowsHide: true }); if (r.status) { console.error((r.stdout + r.stderr).split(/\r?\n/).filter(l => /error|fatal/i.test(l)).slice(0, 25).join('\n') || r.stdout + r.stderr); process.exit(1); } };

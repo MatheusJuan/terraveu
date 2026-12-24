@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
 import { jogo } from '../../laboratorio/fenix/nodo.mjs';
 export const AQUI = path.dirname(fileURLToPath(import.meta.url)), RAIZ = path.join(AQUI, '../..'), GODOT = path.join(AQUI, '..'), GERADO = path.join(GODOT, 'gerado');
-export const EXE = process.env.GODOT || 'C:/Users/Hualter/Documents/Godot_v4.6.3-stable_win64.exe (1)/Godot_v4.6.3-stable_win64_console.exe';
+export { EXE } from './comum-caminhos.mjs';
 export const TS = 128; // lado de cada textura do jogo
 export const gravar = (nome, dados) => { const p = path.join(GERADO, nome); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, dados); return dados.length; };
 // Bytes crus em gzip: o Godot abre com PackedByteArray.decompress(tamanho, COMPRESSION_GZIP).
