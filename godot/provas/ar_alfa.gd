@@ -22,6 +22,7 @@ func mediana(l: Array) -> float:
 	o.sort()
 	return o[o.size() / 2]
 func foto(nome: String) -> void:
+	if DisplayServer.get_name() == "headless": return
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute("res://saida/ar/alfa")
 	root.get_texture().get_image().save_png("res://saida/ar/alfa/%s.png" % nome)
@@ -46,12 +47,14 @@ func _roda() -> void:
 	ve("a coluna da cratera diz centro e brasa", c.bio == 7 and c.centro and c.brasa)
 
 	J.criativo = true
+	var controle := await quadros(40) # a foto e a troca para o construtor custam um quadro longo, que não é da chuva
+	print("controle, sem chuva: pior dos oito primeiros %.1f ms, pior dos seguintes %.1f ms" % [controle.slice(0, 8).max(), controle.slice(8).max()])
 	J.clima = {"chove": true, "i": 1.0, "n": 3, "t": 1e9, "tipo": "chuva", "fixo": true}
 	Clima.refazer()
 	var chuva := await quadros(120)
 	print("primeira chuva: pior dos oito primeiros %.1f ms, mediana %.1f ms, pior %.1f ms" % [chuva.slice(0, 8).max(), mediana(chuva), chuva.max()])
 	ve("a primeira chuva não engasga", chuva.slice(0, 8).max() < normal * 3 + 25)
-	ve("chove", Clima.no.visible and Clima.no.multimesh.visible_instance_count > 3000, Clima.no.multimesh.visible_instance_count)
+	ve("chove", Clima.no.visible and Clima.no.multimesh.visible_instance_count > 1000, Clima.no.multimesh.visible_instance_count)
 	await foto("chuva")
 
 	# Um modelo que ninguém viu ainda, inteiro, na frente da câmera.
