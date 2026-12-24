@@ -16,6 +16,7 @@ static func _roda(prova: SceneTree, partes: Array) -> void:
 	var no := Node.new()
 	prova.root.add_child(no)
 	Tela_.monta(no)
+	Som.no = null # mudo: onda ainda sendo calculada em outra linha derruba o Godot ao fechar
 	Tela_.pagina.parado = true
 	Tela_.pagina.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	Tela_.pagina.size = Vector2(1280, 720)

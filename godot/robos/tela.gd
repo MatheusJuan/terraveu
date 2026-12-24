@@ -164,7 +164,7 @@ static func _clique(ev: Dictionary) -> void:
 		r.lig = not r.lig
 		_recomeca(r)
 	if f == "op": escolhe(r, b.pai.dado("op-robo"), str(b.dado("v")))
-	RoSom.tom(420, 640, .07, .14)
+	Som.tom(420, 640, .07, .14)
 	RO_atualizar()
 static func _recomeca(r: Dictionary) -> void:
 	r.tarefa = null
@@ -203,7 +203,7 @@ static func _aperta(ev: Dictionary) -> void:
 		var n: int = Itens.guardar(r.cel if s.k == "celula" and not r.cel[0] else r.slots, s)
 		if n: s.n = n
 		else: J.j.inv[i] = null
-		RoSom.tom(380, 460, .04, .1)
+		Som.tom(380, 460, .04, .1)
 	J.mudou = true
 	Tela_.atualizarTela()
 	RO_atualizar()
