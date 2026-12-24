@@ -42,23 +42,25 @@ func _ready() -> void:
 					J.j.yaw += c.gira / 6.0
 					J.j.p = onde
 					await get_tree().process_frame
-			if not r.real: await _para(r.tempo, 6)
+			if not r.real: await _para(r.tempo, 6, onde)
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%s%s.png" % [r.saida, c.nome, "-%d" % i if i else ""])
 		var t: Tela = cena.tela
 		for s in ["raios", "volume", "bloom"] if r.isola else []:
 			t.sem = s
-			await _para(r.tempo, 4)
+			await _para(r.tempo, 4, onde)
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%s.sem-%s.png" % [r.saida, c.nome, s])
 		t.sem = ""
-		print("sol: %s qual %s, janela %s, escala %.2f, imagem %s, fps %d, raios %s força %.2f, volume %s força %.2f, volume ligado %s, exposição %.2f" % [c.nome, J.OP.qual, get_viewport().get_visible_rect().size, t.escala, t.mundo.size, Engine.get_frames_per_second(), t._fim.get_shader_parameter("raia"), t._passes.raios[1].get_shader_parameter("uTela").z if t._passes.raios[1].get_shader_parameter("uTela") else 0.0, t._fim.get_shader_parameter("uVol"), t._passes.volume[1].get_shader_parameter("uForca"), t.volume, t.exposicao])
+		print("sol: %s qual %s, janela %s, escala %.2f, imagem %s, fps %d, raios %s força %.2f, volume %s força %.2f, volume ligado %s, exposição %.2f, olho %s" % [c.nome, J.OP.qual, get_viewport().get_visible_rect().size, t.escala, t.mundo.size, Engine.get_frames_per_second(), t._fim.get_shader_parameter("raia"), t._passes.raios[1].get_shader_parameter("uTela").z if t._passes.raios[1].get_shader_parameter("uTela") else 0.0, t._fim.get_shader_parameter("uVol"), t._passes.volume[1].get_shader_parameter("uForca"), t.volume, t.exposicao, t.camera.global_position])
 	J.id = null
 	cena.sair()
 
 # O vento parado no instante pedido, por tempo de o mapa do sol ser refeito com ele.
-func _para(tempo: float, n: int) -> void:
+func _para(tempo: float, n: int, onde: Vector3) -> void:
 	for k in n:
 		Laco.tempo = tempo
+		J.j.p = onde
+		J.j.v = Vector3.ZERO
 		await get_tree().process_frame
 	Laco.tempo = tempo
