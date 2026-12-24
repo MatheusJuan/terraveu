@@ -287,10 +287,11 @@ static func traca(e: Elem, w: float, h := NAN) -> void:
 		if r != "auto": h = w / float(r)
 		e._eh = h
 	var rola_: bool = e.cs.get("overflow", "visible") == "auto"
-	# Lista comprida numa altura certa: quase sempre rola, então já começa com a barra.
-	var aposta: bool = rola_ and not is_nan(h) and (e._barra or e.filhos.size() > 8)
+	# Lista comprida com limite de altura: quase sempre rola, então já começa com a barra.
+	var teto := h if not is_nan(h) else pedida(e, "max-height", _altura_cb(e), not is_nan(_altura_cb(e))) if rola_ else NAN
+	var aposta: bool = rola_ and not is_nan(teto) and (e._barra or e.filhos.size() > 8)
 	var c: float = _conteudo(e, w - q[1] - q[3] - (barra_rola(e) if aposta else 0.0), h - q[0] - q[2])
-	if aposta and c + q[0] + q[2] <= h + .5:
+	if aposta and c + q[0] + q[2] <= teto + .5:
 		aposta = false
 		c = _conteudo(e, w - q[1] - q[3], h - q[0] - q[2])
 	var pede: float = c + q[0] + q[2]

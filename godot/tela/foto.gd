@@ -4,6 +4,7 @@ class_name Foto
 
 const CAMPOS := ["x", "y", "z", "yaw", "pit", "rol", "fov", "foc", "abr", "ev"]
 static var ativo := false
+static var pasta := "" # vazio: Imagens\\Terraveu. As provas põem outra
 static var parado := true
 static var semPessoa := false
 static var hora = null
@@ -87,6 +88,7 @@ static func entrar() -> void:
 	alvo = cam.duplicate()
 	ativo = true
 	J.foto = true
+	J.R.hora = hora
 	_voltando = false
 	ceu = Corpo_.ceu
 	teclas = {}
@@ -112,6 +114,7 @@ static func sair(prender := true) -> void:
 	voo = null
 	_voltando = true
 	J.vista = _vista
+	J.R.hora = null
 	var c := Partes.camera()
 	c.fov = J.OP.fov
 	c.attributes = _cam_antes
@@ -168,9 +171,9 @@ static func foto() -> void:
 	v.queue_free()
 	tela.ajustar()
 	var d := Time.get_datetime_dict_from_system()
-	var pasta := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join("Terraveu")
-	DirAccess.make_dir_recursive_absolute(pasta)
-	var ok := i != null and i.save_png(pasta.path_join("terraveu-%d-%02d-%02d_%02d%02d%02d.png" % [d.year, d.month, d.day, d.hour, d.minute, d.second])) == OK
+	var onde := pasta if pasta else OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join("Terraveu")
+	DirAccess.make_dir_recursive_absolute(onde)
+	var ok := i != null and i.save_png(onde.path_join("terraveu-%d-%02d-%02d_%02d%02d%02d.png" % [d.year, d.month, d.day, d.hour, d.minute, d.second])) == OK
 	_salvando = false
 	avisar("Foto salva em Imagens\\Terraveu · %d × %d" % [tam.x, tam.y] if ok else "Não deu para salvar a foto", true)
 
@@ -187,7 +190,9 @@ static func _botao(ev: Dictionary) -> void:
 		var v: String = b.dado("v")
 		match g:
 			"mundo": parado = v == "parado"
-			"hora": hora = v.to_float() if v else null
+			"hora":
+				hora = v.to_float() if v else null
+				J.R.hora = hora
 			"res": res = v if v == "4k" else int(v)
 			"barras": barra = v.to_float()
 			"filtro":

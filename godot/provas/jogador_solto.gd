@@ -93,6 +93,7 @@ func roda(quadros: int) -> void:
 			for i in 600:
 				if J.pronto: break
 				await process_frame
+			if not J.pronto: erro("quadro %d: renasceu e o mundo não abriu" % q)
 			J.estado = "jogo"
 			for i in range(1, 20): J.j.inv[i] = Itens.novo(nomes.pick_random(), 1)
 		await process_frame

@@ -17,7 +17,7 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 
 ## Pela cena da alfa
 
-`provas/jogador_alfa.gd` abre a cena principal sem janela e joga por tecla e botão: criar, andar, pular, quebrar, recolher, colocar, ir a 200 blocos e voltar, salvar e reabrir. Tudo certo. `provas/jogador_solto.gd` joga ao acaso por 900 quadros, sem erro de script nem estado impossível em três sementes. Ao fechar, o Godot cai (código 139) quando as frentes magia e vida estão ligadas: vale a última linha, não o código de saída. **Nada disso foi visto com imagem nem jogado por uma pessoa.**
+`provas/jogador_alfa.gd` abre a cena principal sem janela e joga por tecla e botão: criar, andar, pular, quebrar, recolher, colocar, ir a 200 blocos e voltar, salvar, reabrir, morrer e renascer. Só o renascer falha, pelo motivo da tabela. `provas/jogador_solto.gd` joga ao acaso por 900 quadros: em duas sementes, numa cópia com o conserto do carregamento, sem erro de script nem estado impossível, com 7 mortes, 35 trocas de bloco e até 23 criaturas. Sem o conserto a prova acusa logo na primeira morte. Ao fechar, o Godot cai (código 139) quando as frentes magia e vida estão ligadas: vale a última linha, não o código de saída. **Nada disso foi visto com imagem nem jogado por uma pessoa.**
 
 ## Itens
 
@@ -26,8 +26,8 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 | Andar, correr, agachar, pular, nadar, corda, degrau, escada, parede, queda | igual | 19 cenas, quadro a quadro. Desvio de posição menor que 1 mm perto da origem e de 1 cm em x = 5000 |
 | Jetpack, voo do construtor | igual | Mesmas cenas |
 | Ar, lava, fogo, espinheiro, fome, veneno, recuperação | igual | Mesmas cenas, com vida, fome e fôlego comparados |
-| `ferir`, `morrer`, armadura, dificuldade, `ganhar` | igual | 80 golpes sorteados |
-| `renascer` | igual | Lugar, vida, fome, ar, fogo e veneno depois de renascer |
+| `ferir`, `morrer`, armadura, dificuldade, `ganhar` | igual | 80 golpes sorteados; na cena, a tela de morte mostra o motivo |
+| `renascer` | parcial | Lugar, vida, fome, ar, fogo e veneno iguais. Na cena da alfa o mundo não volta a ficar pronto e o jogo congela: falta uma troca em `terreno.gd` e outra em `alfa.gd`, já testadas e enviadas à coordenação |
 | `mirar`, `raioCaixa` | igual | 400 raios |
 | `tempoDe`, `colhe`, `faltaPara` | igual | 255 blocos com 14 ferramentas, módulos e talentos |
 | `quebrar`, `derrubar`, `quedas`, árvore do Véu, `parDe` | igual | Blocos trocados e itens que caem, com o sorteio fixo em dois valores |
@@ -53,5 +53,4 @@ Os dois lados usam o mesmo lugar: 45 chunks feitos à mão, com parede, degrau, 
 ## Diferenças de propósito
 
 - **Folga da colisão:** passa de 0,0001 para 0,00000012 × distância além de 833 blocos da origem. `Vector3` tem 32 bits, e a folga original sumiria.
-- **Malha da árvore do Véu que tomba:** `J.quedas` leva `tipo` e `luz`; quem desenha monta a malha e a guarda em `q.malha`.
 - **`remalhar`:** não faz nada. A troca de bloco já marca as fatias que o Godot refaz.

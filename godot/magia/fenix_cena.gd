@@ -234,7 +234,7 @@ static func FX_desenhaGarras() -> void:
 		if not l.chifres: continue
 		for i in range(0, l.chifres.size(), 2):
 			var c: Dictionary = l.chifres[i]
-			if F.pronto(floori(c.x) >> 4, floori(c.z) >> 4): continue
+			if F.malhado(floori(c.x) >> 4, floori(c.z) >> 4): continue
 			var d := maxf(1, c.r * 1.8)
 			F.peca(Mat.monta(c.x, c.y, c.z, 0, 0, 0, d, 1.7, d), Vector3.ONE, Vector3(15, 0, 0), {"lado": F.textura("basalto"), "redondo": 0.0})
 static func FX_desenhaCena(t: float) -> void:

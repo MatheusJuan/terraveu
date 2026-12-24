@@ -28,7 +28,7 @@ static func _solta(e: InputEventKey) -> bool:
 static func _tecla(e: InputEventKey) -> bool:
 	var k := codigo(e.physical_keycode)
 	if k == "": return false
-	var nova := not e.echo
+	var nova: bool = not e.echo and not J.tecla.get(k, false) # duas teclas no mesmo instante: o Godot entrega a segunda em dobro, e dois Espaços ligam o jetpack
 	if J.estado == "tela":
 		var atalho = {"KeyJ": "diario", "KeyM": "mapa"}.get(k)
 		if k in ["KeyE", "Escape"] or atalho and J.tela.t == atalho:
