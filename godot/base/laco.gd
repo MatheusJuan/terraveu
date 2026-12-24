@@ -87,7 +87,7 @@ static func simular(dt: float) -> void:
 
 # viver() de src/vida.js
 static func viver(dt: float) -> void:
-	if J.estado == "jogo": tente(Oficios, "lembrarPostos")
+	if J.estado == "jogo": tente(Mercado, "lembrarPostos")
 	tente(Oficios, "clima", [dt])
 	tente(Fazenda, "plantio", [dt])
 	tente(Oficios, "peixes", [dt])
@@ -120,6 +120,7 @@ static func passoQuadro(dt: float) -> void:
 		if f.has("desenhar"): f.desenhar.call(tempo)
 	Corpo_.desenharPecas(dt)
 	Desenho.fim_do_quadro()
+	tente(Ar, "fecha", [dt]) # luzes, névoa e exposição na Tela
 	Som.tocarTema(dt)
 	tente(Som, "musica", [dt])
 	if J.estado == "jogo" and J.pronto: tente(Tela_, "mostrarFalta")
