@@ -148,7 +148,7 @@ func _vai() -> void:
 	var velho := func(x: int, z: int) -> Array: # como src/jogo.js lê: um bloco por vez, do alto
 		for y in range(Mundo.H - 2, 0, -1):
 			var id: int = J.m.pegar(x, y, z)
-			if id and Blocos.TIPO[id] != 2: return [id, y]
+			if id and Blocos.TIPO[id] != 2: return [id & 255, y] # o mapa guarda um byte: Uint8Array no jogo
 		return [J.m.pegar(x, 1, z), 0]
 	var iguais := 0
 	var pontos := 0

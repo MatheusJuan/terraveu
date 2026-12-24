@@ -20,6 +20,14 @@ const DENTRO = String.raw`window.GV=(()=>{ const HZ=${HZ};
     laco:async qual=>{ const S=AV('Som'), antes={...S}, AC=window.AudioContext, c=novo(4); window.AudioContext=function(){ return c; }; S.c=null; S.iniciar(); window.AudioContext=AC; S.fx.gain.value=1; S.mus.gain.value=0; S.eco.gain.value=0; S.vg.gain.value=qual==='brisa'?1:0; S.jg.gain.value=qual==='jato'?1:0; const f=(await c.startRendering()).getChannelData(0).slice(HZ,HZ*3); Object.assign(S,antes); return b64(f); },
     // Chuva a céu aberto: o leito e os pingos de 40-clima.js, com o relógio andando de décimo em décimo.
     chuva:async()=>{ const S=AV('Som'), antes={...S}, c=novo(5); S.ruido=chiado(c,2); S.fx=c.destination; const l=AV('CL_ligarSom')(c); l.sai.gain.value=1; for(let k=0;k<50;k++) AV('CL_pingos')(new Proxy(c,{ get:(o,p)=>p==='currentTime'?k*.1:typeof o[p]==='function'?o[p].bind(o):o[p] }),l.teto); const f=(await c.startRendering()).getChannelData(0); Object.assign(S,antes); return b64(f.slice(HZ,HZ*5)); },
+    // O eco de caverna: o som passado pela sala de Som.iniciar (rebatidas soltas e cauda) e pelo abafamento, sem o som direto. Sai em 12 kHz, que sobra para um filtro em 2,6 kHz.
+    eco:async(qual,n)=>{ const seg=6, c=new OfflineAudioContext(2,HZ*seg,HZ), ir=c.createBuffer(2,HZ*2.4|0,HZ); ${/for \(let k = 0; k < 2; k\+\+\) \{ const a = ir\.getChannelData[^\n]*/.exec(fs.readFileSync(path.join(RAIZ, 'src/jogo.js'), 'utf8'))[0]}
+      const ent=c.createGain(), sala=c.createConvolver(), abafa=c.createBiquadFilter(); sala.buffer=ir; abafa.type='lowpass'; abafa.frequency.value=2600; ent.connect(sala); sala.connect(abafa); abafa.connect(c.destination);
+      if(qual==='voz') AV('criarSomAmbiente')(c,c.createGain(),ent).VOZES[n](.01); else AV('criarEfeitos')(c,ent,chiado(c,2)).toca(n);
+      const b=await c.startRendering(), M=HZ/12000, h=[]; let s=0; for(let k=-40;k<=40;k++){ const x=k*2*5400/HZ, v=(k?Math.sin(Math.PI*x)/(Math.PI*x):1)*(.54+.46*Math.cos(Math.PI*k/40)); h.push(v); s+=v; }
+      const l=[0,1].map(k=>{ const f=b.getChannelData(k), r=new Float32Array(f.length/M|0); for(let i=0;i<r.length;i++){ let v=0; for(let q=-40;q<=40;q++) v+=(f[i*M+q]||0)*h[q+40]; r[i]=v/s; } return r; });
+      let fim=l[0].length; while(fim>1&&Math.abs(l[0][fim-1])<2e-4&&Math.abs(l[1][fim-1])<2e-4) fim--; fim=Math.max(2,fim&~1); const e=[]; for(let i=0;i<fim;i+=1200){ let v=0; for(let q=i;q<Math.min(fim,i+1200);q++) v+=l[0][q]**2+l[1][q]**2; e.push(v); }
+      return { e, l:[await b64(l[0].slice(0,fim)),await b64(l[1].slice(0,fim))] }; },
     // Trilha: a volta inteira, com a cauda do fim somada ao começo, para repetir sem emenda.
     trilha:async(n,furia,pula,volta)=>{ const cauda=6, c=novo(pula+volta+cauda), T=AV('Trilha'); T.furia=furia; const m=AV('criarMotor')(c,c.destination); m.tocar(n,0,.001).ate(pula+volta); T.furia=false; const f=(await c.startRendering()).getChannelData(0), a=Math.round((pula+.05)*HZ), L=Math.round(volta*HZ), y=f.slice(a,a+L), e=f.slice(a+L); for(let i=0;i<e.length&&i<L;i++) y[i]+=e[i]; return { laco:await b64(y), entrada:pula?await b64(f.slice(0,a)):null }; } }; })();0`;
 // IMA ADPCM, quatro bits por amostra: as trilhas são longas. É o formato que o AudioStreamWAV abre.
@@ -36,6 +44,11 @@ try {
   for (const n of nomes) for (let v = 0; v < (/^(_|p[A-Z]|u[A-Z])/.test(n) ? 4 : 2); v++) poe(n, await a.js(`GV.efeito(${JSON.stringify(n)})`));
   for (const n of await a.js('GV.vozes()')) for (let v = 0; v < 4; v++) poe('amb:' + n, await a.js(`GV.voz(${JSON.stringify(n)})`));
   for (const [n, p] of Object.entries(LEITOS)) poe('leito:' + n, await a.js(`GV.leito(...${JSON.stringify(p)})`), { laco: 1 }); for (const n of ['brisa', 'jato']) poe('laco:' + n, await a.js(`GV.laco('${n}')`), { laco: 1 }); poe('laco:chuva', await a.js('GV.chuva()'), { laco: 1 });
+  const curvas = {}; for (const [q, l] of [['efeito', nomes], ['voz', ['pedra', 'fundo']]]) for (const n of l) { // as duas vozes do ambiente que o jogo manda para a sala
+    const r = await a.js(`GV.eco('${q}',${JSON.stringify(n)})`), [x, y] = r.l.map(b => adpcm(Buffer.from(b, 'base64'))), b = Buffer.alloc(x.length * 2); for (let i = 0; i < x.length; i++) { b[i * 2] = x[i]; b[i * 2 + 1] = y[i]; }
+    const k = (q === 'voz' ? 'eco:amb:' : 'eco:') + n; idx[k] = { t: [[onde, b.length, (x.length - 4) * 2]], ad: 1, est: 1, hz: 12000 }; pedacos.push(b); onde += b.length; curvas[k] = r.e;
+  }
+  gravar('provas/som/eco.json', JSON.stringify(curvas));
   // [faixa, fúria, entrada em segundos, volta em segundos]: a volta é múltipla do ciclo de cada uma em criarMotor.
   for (const [n, faixa, furia, pula, volta] of [['calma', 'calma', false, 0, 6.8 * 16], ['caverna', 'caverna', false, 0, 8 * 10], ['batalha', 'batalha', false, 0, 64 * 60 / 148 / 2], ['chefe', 'chefe', false, 8 * 60 / 100 / 2, 32 * 60 / 100 / 2], ['chefe_furia', 'chefe', true, 8 * 60 / 138 / 2, 32 * 60 / 138 / 2]]) { const r = await a.js(`GV.trilha('${faixa}',${furia},${pula},${volta})`); poe('trilha:' + n, r.laco, { laco: 1, ad: 1 }); if (r.entrada) poe('entrada:' + n, r.entrada); }
 } finally { await a.fechar(); }

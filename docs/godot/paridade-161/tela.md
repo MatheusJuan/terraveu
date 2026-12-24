@@ -17,9 +17,11 @@ Referência: Marmota 1.61.0 (`8fc1906`), a partir da 1.57.0 (`150dabf`). Branch 
 | Cores do mapa | igual | 4.096 de 4.096 pontos com a cor do jogo: 60 pedaços do mundo 100 e um ladrilho com todos os blocos de 0 a 255, com as texturas da 1.61 |
 | Os cinco blocos novos no mapa | igual ao original, com o defeito dele | Têm número de 256 a 260, e o mapa guarda um byte por amostra. No jogo, o arenito vira buraco e os outros quatro saem com a cor de outro bloco. O porte repete a conta; não vi uma região deles no mapa |
 
-**Números:** 10.074 de 10.078 caixas nas telas montadas pelo porte e 20.944 de 20.962 no traçado, em 38 telas nas duas resoluções. As que sobram são as mesmas da 1.57: medida do espaço no fim da linha e `<br>`.
+**Números:** 9.717 de 9.721 caixas nas telas montadas pelo porte e 20.240 de 20.258 no traçado, em 39 telas nas duas resoluções. As que sobram são as mesmas da 1.57: medida do espaço no fim da linha e `<br>`. (A contagem das telas caiu em relação a 10.074 porque o histórico da edição Godot é mais curto.)
 
 **Depende da frente jogador:** `J.recargaTot`, `Jogador_.andarGolpe` e a chamada de `mostrarRecarga` em `laco.gd`, já juntos em `hualter/godot-1.61`. Sem ela, o arco não aparece e nada quebra.
+
+**Parciais da 1.57 fechados junto, na branch `hualter/godot-161-tela-parciais`:** dados técnicos, desfoque do modo fotografia, eco de caverna nos efeitos gravados e a janela do Windows ao importar e exportar. As provas estão em [paridade/tela.md](../paridade/tela.md). Seguem parciais ali o vídeo em AVI e a mistura de som, que ninguém ouviu.
 
 **Igual ao original, para não parecer defeito:** em 1280 × 720 o menu não cabe inteiro, "Sair do jogo" fica cortado e surge uma barra de rolagem. No navegador é assim também.
 
