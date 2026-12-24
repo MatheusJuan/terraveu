@@ -37,6 +37,13 @@ app.whenReady().then(() => {
   ses.setPermissionCheckHandler((_, tipo) => tipo === 'pointerLock');
   Menu.setApplicationMenu(null); // sem os atalhos do menu padrão, que recarregam ou fecham a partida
 
+  // Fotos e vídeos do modo fotografia vão direto para Imagens, sem janela de "salvar como". Nunca por cima de um arquivo que já existe.
+  const fotos = dados ? path.join(base, 'fotos') : path.join(app.getPath('pictures'), 'Terraveu');
+  ses.on('will-download', (e, item) => {
+    const m = /^(terraveu-[\d_-]+)\.(png|webm)$/.exec(item.getFilename()); if (!m) return e.preventDefault();
+    try { fs.mkdirSync(fotos, { recursive: true }); let a = path.join(fotos, m[0]); for (let n = 2; fs.existsSync(a); n++) a = path.join(fotos, `${m[1]}-${n}.${m[2]}`); item.setSavePath(a); } catch (x) { console.error(x.message); } // sem a pasta, o Windows pergunta onde salvar
+  });
+
   let cheia = !TESTE; try { cheia = JSON.parse(fs.readFileSync(prefs, 'utf8')).cheia; } catch {}
   const w = new BrowserWindow({ width: 1280, height: 720, useContentSize: true, minWidth: 960, minHeight: 540, show: false, fullscreen: cheia, backgroundColor: '#1a2330', title: 'Terravéu', ...(OCULTO && { x: -20000, y: -20000, focusable: false, skipTaskbar: true }),
     webPreferences: { preload: path.join(__dirname, 'ponte.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: !OCULTO, devTools: !app.isPackaged, autoplayPolicy: 'no-user-gesture-required' } });

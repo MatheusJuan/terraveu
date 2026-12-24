@@ -453,7 +453,25 @@ export default async function () {
     for (let i = 0; i < 20; i++) motor.passo(lugar, .1, i * .045); const tox = motor.contados; for (let i = 0; i < 20; i++) motor.passo({ ...lugar, bio: 0 }, .1, i * .045); motor.passo({ ...lugar, caverna: true }, 1, 0);
     confere('geiger estala só no pântano tóxico', tox > 0 && motor.contados === tox, [tox, motor.contados]); }
 
-  // Atualizações: versão na tela inicial e histórico completo.
+  // Modo fotografia.
+  { if (J.tela) T.fecharTela(); T.criarMundo('foto', '9', 1, 0); J.semTrava = true; await espera(); T.quadro(2); const F = T.FOTO, t0 = J.t, p0 = J.j.p.join();
+    tecla('F2'); T.quadro(20); confere('F2 entra no modo fotografia e congela o mundo', F.ativo && J.t === t0 && J.j.p.join() === p0, [F.ativo, J.t, t0]);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true })); confere('no modo fotografia as teclas não chegam ao jogo', J.estado === 'jogo' && !J.tecla.KeyE, J.estado);
+    const vida = J.j.vida; J.j.inv0 = 0; T.ferir(5, 'x', 0, 0, true); confere('no modo fotografia o personagem não leva dano', J.j.vida === vida, J.j.vida);
+    confere('o modo abre fora do personagem', !F.esconde(), [T.R.cam.position.toArray(), J.j.p]);
+    F.parado = false; T.quadro(20); confere('ao vivo o mundo anda', J.t > t0, [J.t, t0]);
+    F.alvo.x += 900; F.cam.x += 900; T.quadro(30); const t1 = J.t; T.quadro(20); confere('com a câmera longe o mundo fica parado', F.longe && J.t === t1, [F.longe, J.t - t1]);
+    const y = J.j.p[1]; tecla('F2'); for (let i = 0; i < 60; i++) { T.quadro(1); await new Promise(f => setTimeout(f, 8)); } confere('ao voltar o jogador continua no lugar', !F.ativo && Math.abs(J.j.p[1] - y) < .6, [y, J.j.p[1]]);
+    F.parado = true; }
+
+  // Falhas achadas na revisão da 1.55.
+  { if (J.tela) T.fecharTela(); T.criarMundo('revisao', '9', 1, 0); J.semTrava = true; await espera(); T.quadro(2);
+    J.dorme = { ini: performance.now(), dur: 9e9, de: .93, x: J.j.p[0], y: J.j.p[1] + 9, z: J.j.p[2], yaw: 0 }; tecla('KeyE'); tecla('KeyM'); confere('dormindo não abre tela', J.estado === 'jogo' && !J.tela, J.estado); J.dorme = 0; document.body.classList.remove('sonho');
+    J.j.inv = J.j.inv.map(() => T.Nucleo.novo('pedra', 64)); J.j.inv[8] = T.Nucleo.novo('carvao', 33); T.salvar(); T.carregar(J.id); J.semTrava = true; await espera(); T.simular(240);
+    const o = J.solto.find(o => o.s.k === 'carvao'); confere('item que deu lugar à multiferramenta fica no chão', o && Math.abs(o.p[1] - J.j.p[1]) < 3, o && o.p);
+    T.abrirTela('mao'); document.querySelector('#tela .esp[data-l=inv][data-i="2"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); T.salvar();
+    const s = JSON.parse(localStorage.getItem('terraveu-teste:m:' + J.id)); confere('item no cursor entra no salvamento', s.solto.some(o => o.s.k === 'pedra' && o.s.n === 64), s.solto.map(o => o.s.k)); T.fecharTela(); }
+
   { const botao = document.querySelector('#versao'), primeira = document.querySelector('#historico details b').textContent; confere('versão atual na home', /^Alpha \d+\.\d+\.\d+$/.test(primeira) && botao.textContent.includes('Versão ' + primeira), botao.textContent);
     botao.click(); confere('créditos com os dois links', [...document.querySelectorAll('.creditos a')].map(a => a.href).join() === 'https://github.com/Hualter,https://github.com/MatheusJuan'); confere('histórico abre com todas as versões', !document.querySelector('#atualizacoes').hidden && document.querySelectorAll('#historico details').length >= 8 && document.querySelector('#historico details[open] li')); document.querySelector('#atualizacoes [data-ir=inicio]').click(); confere('voltar para a home', !document.querySelector('#inicio').hidden); }
   document.dispatchEvent(new Event('x')); tecla('Escape'); confere('pausar', J.estado === 'pausa'); document.querySelector('[data-faz=sair]').click(); confere('sair para o menu', J.estado === 'menu' && !J.id);
