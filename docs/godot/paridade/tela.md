@@ -45,7 +45,7 @@ Original: `src/pagina.html`, as telas de `src/jogo.js`, `src/foto.js`, `src/pers
 | Cenários do menu | igual | As sete regiões vistas no jogo; na troca, a imagem da antiga segura a tela até a nova estar desenhada e se dissolve |
 | Logo da desenvolvedora e barra de carregamento | igual | Vistos no jogo sem atalho: tecla pula o logo, a barra termina e a logo desliza até o lugar |
 | Modo fotografia: câmera, ajustes, filtros, enquadramento, trajeto, foto | parcial | Aberto no jogo; filtro Véu, corte 2,39, hora do dia e foto em arquivo provados. Exposição e bloom entram no passe final, como no original, e mudam a luz da imagem. O desfoque é o do Godot, não o do original |
-| Modo fotografia: gravar vídeo | falta | O Godot não tem codificador para usar com o jogo aberto. O botão avisa |
+| Modo fotografia: gravar vídeo | parcial | Grava imagem e som do jogo, sem a tela por cima, a 30 quadros; o jogo não ficou mais lento. Sai em AVI (quadros JPEG), não em webm, e para sozinho perto de 2 GB, uns cinco minutos em 1280 × 720. Arquivo conferido com `ffprobe` |
 | Efeitos sonoros | igual | 144 sons gravados do próprio jogo; todo efeito que o porte pede existe e não é mudo. Falta ouvir no jogo |
 | `Som.tom`, `chiado`, `sopro` | igual | Dez casos amostra por amostra contra o Edge: o erro fica de 23 a 80 dB abaixo do som |
 | Trilhas, ambiente, brisa, vento e chuva | parcial | Gravados do jogo em laço, com os mesmos níveis e a mesma escolha de faixa. Brisa, vento e chuva passam por filtro que se mexe, com as frequências do original. Medidos por barramento; ninguém ouviu a mistura |

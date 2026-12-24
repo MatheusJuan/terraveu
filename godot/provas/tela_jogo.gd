@@ -122,6 +122,19 @@ func _vai() -> void:
 	Foto.alvo.ev = 0.0
 	print("  %s  bloom pela metade escurece e exposição -1 também: %.3f, %.3f, %.3f" % ["certo" if l1 < l0 * .9 and l2 < l0 * .9 else "ERRO ", l0, l1, l2])
 	Foto.pasta = pasta + "salvas"
+	await tecla(KEY_G)
+	var qps := []
+	for i in 90:
+		var t := Time.get_ticks_usec()
+		await get_tree().process_frame
+		qps.append((Time.get_ticks_usec() - t) / 1000.0)
+	var g := Foto.grav
+	qps.sort()
+	await tecla(KEY_G)
+	for i in 300:
+		await get_tree().process_frame
+		if g.pronto: break
+	print("  %s  vídeo: %d quadros em %s, %.1f MB; quadro do jogo gravando: meio %.0f ms, pior %.0f ms" % ["certo" if g.pronto and g.quadros > 20 else "ERRO ", g.quadros, g.arquivo.get_file(), FileAccess.open(g.arquivo, FileAccess.READ).get_length() / 1e6, qps[45], qps[-1]])
 	Foto.res = 2
 	await clica("#fpainel [data-g=hora] [data-v='.48']")
 	await clica("#fpainel [data-f=nopers]")

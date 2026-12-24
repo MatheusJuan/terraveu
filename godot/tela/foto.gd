@@ -1,6 +1,5 @@
 class_name Foto
 # Modo fotografia (src/foto.js): F2 ou o botão da pausa. Câmera livre, mundo congelado ou ao vivo, trajeto, foco, ajustes de imagem e foto.
-# Falta: gravar vídeo. O Godot não traz codificador para usar com o jogo aberto.
 
 const CAMPOS := ["x", "y", "z", "yaw", "pit", "rol", "fov", "foc", "abr", "ev"]
 static var ativo := false
@@ -22,6 +21,7 @@ static var _longe := false
 static var _mundo = null
 static var _salvando := false
 static var _preso = null
+static var grav: Gravador
 static var _clique = null
 static var _pano: ColorRect
 static var _cam_antes: CameraAttributes
@@ -109,6 +109,7 @@ static func entrar() -> void:
 	c.attributes = CameraAttributesPractical.new()
 static func sair(prender := true) -> void:
 	if not ativo: return
+	if grav: gravar()
 	ativo = false
 	J.foto = false
 	voo = null
@@ -139,6 +140,29 @@ static func avisar(texto: String, fim := false) -> void:
 	_some += 1
 	var vez := _some
 	if fim: Tela_.daqui(2.2, func(): if vez == _some: s.classe("ver", false))
+static func _nome(tipo: String) -> String:
+	var d := Time.get_datetime_dict_from_system()
+	var onde := pasta if pasta else OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join("Terraveu")
+	DirAccess.make_dir_recursive_absolute(onde)
+	return ProjectSettings.globalize_path(onde).path_join("terraveu-%d-%02d-%02d_%02d%02d%02d.%s" % [d.year, d.month, d.day, d.hour, d.minute, d.second, tipo])
+static func gravar() -> void:
+	var b := S("[data-f=gravar]")
+	if grav:
+		var g := grav
+		grav = null
+		b.texto = "● Gravar"
+		b.classe("ligado", false)
+		g.para()
+		while not g.pronto: await Tela_.alfa.get_tree().process_frame
+		g.espera()
+		if ativo: avisar("Vídeo salvo em Imagens\\Terraveu", true)
+		else: Tela_.recado("Vídeo salvo em Imagens\\Terraveu")
+		return
+	var g := Gravador.new()
+	if not g.comeca(_nome("avi"), Tela_.alfa, Tela_.alfa.tela.texture, Vector2i(Tela_.pagina.size), _pano.material): return avisar("Este computador não conseguiu gravar", true)
+	grav = g
+	b.texto = "■ Parar"
+	b.classe("ligado", true)
 static func foto() -> void:
 	if not ativo or _salvando: return
 	_salvando = true
@@ -170,10 +194,7 @@ static func foto() -> void:
 	var i := v.get_texture().get_image()
 	v.queue_free()
 	tela.ajustar()
-	var d := Time.get_datetime_dict_from_system()
-	var onde := pasta if pasta else OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join("Terraveu")
-	DirAccess.make_dir_recursive_absolute(onde)
-	var ok := i != null and i.save_png(onde.path_join("terraveu-%d-%02d-%02d_%02d%02d%02d.png" % [d.year, d.month, d.day, d.hour, d.minute, d.second])) == OK
+	var ok := i != null and i.save_png(_nome("png")) == OK
 	_salvando = false
 	avisar("Foto salva em Imagens\\Terraveu · %d × %d" % [tam.x, tam.y] if ok else "Não deu para salvar a foto", true)
 
@@ -202,7 +223,7 @@ static func _botao(ev: Dictionary) -> void:
 	match b.dado("f"):
 		"sair": sair()
 		"foto": foto()
-		"gravar": avisar("Gravar vídeo ainda não funciona nesta versão", true)
+		"gravar": gravar()
 		"nopers": focar(maxf(1, Vector3(cam.x, cam.y, cam.z).distance_to(Vector3(J.j.p[0], J.j.p[1] + 1.1, J.j.p[2]))))
 		"grade":
 			b.classe("ligado")
@@ -277,6 +298,7 @@ static func tecla(e: InputEventKey) -> bool:
 		"KeyH": _esconder(not _limpo())
 		"Space": foto()
 		"KeyP": _voar()
+		"KeyG": gravar()
 	return true
 
 # ---------- a cada quadro ----------
@@ -353,6 +375,9 @@ static func imagem() -> void:
 	tela.exposicao = J.R.expAlvo * pow(2, cam.ev)
 	tela._fim.set_shader_parameter("uExp", tela.exposicao)
 	tela._fim.set_shader_parameter("uBrilho", float(J.OP.brilho) * valor("bloom"))
+	if grav:
+		grav.quadro()
+		if grav.cheio: gravar()
 # Curva que passa pelos pontos sem quina.
 static func _percorre(passou: float) -> void:
 	var n := pontos.size()

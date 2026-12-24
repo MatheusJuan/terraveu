@@ -86,6 +86,10 @@ func _exit_tree() -> void:
 	raiz = null
 	Pintura.larga()
 	if Tela_.pagina == self:
+		if Foto.grav: # fechou o jogo gravando: o vídeo termina de ser escrito
+			Foto.grav.para()
+			Foto.grav.espera()
+			Foto.grav = null
 		Tela_.pagina = null
 		Tela_.marcas.clear()
 		Cartografia._tex = null
