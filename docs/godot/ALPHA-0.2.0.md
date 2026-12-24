@@ -71,7 +71,7 @@ Intel UHD deste computador, máquina reservada, sem trava de vídeo, resolução
 | Nuvens | 0,2 | 0,4 | 0,8 | 1,0 |
 | Acabamento e HUD | 1,1 | 2,0 | 2,6 | 2,5 |
 
-A placa é o limite em todas as situações; o processador sobra.
+Na Média 720p, a 0.2.0 faz de 1,5 a 1,8 vez os quadros do original. A placa é o limite em todas as situações; o processador sobra.
 
 **Para esta placa:** Baixa e Média são fluidas em 720p e em 1080p, com a Média 1080p entre 56 e 73 FPS. Alta fica fluida em 720p. Alta em 1080p e Ultra ficam para placa melhor.
 
@@ -81,7 +81,7 @@ O chão agora vai para a placa repartido pelas seis direções das faces, e só 
 
 - Prova de que nada some: 114.917 faces conferidas, com os mesmos bytes, e nenhuma face visível escondida em 432 pontos de vista (`provas/mundo_repartir.gd`).
 - Prova de imagem: oito cenas antes e depois, diferença mediana zero; o que muda são pontas de capim em outro instante do vento.
-- Ganho sobre a prévia dos raios: de 11 a 17% na Média 720p, de 6 a 16% na Média 1080p e de 3 a 13% na Alta 1080p.
+- Ganho sobre a prévia dos raios: de 12 a 17% na Média 720p, de 5 a 15% na Média 1080p e de 2 a 12% na Alta 1080p. O menor ganho é sempre à beira da água.
 
 ### Correção de um número anterior
 
