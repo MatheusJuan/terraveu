@@ -1,5 +1,5 @@
 // Testes dos inimigos do Véu. O jogo inteiro roda no Node, sem navegador (laboratorio/fenix/nodo.mjs). Imagem e desempenho são do navegador.
-//   node teste-inimigos.mjs            tudo; ou só uma ou mais: node teste-inimigos.mjs desligado vigia
+//   node teste-inimigos.mjs            tudo; ou só uma ou mais: node teste-inimigos.mjs regras vigia
 import { createRequire } from 'node:module'; import { jogo } from './laboratorio/fenix/nodo.mjs';
 const PARTES = {}, falhas = [], confere = (nome, ok, info = '') => { console.log(ok ? 'ok    ' : 'FALHOU', nome, typeof info === 'string' ? info : JSON.stringify(info)); if (!ok) falhas.push(nome); }, T = await jogo(), { J, Nucleo: N } = T, B = N.B, DT = 1 / 60, TODOS = ['vigia', 'vulto', 'cisma', 'arauto'].filter(k => T.MOB[k]);
 // Arena: laje de pedra no ar, à noite, com o jogador no meio olhando para o norte.
@@ -15,18 +15,24 @@ const soMeus = () => { J.mobs = J.mobs.filter(m => m.meu || TODOS.includes(m.t))
 function anda(seg, { ate, cada, fixo = true } = {}) { const p = [...J.j.p]; for (let i = 0; i < seg * 60; i++) { if (ate?.()) return i * DT; cada?.(i * DT); if (fixo && !cada) { J.j.p = [...p]; J.j.v = [0, 0, 0]; } J.t = .75; T.R.dia = 0; T.R.noite = 1; T.simular(1); soMeus(); } return ate ? null : seg; }
 const muro = (x, z, id = B.pedra, alt = 3) => { for (let y = Y; y < Y + alt; y++) T.por(x, y, z, id, false); };
 
-PARTES.desligado = async () => {
+// Nas provas de cada um, ninguém nasce sozinho: um inimigo sorteado no meio da arena mudaria a conta. Quem prova o nascimento é a parte ligado.
+const quieto = v => { for (const k of TODOS) T.MOB[k].nasce = v ? () => 0 : REGRA[k]; }, REGRA = Object.fromEntries(TODOS.map(k => [k, T.MOB[k].nasce]));
+
+PARTES.regras = async () => {
   const req = createRequire(import.meta.url), FR = req('./src/frentes.js'); req('./src/nucleo.js');
   confere('nenhum bloco, item ou textura nova', !FR.some(f => /inimigo/.test(f.nome)) && N.blocos.length === 256 && N.TEX.length <= 234, `${N.blocos.length} blocos, ${N.TEX.length} texturas`);
-  confere('por padrão ninguém nasce, aparece no diário ou ganha ovo', !T.IN_NO_JOGO.length && TODOS.every(k => !Object.keys(T.MOB).includes(k) && !Object.keys(T.BICHOS).includes(k) && !N.itens['ovo_' + k] && T.MOB[k].nasce({ escuro: true, caverna: false, ceu: 15, base: B.pedra }) === 0), TODOS.join());
-  await arena(); const visto = new Set(); for (let i = 0; i < 1500; i++) { J.mobs.length = 0; T.povoar(); for (const m of J.mobs) visto.add(m.t); } confere('mil e quinhentos sorteios à noite, e nenhum deles', !TODOS.some(k => visto.has(k)), [...visto].join());
+  confere('os quatro estão no jogo: nascem, entram no diário e têm ovo', T.IN_NO_JOGO.join() === TODOS.join() && TODOS.length === 4 && TODOS.every(k => Object.keys(T.MOB).includes(k) && Object.keys(T.BICHOS).includes(k) && N.itens['ovo_' + k]), TODOS.join());
+  const sorteia = () => { const v = new Set(); for (let i = 0; i < 1500; i++) { J.mobs.length = 0; T.povoar(); for (const m of J.mobs) v.add(m.t); } return TODOS.filter(k => v.has(k)); };
+  await arena({ dif: 0 }); const calmo = sorteia(); await arena({ criativo: true }); const livre = sorteia(); J.criativo = false; confere('no Calmo e no Construtor, nenhum deles nasce', !calmo.length && !livre.length, [calmo, livre]);
+  // Perto de tocha não nascem, como os outros hostis.
+  await arena(); const lugar = { escuro: true, caverna: false, ceu: 15, base: B.pedra }; confere('só no escuro: a mesma condição da Espreita', TODOS.every(k => REGRA[k](lugar) > 0 && REGRA[k]({ ...lugar, escuro: false }) === 0));
 };
 
-// Como ficaria com os quatro na lista: a mesma regra, sorteada pelo jogo à noite e numa caverna.
+// A regra de nascimento, sorteada pelo jogo à noite e de dia.
 PARTES.ligado = async () => {
-  await arena(); for (const k of TODOS) { Object.defineProperty(T.MOB, k, { enumerable: true }); T.MOB[k].nasce = T.MOB[k].regra; } const sorteia = (n, alcance = () => {}) => { const c = {}; let acima = 0, pico = 0; for (let i = 0; i < n; i++) { if (i % 40 === 0) J.mobs.length = 0; T.povoar(); const ha = {}; for (const m of J.mobs) { ha[m.t] = (ha[m.t] || 0) + 1; alcance(m); } for (const k of TODOS) if ((ha[k] || 0) > T.MOB[k].teto) acima++; pico = Math.max(pico, J.mobs.filter(m => m.d.mau).length); if (i % 40 === 39) for (const m of J.mobs) if (m.d.mau) c[m.t] = (c[m.t] || 0) + 1; } return { c, acima, pico }; };
+  await arena(); const sorteia = (n, alcance = () => {}) => { const c = {}; let acima = 0, pico = 0; for (let i = 0; i < n; i++) { if (i % 40 === 0) J.mobs.length = 0; T.povoar(); const ha = {}; for (const m of J.mobs) { ha[m.t] = (ha[m.t] || 0) + 1; alcance(m); } for (const k of TODOS) if ((ha[k] || 0) > T.MOB[k].teto) acima++; pico = Math.max(pico, J.mobs.filter(m => m.d.mau).length); if (i % 40 === 39) for (const m of J.mobs) if (m.d.mau) c[m.t] = (c[m.t] || 0) + 1; } return { c, acima, pico }; };
   let perto = 0; const r = sorteia(4000, m => { if (TODOS.includes(m.t) && Math.hypot(m.p[0] - J.j.p[0], m.p[2] - J.j.p[2]) < 14) perto++; }), soma = Object.values(r.c).reduce((a, b) => a + b, 0), novos = TODOS.reduce((a, k) => a + (r.c[k] || 0), 0); confere('ligados, os quatro nascem à noite, longe do jogador', TODOS.every(k => r.c[k] > 0) && !perto, r.c); confere('cada um respeita o próprio teto, e o total o do jogo', !r.acima && r.pico <= 10, { acima: r.acima, pico: r.pico }); confere('são minoria: os hostis de hoje continuam sendo a maior parte', novos / soma < .45 && novos / soma > .05, Math.round(novos / soma * 100) + '% dos hostis');
-  T.R.dia = 1; T.R.noite = 0; let ceu = 0, sombra = 0; sorteia(1500, m => { if (TODOS.includes(m.t)) J.m.luz(...m.p.map((v, i) => Math.floor(v + (i === 1 ? .5 : 0))), 0) > 13 ? ceu++ : sombra++; }); T.R.dia = 0; T.R.noite = 1; confere('de dia, nenhum nasce a céu aberto; só na sombra funda, como os hostis de hoje', !ceu && sombra > 0, { ceu, sombra }); for (const k of TODOS) { Object.defineProperty(T.MOB, k, { enumerable: false }); T.MOB[k].nasce = () => 0; } J.mobs.length = 0;
+  T.R.dia = 1; T.R.noite = 0; let ceu = 0, sombra = 0; sorteia(1500, m => { if (TODOS.includes(m.t)) J.m.luz(...m.p.map((v, i) => Math.floor(v + (i === 1 ? .5 : 0))), 0) > 13 ? ceu++ : sombra++; }); T.R.dia = 0; T.R.noite = 1; confere('de dia, nenhum nasce a céu aberto; só na sombra funda, como os hostis de hoje', !ceu && sombra > 0, { ceu, sombra }); J.mobs.length = 0;
 };
 
 PARTES.vigia = async () => {
@@ -90,5 +96,16 @@ PARTES.juntos = async () => {
   for (const [k, l] of Object.entries(FASES)) for (const fz of l) for (const parte of k === 'cisma' ? [0, 1, -1] : [0]) { const F = T.prepararModelo(T.ESCULPIDOS[k]), m = { t: k, d: T.MOB[k], p: [.5, Y, .5], v: [1, 2, -1], yaw: .7, fase: 1, chao: fz !== 'nasce', anda: 1.5, dor: .2, espera: .3, l: .4, h: 1.5, vida: 3, fz, parte, fios: [] }, e = T.estadoVisual(m, 0, F.ritmo); for (let i = 0; i < 40; i++) { m.fzT = i / 20; const fora = F.pose(e, m, i / 20, F.por, F.M); quadros++; for (const j in F.juntas) if (!fora?.[j] && !(F.M[j] && F.M[j].elements.every(Number.isFinite))) invalida++; T.MG_limpa(); m.d.traca?.(m, i / 20); } } confere('todas as poses, em todos os momentos, são válidas', !invalida, { quadros, invalida });
 };
 
-const pedidas = process.argv.slice(2); for (const p of pedidas.length ? pedidas : Object.keys(PARTES)) { if (!PARTES[p]) { confere('parte desconhecida: ' + p, false); continue; } console.log('\n== ' + p); try { await PARTES[p](); } catch (e) { confere(p, false, e.stack); } }
+// Salvar no meio da luta, com os fios ligados e o Fragmento partido: nenhum deles fica no mundo, nada se repete ao abrir, e o diário volta.
+PARTES.salvar = async () => {
+  await arena(); T.guarda.set('terraveu-teste:mundos', JSON.stringify([{ id: 'nodo', nome: 'x' }])); J.id = 'nodo'; const abre = () => { T.salvar(); const s = T.guarda.get('terraveu-teste:m:nodo'); T.carregar('nodo'); Object.assign(J, { pronto: true, estado: 'jogo' }); return s; };
+  const c = nasce('cisma', 3, -5); T.ferirMob(c, 99, 0, 0); anda(.5); const metades = J.mobs.filter(m => m.t === 'cisma').length, ar = nasce('arauto', .5, -12), al = [nasce('espreita', -3, -9), nasce('vulto', 3, -9), nasce('vigia', 0, -9)]; anda(6, { ate: () => al.some(m => m.fio) }); const presos = al.filter(m => m.fio).length, vencidos = J.j.diario.cisma?.vencidos || 0, itens = J.solto.length;
+  confere('a cena tem metades e fios ligados', metades === 2 && presos > 0 && ar.d.n === 'Arauto', { metades, presos });
+  const s = abre(), d = JSON.parse(s); confere('nenhum inimigo fica no mundo salvo', !TODOS.some(k => JSON.stringify([d.rebanho, d.frentes]).includes(`"${k}"`)) && !J.mobs.some(m => TODOS.includes(m.t)), J.mobs.map(m => m.t));
+  confere('o diário e os itens caídos voltam iguais', (J.j.diario.cisma?.vencidos || 0) === vencidos && J.solto.length === itens, [vencidos, J.j.diario.cisma, itens, J.solto.length]); confere('salvar de novo não muda os blocos', JSON.stringify(JSON.parse(abre()).ed) === JSON.stringify(d.ed));
+  // Mundo de antes dos quatro: o diário não os conhece, e abre do mesmo jeito.
+  const velho = JSON.parse(T.guarda.get('terraveu-teste:m:nodo')); for (const k of TODOS) delete velho.j.diario[k]; T.guarda.set('terraveu-teste:m:nodo', JSON.stringify(velho)); T.carregar('nodo'); Object.assign(J, { pronto: true, estado: 'jogo' }); T.perto(0, 0, 3); const m = nasce('vigia', .5, -8); T.ferirMob(m, 99, 0, 0); confere('mundo salvo antes deles abre, e o primeiro vencido entra no diário', J.j.diario.vigia?.vencidos === 1, J.j.diario);
+};
+
+const pedidas = process.argv.slice(2); for (const p of pedidas.length ? pedidas : Object.keys(PARTES)) { if (!PARTES[p]) { confere('parte desconhecida: ' + p, false); continue; } console.log('\n== ' + p); quieto(!/^(regras|ligado)$/.test(p)); try { await PARTES[p](); } catch (e) { confere(p, false, e.stack); } }
 console.log(falhas.length ? '\nREPROVOU: ' + falhas.join('; ') : '\nTudo certo'); process.exit(falhas.length ? 1 : 0);

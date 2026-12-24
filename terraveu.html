@@ -11241,8 +11241,8 @@ CH_icone('pluma_fenix', ({ c, forma, contorno }) => {
 
 /* ====================== INIMIGOS DO VÉU: BASE ====================== */
 // Quatro hostis: vigia (Sentinela prismática), vulto (Espreitador espectral), cisma (Fragmento vivo) e arauto (Arauto).
-// Quem não está nesta lista não nasce, não entra no diário e não ganha ovo no catálogo: o jogo fica como estava. Continua existindo para criarMob e para a prévia, que liga os quatro ao montar.
-const IN_NO_JOGO = [];
+// Quem sai desta lista não nasce, não entra no diário e não ganha ovo no catálogo; continua existindo para criarMob. Os quatro foram aprovados por Hualter em 23/12/2026.
+const IN_NO_JOGO = ['vigia', 'vulto', 'cisma', 'arauto'];
 function IN_criar(k, d, texto, onde) {
   const entra = IN_NO_JOGO.includes(k), regra = d.regra = d.nasce; d.nasce = l => entra ? regra(l) : 0;
   Object.defineProperty(MOB, k, { value: d, enumerable: entra, writable: true, configurable: true }); Object.defineProperty(BICHOS, k, { value: [texto, onde], enumerable: entra, writable: true, configurable: true });

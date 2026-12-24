@@ -11,15 +11,15 @@ Quatro hostis. Tudo mora em `src/frentes/70-inimigos*`, em `laboratorio/inimigos
 | `70-inimigos-e-arauto.js` | Arauto e os fios |
 | `70-inimigos-z.js` | encaixe no jogo |
 
-## Ligar no jogo
+## Quem está no jogo
 
-`IN_NO_JOGO`, em `70-inimigos-a-base.js`, começa vazia: ninguém nasce, aparece no diário ou ganha ovo. Para pôr alguém no jogo, escreva o nome interno dele na lista.
+Os quatro, na lista `IN_NO_JOGO`, em `70-inimigos-a-base.js`. Quem sai dela não nasce, não aparece no diário e não ganha ovo.
 
 ```js
 const IN_NO_JOGO = ['vigia', 'vulto', 'cisma', 'arauto'];
 ```
 
-| Nome interno | Na tela | Onde nasce, quando ligado | Ao mesmo tempo |
+| Nome interno | Na tela | Onde nasce | Ao mesmo tempo |
 |---|---|---|---|
 | `vigia` | Sentinela prismática | no escuro; um pouco mais em caverna | 2 |
 | `vulto` | Espreitador espectral | no escuro; mais na superfície | 2 |
