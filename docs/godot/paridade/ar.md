@@ -32,6 +32,10 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 
 **Custo na CPU:** 1,4 ms por quadro num temporal andando, com a máquina ocupada (`provas/ar_custo.gd`).
 
-**Custo na placa,** 1280 × 720, Média, câmera parada ao entardecer, variantes alternadas na mesma abertura (`provas/ar_ritmo.gd`), mediana por quadro: sem luz no ar, 7,3 ms; com ela, 8,8 ms; com temporal de força 3, 8,9 ms. Outras sessões rodavam no computador: vale a diferença, não o valor.
+**Custo na placa,** 1280 × 720, Média, câmera parada ao entardecer, variantes alternadas na mesma abertura (`provas/ar_ritmo.gd`), mediana por quadro: sem luz no ar, 10,0 ms; com ela, 11,5 ms; temporal de força 3, 11,5 ms; nevasca, 12,0 ms. Outras sessões rodavam no computador: vale a diferença, não o valor.
+
+**Na cena da alfa** (`provas/ar_alfa.gd`): entra no mundo, chove, o teto vale na hora, segue o mundo novo e fecha com código 0. Primeira chuva: pior quadro de 17 ms, contra 12 a 15 ms de mediana.
+
+**Queda ao fechar:** o Godot destrói as variáveis estáticas depois de desligar a linguagem, e uma função guardada nelas derruba o processo. `Saida.soltar()`, por último na saída da cena, resolve: com ela, código 0; sem ela, 139.
 
 **Arquivos gerados:** `node godot/ar/partes.mjs`; `node godot/ferramentas/vez.mjs tela "node godot/ar/geada.mjs"`; `node godot/ar/gabarito.mjs`, só para as provas.

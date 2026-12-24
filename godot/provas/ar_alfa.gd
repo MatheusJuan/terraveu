@@ -91,4 +91,5 @@ func _roda() -> void:
 	alfa.queue_free()
 	await process_frame
 	await process_frame
+	if not "--cai" in OS.get_cmdline_user_args(): Saida.soltar()
 	quit(1 if ruins else 0)
