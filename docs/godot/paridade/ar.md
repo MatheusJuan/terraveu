@@ -8,7 +8,7 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 | `Desenho.parte` (`porParte`) | igual | As mesmas fotos; 721 partes de 84 modelos com a geometria crua do jogo; `provas/ar_desenho.gd` |
 | Céu por hora (`Render.ceu`) | igual | Dez horas contra o Node, erro abaixo de 1e-6: `provas/ar_conta.gd` |
 | `arTempo`: céu fechado, névoa, luz | igual | Cinco tempestades contra o Node, erro abaixo de 1e-4; fotos |
-| Chuva, neve, areia, respingos (`40-clima`) | igual | Fotos nas forças 2 e 3: metade dos pontos a 1 na chuva e a 4 na areia. Quantidade: 4.552 gotas contra 4.547 |
+| Chuva, neve, areia, respingos (`40-clima`) | igual | Fotos sem a mão e sem a geada: média 2,7 na chuva 3, 2,1 na neve 1, 4,4 na neve 3, contra 2,0 no tempo seco; brilho igual a 0,4. Quantidade: 4.552 gotas contra 4.547 |
 | Chão molhado e anéis na água | igual | Fotos `chuva_3` e `agua_chuva` |
 | Mapa do céu (nada cai sob teto) | igual | Andando e trocando blocos, dá no mesmo que reler tudo: `provas/ar_conta.gd` |
 | Geada na tela | igual | O desenho é o canvas do próprio jogo, em `gerado/ar/geada.gz` |
@@ -23,8 +23,8 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 | Gases do pântano, fumaça e fagulhas do vulcão | igual | Fotos `vulcao` e `pantano`: metade dos pontos a 1; a pluma sai da mesma cratera. O recorte do mundo não tem pântano: a foto usa a campina com os dois lados achando que é um |
 | Lanterna e luzes de magia (cinco vagas) | igual | Foto `pecas_magia`: média 3,7, igual à da cena sem elas |
 | Luz volumétrica | parcial | Mesma conta; a sombra vem do mapa do céu, e não do mapa de sombra, que o Godot não empresta. Foto `tarde`: metade dos pontos a 2 |
-| Raios de sol | igual | Porte da POC, sem mudança |
-| Sombra do sol | parcial | É a do motor, com o viés e o borrão do jogo. Escolhida numa varredura de 36 combinações contra as fotos |
+| Raios de sol | parcial | Porte da POC, sem mudança; falta uma foto com o sol à vista |
+| Sombra do sol | parcial | É a do motor, com o viés e o borrão do jogo. Duas varreduras de viés, normal e borrão contra as fotos das peças (30 combinações com sombra); os valores usados, 0,2 m, 1,2 e 1,6, ficam entre os medidos. Falta conferir ao pé das criaturas |
 | Brilho em volta das luzes | parcial | É o do motor; o halo sai um pouco mais largo |
 | Contorno do bloco e rachadura | igual | Sombreador da POC; posição e progresso em `provas/ar_conta.gd` |
 | Qualidades, distância e resolução dinâmica | igual | Tabela `QUAL` comparada com a do jogo; queda e volta da resolução em `provas/ar_conta.gd` |
@@ -32,6 +32,10 @@ Referência: 1.57.0 (`150dabf`). `igual` só com prova. Fotos: as mesmas cenas n
 
 **Custo na CPU:** 1,4 ms por quadro num temporal andando, com a máquina ocupada (`provas/ar_custo.gd`).
 
-**Custo na placa,** 1280 × 720, Média, câmera parada ao entardecer, variantes alternadas na mesma abertura (`provas/ar_ritmo.gd`), mediana por quadro: sem luz no ar, 7,3 ms; com ela, 8,8 ms; com temporal de força 3, 8,9 ms. Outras sessões rodavam no computador: vale a diferença, não o valor.
+**Custo na placa,** 1280 × 720, Média, câmera parada ao entardecer, variantes alternadas na mesma abertura (`provas/ar_ritmo.gd`), mediana por quadro: sem luz no ar, 10,0 ms; com ela, 11,5 ms; temporal de força 3, 11,5 ms; nevasca, 12,0 ms. Outras sessões rodavam no computador: vale a diferença, não o valor.
+
+**Na cena da alfa** (`provas/ar_alfa.gd`): entra no mundo, chove, o teto vale na hora, segue o mundo novo e fecha com código 0. Primeira chuva: pior quadro de 17 ms, contra 12 a 15 ms de mediana.
+
+**Queda ao fechar:** o Godot destrói as variáveis estáticas depois de desligar a linguagem, e uma função guardada nelas derruba o processo. `Fecho.soltar()`, por último na saída da cena, resolve: com ela, código 0; sem ela, 139.
 
 **Arquivos gerados:** `node godot/ar/partes.mjs`; `node godot/ferramentas/vez.mjs tela "node godot/ar/geada.mjs"`; `node godot/ar/gabarito.mjs`, só para as provas.
