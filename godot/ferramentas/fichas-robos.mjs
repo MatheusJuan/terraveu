@@ -61,3 +61,18 @@ if (aqui && process.argv[2] === 'provas') {
   gravar('provas/robos/regras.json', JSON.stringify({ passos, plantas, curso })); console.log('regras:', passos.length, 'passos,', plantas.length, 'plantas,', curso.length, 'instantes da garra');
   process.exit(0);
 }
+// Os ofícios sem sorteio na escolha, no jogo de verdade: a sequência de tarefas, o mapa e os baús no fim. node godot/ferramentas/fichas-robos.mjs tarefas   → provas/robos/tarefas.json, comparado por provas/robos_tarefas.gd
+if (aqui && process.argv[2] === 'tarefas') {
+  const { abrirJogo, gravar } = await import('./comum.mjs'), T = await abrirJogo(), a = n => T.avalia(n), { J, Nucleo } = T, B = Nucleo.B, X = 8, Y = 70, Z = 8; T.mundo(2024, { gen: 4 }); await T.perto(X, Z, 3);
+  const tique = a('FRENTES').find(f => f.nome === 'robos').tick, RO = a('RO'), por = (x, y, z, k) => T.por(X + x, Y + y, Z + z, B[k] ?? k, false), chave = (x, z) => [X + x, Y, Z + z].join(), solo = (x, y, z, k) => { J.m.mudar(X + x, Y + y, Z + z, B[k]); J.ed.get(Nucleo.chave(X + x >> 4, Z + z >> 4))?.delete(X + x & 15 | (Z + z & 15) << 4 | Y + y << 8); };
+  const limpa = () => { RO.lista.length = 0; for (let x = -18; x <= 18; x++) for (let z = -18; z <= 18; z++) for (let y = -14; y <= 40; y++) solo(x, y, z, y === -1 ? 'relva' : y === -2 ? 'rocha' : 'ar'); J.cont.clear(); J.solto.length = J.mobs.length = 0; J.fluxo.clear(); Object.assign(J.j, { p: [X + 12.5, Y + .01, Z + 12.5], v: [0, 0, 0] }); };
+  const bau = (x, z, l) => { por(x, 0, z, 'bau'); const s = Array(24).fill(null); l.forEach(([k, n], i) => { s[i] = Nucleo.novo(k, n); }); J.cont.set(chave(x, z), { t: 'bau', slots: s }); return s; }, area = n => ({ x0: X - n, x1: X + n, z0: Z - n, z1: Z + n, y: Y }), robo = (t, x, z, o) => { por(x, 0, z, 'robo_estacao'); return a('RO_criar')(t, [X + x, Y, Z + z], { bat: 100, ...o }); };
+  const pronto = r => r.est === 'pronto' && !r.tarefa, cenas = {
+    'escavador, 4 de fundo': () => { for (let x = -6; x <= 6; x++) for (let z = -6; z <= 6; z++) for (let y = 1; y <= 12; y++) solo(x, -y, z, y === 1 ? 'relva' : y === 2 ? 'terra' : 'rocha'); bau(6, 2, []); const r = robo('escavador', 6, 0, { bau: chave(6, 2), area: area(3) }); r.op.fundo = '4'; return [r, pronto]; },
+    ...Object.fromEntries(['cabana', 'muro', 'piso', 'ponte'].map(planta => [`construtor, ${planta}`, () => { bau(7, 2, [['tijolo', 60], ['tijolo', 60]]); const r = robo('construtor', 7, 0, { bau: chave(7, 2), area: area(planta === 'ponte' ? 1 : 2) }); r.op = { planta, bloco: 'tijolo' }; const n = planta === 'ponte' ? 1 : planta === 'piso' ? 2 : -1; for (let x = -n; x <= n; x++) for (let z = -n; z <= n; z++) solo(x, -1, z, 'ar'); return [r, pronto]; }])),
+    carregador: () => { const s = bau(4, 0, [['pedra', 60], ['cobre', 60], ['tabua', 60], ['espiga_boa', 7], ['carvao', 60], ['terra', 60], ['ferro', 33], ['semente', 60]]); bau(-4, 0, []); return [robo('carregador', 0, 4, { de: chave(4, 0), para: chave(-4, 0) }), r => !s.some(Boolean) && !r.slots.some(Boolean)]; },
+  };
+  const sai = {}; for (const [n, f] of Object.entries(cenas)) { limpa(); const [r, fim] = f(), l = []; let era = null, t = 0; for (; t < 1500 && !fim(r); t += .05) { r.bat = 100; tique(.05); if (r.tarefa && r.tarefa !== era) { const { a, p = null, k = null, n = null, dur = null } = r.tarefa; l.push([a, p, k, n, dur]); } era = r.tarefa; }
+    const mapa = []; for (let y = -8; y <= 6; y++) for (let z = -12; z <= 12; z++) for (let x = -12; x <= 12; x++) mapa.push(J.m.get(X + x, Y + y, Z + z)); sai[n] = { t: +t.toFixed(2), l, mapa, baus: [...J.cont].map(([k, c]) => [k, c.slots]) }; console.log(n, t.toFixed(1) + ' s', l.length, 'tarefas'); }
+  gravar('provas/robos/tarefas.json', JSON.stringify(sai)); process.exit(0);
+}
