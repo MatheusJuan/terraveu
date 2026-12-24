@@ -40,11 +40,12 @@ Neste computador (Intel UHD), em 1280 × 720, com a mesma semente, o mesmo lugar
 - A primeira medida da madrugada, de uma volta só, dava uma vantagem maior. Ela foi descartada: a máquina ainda estava ocupada.
 - As criaturas nascem por sorteio, então a quantidade varia um pouco entre as voltas.
 - Alta e Ultra abrem sem erro e foram fotografadas, mas não medidas.
+- A medida é de uma versão de 25 minutos antes da entregue. Depois dela só mudaram sons, vídeo, telas e a regra que abre o mundo depois de uma viagem.
 
 ## Como foi provado
 
 - **Pela cena principal, sem janela:** jogador, 30 criaturas, quatro chefes lutando, nove robôs, telas, três forças de chuva, cinco horas do dia e viagem.
-- **Pelo executável, com teclado e mouse:** menu, criar mundo, andar, olhar, quebrar, recolher, pôr, mochila, diário, mapa, terceira pessoa, pausar, sair, fechar, reabrir e continuar. São 31 verificações, certas em três mundos sorteados.
+- **Pelo executável, com teclado e mouse:** menu, criar mundo, andar, olhar, quebrar, recolher, pôr, mochila, diário, mapa, terceira pessoa, pausar, sair, fechar, reabrir e continuar. São 31 verificações, certas em cinco mundos sorteados, contando a versão anterior.
 - **Partida longa automática:** 27 minutos em 18 partes, com mina, fabricação, lutas, mortes, viagens e reabertura do mundo. Nenhuma queda. Achou um vazamento de memória com a janela minimizada, já corrigido.
 
 ## O que não foi verificado
