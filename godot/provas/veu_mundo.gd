@@ -8,7 +8,7 @@ func _init() -> void:
 	Inimigos.liga()
 	var ruins := 0
 	var quais := OS.get_cmdline_user_args()
-	for nome in quais if quais else PackedStringArray(["toca_real", "sino_real", "derruba"]):
+	for nome in quais if quais else PackedStringArray(["toca_real", "sino_real", "sino_fronteira", "derruba"]):
 		if nome == "derruba":
 			ruins += _derruba()
 			continue

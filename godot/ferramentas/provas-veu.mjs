@@ -42,7 +42,9 @@ const CENAS = {
 const daToca = i => { const w = Math.max(0, i - 180) * .011; return i < 180 ? [14.03 - i / 12, 0] /* o ,03 tira o jogador de cima do limite exato de 9 blocos */ : [-.97 + 5 * (1 - Math.cos(w)), 5 * Math.sin(w)]; };
 Object.assign(CENAS, {
   toca_real: { terreno: 'real', seed: 100, raio: 3, n: 5400, acha: g => FR.tocasPerto(g, 0, 0, 4).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0], onde: (t, i) => { const [u, v] = daToca(i); return [t.x + .5 + u * t.dx - v * t.dz, t.z + .5 + u * t.dz + v * t.dx, t.y]; }, dano: 11 },
-  sino_real: { terreno: 'real', seed: 7, raio: 6, n: 4200, acha: g => FR.sinosPerto(g, 0, 0, 5).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0], onde: (s, i) => [s.x - 10 - Math.min(12, i * .02), s.z - 14 + 7 * Math.sin(i * .004)] /* a leste deste sino o chão é de fronteira, e ele não sai ali */, toques: [10, 50, 90], dano: 14 },
+  sino_real: { terreno: 'real', seed: 7, raio: 6, n: 4200, acha: g => FR.sinosPerto(g, 0, 0, 5).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0], onde: (s, i) => [s.x - 10 - Math.min(12, i * .02), s.z - 14 + 7 * Math.sin(i * .004)] /* areia pura, a noroeste */, toques: [10, 50, 90], dano: 14 },
+  // O mesmo sino, com o jogador a leste, em chão de fronteira entre biomas: até a 1.57 o Sandworm acordava e desistia em 14 s.
+  sino_fronteira: { terreno: 'real', seed: 7, raio: 6, n: 4200, acha: g => FR.sinosPerto(g, 0, 0, 5).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0], onde: (s, i) => [s.x + 10 + Math.min(12, i * .02), s.z + 8 * Math.sin(i * .004)], toques: [10, 50, 90], dano: 14 },
 });
 function real(c) {
   T.mundo(c.seed, { gen: 4 }); R.dia = 0; R.noite = 1; V('CH_ctx = null'); const q = c.acha(V('CH_contexto()')); T.perto(q.x, q.z, c.raio); c.anda = i => { const [x, z, y] = c.onde(q, i); return [x, z, y ?? J.g.coluna(Math.floor(x), Math.floor(z)).h + 1]; };
@@ -79,5 +81,5 @@ function derruba() {
   for (let x = s.x - 90; x < s.x + 90; x++) for (let z = s.z - 90; z < s.z + 90; z++) { const h = J.g.coluna(x, z).h; if (N.blocos[J.m.get(x, h + 1, z)].arvore !== 'bulbeira' || J.m.get(x, h, z) !== B.areia) continue; const yaw = golpes.length * .9, g = { x: x + .5 + Math.sin(yaw) * 9, z: z + .5 + Math.cos(yaw) * 9, yaw, obra: golpes.length === 2 ? [x + 2, h + 1, z, B.pedra ?? B.rocha] : null }; if (g.obra) T.por(...g.obra); V('CH').solo.clear(); J.quedas.length = 0; V('CH_derruba')(g, 27); g.ed = ed(); g.quedas = J.quedas.length; golpes.push(g); }
   gravar('provas/veu/derruba.json', JSON.stringify({ mundo: { seed: 100, centro: [s.x, s.z], raio }, golpes })); console.log('derruba', golpes.length, 'Bulbeiras; tombaram', golpes.filter(g => g.quedas).length, 'células mudadas', golpes.at(-1).ed.length);
 }
-for (const k of process.argv.slice(2).length ? process.argv.slice(2) : [...Object.keys(CENAS), 'derruba']) k === 'derruba' ? derruba() : roda(k);
+for (const k of process.argv.slice(2).length ? process.argv.slice(2) : [...Object.keys(CENAS), 'derruba', 'areia']) k === 'derruba' ? derruba() : k === 'areia' ? gravar('provas/veu/areia.json', JSON.stringify({ areia: T.Nucleo.blocos.map((b, i) => [b.k, V('CH_areia')(i)]).filter(q => q[1]).map(q => q[0]), pedras: V('FA_PEDRAS').map(i => T.Nucleo.blocos[i].k) })) : roda(k); // areia: os blocos por onde o Sandworm sai
 process.exit(0);

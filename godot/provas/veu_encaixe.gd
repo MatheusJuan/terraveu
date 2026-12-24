@@ -83,6 +83,12 @@ func _init() -> void:
 	var antes: Dictionary = Chefes.CH
 	Chefes.abrir(null)
 	confere("abrir outro mundo mantém o mesmo CH", is_same(antes, Chefes.CH))
+	var sai := range(Blocos.lista.size()).filter(Chefes.CH_areia).map(func(i): return Blocos.lista[i].k)
+	var listas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/provas/veu/areia.json"))
+	confere("o Sandworm sai pelos mesmos blocos do original", sai == listas.areia, " ".join(sai))
+	Vida.carregar()
+	var pedras := VidaFauna._pedras.map(func(i): return Blocos.lista[i].k)
+	confere("a fauna da serra pisa nas mesmas pedras do original", pedras == listas.pedras, " ".join(pedras))
 	# Manto: a queda conta no máximo 6,7 blocos.
 	J.j.veste[1] = {"k": "manto_coruja"}
 	J.j.pico = 120.0
