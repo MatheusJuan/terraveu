@@ -27,10 +27,10 @@ static func todos(s: String) -> Array[Elem]: # os de dentro de #tela, que é ond
 # Espaços e receitas, procurados uma vez por tela montada: atualizarTela() passa por eles quatro vezes por segundo.
 static var _achados := {}
 static func _guardados(s: String) -> Array:
-	var l: Array = _achados.get(s, [])
-	if l.is_empty() or not l[0].pag or not l[-1].pag:
-		l = todos(s)
-		_achados[s] = l
+	var g = _achados.get(s) # [lista, versão da página quando não havia nenhum]
+	if g and (g[0].is_empty() and g[1] == pagina.versao or g[0] and g[0][0].pag and g[0][-1].pag): return g[0]
+	var l := todos(s)
+	_achados[s] = [l, pagina.versao]
 	return l
 static func esc(t) -> String: return Elem.esc(t)
 static func num(v) -> String: # número como o JavaScript escreve
@@ -463,7 +463,7 @@ static func atualizarTela():
 		sup.texto = num(j.pontos)
 	var pt := S("#tela .pontos")
 	if pt: _poe(pt, "<b>%d</b>%s · cada nível dá 1" % [j.pontos, "ponto disponível" if j.pontos == 1 else "pontos disponíveis"])
-	for e in todos(".cartao"):
+	for e: Elem in _guardados(".cartao"):
 		var k: String = e.dado("cartao")
 		var n := Base.tal(k)
 		var q: Dictionary = T.TAL[k]

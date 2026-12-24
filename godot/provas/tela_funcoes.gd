@@ -117,7 +117,7 @@ func _parte(l: Array, raiz: String) -> Array:
 	while f < l.size() and not (l[f][0].begins_with("div#") and l[f][0].get_slice(".", 0) in ["div#hud", "div#tela", "div#menu", "div#morte", "div#sono", "div#carga", "div#abertura", "div#dica", "div#cursor"]): f += 1
 	return l.slice(i, f)
 func _mede(e: Elem, o: Vector2, l: Array) -> void:
-	if Tracado.some(e) or e.pseudo: return
+	if Tracado.some(e) or e.pseudo or e.linha.get("left") == "-50%": return # marca da bússola fora da faixa: lá é display:none, aqui o recorte esconde
 	o += Vector2(e.x, e.y)
 	l.append([e.tag + ("#" + e.id if e.id else "") + "".join(e.classes.keys().map(func(c): return "." + c)), o.x, o.y, e.w, e.h])
 	if Tracado.disp(e) == "contents": l[-1] = [l[-1][0], 0, 0, 0, 0]

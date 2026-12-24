@@ -11,7 +11,6 @@ var raiz: Elem
 var _sujos := {} # Elem → 1 só o style="" mudou, 2 casar as regras de novo
 var _tracar := {}
 var _repinta := {}
-var _ids := {}
 var _tudo := false
 var fixos := {} # os position: fixed que moram dentro de uma área que rola
 var _vivos := {} # Elem → animação em curso
@@ -38,19 +37,28 @@ func abrir(texto_css: String, corpo: String) -> void:
 	raiz._pagina(self)
 	_tudo = true
 
-func q(s: String) -> Elem: # document.querySelector
-	if s.begins_with("#") and not s.contains(" ") and not s.contains(".") and not s.contains("["):
-		var i := s.substr(1)
-		var e: Elem = _ids.get(i)
-		if not e or not e.pag:
-			e = raiz.achar(s)
-			if e: _ids[i] = e
-		return e
-	if raiz.casa(s): return raiz
-	return raiz.achar(s)
+# document.querySelector. O achado fica guardado e só vale enquanto ainda casar; o "não há" vale até algo mudar.
+var versao := 0 # sobe quando entra, sai ou muda de classe ou atributo algum elemento
+var _achados := {}
+func q(s: String) -> Elem:
+	var g = _achados.get(s)
+	if g is Elem:
+		if g.pag and g.casa(s): return g
+	elif g != null and g == versao: return null
+	var de := raiz
+	var resto := s
+	var k := s.find(" ")
+	if k > 1 and s[0] == "#" and not s.contains(",") and not s[k + 1] in ">+~": # "#tela .abas": procura só dentro de #tela
+		de = q(s.left(k))
+		resto = s.substr(k + 1)
+	var e: Elem = null
+	if de: e = de if de == raiz and raiz.casa(s) else de.achar(resto)
+	_achados[s] = e if e else versao
+	return e
 func todos(s: String) -> Array[Elem]: return raiz.achar_todos(s)
 
 func sujar(e: Elem, nivel := 2) -> void:
+	if nivel > 1: versao += 1
 	if _sujos.get(e, 0) < nivel: _sujos[e] = nivel
 func retracar(e: Elem) -> void:
 	_tracar[e] = true
