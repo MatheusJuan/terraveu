@@ -44,6 +44,9 @@ Object.assign(CENAS, {
   toca_real: { terreno: 'real', seed: 100, raio: 3, n: 5400, acha: g => FR.tocasPerto(g, 0, 0, 4).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0], onde: (t, i) => { const [u, v] = daToca(i); return [t.x + .5 + u * t.dx - v * t.dz, t.z + .5 + u * t.dz + v * t.dx, t.y]; }, dano: 11 },
   sino_real: { terreno: 'real', seed: 7, raio: 6, n: 4200, acha: g => FR.sinosPerto(g, 0, 0, 5).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0], onde: (s, i) => [s.x - 10 - Math.min(12, i * .02), s.z - 14 + 7 * Math.sin(i * .004)] /* areia pura, a noroeste */, toques: [10, 50, 90], dano: 14 },
   // O mesmo sino, com o jogador a leste, em chão de fronteira entre biomas: até a 1.57 o Sandworm acordava e desistia em 14 s.
+  // Quem fere é o jogador, com a arma na mão: mira, golpe, recuperação e alcance de verdade.
+  golpe_sandworm: { terreno: 'dunas', n: 5400, chefe: 'sandworm', anda: i => [6 * Math.sin(i * .004), 5 * Math.cos(i * .003)], arma: 'multi' },
+  golpe_urso: { terreno: 'salao', n: 5400, chefe: 'urso', anda: i => [4 + 5 * Math.cos(i * .011), 5 * Math.sin(i * .009)], arma: 'presa_sandworm' },
   sino_fronteira: { terreno: 'real', seed: 7, raio: 6, n: 4200, acha: g => FR.sinosPerto(g, 0, 0, 5).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0], onde: (s, i) => [s.x + 10 + Math.min(12, i * .02), s.z + 8 * Math.sin(i * .004)], toques: [10, 50, 90], dano: 14 },
 });
 function real(c) {
@@ -51,19 +54,30 @@ function real(c) {
   c.sino = { id: B.sino_areia, x: q.x, y: q.h + 2, z: q.z }; if (c.toques && J.m.get(q.x, q.h + 2, q.z) !== B.sino_areia) throw new Error('o sino não está onde devia'); return { seed: c.seed, centro: [q.x, q.z], raio: c.raio };
 }
 function poe(j, i, c) { const [x, z, y = J.g.coluna(Math.floor(x), Math.floor(z)).h + 1] = l5(c.anda(i)); const [X, Z] = l5(c.anda(Math.max(0, i - 1))); j.p = [x, y, z]; j.v = [(x - X) * 60, 0, (z - Z) * 60]; j.yaw = i * .01; }
+// Com o chefe aberto, o jogador vai para o lado dele e olha para o corpo; fora disso, segue o caminho. bate: a parte de simular() que cuida do golpe.
+function encosta(j, m) {
+  const c = m?.ch; if (!c?.aberto) return; const a = c.corpo?.a[4], o = a ? [a.x, a.y, a.z] : [m.p[0], m.p[1] + 1.6, m.p[2]], g = (a ? a.yaw : m.yaw), d = a ? 2.4 : 3; j.p = l5([o[0] + Math.cos(g) * d, a ? V('CH_chao')(o[0] + Math.cos(g) * d, o[2] - Math.sin(g) * d) : m.p[1], o[2] - Math.sin(g) * d]);
+  j.yaw = Math.atan2(j.p[0] - o[0], j.p[2] - o[2]); j.pit = Math.atan2(o[1] - j.p[1] - 1.6, d);
+}
+function bate(j) {
+  J.recarga = Math.max(0, J.recarga - DT); J.golpe = Math.max(0, J.golpe - DT * 3.3); V('andarGolpe')(DT); const o = V('olho')(), f = V('frente')(); J.alvo = V('mirar')(o, f, 5); J.alvoMob = null; let perto = Math.min(3.6, J.alvo?.t ?? 9);
+  for (const m of J.mobs) { const h = V('raioCaixa')(o, f, [m.p[0] - m.l, m.p[1], m.p[2] - m.l, m.p[0] + m.l, m.p[1] + m.h, m.p[2] + m.l]); if (h && h.t < perto) { perto = h.t; J.alvoMob = m; } } if (J.alvoMob) T.atacar();
+}
 function roda(nome) {
   const c = CENAS[nome]; T.mundo(7); R.dia = 0; R.noite = 1; atual = c.terreno; const mundo = atual === 'real' ? real(c) : terreno(atual); chefes.abrir(null); s = 4242; gasto = 0; log = []; globalThis.VEU_magia = []; J.mobs = []; J.dia = 3; J.dif = 1; if (c.clima) J.clima = { ...c.clima }; const j = J.j; Object.assign(j, { l: .3, h: 1.75, agacha: false, barco: null, chao: true, veste: [null, null, null], vida: 20 }); poe(j, 0, c);
   for (const [t, x, z] of c.cria || []) T.criarMob(t, [x, J.g.coluna(x, z).h + 1.02, z]);
   if (c.chefe === 'sandworm') V('CH_acordaVerme')([0, J.g.coluna(0, 0).h + 1, 0]); if (c.chefe === 'urso') V('CH_acordaUrso')([TOCA.x, TOCA.y, TOCA.z]);
-  const quadros = [], CH = V('CH'), golpes = new Set(); let viu = false; CH.ronco = 0; /* abrir() não o zera, e ele passaria de uma cena para a outra */ const depois = []; globalThis.setTimeout = (f, ms) => { depois.push([quadros.length + 1 + Math.round(ms * .06), f]); };  // o relógio de parede não corre aqui: vira contagem de quadros
+  if (c.arma) { J.j.inv[0] = T.Nucleo.novo(c.arma); J.j.sel = 0; J.recarga = J.golpe = 0; J.atq = J.alvoMob = J.minera = null; } const quadros = [], CH = V('CH'), golpes = new Set(); let viu = false; CH.ronco = 0; /* abrir() não o zera, e ele passaria de uma cena para a outra */ const depois = []; globalThis.setTimeout = (f, ms) => { depois.push([quadros.length + 1 + Math.round(ms * .06), f]); };  // o relógio de parede não corre aqui: vira contagem de quadros
   for (let i = 1; i <= c.n; i++) {
-    const t = i * DT; poe(j, i, c); T.U.uTempo.value = t; const antes = log.length; sons = []; if (c.toques?.includes(i)) chefes.usar(c.sino);
+    const t = i * DT; poe(j, i, c); if (c.arma) encosta(j, CH.m); T.U.uTempo.value = t; const antes = log.length; sons = []; if (c.toques?.includes(i)) chefes.usar(c.sino);
     for (const m of [...J.mobs]) { const D = m.d, dx = j.p[0] - m.p[0], dy = j.p[1] - m.p[1], dz = j.p[2] - m.p[2], dh = Math.hypot(dx, dz), dist = Math.hypot(dh, dy); m.dor = Math.max(0, m.dor - DT); m.espera -= DT; m.pensa -= DT; m.medo = Math.max(0, m.medo - DT); D.ia(m, DT, { dx, dy, dz, dh, dist, cx: Math.floor(m.p[0]), cy: Math.floor(m.p[1] + .3), cz: Math.floor(m.p[2]), nada: false }); }
     for (const g of globalThis.VEU_magia) { const a = g.t; g.t += DT; for (const [f, q] of FASES) if (a < q && g.t >= q) g.o.aoMudar(f, g); }
     chefes.tick(DT); for (const [q, f] of depois) if (q === i) f(); inimigos.tick(DT);
+    if (c.arma) { const k = sons.length; bate(j); sons.push(...sons.splice(k).filter(q => q[0] !== 'efeito')); } // o som da arma é da frente jogador; a dor do chefe fica
     const f = c.fere?.[i], alvo = f && J.mobs[f[0]]; if (alvo) { const d = alvo.d.aoFerir ? alvo.d.aoFerir(alvo, f[1], 0, 0) ?? f[1] : f[1]; if (d > 0) { alvo.vida -= d; alvo.dor = .3; if (alvo.vida <= 0) { alvo.d.aoMorrer?.(alvo); J.mobs.splice(J.mobs.indexOf(alvo), 1); } } }
     if (c.dano && CH.m?.ch.aberto && i % (c.janela || 30) === 0) CH.m.ch.ferir(c.dano, 2);
     if (CH.m?.ch.golpe) golpes.add('golpe:' + CH.m.ch.golpe.tipo + CH.m.ch.fase); const L = J.mobs.filter(m => !m.de || !m.d.chefe), q = { g: gasto, j: l5(j.p), m: L.map(m => [m.t, ...l5(m.p), ...l5(m.v), r5(m.yaw), r5(m.vida), m.ch ? m.ch.estado : m.fz || '', r5(m.ch ? m.ch.t : m.fzT || 0), r5(m.degrau || 0), m.fio ? 1 : 0, r5(T.visual.get(m)?.fase ?? 0)]) };
+    if (c.arma) q.atq = [r5(J.recarga), r5(J.atq?.p ?? -1), J.atq?.acertou ? 1 : 0, r5(j.inv[0]?.d ?? 0)];
     if (log.length > antes) q.log = log.slice(antes);
     if (sons.length) q.sons = sons;
     // Pose: toda criatura avança todo quadro; as matrizes saem de quinze em quinze.
