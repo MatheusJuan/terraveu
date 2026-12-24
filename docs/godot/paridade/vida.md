@@ -55,10 +55,6 @@ Nas 30 fotos, a claridade média é a mesma (132,8 no jogo e 133,0 no Godot). A 
 
 A nadadeira da serpente e a boca do lobo aparecem em outro ponto do movimento. É da foto: o jogo fica parado no mesmo instante do golpe por 90 quadros, e o clipe passa por ele andando.
 
-## Ainda em aberto
-
-- Fechar o programa depois de uma vigia ter vivido no mundo derruba o processo (saída 139), já com o jogo salvo. Vulto, cisma, Bolim e o povoamento sozinhos saem com 0. Está com a frente veu.
-
 ## Custo
 
 Com outras oito frentes rodando na máquina, sem janela:
