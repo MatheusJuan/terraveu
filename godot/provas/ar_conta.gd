@@ -192,6 +192,18 @@ func _roda() -> void:
 			var o: Vector2i = Clima.canto + e2
 			if Clima.no_mapa(o.x, o.y) != tl.altura(o.x, o.y) + 1.0: certo = false
 	ve("mapa do céu certo andando e construindo", certo)
+	# O construtor troca chuva por neve: sem refazer, o mapa segue com a chuva.
+	J.clima = {"i": 1.0, "n": 2, "tipo": "chuva", "chove": true, "t": 1e9}
+	Ar.CL_refazer()
+	Clima.varrer(Clima.TUDO)
+	var era := Clima.no_mapa(tela.camera.position.x, tela.camera.position.z, 1)
+	J.clima.tipo = "neve"
+	Clima.varrer(Clima.TUDO)
+	var preso := Clima.no_mapa(tela.camera.position.x, tela.camera.position.z, 1)
+	Ar.CL_refazer()
+	Clima.varrer(Clima.TUDO)
+	ve("trocar o tempo no construtor refaz o que cai do céu", era == 1 and preso == 1 and Clima.no_mapa(tela.camera.position.x, tela.camera.position.z, 1) == 0 and Clima.no_mapa(tela.camera.position.x, tela.camera.position.z, 2) == 1)
+	J.clima = {"i": 0.0, "n": 1}
 	J.lz = {"travado": .5, "tot": 1.0, "calor": 1.0, "tentou": false}
 	Ar.ventilar()
 	ve("ventilar na faixa verde esfria", J.lz.travado == 0 and J.lz.calor == 0)
