@@ -10,6 +10,7 @@ var alcance := 304.0 # até onde vai o relevo distante
 var ed := {} # Vector2i → { posição no chunk: bloco }: só para quem não usa J (a POC); no jogo valem as trocas de J.ed
 var cheio := false # tudo o que está à vista já tem malha
 var medidas := {"ler": 0.0, "lidos": 0, "acender": 0.0, "malhar": 0.0, "malhados": 0, "refazer": 0.0, "refeitos": 0, "espera": 0.0} # em ms
+var folga := 2500 # µs por quadro, jogando, para receber chunks e malhas: a mesma da 1.60.1
 var paciencia := 20000 # ms sem avanço na carga até abrir mesmo incompleto
 var _g: GeradorMundo
 var _livres := [] # geradores nativos parados: cada um serve a uma linha por vez
@@ -158,7 +159,7 @@ func _entrega(r: Dictionary, gerador = null) -> void:
 func _gera(k: Vector2i) -> void:
 	var t := Time.get_ticks_usec()
 	var n = _pega_gerador()
-	var b: PackedByteArray = n.gerar(k.x, k.y)
+	var b: PackedInt32Array = n.gerar(k.x, k.y)
 	var topo := b[36864]
 	b.resize(36864)
 	_entrega({"gerou": k, "b": b, "topo": topo, "ms": (Time.get_ticks_usec() - t) / 1000.0}, n)
@@ -208,7 +209,7 @@ func _recebe() -> void:
 		if WorkerThreadPool.is_task_completed(_tarefas[i]):
 			WorkerThreadPool.wait_for_task_completion(_tarefas[i])
 			_tarefas.remove_at(i)
-	var ate := Time.get_ticks_usec() + (5000 if _abriu else 40000)
+	var ate := Time.get_ticks_usec() + (folga if _abriu else 40000)
 	while Time.get_ticks_usec() < ate:
 		_tranca.lock()
 		var r = _chegou.pop_front()
@@ -233,6 +234,7 @@ func _entra(r: Dictionary) -> void:
 	var t = _trocas(k)
 	if t:
 		for i: int in t:
+			if t[i] >= Blocos.lista.size(): continue # bloco de uma versão mais nova: fica o terreno, e a troca segue guardada em J.ed
 			r.b[i] = t[i]
 			if t[i]: r.topo = maxi(r.topo, i >> 8)
 	var ini := Time.get_ticks_usec()

@@ -1,5 +1,5 @@
 class_name Blocos
-# A tabela de blocos do jogo, com os mesmos números de 0 a 255 dos mundos salvos.
+# A tabela de blocos do jogo, com os mesmos números dos mundos salvos. De 0 a 255 não mudam nunca mais; bloco novo vem depois, por lote.
 
 static var lista: Array = []
 static var num := {} # nome curto → número
@@ -17,11 +17,11 @@ static var TEX := PackedByteArray() # três por bloco: cima, lado, baixo
 static func carregar() -> void:
 	if lista: return
 	lista = JSON.parse_string(FileAccess.get_file_as_string("res://gerado/mundo/blocos.json"))
-	for t in [TIPO, VEDA, OPAC, SOLIDO, FOLHA, OCULTA, NIVEL, LAVA]: t.resize(256)
-	TEX.resize(768)
+	for t in [TIPO, VEDA, OPAC, SOLIDO, FOLHA, OCULTA, NIVEL, LAVA]: t.resize(lista.size())
+	TEX.resize(lista.size() * 3)
 	for k in 3:
 		var e := PackedByteArray()
-		e.resize(256)
+		e.resize(lista.size())
 		EMITE.append(e)
 	for i in lista.size():
 		var b: Dictionary = lista[i]

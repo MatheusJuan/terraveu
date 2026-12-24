@@ -69,8 +69,8 @@ static func soltar() -> void:
 static func refazer() -> void: dono.fill(1 << 30)
 
 static func _blocos() -> void:
-	alto.resize(256)
-	barra.resize(256)
+	alto.resize(Blocos.lista.size())
+	barra.resize(Blocos.lista.size())
 	for i in Blocos.lista.size():
 		barra[i] = 1 if Blocos.SOLIDO[i] or Blocos.NIVEL[i] or Blocos.LAVA[i] else 0
 		var a := 0.0
@@ -81,7 +81,7 @@ static func topoEm(x: int, z: int) -> float:
 	var c = J.m.chunk(x >> 4, z >> 4)
 	if c == null: return Mundo.H # ainda não carregou: nada cai ali
 	var i := x & 15 | (z & 15) << 4
-	var b: PackedByteArray = c.b
+	var b: PackedInt32Array = c.b
 	for y in range(mini(c.topo, Mundo.H - 1), -1, -1):
 		var v := b[i | y << 8]
 		if barra[v]: return -(y + alto[v]) if Blocos.NIVEL[v] else y + alto[v]

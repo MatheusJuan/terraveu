@@ -155,7 +155,7 @@ const LARG := 83
 const ALT := 57
 static var _tipo := PackedByteArray() # por bloco: 2 livre, 4 porta no eixo x, 8 porta no outro, 16 dá para pisar em cima, 32 não é ar
 static func _tipos() -> void:
-	_tipo.resize(256)
+	_tipo.resize(blocos.size())
 	for id in blocos.size():
 		var b: Dictionary = blocos[id]
 		var topo := 0.0

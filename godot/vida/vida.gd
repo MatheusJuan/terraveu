@@ -162,7 +162,7 @@ static func eixo(e: Dictionary, a: int, d: float) -> bool:
 	var cy1 := floori(y1) + 1
 	# Quase sempre o corpo cabe num chunk só: aí os bytes dele saem direto, sem uma chamada por bloco.
 	var q = w.chunk(cx0 >> 4, cz0 >> 4) if cx0 >> 4 == cx1 - 1 >> 4 and cz0 >> 4 == cz1 - 1 >> 4 and cy0 >= 0 and cy1 <= Mundo.H else null
-	var bytes: PackedByteArray = q.b if q else PackedByteArray()
+	var bytes: PackedInt32Array = q.b if q else PackedInt32Array()
 	for y in range(cy0, cy1):
 		for x in range(cx0, cx1):
 			for z in range(cz0, cz1):

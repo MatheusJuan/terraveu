@@ -11,6 +11,7 @@ var _listas := {}
 var _lugares := {}
 
 func _init(semente: int, geracao := 4, protege_ := {}) -> void:
+	Blocos.carregar()
 	seed_ = semente
 	versao = geracao
 	protege = protege_
@@ -21,18 +22,18 @@ func nativo():
 	var r = Nativo.novo()
 	if r == null: return null
 	var l := []
-	for f in ["chefes", "fenix", "guardiao"]:
+	for f in ["chefes", "fenix", "guardiao", "blocos"]:
 		var p := PackedInt64Array()
 		for k in protege.get(f, []): p.append(int(k))
 		l.append(p)
-	r.ini(seed_, versao, l[0], l[1], l[2])
+	r.ini(seed_, versao, l[0], l[1], l[2], l[3])
 	return r
 
 static func _num(v: float): return int(v) if v == floorf(v) else v
 
 # O que é undefined no original vem null, e a chave sempre existe.
 func _coluna(u: PackedFloat64Array) -> Dictionary:
-	return {"h": int(u[0]), "bio": int(u[1]), "serra": u[2], "neve": u[3] > 0 if u[3] >= 0 else null, "de": int(u[4]), "para": int(u[5]), "mis": u[6], "pesos": [u[7], u[8], u[9], u[10]], "frio": u[11] > 0, "mar": u[12] > 0 if versao > 1 else null, "mesa": u[13], "oasis": u[14], "brasa": u[15] > 0, "lava": int(u[16]), "vul": u[17] if u[17] >= 0 else null, "centro": [int(u[19]), int(u[20])] if u[18] else null, "poca": u[21] > 0, "tox": u[22] if u[22] >= 0 else null, "raioT": u[23], "mancha_t": u[24], "fundo": int(u[25]), "borda": int(u[26]), "sumi": u[27] if u[27] >= 0 else null, "agua": int(u[28]), "bico": int(u[29])}
+	return {"h": int(u[0]), "bio": int(u[1]), "serra": u[2], "neve": u[3] > 0 if u[3] >= 0 else null, "de": int(u[4]), "para": int(u[5]), "mis": u[6], "pesos": [u[7], u[8], u[9], u[10]], "frio": u[11] > 0, "mar": u[12] > 0 if versao > 1 else null, "mesa": u[13], "oasis": u[14], "brasa": u[15] > 0, "lava": int(u[16]), "vul": u[17] if u[17] >= 0 else null, "centro": [int(u[19]), int(u[20])] if u[18] else null, "poca": u[21] > 0, "tox": u[22] if u[22] >= 0 else null, "raioT": u[23], "mancha_t": u[24], "fundo": int(u[25]), "borda": int(u[26]), "sumi": u[27] if u[27] >= 0 else null, "agua": int(u[28]), "bico": int(u[29]), "solo": Blocos.lista[int(u[30])].k if u[30] else null}
 func coluna(x: float, z: float) -> Dictionary: return _coluna(_n.coluna(x, z))
 func relevo(x: float, z: float) -> Dictionary: return _coluna(_n.relevo(x, z))
 func cavado(x: float, y: float, z: float) -> bool: return _n.cavado(x, y, z) != 0

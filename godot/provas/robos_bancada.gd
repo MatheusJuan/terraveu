@@ -156,8 +156,8 @@ static func foto() -> Dictionary:
 static func mudou(f: Dictionary, vale: Callable) -> Array: # [x, y, z, era, é], só do que vale(x, y, z, era) aceita
 	var l := []
 	for k in f:
-		var a: PackedByteArray = f[k]
-		var b: PackedByteArray = J.m.c[k].b
+		var a: PackedInt32Array = f[k]
+		var b: PackedInt32Array = J.m.c[k].b
 		if a == b: continue
 		for i in 36864:
 			if a[i] != b[i]:

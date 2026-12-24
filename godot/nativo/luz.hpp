@@ -3,7 +3,7 @@
 #include "conta.hpp"
 
 struct Volta { // o chunk do meio e os oito em volta, na ordem dx * 3 + dz; b nulo: não existe
-	const uint8_t *b[9] = {}; uint8_t *l[9][3] = {}; int topo[9] = {}; bool sujo[9] = {}, mexeu[9][3] = {};
+	const int32_t *b[9] = {}; uint8_t *l[9][3] = {}; int topo[9] = {}; bool sujo[9] = {}, mexeu[9][3] = {};
 	uint8_t *rasc = nullptr; // 27 * CELULAS: com ele, a luz de um chunk só é copiada quando muda, e o original fica intacto
 	inline void escreve(int c, int k) { if (mexeu[c][k]) return; mexeu[c][k] = true; if (rasc) { uint8_t *p = rasc + (c * 3 + k) * (size_t)CELULAS; std::memcpy(p, l[c][k], CELULAS); l[c][k] = p; } }
 	static inline int qual(int x, int z) { return ((x >> 4) + 1) * 3 + (z >> 4) + 1; }
@@ -31,7 +31,7 @@ struct Luz {
 	}
 	// O chunk do meio acaba de chegar, com a luz zerada: acende a dele e a que atravessa as bordas.
 	void entrar() {
-		for (int k = 0; k < 3; k++) V.escreve(4, k); const uint8_t *b = V.b[4]; const int topo = V.topo[4]; uint8_t *S = V.l[4][0]; std::memset(S, 15, CELULAS);
+		for (int k = 0; k < 3; k++) V.escreve(4, k); const int32_t *b = V.b[4]; const int topo = V.topo[4]; uint8_t *S = V.l[4][0]; std::memset(S, 15, CELULAS);
 		for (int i = 0; i < 256; i++) { int l = 15; for (int y = topo; y >= 0; y--) { if (l > 0) l = std::max(0, l - OPAC[b[i | y << 8]]); S[i | y << 8] = (uint8_t)l; } }
 		static const int VIZ[4] = { 7, 1, 5, 3 }, VX[4] = { 16, -16, 0, 0 }, VZ[4] = { 0, 0, 16, -16 };
 		for (int k = 0; k < 3; k++) {

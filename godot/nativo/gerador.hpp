@@ -8,7 +8,7 @@
 namespace BIO { enum : int { CAMPINA, RUBRO, DUNAS, GEADA, PICO, PRAIA, TOXICO, VULCAO, SUMIDOURO }; }
 struct Col { // o que não foi preenchido vale como undefined no original
 	double h = 0; int bio = 0; double serra = 0; int neve = -1; /* -1: não informa */ int de = 0, para = 0; double mis = 0, pesos[4] = { 0, 0, 0, 0 }; bool frio = false, mar = false; double mesa = 0, oasis = 0;
-	bool brasa = false; double lava = 0, vul = -1; bool centro = false; double cx = 0, cz = 0; bool poca = false; double tox = -1, raioT = 0, mancha_t = 0, fundo = 0, borda = 0, sumi = -1, agua = 0, bico = 0;
+	bool brasa = false; int solo = 0; /* bloco do chão do vulcão; 0: não informa */ double lava = 0, vul = -1; bool centro = false; double cx = 0, cz = 0; bool poca = false; double tox = -1, raioT = 0, mancha_t = 0, fundo = 0, borda = 0, sumi = -1, agua = 0, bico = 0;
 };
 struct Raro { double x, z, raio, borda = 0, fundo = 0, queda = 0; };
 struct Seg { int x, z, dx, dz, n; bool fim; int sobe; };
@@ -24,10 +24,10 @@ struct Obs { int x, z; double y; int dx, dz; };
 template <class T> struct Talvez { bool feito = false; std::shared_ptr<T> v; };
 
 struct Gerador {
-	i64 seed; int versao; bool v2, v3, v4; int HA; Ruido R; std::unordered_set<i64> protege[3]; // chefes, fenix, guardiao
+	i64 seed; int versao; bool v2, v3, v4; int HA; Ruido R; std::unordered_set<i64> protege[4]; // chefes, fenix, guardiao, blocos
 	std::unordered_map<i64, Talvez<Mina>> minas; std::unordered_map<i64, Talvez<Sala>> salas; std::unordered_map<i64, Talvez<Obra>> estruturas; std::unordered_map<i64, Talvez<Raro>> raros[3]; std::unordered_map<i64, std::vector<Arv>> bosques;
 	std::unordered_map<i64, Talvez<Sino>> sinos; std::unordered_map<i64, Talvez<Toca>> tocas; std::unordered_map<i64, Talvez<Cratera>> crateras, celas; std::unordered_map<i64, Talvez<Obs>> observatorios;
-	enum { CHEFES, FENIX, GUARDIAO }; enum { VUL, TOX, SUM };
+	enum { CHEFES, FENIX, GUARDIAO, BLOCOS }; enum { VUL, TOX, SUM };
 	Gerador(i64 s, int v) : seed((int32_t)s), versao(v), v2(v >= 2), v3(v >= 3), v4(v >= 4), HA(v >= 3 ? H : 96), R((int32_t)s) {}
 	static i64 par(i64 a, i64 b) { return (a + (1ll << 31)) << 32 | (uint32_t)(b + (1ll << 31)); }
 	bool livre(int f, i64 x, i64 z, i64 raio) const { if (protege[f].empty()) return true; for (i64 a = (x - raio) >> 4; a <= (x + raio) >> 4; a++) for (i64 b = (z - raio) >> 4; b <= (z + raio) >> 4; b++) if (protege[f].count(chave(a, b))) return false; return true; }
@@ -80,16 +80,25 @@ struct Gerador {
 		if (v4) { Perto s = perto(SUM, x, z); if (s.r && s.t < 1.28) return sumido(x, z, c, s); }
 		Perto v = perto(VUL, x, z);
 		if (v.r && v.t < 1.18) {
-			double t = v.t, h, lava = 0; bool brasa = false;
+			double t = v.t, h, lava = 0; bool brasa = false, rubro = false, agulha = false;
 			if (t < .11) { h = MAR + 33; lava = MAR + 38; brasa = true; }
-			else if (t < .56) { h = MAR + 5 + arred(std::pow(1 - (t - .11) / .45, 1.45) * 37 + R.n2(x / 7, z / 7) * 1.6); double veio = std::fabs(std::sin(v.a * 2.5 + R.n2(x / 19, z / 19) * 2.4)), largo = std::cos(v.a - 1.9); if (veio < .1 + t * .12 || (largo > .93 && t > .2)) { h -= 1; brasa = true; } }
+			else if (t < .56) { h = MAR + 5 + arred(std::pow(1 - (t - .11) / .45, 1.45) * 37 + R.n2(x / 7, z / 7) * 1.6); double veio = std::fabs(std::sin(v.a * 2.5 + R.n2(x / 19, z / 19) * 2.4)), largo = std::cos(v.a - 1.9); if (veio < .1 + t * .12 || (largo > .93 && t > .2)) { h -= 1; brasa = true; } else rubro = veio < .24 + t * .2 || (largo > .86 && t > .2); }
 			else if (t < .88) {
 				h = MAR + 4; double P_ = 9; i64 ci = (i64)std::floor(x / P_), cj = (i64)std::floor(z / P_); double d1 = 1e9, d2 = 1e9;
 				for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { double d = hipot(x - (ci + a + acaso(seed + 401, ci + a, cj + b)) * P_, z - (cj + b + acaso(seed + 402, ci + a, cj + b)) * P_); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
-				if (d2 - d1 < 1.1 && R.n2(x / 40 + 60, z / 40) > -.25) brasa = true; double G = 17; i64 gi = (i64)std::floor(x / G), gj = (i64)std::floor(z / G);
-				if (acaso(seed + 403, gi, gj) < .3) { double d = hipot(x - (gi + .5) * G, z - (gj + .5) * G), larg = 2.5 + acaso(seed + 404, gi, gj) * 2.5; if (d < larg) { h += arred((6 + acaso(seed + 405, gi, gj) * 13) * std::pow(1 - d / larg, .8)); brasa = false; } }
+				const bool quente = R.n2(x / 40 + 60, z / 40) > -.25; if (d2 - d1 < 1.1 && quente) brasa = true; else rubro = quente && d2 - d1 < 2.1; double G = 17; i64 gi = (i64)std::floor(x / G), gj = (i64)std::floor(z / G);
+				if (acaso(seed + 403, gi, gj) < .3) { double d = hipot(x - (gi + .5) * G, z - (gj + .5) * G), larg = 2.5 + acaso(seed + 404, gi, gj) * 2.5; if (d < larg) { h += arred((6 + acaso(seed + 405, gi, gj) * 13) * std::pow(1 - d / larg, .8)); brasa = false; agulha = true; } }
 			} else h = arred(lerp_(MAR + 4, c.h, passo(.88, 1.18, t)));
-			Col o = c; o.h = std::max(6.0, std::min(HA - 12.0, h)); if (t < 1.02) { o.bio = BIO::VULCAO; o.mis = 0; o.mar = false; o.mesa = 0; o.oasis = 0; o.frio = false; o.brasa = brasa; o.lava = lava; o.vul = t; o.centro = true; o.cx = v.r->x; o.cz = v.r->z; } return o;
+			// Degradê do chão, do centro para a praia: preto, barro em brasa apagada, cinza de pedra, terra e areia.
+			const double grao = (acaso(seed + 406, (i64)x, (i64)z) - .5) * .1, g = t + R.n2(x / 13 - 40, z / 13 + 9) * .13 + grao, mancha = R.n2(x / 6 + 17, z / 6 - 71) + grao * 2; int solo;
+			if (agulha) solo = mancha > .42 ? B::rocha : B::escoria;
+			else if (rubro) solo = mancha > 0 ? B::barro : B::escoria;
+			else if (t < .56) { const double faixa = std::sin(v.a * 9 + R.n2(x / 11, z / 11) * 2) + mancha; solo = t > .22 && faixa > .95 ? B::rocha : t > .34 && faixa < -.95 ? B::barro : mancha > .3 ? B::cinza : B::escoria; }
+			else if (g < .74) solo = mancha > .5 ? B::barro : mancha > .15 ? B::cinza : B::escoria;
+			else if (g < .85) solo = mancha > .05 ? B::barro : mancha > -.3 ? B::terra : B::escoria;
+			else if (g < .95) solo = mancha > .18 ? B::rocha : mancha > -.2 ? B::cascalho : B::cinza;
+			else solo = h <= MAR + 2 ? (mancha > -.25 ? B::areia : B::cascalho) : mancha > .2 ? B::cascalho : mancha > -.2 ? B::terra : B::rocha;
+			Col o = c; o.h = std::max(6.0, std::min(HA - 12.0, h)); if (t < 1.02) { o.solo = solo; o.bio = BIO::VULCAO; o.mis = 0; o.mar = false; o.mesa = 0; o.oasis = 0; o.frio = false; o.brasa = brasa; o.lava = lava; o.vul = t; o.centro = true; o.cx = v.r->x; o.cz = v.r->z; } return o;
 		}
 		Perto p = perto(TOX, x, z);
 		if (p.r && p.t < 1.3 && c.h > MAR - 3) {
@@ -176,10 +185,10 @@ struct Gerador {
 
 	/* ---------- um chunk em obra ---------- */
 	struct Obrando {
-		uint8_t *b; int x0, z0;
-		inline void por(double X, double Y, double Z, int id) { int x = (int)X - x0, z = (int)Z - z0, y = (int)Y; if (x < 0 || x > 15 || z < 0 || z > 15 || y < 1 || y >= H) return; b[x | z << 4 | y << 8] = (uint8_t)id; }
-		template <class F> inline void por(double X, double Y, double Z, int id, F so) { int x = (int)X - x0, z = (int)Z - z0, y = (int)Y; if (x < 0 || x > 15 || z < 0 || z > 15 || y < 1 || y >= H) return; uint8_t &v = b[x | z << 4 | y << 8]; if (so((int)v)) v = (uint8_t)id; }
-		inline void set(int X, double Y, int Z, int id) { int i = (X - x0) | (Z - z0) << 4 | (int)Y << 8; if (i >= 0 && i < CELULAS) b[i] = (uint8_t)id; }
+		Bl *b; int x0, z0;
+		inline void por(double X, double Y, double Z, int id) { int x = (int)X - x0, z = (int)Z - z0, y = (int)Y; if (x < 0 || x > 15 || z < 0 || z > 15 || y < 1 || y >= H) return; b[x | z << 4 | y << 8] = (Bl)id; }
+		template <class F> inline void por(double X, double Y, double Z, int id, F so) { int x = (int)X - x0, z = (int)Z - z0, y = (int)Y; if (x < 0 || x > 15 || z < 0 || z > 15 || y < 1 || y >= H) return; Bl &v = b[x | z << 4 | y << 8]; if (so((int)v)) v = (Bl)id; }
+		inline void set(int X, double Y, int Z, int id) { int i = (X - x0) | (Z - z0) << 4 | (int)Y << 8; if (i >= 0 && i < CELULAS) b[i] = (Bl)id; }
 		inline int get(int X, double Y, int Z) const { int i = (X - x0) | (Z - z0) << 4 | (int)Y << 8; return i >= 0 && i < CELULAS ? b[i] : 0; }
 	};
 	struct Chao { bool tem = false; double d, piso, teto; };
@@ -249,7 +258,7 @@ struct Gerador {
 		}
 	}
 	// Devolve o topo. b tem CELULAS bytes.
-	int gerar(int cx, int cz, uint8_t *b);
+	int gerar(int cx, int cz, Bl *b);
 #include "frentes.hpp"
 };
 #include "gerar.hpp"
