@@ -84,7 +84,19 @@ func _vai() -> void:
 	await quadros(90)
 	await foto("06-jogo")
 	for k in [["tabua", 32], ["pedra", 40], ["carvao", 12], ["ferro_bruto", 5], ["lanterna", 3], ["carne_assada", 4]]: Itens.guardar(J.j.inv, Itens.novo(k[0], k[1]))
-	await tecla(KEY_E)
+	var ritmo := [] # quanto dura cada quadro, antes e depois da tecla
+	for i in 40:
+		var t := Time.get_ticks_usec()
+		if i == 30:
+			var e := InputEventKey.new()
+			e.physical_keycode = KEY_E
+			e.keycode = KEY_E
+			e.pressed = true
+			Input.parse_input_event(e)
+		await get_tree().process_frame
+		ritmo.append((Time.get_ticks_usec() - t) / 1000.0)
+	solta(KEY_E)
+	print("primeira mochila do mundo: quadros de %.0f ms, o pior antes; %.0f ms, o pior com ela abrindo · %s" % [ritmo.slice(5, 30).max(), ritmo.slice(30).max(), J.estado])
 	await quadros(40)
 	await foto("07-mochila")
 	await clica("#tela [data-aba=talentos]")
@@ -135,6 +147,15 @@ func _vai() -> void:
 		await get_tree().process_frame
 		if g.pronto: break
 	print("  %s  vídeo: %d quadros em %s, %.1f MB; quadro do jogo gravando: meio %.0f ms, pior %.0f ms" % ["certo" if g.pronto and g.quadros > 20 else "ERRO ", g.quadros, g.arquivo.get_file(), FileAccess.open(g.arquivo, FileAccess.READ).get_length() / 1e6, qps[45], qps[-1]])
+	Gravador.teto = 2000000
+	Foto.gravar()
+	g = Foto.grav
+	for i in 400:
+		await get_tree().process_frame
+		if not Foto.grav and g.pronto: break
+	Gravador.teto = 1900000000
+	var tem := FileAccess.open(g.arquivo, FileAccess.READ).get_length() / 1e6
+	print("  %s  vídeo para sozinho no teto de 2 MB: %s com %.1f MB" % ["certo" if not Foto.grav and g.pronto and tem < 6 else "ERRO ", g.arquivo.get_file(), tem])
 	Foto.res = 2
 	await clica("#fpainel [data-g=hora] [data-v='.48']")
 	await clica("#fpainel [data-f=nopers]")
@@ -172,4 +193,9 @@ func _vai() -> void:
 		soma.pagina += Time.get_ticks_usec() - t
 	for k in soma: print("%s: %.2f ms por quadro" % [k, soma[k] / 60000.0])
 	print("FALTAS: ", ", ".join(Falta.vistas.keys()))
+	Foto.entrar()
+	await quadros(10)
+	Foto.gravar()
+	await quadros(40)
+	print("sai no meio da gravação: ", Foto.grav.arquivo) # o arquivo tem de abrir depois: confira com ffprobe
 	get_tree().quit()

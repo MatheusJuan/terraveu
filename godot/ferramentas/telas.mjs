@@ -76,7 +76,7 @@ const CENAS = {
   dica_multi: `AV("abrirTela('mochila')"); document.querySelector('#tela .esp[data-l=inv][data-i="0"]').dispatchEvent(new MouseEvent('mousemove',{clientX:500,clientY:300,bubbles:true}))`,
   dica_comida: `AV("abrirTela('mochila')"); document.querySelector('#tela .esp[data-l=inv][data-i="25"]').dispatchEvent(new MouseEvent('mousemove',{clientX:1200,clientY:700,bubbles:true}))`,
   hud_tiro: `AV("estado('jogo')"); T.J.j.sel=4; T.J.tiro={t:.5}; AV('hud()'); AV('bussola()')`,
-  mapa: `AV("abrirTela('mapa')")`, diario: `AV("abrirTela('diario')")`, placa: `AV("abrirTela('placa','6,1,1')")`, roda: `AV("fecharTela()"); AV('abrirRoda()')`,
+  mapa: `AV("abrirTela('mapa')")`, diario: `AV("abrirTela('diario')")`, placa: `T.J.cont.set('6,1,1',{t:'placa',texto:'Mina <norte>'}); AV("abrirTela('placa','6,1,1')")`, roda: `AV("fecharTela()"); AV('abrirRoda()')`,
   pausa: `AV("estado('pausa')"); AV("mostrar('pausa')")`, morte: `AV("estado('morto')"); PV.$('#morte p').textContent='Uma espreita venceu você. Seus itens ficaram no local, e o nível caiu pela metade.'`,
   abertura: `PV.$('#abertura').hidden=false; AV("estado('historia')")`, carga: `PV.$('#abertura').hidden=true; AV("estado('jogo')"); PV.$('#carga').hidden=false; PV.$('#carga p').textContent='Mundo novo'; PV.$('#carga i').style.width='43%'; PV.$('#carga b').textContent='43%'`,
 };

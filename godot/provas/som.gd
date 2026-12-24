@@ -41,6 +41,13 @@ func _vai() -> void:
 		var db := 10 * log(erro / todo) / log(10)
 		print("  %s %s  erro %.1f dB abaixo do som" % ["certo" if db < -20 else "ERRO ", q.p, -db])
 		if db >= -20: ruins.append(f)
+	for q in [["tom", 440.0, 220.0, .5, "sine"], ["chiado", 900.0, .5, 1.0, "bandpass"], ["sopro", 400.0, 1600.0, .5]]:
+		var m := 1e9
+		for i in 5:
+			var u := Time.get_ticks_usec()
+			Som._faz(q)
+			m = minf(m, Time.get_ticks_usec() - u)
+		print("  calcular %s de 0,5 s: %.0f ms, fora do quadro" % [q[0], m / 1000])
 	var t := Som._faz(["tom", 440.0, 220.0, .3, "triangle"])
 	var c := Som._faz(["chiado", 900.0, .2, 1.0, "bandpass"])
 	var pt := 0

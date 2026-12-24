@@ -55,6 +55,9 @@ var CENAS := {
 	"fab_refinar": func():
 		J.cont["7,1,1"] = {"t": "forno", "fab": true, "slots": [Itens.novo("ferro_bruto", 4), Itens.novo("carvao", 3), null], "fogo": 5.0, "total": 20.0, "prog": 1.0, "xp": 0}
 		Tela_.abrirTela("forno", "7,1,1"),
+	"placa": func():
+		J.cont["6,1,1"] = {"t": "placa", "texto": "Mina <norte>"}
+		Tela_.abrirTela("placa", "6,1,1"),
 	"dica_multi": func(): _dica(0, 500, 300), "dica_comida": func(): _dica(25, 1200, 700),
 	"hud_tiro": func():
 		Tela_._med.clear()

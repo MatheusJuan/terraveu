@@ -20,8 +20,8 @@ Original: `src/pagina.html`, as telas de `src/jogo.js`, `src/foto.js`, `src/pers
 | Percurso por todas as telas dentro do jogo, com foto | `JANELA=1280x720 PROVA=tela_jogo_cena.gd node godot/ferramentas/vez.mjs tela "node godot/ferramentas/telas-foto.mjs --teste"` |
 | Abertura sem atalho, teclado, busca, placa, morte, viagem, volta ao menu, reabrir, cenários e som medido, com o volume geral mudo | `JANELA=1280x720 PROVA=tela_abertura_cena.gd node godot/ferramentas/vez.mjs tela "node godot/ferramentas/telas-foto.mjs"` |
 
-- **Traçado:** 26 telas em 1280 × 720 e 1920 × 1080. 15.732 de 15.738 caixas e textos a até 1,6 px do que o Edge mede. Os 6 que sobram são textos de duas linhas em que a prova soma o espaço do fim; na tela não há diferença. Largura de texto: erro médio de 0,04 px em 384 medidas.
-- **Funções:** o mesmo estado nos dois lados, e a tela montada pelo porte comparada caixa a caixa com a do jogo. Cada tela é aberta duas vezes, a segunda depois de embaralhar a mochila, trocar de aba, filtrar e buscar. 9.543 de 9.547 iguais; as 4 são o mesmo caso do espaço do fim.
+- **Traçado:** 34 telas em 1280 × 720 e 1920 × 1080. 19.886 de 19.904 caixas e textos a até 1,6 px do que o Edge mede. Sobram 18, e nenhuma se vê: 12 são quebras de linha (`<br>`), que aqui não têm caixa, e 6 são textos de duas linhas em que a prova soma o espaço do fim. Largura de texto: erro médio de 0,04 px em 384 medidas.
+- **Funções:** o mesmo estado nos dois lados, e a tela montada pelo porte comparada caixa a caixa com a do jogo. Cada tela é aberta duas vezes, a segunda depois de embaralhar a mochila, trocar de aba, filtrar e buscar. 9.567 de 9.571 iguais; as 4 são o mesmo caso do espaço do fim.
 - **Gabarito:** medido com o jogo parado de verdade. Até 4h35 a simulação voltava a andar durante a medida, e a tela de carga nem entrava no gabarito.
 
 ## Itens
@@ -40,12 +40,12 @@ Original: `src/pagina.html`, as telas de `src/jogo.js`, `src/foto.js`, `src/pers
 | Diário e manual | igual | Caixa a caixa com o jogo, com as missões e culturas dos ofícios |
 | Menu, mundos, novo mundo, opções, controles, atualizações, pausa | igual | Caixa a caixa. Cliques de criar mundo, opções, voltar e pausa feitos no jogo |
 | Personagem | igual | Painel igual no traçado; prévia e troca de traje vistas no jogo. A tela é da frente dos ofícios |
-| Placa | igual | Campo nasce com foco, Enter grava e fecha, feito com teclado no jogo |
+| Placa | igual | Caixa a caixa com o jogo. O campo nasce com foco, Enter grava e fecha, feito com teclado no jogo |
 | Morte, carga, abertura, cápsula | igual | Caixas iguais e percurso no jogo: criar, acordar, morrer, renascer, viajar, sair e reabrir |
 | Cenários do menu | igual | As sete regiões vistas no jogo; na troca, a imagem da antiga segura a tela até a nova estar desenhada e se dissolve |
 | Logo da desenvolvedora e barra de carregamento | igual | Vistos no jogo sem atalho: tecla pula o logo, a barra termina e a logo desliza até o lugar |
 | Modo fotografia: câmera, ajustes, filtros, enquadramento, trajeto, foto | parcial | Aberto no jogo; filtro Véu, corte 2,39, hora do dia e foto em arquivo provados. Exposição e bloom entram no passe final, como no original, e mudam a luz da imagem. O desfoque é o do Godot, não o do original |
-| Modo fotografia: gravar vídeo | parcial | Grava imagem e som do jogo, sem a tela por cima, a 30 quadros; o jogo não ficou mais lento. Sai em AVI (quadros JPEG), não em webm, e para sozinho perto de 2 GB, uns cinco minutos em 1280 × 720. Arquivo conferido com `ffprobe` |
+| Modo fotografia: gravar vídeo | parcial | Grava imagem e som do jogo, sem a tela por cima, a 30 quadros; o jogo não ficou mais lento. Sai em AVI (quadros JPEG), não em webm. Para sozinho perto de 2 GB, uns cinco minutos em 1280 × 720 (provado com teto de 2 MB), e o arquivo fecha direito se o jogo sair no meio. Conferido com `ffprobe` |
 | Efeitos sonoros | igual | 144 sons gravados do próprio jogo; todo efeito que o porte pede existe e não é mudo. Falta ouvir no jogo |
 | `Som.tom`, `chiado`, `sopro` | igual | Dez casos amostra por amostra contra o Edge: o erro fica de 25 a 80 dB abaixo do som. Tudo a 48 kHz, como o jogo: a 32 kHz o ruído filtrado soava 1,8 dB mais alto |
 | Trilhas, ambiente, brisa, vento e chuva | parcial | Gravados do jogo em laço, com os mesmos níveis e a mesma escolha de faixa. Brisa, vento e chuva passam por filtro que se mexe, com as frequências do original. Medidos por barramento; ninguém ouviu a mistura |
@@ -60,7 +60,7 @@ Original: `src/pagina.html`, as telas de `src/jogo.js`, `src/foto.js`, `src/pers
 
 ## Tempo
 
-Com a máquina livre (um milhão de voltas de laço em 13 a 19 ms), sem janela:
+Sem janela, com a máquina livre (um milhão de voltas de laço em 13 a 19 ms):
 
 | | Antes | Agora |
 |---|---|---|
@@ -73,6 +73,14 @@ Com a máquina livre (um milhão de voltas de laço em 13 a 19 ms), sem janela:
 | HUD, por atualização | 0,23 ms | 0,25 ms |
 | Bússola, por atualização | 0,81 ms | 0,64 ms |
 
-- **Primeira vez:** a mochila custa 123 ms e é montada uma vez atrás da cortina da carga, onde não se vê. Baú e fabricador custam de 54 a 60 ms na primeira vez.
+Dentro do jogo, com imagem e outras frentes rodando:
+
+| | Antes | Agora |
+|---|---|---|
+| Abrir a mochila | 155 a 163 ms | 25 a 39 ms |
+| Abrir o diário | 82 a 89 ms | 30 a 31 ms |
+
+- **Primeira mochila do mundo:** um quadro de 50 ms, com os outros em até 31 ms. A montagem de verdade, de uns 120 ms, acontece atrás da cortina da carga. Baú e fabricador custam de 54 a 60 ms na primeira vez, sem janela.
 - **Como:** o painel que fecha fica guardado inteiro (`Pagina.guardar`) e volta se o HTML que o montou for o mesmo; o corpo da página entrou no cache de estilo; estilo igual não repinta; elemento absoluto que some não retraça o pai.
 - **No original**, montar e traçar a mochila leva 5,7 ms no Edge, sem contar a pintura e com a mochila vazia. Não é a mesma medida.
+- **Tom novo:** calcular meio segundo leva de 11 a 16 ms, fora do quadro. Só na primeira vez; depois fica guardado.
