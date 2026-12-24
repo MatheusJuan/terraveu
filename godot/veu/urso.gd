@@ -125,7 +125,7 @@ static func CH_vigiaToca(dt: float) -> void:
 	var v: Dictionary = CH.vigia
 	if v.get("solta"):
 		v.solta[0] -= dt
-		if v.solta[0] <= 0:
+		if v.solta[0] < 1e-6:
 			Chefes.CH_som.sopro(260, 130, 1.5, .22 * v.solta[1])
 			v.solta = null
 	v.t -= dt

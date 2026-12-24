@@ -3,10 +3,10 @@
 import { abrirJogo, gravar } from './comum.mjs';
 const T = await abrirJogo(), { J, R, FRENTES, ESCULPIDOS, MOB, THREE } = T, DT = 1 / 60, V = T.avalia, B = T.Nucleo.B, H = 144, LADO = 6, r5 = v => typeof v === 'number' ? +v.toFixed(5) : v, l5 = l => Array.from(l, r5);
 // Som, partícula, recado e recompensa são de outras frentes: aqui viram nada, mas os sorteios feitos nos argumentos continuam valendo.
-let log = []; globalThis.VEU_log = (...a) => log.push(a);
-V(`(() => { part = () => {}; efeito = () => {}; recado = t => VEU_log('recado', t); salvar = () => {}; soltar = s => VEU_log('solta', s.k, s.n); ganhar = n => VEU_log('xp', n); registrar = () => ({ vencidos: 0 }); ferir = (d, m, kx, kz) => VEU_log('ferir', d, m, +kx.toFixed(3), +kz.toFixed(3));
+let sons = []; globalThis.VEU_som = (...a) => sons.push(a.map(v => typeof v === 'number' ? +v.toFixed(3) : v)); let log = []; globalThis.VEU_log = (...a) => log.push(a);
+V(`(() => { part = () => {}; efeito = (k, v = 1) => VEU_som('efeito', k, v); recado = t => VEU_log('recado', t); salvar = () => {}; soltar = s => VEU_log('solta', s.k, s.n); ganhar = n => VEU_log('xp', n); registrar = () => ({ vencidos: 0 }); ferir = (d, m, kx, kz) => VEU_log('ferir', d, m, +kx.toFixed(3), +kz.toFixed(3));
   MG_encerra = () => {}; MG_lanca = (t, p, o) => { const m = { t: 0, o, dir: [...o.dir] }; VEU_log('feixe', ...p.map(v => +v.toFixed(3))); VEU_magia.push(m); return m; };
-  for (const k of ['tom', 'chiado', 'sopro']) Som[k] = () => {}; })()`.replace('VEU_magia', 'globalThis.VEU_magia'));
+  for (const k of ['tom', 'chiado', 'sopro']) Som[k] = (...a) => VEU_som(k, ...a); })()`.replace('VEU_magia', 'globalThis.VEU_magia'));
 for (const k of ['vigia', 'vulto', 'cisma', 'arauto']) T.prepararModelo(ESCULPIDOS[k]); for (const k of ['sandworm', 'urso', 'ch_solto', 'ch_neve', 'ch_ninho']) V('CH_modelo')(k); // antes do sorteio fixo: criar malha no three.js gasta Math.random
 let s = 1, gasto = 0; Math.random = () => { gasto++; s = s * 16807 % 2147483647; return s / 2147483647; };
 const FASES = [['trava', 1.35], ['golpe', 2.05], ['fim', 2.55]]; // o relógio do feixe da Sentinela
@@ -53,16 +53,17 @@ function roda(nome) {
   const c = CENAS[nome]; T.mundo(7); R.dia = 0; R.noite = 1; atual = c.terreno; const mundo = atual === 'real' ? real(c) : terreno(atual); chefes.abrir(null); s = 4242; gasto = 0; log = []; globalThis.VEU_magia = []; J.mobs = []; J.dia = 3; J.dif = 1; if (c.clima) J.clima = { ...c.clima }; const j = J.j; Object.assign(j, { l: .3, h: 1.75, agacha: false, barco: null, chao: true, veste: [null, null, null], vida: 20 }); poe(j, 0, c);
   for (const [t, x, z] of c.cria || []) T.criarMob(t, [x, J.g.coluna(x, z).h + 1.02, z]);
   if (c.chefe === 'sandworm') V('CH_acordaVerme')([0, J.g.coluna(0, 0).h + 1, 0]); if (c.chefe === 'urso') V('CH_acordaUrso')([TOCA.x, TOCA.y, TOCA.z]);
-  const quadros = [], CH = V('CH'), golpes = new Set(); let viu = false;
+  const quadros = [], CH = V('CH'), golpes = new Set(); let viu = false; CH.ronco = 0; /* abrir() não o zera, e ele passaria de uma cena para a outra */ const depois = []; globalThis.setTimeout = (f, ms) => { depois.push([quadros.length + 1 + Math.round(ms * .06), f]); };  // o relógio de parede não corre aqui: vira contagem de quadros
   for (let i = 1; i <= c.n; i++) {
-    const t = i * DT; poe(j, i, c); T.U.uTempo.value = t; const antes = log.length; if (c.toques?.includes(i)) chefes.usar(c.sino);
+    const t = i * DT; poe(j, i, c); T.U.uTempo.value = t; const antes = log.length; sons = []; if (c.toques?.includes(i)) chefes.usar(c.sino);
     for (const m of [...J.mobs]) { const D = m.d, dx = j.p[0] - m.p[0], dy = j.p[1] - m.p[1], dz = j.p[2] - m.p[2], dh = Math.hypot(dx, dz), dist = Math.hypot(dh, dy); m.dor = Math.max(0, m.dor - DT); m.espera -= DT; m.pensa -= DT; m.medo = Math.max(0, m.medo - DT); D.ia(m, DT, { dx, dy, dz, dh, dist, cx: Math.floor(m.p[0]), cy: Math.floor(m.p[1] + .3), cz: Math.floor(m.p[2]), nada: false }); }
     for (const g of globalThis.VEU_magia) { const a = g.t; g.t += DT; for (const [f, q] of FASES) if (a < q && g.t >= q) g.o.aoMudar(f, g); }
-    chefes.tick(DT); inimigos.tick(DT);
+    chefes.tick(DT); for (const [q, f] of depois) if (q === i) f(); inimigos.tick(DT);
     const f = c.fere?.[i], alvo = f && J.mobs[f[0]]; if (alvo) { const d = alvo.d.aoFerir ? alvo.d.aoFerir(alvo, f[1], 0, 0) ?? f[1] : f[1]; if (d > 0) { alvo.vida -= d; alvo.dor = .3; if (alvo.vida <= 0) { alvo.d.aoMorrer?.(alvo); J.mobs.splice(J.mobs.indexOf(alvo), 1); } } }
     if (c.dano && CH.m?.ch.aberto && i % (c.janela || 30) === 0) CH.m.ch.ferir(c.dano, 2);
-    if (CH.m?.ch.golpe) golpes.add('golpe:' + CH.m.ch.golpe.tipo + CH.m.ch.fase); const L = J.mobs.filter(m => !m.de || !m.d.chefe), q = { g: gasto, j: l5(j.p), m: L.map(m => [m.t, ...l5(m.p), ...l5(m.v), r5(m.yaw), r5(m.vida), m.ch ? m.ch.estado : m.fz || '', r5(m.ch ? m.ch.t : m.fzT || 0), r5(m.degrau || 0), m.fio ? 1 : 0]) };
+    if (CH.m?.ch.golpe) golpes.add('golpe:' + CH.m.ch.golpe.tipo + CH.m.ch.fase); const L = J.mobs.filter(m => !m.de || !m.d.chefe), q = { g: gasto, j: l5(j.p), m: L.map(m => [m.t, ...l5(m.p), ...l5(m.v), r5(m.yaw), r5(m.vida), m.ch ? m.ch.estado : m.fz || '', r5(m.ch ? m.ch.t : m.fzT || 0), r5(m.degrau || 0), m.fio ? 1 : 0, r5(T.visual.get(m)?.fase ?? 0)]) };
     if (log.length > antes) q.log = log.slice(antes);
+    if (sons.length) q.sons = sons;
     // Pose: toda criatura avança todo quadro; as matrizes saem de quinze em quinze.
     const juntas = []; for (const m of L) { if (m.t === 'sandworm') { if (!['golpe', 'morre'].includes(m.ch.estado)) { juntas.push(null); continue; } if (i % 15) { juntas.push(null); continue; } const F = V('CH_modelo')('sandworm'); V('CH_poseVerme')(m.ch.corpo, t, F.por); juntas.push(Object.fromEntries(Object.keys(F.juntas).map(k => [k, m12(F.M[k])]))); continue; }
       const F = T.prepararModelo(ESCULPIDOS[m.t]); CH.pinta = true; const fora = F.pose(T.estadoVisual(m, DT, F.ritmo), m, t, F.por, F.M); CH.pinta = false; juntas.push(i % 15 ? null : Object.fromEntries(Object.keys(F.juntas).map(k => [k, fora?.[k] ? 0 : m12(F.M[k])]))); }
