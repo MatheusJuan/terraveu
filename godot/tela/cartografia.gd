@@ -15,7 +15,7 @@ static func amostrar(cx: int, cz: int) -> void:
 	var u := PackedByteArray()
 	u.resize(128)
 	var q: Mundo.Chunk = J.m.chunk(cx, cz) # acima do topo só há ar: desce dali, lendo direto do chunk
-	var blocos := q.b
+	var blocos: PackedInt32Array = q.b
 	for a in 8:
 		for b in 8:
 			var i := a * 2 + 1 | (b * 2 + 1) << 4

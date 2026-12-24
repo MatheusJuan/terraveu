@@ -1,7 +1,7 @@
 // gerar(cx, cz), de src/nucleo.js: um chunk inteiro, na mesma ordem de sorteios e de trocas de bloco.
 #pragma once
-inline int Gerador::gerar(int cx, int cz, uint8_t *b) {
-	std::memset(b, 0, CELULAS); const int x0 = cx * 16, z0 = cz * 16; std::vector<Col> cols; cols.reserve(256); Sorteio r(mistura(seed, cx, cz)); Obrando o{ b, x0, z0 }; auto por = [&](double x, double y, double z, int id) { o.por(x, y, z, id); };
+inline int Gerador::gerar(int cx, int cz, Bl *b) {
+	std::fill(b, b + CELULAS, (Bl)0); const int x0 = cx * 16, z0 = cz * 16; std::vector<Col> cols; cols.reserve(256); Sorteio r(mistura(seed, cx, cz)); Obrando o{ b, x0, z0 }; auto por = [&](double x, double y, double z, int id) { o.por(x, y, z, id); };
 	static thread_local float G[5 * 5 * 37 * 3]; { double v[3]; for (int y = 0; y < 37; y++) for (int z = 0; z < 5; z++) for (int x = 0; x < 5; x++) { bruto(x0 + x * 4, y * 4, z0 + z * 4, v); float *g = G + (x + z * 5 + y * 25) * 3; g[0] = (float)v[0]; g[1] = (float)v[1]; g[2] = (float)v[2]; } }
 	auto amostra = [&](int x, int y, int z, int k) { int X = x >> 2, Y = y >> 2, Z = z >> 2; double u = (x & 3) / 4., v = (y & 3) / 4., w = (z & 3) / 4.; const float *g = G + (X + Z * 5 + Y * 25) * 3 + k; return lerp_(lerp_(lerp_(g[0], g[3], u), lerp_(g[15], g[18], u), w), lerp_(lerp_(g[75], g[78], u), lerp_(g[90], g[93], u), w), v); };
 	for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) cols.push_back(coluna(x0 + x, z0 + z));
@@ -13,27 +13,35 @@ inline int Gerador::gerar(int cx, int cz, uint8_t *b) {
 		double ruido9 = R.n2(wx / 11. - 5, wz / 11. + 23);
 		if (bio == BIO::TOXICO) { sub = B::rocha_toxica; chao = c.poca ? B::lodo_toxico : ruido9 > .02 || std::fabs(R.n2(wx / 29. + 200, wz / 29.)) < .07 ? B::rocha_toxica : B::limo; }
 		else if (bio == BIO::SUMIDOURO) { sub = ruido9 > .08 ? B::rocha_musgo : B::rocha; chao = c.agua ? (ruido9 > 0 ? B::lodo : B::cascalho) : ruido9 > .3 ? B::rocha_musgo : B::relva; }
-		else if (bio == BIO::VULCAO) { sub = B::escoria; chao = c.brasa ? B::magma : h <= MAR + 2 ? B::cinza : ruido9 > .25 ? B::cinza : B::escoria; }
+		else if (bio == BIO::VULCAO) { sub = B::escoria; chao = c.brasa ? B::magma : c.solo; }
 		else if (c.mancha_t && ruido9 + c.mancha_t * .9 > .75) chao = ruido9 > .2 ? B::rocha_toxica : B::limo;
 		double grao = (acaso(seed + 21, wx, wz) - .5) * .2, mancha = R.n2(wx / 27. + 311, wz / 27. - 57) + grao;
 		if ((bio == 0 || bio == 1) && h <= MAR + 16) { if (mancha > .46) { chao = B::barro; sub = B::barro; } else if (mancha > .36) chao = B::terra; } else if (bio == 4 && chao == B::rocha && mancha > .05) chao = B::rocha_musgo;
 		if (h < MAR && bio != BIO::SUMIDOURO) { double d = MAR - h, w = R.n2(wx / 23. - 130, wz / 23. + 88) + grao; if (d >= 9) chao = w > .28 ? B::basalto : B::lodo; else if (d >= 5) chao = w > .2 ? B::cascalho : w < -.18 ? B::lodo : w < -.02 ? B::barro : B::areia; else if (d >= 3) chao = w > .26 ? B::cascalho : w < -.34 ? B::barro : B::areia; }
 		if (bio == 5 && c.frio && h >= MAR) { chao = B::relva_neve; sub = B::terra; } if (c.mesa && h > MAR + 3) { chao = B::areia; sub = B::terra; } if (c.oasis > .01 && h >= MAR && h <= MAR + 7 && acaso(seed + 79, wx, wz) < .35 + c.oasis * 2) chao = B::relva;
 		if (v3 && c.serra > .1 && h > MAR + 12 && bio < 6) { double incl = std::max(std::max(std::fabs(cols[std::max(0, x - 1) + z * 16].h - h), std::fabs(cols[std::min(15, x + 1) + z * 16].h - h)), std::max(std::fabs(cols[x + std::max(0, z - 1) * 16].h - h), std::fabs(cols[x + std::min(15, z + 1) * 16].h - h))); if (incl >= 3) { chao = ruido9 > .18 ? B::rocha_musgo : B::rocha; sub = B::rocha; } }
+		// Degradê da pedra nos picos e nas encostas: cascalho e musgo embaixo, pedra bruta no alto, veios raros de basalto. A neve fica.
+		if ((bio == BIO::PICO || (v3 && c.serra > .1 && bio < 6 && h > MAR + 12)) && (chao == B::rocha || chao == B::rocha_musgo)) {
+			const double alto = passo(MAR + 26, MAR + 80, h) + R.n2(wx / 17. + 51, wz / 17. - 23) * .3 + grao * .5, p = R.n2(wx / 10. - 91, wz / 10. + 37) + grao;
+			if (R.n2(wx / 5. + 133, wz / 5. - 147) > .68) chao = B::basalto;
+			else if (alto < .35) chao = p > -.02 ? B::rocha_musgo : p < -.3 ? B::cascalho : B::rocha;
+			else if (alto < .7) chao = p > .14 ? B::rocha_musgo : p > -.08 ? B::cascalho : p < -.34 ? B::pedra : B::rocha;
+			else chao = p > .36 ? B::rocha_musgo : p > .08 ? B::pedra : p < -.3 ? B::cascalho : B::rocha;
+		}
 		const bool temFaixa = v3 && c.serra > .15; const int faixaY = temFaixa ? (int)arred(R.n2(wx / 31., wz / 31.) * 4) : 0, fundo = bio == BIO::VULCAO || bio == BIO::TOXICO || bio == BIO::SUMIDOURO ? 40 : c.mesa ? 16 : 3 + inteiro(acaso(seed + 5, wx, wz) * 2), i0 = x | z << 4, ate = (int)std::max(h, bio == BIO::SUMIDOURO ? std::max(c.agua, c.bico - 1) : (double)MAR);
 		static const int MESA[5] = { B::barro, B::areia, B::terra, B::areia, B::cascalho }, FAIXA[7] = { B::rocha, B::rocha, B::basalto, B::rocha, B::rocha_musgo, B::rocha, B::cascalho };
 		const bool gelado = c.bio == 5 && (v2 ? c.frio && !c.mar : R.n2(wx / 360. + 200, wz / 360.) < -.2);
 		for (int y = 0; y <= ate; y++) {
 			int id = y > h ? (bio == BIO::SUMIDOURO ? (c.bico ? (y == c.bico - 2 ? B::rocha_musgo : y == c.bico - 1 || y <= c.agua ? B::agua : 0) : B::agua) : y == MAR && gelado ? B::gelo : B::agua) : y == h ? chao : y > h - fundo ? (c.mesa && y > MAR + 2 ? MESA[(y >> 1) % 5] : sub) : temFaixa && y > MAR + 14 ? FAIXA[((y + faixaY) >> 2) % 7] : B::rocha;
-			if (y < 1 || (y == 1 && acaso(seed + 6, wx, wz) < .5)) id = B::matriz; else if (y <= h && bio != BIO::SUMIDOURO && oco(amostra(x, y, z, 0), amostra(x, y, z, 1), amostra(x, y, z, 2), y, h, mar)) id = y < 7 ? B::magma : 0; b[i0 | y << 8] = (uint8_t)id;
+			if (y < 1 || (y == 1 && acaso(seed + 6, wx, wz) < .5)) id = B::matriz; else if (y <= h && bio != BIO::SUMIDOURO && oco(amostra(x, y, z, 0), amostra(x, y, z, 1), amostra(x, y, z, 2), y, h, mar)) id = y < 7 ? B::magma : 0; b[i0 | y << 8] = (Bl)id;
 		}
 	}
 	auto veio = [&](int id, int vezes, int tam, int y0, int y1) {
-		for (int v = 0; v < vezes; v++) { int x = inteiro(r() * 16), y = y0 + inteiro(r() * (y1 - y0)), z = inteiro(r() * 16); for (int i = 0; i < tam; i++) { uint8_t &q = b[x | z << 4 | y << 8]; if (q == B::rocha) q = (uint8_t)id; int d = inteiro(r() * 6); if (d == 0) x = std::min(15, x + 1); else if (d == 1) x = std::max(0, x - 1); else if (d == 2) z = std::min(15, z + 1); else if (d == 3) z = std::max(0, z - 1); else if (d == 4) y = std::min(HA - 1, y + 1); else y = std::max(2, y - 1); } }
+		for (int v = 0; v < vezes; v++) { int x = inteiro(r() * 16), y = y0 + inteiro(r() * (y1 - y0)), z = inteiro(r() * 16); for (int i = 0; i < tam; i++) { Bl &q = b[x | z << 4 | y << 8]; if (q == B::rocha) q = (Bl)id; int d = inteiro(r() * 6); if (d == 0) x = std::min(15, x + 1); else if (d == 1) x = std::max(0, x - 1); else if (d == 2) z = std::min(15, z + 1); else if (d == 3) z = std::max(0, z - 1); else if (d == 4) y = std::min(HA - 1, y + 1); else y = std::max(2, y - 1); } }
 	};
 	veio(B::cascalho, 3, 22, 6, 60); veio(B::v_carvao, 13, 11, 8, 78); veio(B::v_cobre, 9, 8, 8, 52); veio(B::v_ferro, 8, 7, 4, 38); veio(B::v_prisma, 2, 5, 2, 15);
 	if (v3 && std::any_of(cols.begin(), cols.end(), [](const Col &c) { return c.h > MAR + 30; })) { veio(B::v_carvao, 9, 11, 62, 124); veio(B::v_ferro, 6, 7, 52, 108); veio(B::v_cobre, 4, 7, 56, 100); veio(B::v_prisma, 1, 5, 96, 124); }
-	{ Sorteio rd(mistura(seed ^ 0x5d1a, cx, cz)); if (rd() < .7) { int x = inteiro(rd() * 16), y = 2 + inteiro(rd() * 11), z = inteiro(rd() * 16); for (int i = 0; i < 3; i++) { uint8_t &q = b[x | z << 4 | y << 8]; if (q == B::rocha) q = B::v_diamante; int d = inteiro(rd() * 3); if (d == 0) x = std::min(15, x + 1); else if (d == 1) z = std::min(15, z + 1); else y++; } } }
+	{ Sorteio rd(mistura(seed ^ 0x5d1a, cx, cz)); if (rd() < .7) { int x = inteiro(rd() * 16), y = 2 + inteiro(rd() * 11), z = inteiro(rd() * 16); for (int i = 0; i < 3; i++) { Bl &q = b[x | z << 4 | y << 8]; if (q == B::rocha) q = B::v_diamante; int d = inteiro(rd() * 3); if (d == 0) x = std::min(15, x + 1); else if (d == 1) z = std::min(15, z + 1); else y++; } } }
 	for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) for (int y = 6; y < std::min(HA - 14., cols[x + z * 16].h - 3); y++) {
 		int i = x | z << 4 | y << 8; if (b[i] != B::rocha || !(!b[i + 256] || !b[i - 256] || (x && !b[i - 1]) || (x < 15 && !b[i + 1]) || (z && !b[i - 16]) || (z < 15 && !b[i + 16]))) continue;
 		int X = x0 + x, Z = z0 + z; double g = (acaso(seed + 22 + y, X, Z) - .5) * .5; if (R.n3(X / 17. + 9, y / 12., Z / 17.) + g > .24) b[i] = B::rocha_musgo; else if (R.n3(X / 21. - 40, y / 14. + 7, Z / 21. + 13) + g > .26) b[i] = B::barro;
@@ -75,7 +83,7 @@ inline int Gerador::gerar(int cx, int cz, uint8_t *b) {
 		Sorteio s(mistura(seed ^ 0x7a31, cx, cz));
 		if (s() < .08) {
 			int ox = 2 + inteiro(s() * 9), oz = 2 + inteiro(s() * 9); const Col &c = cols[ox + 1 + (oz + 1) * 16]; const int h = (int)c.h; static const int LISTA[4][3] = { { B::grao3, B::cenoura3, B::abobora3 }, { B::algodao3, B::algodao3, B::grao3 }, { 0, 0, 0 }, { B::batata3, 0, 0 } }, N_[4] = { 3, 3, 0, 1 };
-			if (c.bio < 4 && N_[c.bio] && h > MAR + 1 && !noPoco(x0 + ox, z0 + oz)) { int cultura = LISTA[c.bio][inteiro(s() * N_[c.bio])]; for (int z = oz; z < oz + 3; z++) for (int x = ox; x < ox + 4; x++) { int i = x | z << 4; bool falha = s() < .2; int ch = b[i | h << 8], acima = b[i | (h + 1) << 8]; if (cols[x + z * 16].h != h || (ch != B::relva && ch != B::relva_ouro && ch != B::relva_neve) || (acima && TIPOS[acima] != 2)) continue; b[i | h << 8] = B::arada; b[i | (h + 1) << 8] = (uint8_t)(falha ? 0 : cultura); } }
+			if (c.bio < 4 && N_[c.bio] && h > MAR + 1 && !noPoco(x0 + ox, z0 + oz)) { int cultura = LISTA[c.bio][inteiro(s() * N_[c.bio])]; for (int z = oz; z < oz + 3; z++) for (int x = ox; x < ox + 4; x++) { int i = x | z << 4; bool falha = s() < .2; int ch = b[i | h << 8], acima = b[i | (h + 1) << 8]; if (cols[x + z * 16].h != h || (ch != B::relva && ch != B::relva_ouro && ch != B::relva_neve) || (acima && TIPOS[acima] != 2)) continue; b[i | h << 8] = B::arada; b[i | (h + 1) << 8] = (Bl)(falha ? 0 : cultura); } }
 		}
 	}
 	for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) { const Col &c = cols[x + z * 16]; if (c.lava) for (int y = (int)c.h + 1; y <= c.lava; y++) b[x | z << 4 | y << 8] = B::magma; }
@@ -94,7 +102,7 @@ inline int Gerador::gerar(int cx, int cz, uint8_t *b) {
 	if (v3) for (int i = 256; i < CELULAS - 256; i++) { int d = b[i]; if (!ARVORE[d] || TRONCO[d]) continue; int apoio = b[ARVORE[d] >= A::teto_c && ARVORE[d] <= A::teto_a ? i + 256 : i - 256]; if (TIPOS[apoio] != 1 || ARVORE[apoio]) b[i] = 0; }
 	int topo = 0;
 	for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
-		const Col &c = cols[x + z * 16]; const int h = (int)c.h, bio = c.bio, i = x | z << 4, wx = x0 + x, wz = z0 + z; int chao = b[i | h << 8]; const double a = acaso(seed + 2, wx, wz), w = R.n2(wx / 23., wz / 23. + 70); auto em = [&](int y) -> uint8_t & { return b[i | y << 8]; };
+		const Col &c = cols[x + z * 16]; const int h = (int)c.h, bio = c.bio, i = x | z << 4, wx = x0 + x, wz = z0 + z; int chao = b[i | h << 8]; const double a = acaso(seed + 2, wx, wz), w = R.n2(wx / 23., wz / 23. + 70); auto em = [&](int y) -> Bl & { return b[i | y << 8]; };
 		if (MIXA[chao] >= 0) { int d = MIXD[chao], q = d > 2 ? MIXC[chao] : d < 2 ? MIXA[chao] : acaso(seed + 78, wx, wz) < .5 ? MIXA[chao] : MIXC[chao]; chao = CLIMA[q]; }
 		if (v2 && bio == 3 && h > MAR + 1 && chao == B::relva_neve && a > .9965 && R.n2(wx / 55., wz / 55.) > .15) for (int y = 1, alt = 3 + inteiro(std::fmod(a * 1e5, 7)); y <= alt && h + y < H; y++) if (!em(h + y)) em(h + y) = B::gelo;
 		if (bio == BIO::TOXICO && !c.poca && TIPOS[chao] == 1 && !em(h + 1)) { double q = acaso(seed + 530, wx, wz), moita = R.n2(wx / 13. + 8, wz / 13. - 3); if (q < .006) em(h + 1) = B::arv_olho; else if (q < .016) em(h + 1) = B::arv_dedos; else if (q < .045 && moita > .2) em(h + 1) = B::arv_ampola; }
@@ -110,7 +118,7 @@ inline int Gerador::gerar(int cx, int cz, uint8_t *b) {
 				if (bio == BIO::SUMIDOURO && !c.agua && (chao == B::relva || chao == B::rocha_musgo)) p = solto < .12 ? B::samambaia : solto < .2 ? B::capim : solto < .27 ? B::musgo_lume : solto < .3 ? B::flor_abissal : solto < .32 ? B::cogumelo : p;
 				else { int flor = chao == B::relva && bio == 1 ? B::brasa_flor : chao == B::relva_ouro ? B::brasa_flor : chao == B::areia && bio == 2 ? B::sol_seco : chao == B::relva_neve && bio == 3 ? B::estrela_gelo : chao == B::limo && bio == BIO::TOXICO ? B::flor_fel : 0; if (flor && (!p || p == B::capim) && R.n2(wx / 7. - 190, wz / 7. + 44) > .5 && solto < .34) p = flor; }
 			}
-			if (p) em(h + 1) = (uint8_t)p;
+			if (p) em(h + 1) = (Bl)p;
 			else if (!em(h + 1)) { double q = acaso(seed + 5, wx, wz); bool sombra = false; if (bio == 0 && chao == B::relva && q < .07) for (auto &l : lumeiras) if (hipot(l.first - x0 - x, l.second - z0 - z) <= 3.2) { sombra = true; break; } if (sombra) em(h + 1) = B::cogu_pao; else if (bio == 1 && (chao == B::relva || chao == B::relva_ouro) && q < .014) em(h + 1) = B::cogu_amargo; }
 		}
 		const double nivel_ = bio == BIO::SUMIDOURO ? c.agua : MAR; const bool queda = bio == BIO::SUMIDOURO && nivel_ - h > 4;
@@ -121,9 +129,25 @@ inline int Gerador::gerar(int cx, int cz, uint8_t *b) {
 		for (int y = 8; y < std::min(h - 6, 50); y++) if (!em(y) && em(y - 1) == B::rocha) { double q = acaso(seed + 3 + y, wx, wz); if (q <= .985 && R.n2(wx / 7. + y, wz / 7. - y) > .32 && acaso(seed + 7 + y, wx, wz) < .4) em(y) = B::musgo_lume; if (q > .985) em(y) = y < 26 && q > .993 ? B::cristal : y < 22 && q < .987 ? B::cogu_amargo : B::cogumelo; }
 		for (int y = H - 1; y > topo; y--) if (em(y)) { topo = y; break; }
 	}
+	// Degradê da pedra à vista nas cavernas e no sumidouro: só repinta a rocha a até 2 blocos de um vazio.
+	{
+		auto vazio = [&](int x, int y, int z) { return x >= 0 && x < 16 && z >= 0 && z < 16 && !b[x | z << 4 | y << 8]; };
+		for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
+			const Col &c = cols[x + z * 16]; const bool sumi = c.bio == BIO::SUMIDOURO; const double teto = std::min(HA - 14., sumi ? std::max(c.h, c.borda) + 1 : c.h - 3);
+			for (int y = 2; y < teto; y++) {
+				Bl &q = b[x | z << 4 | y << 8]; if (q != B::rocha) continue; bool visto = false; for (int d = 1; d <= 2 && !visto; d++) visto = vazio(x - d, y, z) || vazio(x + d, y, z) || vazio(x, y, z - d) || vazio(x, y, z + d) || vazio(x, y + d, z) || vazio(x, y - d, z); if (!visto) continue;
+				const int X = x0 + x, Z = z0 + z; const double grao = (acaso(seed + 407 + y, X, Z) - .5) * .14, alto = (sumi ? passo(c.fundo, c.borda, y) : passo(8, MAR + 8, y)) + R.n3(X / 19. + 61, y / 13., Z / 19. - 17) * .3 + grao, p = R.n3(X / 9. - 33, y / 8. + 5, Z / 9. + 29) + grao;
+				if (R.n3(X / 5. + 71, y / 5., Z / 5. - 53) > .66) q = B::basalto;
+				else if (alto < .35) q = p > .24 ? B::pedra : p < -.3 ? B::cascalho : B::rocha;
+				else if (alto < .7) q = p > .3 ? B::rocha_musgo : p > .06 ? B::cascalho : p < -.3 ? B::pedra : B::rocha;
+				else q = p > .02 ? B::rocha_musgo : p < -.3 ? B::cascalho : B::rocha;
+			}
+		}
+	}
 	double t = topo;
 	{ double q = 0; for (auto s : sinosPerto(x0 + 8, z0 + 8)) if (std::abs(s->x - x0 - 8) < 16 && std::abs(s->z - z0 - 8) < 21) q = std::max(q, erguerSino(*s, o)); for (auto s : tocasPerto(x0 + 8, z0 + 8)) if (hipot(s->x - x0 - 8, s->z - z0 - 8) < s->d + 32) q = std::max(q, cavarToca(*s, o)); t = std::max(t, q); }
 	{ const Cratera *l = crateraEm(x0 + 8, z0 + 8); if (l && l->anel && hipot(l->x - x0 - 8, l->z - z0 - 8) < R_RAMPA + 12) t = std::max(t, abrirCratera(*l, o)); }
 	{ double q = 0; for (auto s : observatoriosPerto(x0 + 8, z0 + 8)) if (std::abs(s->x - x0 - 8) < 46 && std::abs(s->z - z0 - 8) < 46) q = std::max(q, erguerObs(*s, o)); t = std::max(t, q); }
+	paisagem(o);
 	return (int)std::max(t, copas);
 }
