@@ -28,7 +28,7 @@ static var FX := FX_novo()
 static func FX_mar() -> int: return F.troca.MAR if F.troca.has("MAR") else MAR
 # Arena da luta em volta de um ponto. Cratera sem anel (já havia obra) e ovo chamado longe do vulcão usam o chão que houver.
 static func FX_lugar(p: Vector3) -> Dictionary:
-	var l = F.lugar("fenix", "crateraEm", [p.x, p.z])
+	var l = F.crateraEm(p.x, p.z)
 	var L: Dictionary
 	if l and l.tem: L = {"k": l.k, "x": l.x + .5, "z": l.z + .5, "y": l.y if l.anel else FX_mar() + 40, "ninho": l.y - 1 if l.anel else FX_mar() + 39, "giro": l.giro, "raio": POUSO_R, "solto": false}
 	else: L = {"k": "s%d,%d" % [floori(p.x), floori(p.z)], "solto": true, "x": p.x, "z": p.z, "y": floori(p.y), "ninho": floori(p.y), "giro": 0.0, "raio": 12.0}
@@ -66,10 +66,30 @@ static func FX_firme(L: Dictionary, x: float, z: float) -> bool:
 			var q := FX_chao(L, x + a, z + b)
 			if absi(q - y) > 4 or not F.solido(F.bloco(floori(x + a), q - 1, floori(z + b))): return false
 	return true
+# De src/frentes/60-fenix.nucleo.js. u: para fora, na direção da rampa. v: para o lado dela.
+static func naRampa(l: Dictionary, x: float, z: float) -> Array:
+	var a: float = l.giro + TERCO / 4
+	var X: float = x - l.x
+	var Z: float = z - l.z
+	return [X * cos(a) + Z * sin(a), Z * cos(a) - X * sin(a)]
+static func dentroDaCratera(l: Dictionary, x: float, y: float, z: float) -> bool:
+	var r := M.hip(x - l.x, z - l.z)
+	var q := naRampa(l, x, z)
+	return r < 23.9 and y > l.y - 9 and y < l.y + 21 or q[0] > 0 and r < 48 and absf(q[1]) < 4.5 and absf(y - l.y + maxi(0, floori((q[0] - 19.5) * .8))) < 6
+# Três garras de basalto na borda, ao lado dos pousos: a coroa que se vê de longe.
+static func chifres(l: Dictionary) -> Array:
+	var r := []
+	for a in POUSOS:
+		for i in 27:
+			var k := i / 26.0
+			var g: float = l.giro + a + .4 + .26 * k * k
+			var R := 20.9 + 2.5 * sin(k * 2.7) - k * k * 1.2
+			r.append({"x": l.x + cos(g) * R + .5, "z": l.z + sin(g) * R + .5, "y": l.y - 3 + k * 19, "r": 2.6 * pow(1 - k, .75) + .5})
+	return r
 # Arena de chefe para os robôs: a cratera inteira e a rampa.
 static func FX_arenaEm(x: float, y: float, z: float) -> bool:
-	var l = F.lugar("fenix", "crateraEm", [x, z])
-	return true if l and l.tem and F.lugar("fenix", "dentroDaCratera", [l, x, y, z]) else false
+	var l = F.crateraEm(x, z)
+	return true if l and l.tem and dentroDaCratera(l, x, y, z) else false
 
 # ---------- começo e fim ----------
 static func FX_acorda(centro: Vector3, vida = null):
@@ -93,7 +113,7 @@ static func FX_monta(m: Dictionary, centro: Vector3) -> Dictionary:
 		FX.crateras[L.k] = 2
 	elif r == 2: m.vida = minf(m.vida, volta)
 	var c := {"lugar": L, "centro": Vector3(L.x, L.y, L.z), "estado": "acorda", "t": 0.0, "antes": 0.0, "fase": 2 if r else 0, "renasceu": r > 0, "vez": 0, "pose": {}, "vel": Vector3.ZERO, "arfa": 0.0, "rola": 0.0, "calor": .4, "alvoCalor": .6, "aberto": false, "pousada": false, "fora": 0.0, "rabo": 0, "frente": 0.0, "fatal": false, "pegou": false,
-		"sent": 1 if F.r() < .5 else -1, "ang": 0.0, "golpe": null, "ordem": null, "pouso": L.pousos[0], "voo": null, "soltos": 0, "origem": null, "duplo": 0, "asa": 0.0, "arfaSom": 0.0, "pulso": 0.0, "ferir": func(d, _i = 0): FX_fere(m, d)}
+		"sent": 1 if F.r() < .5 else -1, "ang": 0.0, "golpe": null, "ordem": null, "pouso": L.pousos[0], "voo": null, "soltos": 0, "origem": null, "duplo": 0, "asa": 0.0, "arfaSom": 0.0, "pulso": 0.0, "ferir": _ferir.bind(m)}
 	F.ch("CH_chefe", [m, c])
 	_pos(c)
 	c.partes = []
@@ -686,7 +706,7 @@ static func FX_vigia(dt: float) -> void:
 	w.t -= dt
 	if w.t <= 0:
 		w.t = .5
-		var l = F.lugar("fenix", "crateraEm", [j.p[0], j.p[2]])
+		var l = F.crateraEm(j.p[0], j.p[2])
 		if not l or not l.tem:
 			if w.l and M.hip(w.l.x - j.p[0], w.l.z - j.p[2]) > 130: w.l = null
 		elif not w.l or w.l.k != l.k:
@@ -696,7 +716,7 @@ static func FX_vigia(dt: float) -> void:
 	w.relSinal -= dt
 	if w.relSinal <= 0:
 		w.relSinal = 3.0
-		var perto_: Array = F.lugar("fenix", "craterasPerto", [j.p[0], j.p[2]]).filter(func(l): return l.tem and M.hip(l.x - j.p[0], l.z - j.p[2]) < 620)
+		var perto_: Array = F.craterasPerto(j.p[0], j.p[2]).filter(func(l): return l.tem and M.hip(l.x - j.p[0], l.z - j.p[2]) < 620)
 		w.sinais = perto_.filter(func(l): return FX.crateras.get(l.k, 0) != 3)
 		w.garras = perto_.filter(func(l): return l.anel)
 	var L = w.l
@@ -786,8 +806,11 @@ static func abrir(d = null) -> void:
 	if d:
 		if d.get("crateras"): FX.crateras = d.crateras.duplicate()
 		FX.pluma = float(d.get("pluma", 0.0) if d.get("pluma") else 0.0)
+# Função guardada em criatura ou tabela é sempre static func, com bind(): função anônima viva na hora de fechar derruba o Godot.
+static func _ferir(d: float, _parte: int, m: Dictionary) -> void: FX_fere(m, d)
+static func _apanha(m: Dictionary, d: float, _kx := 0.0, _kz := 0.0) -> float:
+	FX_fere(m, d)
+	return 0.0
 static func liga() -> void:
-	F.junta_chefe("fenix", {"fases": FX_FASES, "pensa": FX_pensa, "monta": FX_monta, "acorda": FX_acorda, "toca": FX_toca, "desenha": func(m, t): FenixCena.FX_desenha(m, t)}, func(m, d, _x = 0, _z = 0):
-		FX_fere(m, d)
-		return 0, FX_arenaEm)
+	F.junta_chefe("fenix", {"fases": FX_FASES, "pensa": FX_pensa, "monta": FX_monta, "acorda": FX_acorda, "toca": FX_toca, "desenha": FenixCena.FX_desenha}, _apanha, FX_arenaEm)
 	Frentes.nova({"nome": "fenix", "tick": tick, "desenhar": desenhar, "usar": usar, "aoMudar": aoMudar, "guardar": guardar, "abrir": abrir})

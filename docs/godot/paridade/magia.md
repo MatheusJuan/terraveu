@@ -1,0 +1,50 @@
+# Paridade: magia
+
+Original: `src/frentes/45-magias-*.js`, `60-fenix*.js` e `80-guardiao*.js`, na 1.57.0. Porte: `godot/magia/`.
+
+## Como refazer a prova
+
+| Passo | Comando |
+|---|---|
+| Gabarito das contas, no Node | `node godot/provas/magia-gabarito.mjs` |
+| Gabarito das duas lutas, no Node | `node godot/provas/magia-luta.mjs` |
+| Contas dos feitiços e plano do Guardião | `node godot/ferramentas/vez.mjs leve provas/magia_contas.gd` |
+| Luta quadro a quadro | `node godot/ferramentas/vez.mjs leve provas/magia_luta.gd -- guardiao` e `-- fenix` |
+| Salvar e reabrir no meio | `node godot/ferramentas/vez.mjs leve provas/magia_salva.gd` |
+| Fotos | `PROVA=magia_cena node godot/ferramentas/vez.mjs tela "node godot/provas/magia-tela.mjs <pasta> [nomes]"` |
+
+A luta usa o mesmo mundo, o mesmo sorteio e o mesmo jogador roteirizado dos dois lados.
+
+## Itens
+
+| Item | Estado | Como foi provado |
+|---|---|---|
+| Sorteio, doze sinais, malhas do anel, do fio e do grão | igual | 300 pares, 12 sinais e o quadro dos sinais byte a byte |
+| O que cada um dos seis feitiços desenha | igual | 360 quadros, 376.152 números, maior diferença de 0,000004. Inclui movimento reduzido, sem partículas e magia interrompida |
+| Fases, aviso, trava, golpe, empurrão, mira do feixe, campo que puxa | igual | Quadro a quadro, nos seis feitiços |
+| Quem é atingido | igual | 960 lugares |
+| Vagas de luz, com a de fundo | igual | 240 quadros, em ordem |
+| Luz das magias no terreno e nas peças | parcial | A conta entrega as cinco vagas ao shader da frente ar. Vista só no chão liso das fotos |
+| Portal: apanha, quebra e solta criatura | igual | Dentro da luta do Guardião |
+| Sombra da criatura crescendo no portal | parcial | Usa o `Boneco` da frente vida, no clipe parado, com a mesma cor chapada. Sem comparação com o original |
+| Sons das magias, do Guardião e da Fênix | parcial | Os mesmos tons e tempos do original são pedidos a `Som`. Ninguém ouviu |
+| Plano do Guardião: fases, ordem, golpes, onde nasce cada magia | igual | 200 casos |
+| Guardião: luta inteira | igual | 7.932 quadros, 132 s. Estado, lugar, vida, magias no ar e sorteios. Maior diferença de 0,0003. Os 32 avisos e golpes saem na mesma hora, com o mesmo dano |
+| Guardião: pose e linha do Véu | igual | 24 juntas em 30 instantes, maior diferença de 0,00002 bloco |
+| Guardião: criatura intrusa desfeita, segundo chefe barrado, saída encerra a luta | igual | `magia_salva.gd` |
+| Guardião: selo, dois toques, recados, volta em cinco dias | igual | `magia_salva.gd` |
+| Coroa do Véu ao fechar durante a queda | igual | Cai uma vez ao reabrir, e só uma |
+| Fênix: luta inteira, com a volta do ovo | igual | 8.802 quadros, 147 s, maior diferença de 0,0007. 32 avisos e golpes na mesma hora |
+| Fênix: pose e brasa | igual | 121 juntas em 24 instantes, sem diferença |
+| Fênix: garras e limite da cratera | igual | 81 garras e 300 pontos |
+| Fênix: duas quedas, pluma, cratera que se apaga | igual | `magia_salva.gd` |
+| Pluma: 45 s acesa, 90 s fria | parcial | A conta está provada. Falta `Jogador_.ferir` perguntar a `Fenix.FX_protege`, pedido à frente jogador |
+| Aparência do Guardião, da Fênix e do fogo | parcial | Fotos em chão liso, comparadas a olho com as aprovadas. Sem diferença medida, e não na arena de verdade |
+| Observatório e cratera no mundo | falta | Nascem no gerador da frente mundo. A ponte já chama `observatoriosPerto`, `crateraEm` e `craterasPerto` |
+| Robô não minera nas arenas do Guardião e da Fênix | falta | Precisa de `Chefes.CH_arenas`, na frente veu |
+
+## Diferenças de propósito
+
+- **`Vector3` de 32 bits:** a posição difere na quarta casa decimal ao longo da luta. Nenhuma decisão mudou por isso.
+- **Dados das instâncias numa textura:** no three.js são atributos da malha. Os 28 números são os mesmos.
+- **Luz da magia um quadro depois:** `MagiasDesenho` acerta as vagas no fim do quadro, e o shader do terreno lê no seguinte.

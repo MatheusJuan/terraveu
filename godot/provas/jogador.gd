@@ -5,6 +5,7 @@ const PASTA := "res://gerado/provas/jogador/"
 const L := 36864
 var G: Dictionary
 var bytes: PackedByteArray
+var molde: Mundo
 var ruins := 0
 var daParte := 0
 var contas := 0
@@ -16,7 +17,7 @@ func _initialize() -> void:
 	Blocos.carregar()
 	Itens.sorteioFixo = -1.0
 	var so := OS.get_cmdline_user_args() # partes a rodar; sem nenhuma, todas
-	for p in ["tabelas", "cenas", "mira", "itens", "fornos", "quebra", "dano", "arvores", "maos", "bateria", "receitas", "cliques", "maquinas", "mundos"]:
+	for p in ["tabelas", "cenas", "mira", "itens", "fornos", "quebra", "dano", "arvores", "maos", "bateria", "receitas", "cliques", "maquinas", "golpes", "sono", "mundos"]:
 		if so and not p in so: continue
 		daParte = 0
 		contas = 0
@@ -52,23 +53,22 @@ func igual(onde: String, a, b, tol := 1e-4) -> void:
 func v(p: Vector3) -> Array: return [p.x, p.y, p.z]
 
 func lugar(p := [0, 11.0001, 0], o := {}) -> Dictionary:
+	# Acender a luz de 45 chunks custa: faz uma vez, e cada cena leva uma cópia.
+	if not molde:
+		molde = Mundo.new()
+		for n in G.ordem.size():
+			var q: PackedStringArray = G.ordem[n].split(",")
+			molde.entrar(int(q[0]), int(q[1]), bytes.slice(n * L, n * L + L), 40)
 	J.m = Mundo.new()
-	for n in G.ordem.size():
-		var q: PackedStringArray = G.ordem[n].split(",")
-		var b := bytes.slice(n * L, n * L + L)
-		if J.m.has_method("entrar"):
-			J.m.entrar(int(q[0]), int(q[1]), b, 40)
-			continue
+	for k in molde.c:
+		var de: Mundo.Chunk = molde.c[k]
 		var c := Mundo.Chunk.new()
-		c.cx = int(q[0])
-		c.cz = int(q[1])
-		c.topo = 40
-		c.b = b
-		for k in 3:
-			var l := PackedByteArray()
-			l.resize(L)
-			c.l.append(l)
-		J.m.c[Vector2i(c.cx, c.cz)] = c
+		c.cx = de.cx
+		c.cz = de.cz
+		c.topo = de.topo
+		c.b = de.b.duplicate() # PackedByteArray vai por referência
+		for l in de.l: c.l.append(l.duplicate())
+		J.m.c[k] = c
 	J.seed = 100
 	J.dif = o.get("dif", 1)
 	J.criativo = o.get("criativo", false)
@@ -408,6 +408,78 @@ func maquinas() -> void:
 	ve.call()
 	igual("mão esquerda e largar", l, G.esquerda)
 
+func golpes() -> void:
+	for q in G.minerar:
+		var j := lugar([0, 11.0001, 0], q[1])
+		j.inv[0] = Itens.novo(q[0])
+		if j.inv[0].get("d"): j.inv[0].d = 9
+		J.modo = null
+		J.relQuebra = null
+		J.golpe = 0.0
+		var i := 0
+		for p in q[2]:
+			for n in range(1, 151):
+				var id: int = J.m.pegar(p[0], p[1], p[2])
+				J.alvo = {"x": p[0], "y": p[1], "z": p[2], "id": id, "n": Vector3i(-1, 0, 0)} if id else null
+				J.rato[0] = n != 149
+				J.golpe = maxf(0, J.golpe - 3.3 / 60)
+				Construir.minerar(1 / 60.0)
+				if n % 5: continue
+				igual("minerar com %s em %s, quadro %d" % [q[0], str(p), n], [id, J.minera.p if J.minera else null, J.golpe, J.modo, j.inv[0].get("d") if j.inv[0] else null, j.exa], q[3][i])
+				i += 1
+	for q in G.atacar:
+		var j := lugar([0, 11.0001, 0], q[1])
+		j.inv[0] = Itens.novo(q[0]) if q[0] else null
+		j.v.y = q[3]
+		j.chao = q[4]
+		var d: Dictionary = Dados.ler("MOB")[q[2]].duplicate()
+		d.vida = 5000
+		var m := {"t": q[2], "d": d, "p": Vector3(0, 11.0001, -2), "v": Vector3.ZERO, "l": d.l, "h": d.h, "vida": 5000.0, "yaw": 0.0, "alvoYaw": 0.0, "pensa": 0.0, "anda": 0.0, "fase": 0.0, "dor": 0.0, "espera": 0.0, "medo": 0.0, "chao": false}
+		J.mobs.append(m)
+		J.alvoMob = m
+		Jogador_.atacar()
+		Jogador_.atacar()
+		igual("atacar %s com %s" % [q[2], q[0]], [5000 - m.vida, J.recarga, j.inv[0].get("d") if j.inv[0] else null, j.exa], q.slice(5))
+
+class GeradorFalso: # só devolve as alturas que o original usou
+	var alturas: Dictionary
+	func coluna(x: int, z: int) -> Dictionary: return {"h": alturas["%d,%d" % [x, z]]}
+
+func sono() -> void:
+	var falso := GeradorFalso.new()
+	falso.alturas = G.sono.alturas
+	var bichos := {"hostil perto": ["espreita", 6], "manso perto": ["bolim", 6], "hostil longe": ["espreita", 16], "madrugada": ["espreita", 14]}
+	Salvar.pasta = "user://prova-jogador"
+	for q in G.sono.l:
+		var j := lugar([.5, 11.0001, .5], {"j": {"fome": 4, "vida": 7}})
+		J.g = falso
+		J.id = null
+		J.R.noite = q[1]
+		J.t = q[2]
+		J.dia = 3
+		if bichos.has(q[0]):
+			var d: Dictionary = Dados.ler("MOB")[bichos[q[0]][0]]
+			J.mobs.append({"t": bichos[q[0]][0], "d": d, "p": Vector3(bichos[q[0]][1], 11.0001, 0), "v": Vector3.ZERO, "l": d.l, "h": d.h, "vida": d.vida})
+		Jogador_.dormir({"x": 1, "y": 11, "z": 1, "id": 0})
+		var s = J.dorme
+		igual("dormir, " + q[0], [s.de, s.x, s.y, s.z, s.yaw] if s else null, q[3])
+		if s: Jogador_._amanhecer(J.epoca)
+		igual("amanhecer, " + q[0], [j.nasce, j.cama, J.dia, J.t, j.fome, j.vida, J.mobs.map(func(m): return m.t)], q.slice(4))
+	J.R.noite = 0.0
+	var j := lugar([3, 11.0001, 3], {"j": {"nasce": [1.5, 12.05, 1.5], "vida": 0, "fome": 2, "ar": 1, "fogo": 3, "envenenado": 5, "tal": {"vigor": 2}}})
+	J.g = null
+	J.estado = "morto"
+	Jogador_.renascer()
+	igual("renascer", v(j.p) + v(j.v) + [j.vida, j.fome, j.sac, j.ar, j.fogo, j.envenenado, j.pico, j.inv0, J.estado], G.renascer)
+	j = lugar()
+	J.OP.erase("pessoa")
+	j.inv[0] = Itens.novo("tinta_verde", 3)
+	Jogador_.tingir(Itens.itens.tinta_verde)
+	igual("tingir", [J.OP.pessoa, j.inv[0]], G.tingir[0])
+	j.agacha = true
+	Jogador_.tingir(Itens.itens.tinta_ciano)
+	igual("tingir agachado", [J.OP.pessoa, j.inv[0]], G.tingir[1])
+
 # ---------- 12 ----------
 func mundos() -> void:
 	Salvar.pasta = "user://prova-jogador"
@@ -419,16 +491,24 @@ func mundos() -> void:
 	for q in [["{ quebrado", "O arquivo não é um JSON válido."], ["[1]", "O arquivo não tem mundos do Terravéu."], [texto.replace('"jogo":"1.57.0"', '"jogo":"1.58.0"'), "Estes mundos são da versão 1.58.0, mais nova que esta (1.57.0). Atualize o jogo antes de importar."], [texto.replace('"cont":[', '"cont_":['), "Há um mundo incompleto no arquivo. Nada foi importado."]]:
 		igual("recusa", Salvar.importar(q[0]), {"n": 0, "erro": q[1]})
 	igual("recusado não grava", Salvar.ler("mundos", []), [])
-	igual("importar", Salvar.importar(texto), {"n": 3, "erro": ""})
+	igual("importar", Salvar.importar(texto), {"n": de.mundos.size(), "erro": ""})
 	var lista: Array = Salvar.ler("mundos", [])
-	for n in lista.size():
-		igual("abrir", Salvar.carregar(lista[n].id), true)
-		J.estado = "jogo"
-		var d: Dictionary = de.mundos[n].dados
-		if n < 2: # os dois primeiros são da versão atual: abrir e salvar não muda nada
+	# Primeiro sem frente nenhuma ligada; depois com todas, que leem o que é delas em abrir() e o regravam em guardar().
+	for com in ["sem frentes", "com frentes"]:
+		if com == "com frentes": Laco.liga()
+		for n in lista.size():
+			igual("abrir", Salvar.carregar(lista[n].id), true)
+			J.estado = "jogo"
 			Salvar.salvar()
-			igual(lista[n].nome, Salvar.ler("m:" + lista[n].id), d, 1e-4)
-		else: Salvar.salvar()
+			if lista[n].nome != "Mundo antigo": # os outros são da versão atual: abrir e salvar não muda nada
+				igual("%s, %s" % [lista[n].nome, com], Salvar.ler("m:" + lista[n].id), de.mundos[n].dados, 1e-4)
+	# Salvar em segundo plano grava o mesmo arquivo, com o retrato do instante em que foi pedido.
+	Salvar.salvar()
+	var antes = Salvar.ler("m:" + J.id)
+	Salvar.salvar(true)
+	J.j.vida = 1
+	J.ed.clear()
+	igual("salvar em segundo plano", Salvar.ler("m:" + J.id), antes)
 	igual("exportar", Salvar.exportarPara(PASTA + "volta.json"), true)
 	# Arquivo estragado: a cópia anterior assume, e o estragado fica guardado ao lado.
 	var a := Salvar.arquivo("m:" + lista[0].id)

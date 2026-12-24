@@ -12,7 +12,7 @@ static var GU := {"obs": null, "busca": 0.0, "toques": 0, "tToque": 0.0, "avisou
 # ---------- o lugar ----------
 static func GU_perto(raio := 1, p = null) -> Array:
 	if p == null: p = J.j.p
-	var l: Array = F.lugar("guardiao", "perto", [p[0], p[2], raio])
+	var l: Array = F.observatorios(p[0], p[2], raio).duplicate()
 	l.sort_custom(func(a, b): return M.hip(a.x - p[0], a.z - p[2]) < M.hip(b.x - p[0], b.z - p[2]))
 	return l
 static func GU_noObs(o: Dictionary, x: float, z: float) -> Dictionary: # u: para a entrada; v: para o lado; d: distância do centro
@@ -23,7 +23,7 @@ static func GU_meio(o: Dictionary) -> Vector3: return Vector3(o.x + .5, o.y + 1,
 static func GU_selo(o: Dictionary) -> Vector3: return Vector3(o.x + o.dx * 21 + .5, o.y + 3, o.z + o.dz * 21 + .5)
 # Para os robôs: nada da ruína é minerado.
 static func GU_arenaEm(x: float, y: float, z: float) -> bool:
-	for o in F.lugar("guardiao", "perto", [x, z, 1]):
+	for o in F.observatorios(x, z):
 		var q := GU_noObs(o, x, z)
 		if y > o.y - 6 and y < o.y + 24 and (q.d < 19 or q.u > 0 and q.u < 34 and absf(q.v) < 5): return true
 	return false
@@ -42,9 +42,15 @@ static func GU_monta(m: Dictionary, centro: Vector3) -> Dictionary:
 	F.CH().m = m
 	if casa: m.p = meio
 	F.ch("CH_chefe", [m, {"estado": "acorda", "t": 0.0, "antes": 0.0, "casa": casa, "meio": meio, "centro": meio, "fase": 0, "fora": 0.0, "vez": 0, "espera": 1.4, "golpe": null, "lancou": 0, "magias": [], "aberto": false, "fatal": false, "seguidas": 0, "longe": 0.0, "pegou": false, "s": floorf(F.sorte(1, 9000)), "coroa": null,
-		"desvio": 0.0, "lado": 0, "varre": 0.0, "vel": 0.0, "ordem": null, "disse": false, "dura": 0.0, "de": null, "para": null, "pos": m.p, "ferir": func(d, _i = 0): GU_fere(m, d), "manda": func(k): m.ch.ordem = k}])
+		"desvio": 0.0, "lado": 0, "varre": 0.0, "vel": 0.0, "ordem": null, "disse": false, "dura": 0.0, "de": null, "para": null, "pos": m.p, "ferir": _ferir.bind(m), "manda": _manda.bind(m)}])
 	m.merge({"golpeT": 9.0, "chamou": false, "espera": -1.0, "bote": 0.0, "anda": 0.0, "yaw": atan2(-(J.j.p[0] - m.p[0]), -(J.j.p[2] - m.p[2]))}, true)
 	return m
+# Função guardada em criatura, magia ou tabela é sempre static func, com bind(): função anônima viva na hora de fechar derruba o Godot.
+static func _ferir(d: float, _parte: int, m: Dictionary) -> void: GU_fere(m, d)
+static func _apanha(m: Dictionary, d: float, _kx := 0.0, _kz := 0.0): return GU_fere(m, d)
+static func _manda(golpe: String, m: Dictionary) -> void: m.ch.ordem = golpe
+static func _lugar(m: Dictionary) -> Vector3: return m.p
+static func _peito() -> Vector3: return Vector3(J.j.p[0], J.j.p[1] + 1, J.j.p[2])
 static func GU_novo(c: Dictionary, e: String, extra := {}) -> void:
 	c.estado = e
 	c.t = 0.0
@@ -54,7 +60,7 @@ static func GU_novo(c: Dictionary, e: String, extra := {}) -> void:
 # Fechado por um, dois ou três anéis, conforme a fase. Partidos, ele leva o dobro.
 static func GU_aneis(m: Dictionary, liga_: bool) -> void:
 	var c: Dictionary = m.ch
-	if liga_ and c.coroa == null: c.coroa = M.MG_lanca("coroa", m.p, {"dono": m, "onde": func(): return m.p, "aneis": c.fase + 1, "r": 1.55, "alto": 3.1})
+	if liga_ and c.coroa == null: c.coroa = M.MG_lanca("coroa", m.p, {"dono": m, "onde": _lugar.bind(m), "aneis": c.fase + 1, "r": 1.55, "alto": 3.1})
 	elif not liga_ and c.coroa != null:
 		M.MG_encerra(c.coroa)
 		c.coroa = null
@@ -111,7 +117,7 @@ static func GU_lanca(m: Dictionary) -> bool:
 		var p: Vector3 = r[0]
 		var o: Dictionary = r[1]
 		if tipo != "feixe": p.y = M.MG_chao(p.x, p.z, j.p[1] if tipo == "selo" else c.meio.y)
-		else: o.merge({"onde": func(): return GU_maos(m), "mira": func(): return Vector3(J.j.p[0], J.j.p[1] + 1, J.j.p[2])})
+		else: o.merge({"onde": GU_maos.bind(m), "mira": _peito})
 		o.merge({"dono": m, "motivo": "foi desfeito pela magia do Guardião do Véu"})
 		c.magias.append(M.MG_lanca(tipo, p, o))
 	return c.lancou == L.size() and c.magias.all(func(q): return M.MG_fase(q).n in ["fim", "acabou"] or q.tipo == "portal") and c.t > L[-1][1] + 1.6
@@ -424,5 +430,5 @@ static func usar(_alvo = null, _item = null) -> bool:
 	return true
 static func abrir(_d = null) -> void: GU = {"obs": null, "busca": 0.0, "toques": 0, "tToque": 0.0, "avisou": null}
 static func liga() -> void:
-	F.junta_chefe("guardiao", {"fases": GU_FASES, "pensa": GU_pensa, "monta": GU_monta, "acorda": GU_acorda, "toca": GU_toca, "desenha": func(_m, _t): pass}, func(m, d, _x = 0, _z = 0): return GU_fere(m, d), GU_arenaEm) # o corpo é desenhado pela frente vida; as magias, por Magias
+	F.junta_chefe("guardiao", {"fases": GU_FASES, "pensa": GU_pensa, "monta": GU_monta, "acorda": GU_acorda, "toca": GU_toca, "desenha": GuardiaoModelo.desenha}, _apanha, GU_arenaEm)
 	Frentes.nova({"nome": "guardiao", "tick": tick, "desenhar": desenhar, "usar": usar, "abrir": abrir})

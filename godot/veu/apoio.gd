@@ -47,6 +47,8 @@ static func dobrar(hy: float, hz: float, ay: float, az: float, l1: float, l2: fl
 	return [a, atan2(sin(th) * L - sin(a) * l1, cos(th) * L - cos(a) * l1)]
 
 # ---------- criatura ----------
+# Função guardada em criatura ou tabela é sempre static func, com bind() para o que ela precisa lembrar: função anônima viva na hora de fechar derruba o Godot.
+static func ia_parada(_m, _dt, _c) -> bool: return true # quem conduz é a luta
 static func acha(l: Array, m: Dictionary) -> int:
 	for i in l.size():
 		if is_same(l[i], m): return i
@@ -75,6 +77,9 @@ static func luz(x: float, y: float, z: float) -> Vector3:
 	var Y := floori(y)
 	var Z := floori(z)
 	return Vector3(J.m.luz(X, Y, Z, 0), J.m.luz(X, Y, Z, 1), J.m.luz(X, Y, Z, 2))
+static func camera() -> Camera3D: # a câmera mora no quadro 3D da Tela, não na janela
+	var tela = (Tela as Script).get("atual")
+	return tela.camera if tela else null
 static func calmo() -> bool: return true if J.OP.get("calmo") else false # menos movimento (CALMO do jogo)
 
 # ---------- outras frentes ----------
