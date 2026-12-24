@@ -17,8 +17,10 @@ const RO_ESTADOS = {
 const RO_em = k => RO.lista.find(r => r.k === k), RO_dono = r => J.j; // um jogador por enquanto: com rede, só esta função muda
 const RO_donoAqui = 'local', RO_ligados = dono => RO.lista.filter(r => r.lig && r.dono === dono).length;
 const RO_vivo = r => (r._ = { pensa: sorte(.2, 1), evita: new Map(), rota: null, i: 0 }, r);
+// O tipo do robô, já com a especialização dele. Sem nenhuma, é o próprio RO_TIPOS.
+const RO_feitos = {}, RO_T = r => { const T = RO_TIPOS[r.t], e = OF_ESP[r.t]?.[r.esp]; return e ? RO_feitos[r.t + r.esp] ??= Object.assign(Object.create(T), e.muda, { esp: e, tempo: e.tempo, gasto: e.gasto, sem: e.sem, op: { ...T.op, ...e.op } }) : T; };
 const RO_doca = r => [r.e[0] + .5, r.e[1] + RO_PISO, r.e[2] + .5], RO_naDoca = r => Math.hypot(r.p[0] - r.e[0] - .5, r.p[1] - r.e[1] - RO_PISO, r.p[2] - r.e[2] - .5) < .12;
-const RO_criar = (t, e, o) => { const T = RO_TIPOS[t], r = RO_vivo({ t, k: e.join(), e: [...e], p: [0, 0, 0], yaw: 0, bat: 50, vida: T.vida || 0, slots: Array(T.slots).fill(null), cel: [null], area: null, bau: null, de: null, para: null, lig: true, op: { ...T.op }, dono: RO_donoAqui, est: 'esperando', tarefa: null, falta: [], agua: 0, ...o }); r.p = RO_doca(r); RO.lista.push(r); J.mudou = true; return r; };
+const RO_criar = (t, e, o) => { const T = RO_T({ t, ...o }), r = RO_vivo({ t, k: e.join(), e: [...e], p: [0, 0, 0], yaw: 0, bat: 50, vida: T.vida || 0, slots: Array(T.slots).fill(null), cel: [null], area: null, bau: null, de: null, para: null, lig: true, op: { ...T.op }, dono: RO_donoAqui, est: 'esperando', tarefa: null, falta: [], agua: 0, ...o }); r.p = RO_doca(r); RO.lista.push(r); J.mudou = true; return r; };
 // Som com distância: quem está longe não ouve o robô trabalhar.
 function RO_som(p, f) { const o = J.j.p, v = 1 - Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) / 20; if (v > 0) f(v * v); }
 function RO_estado(r, est) {
@@ -87,7 +89,7 @@ function RO_alisar(r, voa, l) {
 }
 const RO_virar = (r, x, z, dt) => { const d = voltas(Math.atan2(r.p[0] - x, r.p[2] - z) - r.yaw); r.yaw += d * Math.min(1, dt * 8); };
 // Anda pela rota. true: chegou. Se um bloco novo fechou o caminho, a rota cai e é refeita no quadro seguinte.
-function RO_andar(r, dt, vel = RO_TIPOS[r.t].vel) {
+function RO_andar(r, dt, vel = RO_T(r).vel) {
   const v = r._; let resta = vel * dt, andou = 0;
   while (v.rota && v.i < v.rota.length && resta > 1e-6) {
     const q = v.rota[v.i], d = q.map((x, k) => x - r.p[k]), n = Math.hypot(...d);
@@ -153,10 +155,10 @@ function RO_executar(r, dt) {
     if (q === 'bloqueado') { r.tarefa = null; r.anda = 0; v.evita.set(String(f.p || r.e), RO.t + 15); v.pensa = .4; v.preso = (v.preso || 0) + 1;
       // Muitas recusas seguidas: não é aquele alvo, é ele que está preso. Avisa, tenta com calma e, quem cava, é puxado pela estação.
       if (A.casa || f.a === 'depositar' || f.a === 'abastecer' || v.preso > 5) { RO_estado(r, 'bloqueado'); v.pensa = 3; if (RO_TIPOS[r.t].resgata && v.preso > 8 && !RO_naDoca(r)) { v.preso = 0; r.bat = Math.max(0, r.bat - 8); RO_saltar(r, RO_doca(r)); } } return; }
-    f.f = 1; f.t = 0; r.anda = 0;
+    f.f = 1; f.t = 0; r.anda = 0; const k = RO_T(r).tempo?.[f.a]; if (k) f.dur = (f.dur ?? A.dur) * k; // o ritmo da especialização
   }
   if (f.p) RO_virar(r, f.p[0] + .5, f.p[2] + .5, dt); f.t += dt; A.durante?.(r, f, dt); if (f.t < (f.dur ?? A.dur)) return;
-  r.tarefa = null; v.rk = null; r.bat = Math.max(0, r.bat - (f.gasto ?? A.gasto ?? 0)); A.fim(r, f); J.mudou = true;
+  r.tarefa = null; v.rk = null; r.bat = Math.max(0, r.bat - (f.gasto ?? A.gasto ?? 0) * (RO_T(r).gasto?.[f.a] ?? 1)); A.fim(r, f); J.mudou = true;
 }
 // Quem anda não fica no ar se tirarem o chão dele. Caiu em água, em lava ou fundo demais: a estação o puxa de volta.
 function RO_afunda(r, dt) {
@@ -170,15 +172,15 @@ function RO_soterrado(r, dt) {
 }
 // O que fazer agora: uma tarefa, ou o nome do estado em que ele fica.
 function RO_decidir(r) {
-  const T = RO_TIPOS[r.t], v = r._, doca = RO_naDoca(r); if (v.evita.size > 60) v.evita.clear();
+  const T = RO_T(r), v = r._, doca = RO_naDoca(r); if (v.evita.size > 60) v.evita.clear();
   if (r.lig && r.bat < RO_reserva(r)) v.recarga = true;
   const q = !r.lig ? 'desligado' : v.recarga ? 'voltando' : T.precisaArea && !r.area ? 'sem_area' : T.decidir(r);
   if (typeof q !== 'string') return q; if (doca) return q === 'voltando' ? 'carregando' : q;
   return { a: 'voltar', est: RO_ESTADOS[q][4] ? q : 'voltando' };
 }
 function RO_passo(r, dt) {
-  const v = r._, T = RO_TIPOS[r.t]; if (!RO_ativo(r)) { r.anda = 0; return; }
-  if (RO_chunk(r.e[0], r.e[2]) && J.m.get(...r.e) !== B.robo_estacao) return RO_desfazer(r);
+  const v = r._, T = RO_T(r); if (!RO_ativo(r)) { r.anda = 0; return; }
+  if (RO_chunk(r.e[0], r.e[2]) && J.m.get(...r.e) !== B.robo_estacao) return RO_desfazer(r); if (r.com) return OF_desperta(r, dt); // recém-montado: acorda antes de trabalhar
   const doca = RO_naDoca(r); let veio = 0; if (doca && r.bat < RO_BAT) { veio = RO_puxar(r, Math.min(RO_CARGA * dt, RO_BAT - r.bat)); r.bat += veio; }
   if (v.salto && !T.acompanha) return RO_pular(r, dt); if (!doca && !v.salto && (RO_soterrado(r, dt) || !T.voa && RO_afunda(r, dt))) return;
   if (T.passo?.(r, dt, doca)) return;
@@ -190,7 +192,7 @@ function RO_passo(r, dt) {
 }
 
 /* ---------- colocar e recolher ---------- */
-const RO_itemDe = r => ({ ...novo('robo_' + r.t), c: r.bat }); // a carga vai junto: recolocar não vira energia de graça
+const RO_itemDe = r => ({ ...novo('robo_' + r.t), c: r.bat, ...(r.nome && { nome: r.nome }), ...(r.esp && { esp: r.esp }), ...(r.com && { dorme: 1 }) }); // a carga vai junto: recolocar não vira energia de graça
 const RO_tudo = r => [RO_itemDe(r), ...r.slots, ...r.cel].filter(Boolean);
 function RO_tirar(r) { RO.lista.splice(RO.lista.indexOf(r), 1); if (RO.mira?.r === r) RO.mira = null; if (RO.mostra?.r === r) RO.mostra = null; J.mudou = true; if (J.tela?.t === 'robo' && J.tela.k === r.k) fecharTela(); }
 // Estação quebrada: robô, bagagem e célula caem ali.
@@ -198,10 +200,10 @@ function RO_desfazer(r) { const l = RO_tudo(r), p = r.e.map(v => v + .5); RO_tir
 function RO_recolher(r) { const l = RO_tudo(r); RO_tirar(r); for (const s of l) { const q = guardar(J.j.inv, s); if (q) soltar({ ...s, n: q }, J.j.p); } RO_som(r.p, v => Som.tom(700, 260, .25, .2 * v, 'triangle')); recado(`${RO_TIPOS[r.t].n}: de volta à mochila`); }
 // Área inicial: um quadrado em volta da estação, se couber sem invadir outro robô. O baú mais perto já fica escolhido.
 function RO_colocar(t, e, s) {
-  const T = RO_TIPOS[t], cheio = RO_ligados(RO_donoAqui) >= RO_MAX, r = RO_criar(t, e, { bat: Math.min(RO_BAT, s?.c ?? 50), yaw: J.j.yaw + Math.PI, lig: !cheio });
+  const T = RO_T({ t, esp: s?.esp }), cheio = RO_ligados(RO_donoAqui) >= RO_MAX, r = RO_criar(t, e, { bat: Math.min(RO_BAT, s?.c ?? 50), yaw: J.j.yaw + Math.PI, lig: !cheio, ...(s?.nome && { nome: s.nome }), ...(s?.esp && { esp: s.esp }), ...(s?.dorme && { com: OF_novoDespertar() }) });
   if (T.precisaArea && !T.semInicio) { const a = { x0: e[0] - 4, x1: e[0] + 4, z0: e[2] - 4, z1: e[2] + 4, y: e[1] }; if (!RO_ocupada(r, a)) r.area = a; }
   let menor = 6; for (const [k, c] of J.cont) { if (c.t !== 'bau') continue; const q = deChave(k), d = RO_dist(...q, e); if (d < menor && RO_marcasDe(T).includes('bau') && /^bau/.test(blocos[J.m.get(...q)].k)) { menor = d; r.bau = k; } }
-  recado(cheio ? `Limite de ${RO_MAX} robôs ligados: este ficou desligado` : T.semInicio ? `${T.n} a postos. Marque a área na tela do robô` : RO_marcasDe(T).includes('de') ? `${T.n} a postos. Escolha origem e destino na tela do robô` : r.area && !r.bau ? `${T.n} a postos. Falta escolher o baú, na tela do robô` : `${T.n} a postos. Botão direito para configurar`);
+  recado(cheio ? `Limite de ${RO_MAX} robôs ligados: este ficou desligado` : r.com ? `${T.n} na estação. Ele acorda assim que houver energia` : T.semInicio ? `${T.n} a postos. Marque a área na tela do robô` : RO_marcasDe(T).includes('de') ? `${T.n} a postos. Escolha origem e destino na tela do robô` : r.area && !r.bau ? `${T.n} a postos. Falta escolher o baú, na tela do robô` : `${T.n} a postos. Botão direito para configurar`);
   RO_som(r.p, v => [440, 660, 990].forEach((f, i) => Som.tom(f * (T.tom || 1), f * (T.tom || 1), .14, .18 * v, 'triangle', i * .09))); RO.mostra = r.area && { r, ate: RO.t + 6 }; return r;
 }
 
@@ -209,7 +211,8 @@ function RO_colocar(t, e, s) {
 const RO_LADO = 17, RO_ALCANCE = 16; // maior lado da área e distância da estação
 const RO_quadro = (a, b) => ({ x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[2], b[2]), z1: Math.max(a[2], b[2]), y: Math.round((a[1] + b[1]) / 2) + 1 });
 function RO_problema(r, a) {
-  const lado = RO_TIPOS[r.t].lado || RO_LADO, min = RO_TIPOS[r.t].ladoMin || 1; if (RO.mira?.a && Math.min(a.x1 - a.x0, a.z1 - a.z0) + 1 < min) return `A área precisa de pelo menos ${min} × ${min} blocos`; if (a.x1 - a.x0 >= lado || a.z1 - a.z0 >= lado) return `A área vai até ${lado} × ${lado} blocos`;
+  const T = RO_T(r), lado = T.lado || RO_LADO, min = T.ladoMin || 1; if (RO.mira?.a && Math.min(a.x1 - a.x0, a.z1 - a.z0) + 1 < min) return `A área precisa de pelo menos ${min} × ${min} blocos`; if (a.x1 - a.x0 >= lado || a.z1 - a.z0 >= lado) return `A área vai até ${lado} × ${lado} blocos`;
+  if (RO.mira?.a && T.largo && Math.min(a.x1 - a.x0, a.z1 - a.z0) >= T.largo) return `A ponte vai até ${lado} de comprimento e ${T.largo} de largura`;
   if (Math.max(Math.abs(a.x0 - r.e[0]), Math.abs(a.x1 - r.e[0]), Math.abs(a.z0 - r.e[2]), Math.abs(a.z1 - r.e[2])) > RO_ALCANCE || Math.abs(a.y - r.e[1]) > RO_ALCANCE) return `Fique a até ${RO_ALCANCE} blocos da estação`;
   const o = RO_ocupada(r, a); return o ? o.dono !== r.dono ? 'Esta área é de outra pessoa' : `Já há outro robô deste tipo nesta área` : '';
 }
@@ -246,7 +249,7 @@ novaFrente({
   desenhar(t) { const dt = trava(t - RO.tD, 0, .1); RO.tD = t; for (const r of RO.lista) RO_desenhar(r, t, dt); RO_farol(); RO_desenharTiros(); RO_desenharMarcas(t); },
   usar(a, s) {
     if (RO.mira) { RO_marcou(a); J.golpe = 1; J.usou = 9; return true; } // um clique, uma marca: segurar o botão não repete (o próximo clique zera J.usou)
-    if (J.j.agacha) return false; const it = s && itens[s.k], r = RO_naMira() || (a?.id === B.robo_estacao && RO_em(chaveDe(a.x, a.y, a.z)));
+    if (J.j.agacha) return false; if (OF_usar(a, s)) return true; /* terminal ou mesa da oficina numa estação livre */ const it = s && itens[s.k], r = RO_naMira() || (a?.id === B.robo_estacao && RO_em(chaveDe(a.x, a.y, a.z)));
     if (r) {
       if (s?.k === 'celula' && s.c >= 1 && r.bat < RO_BAT - 1) { const q = Math.min(s.c, RO_BAT - r.bat); s.c -= q; r.bat += q; J.golpe = 1; J.mudou = true; Som.tom(300, 900, .25, .25, 'triangle'); recado(`${RO_TIPOS[r.t].n}: bateria em ${Math.floor(r.bat)}%`); } else abrirTela('robo', r.k);
       return true;

@@ -609,18 +609,17 @@ function lava() {
     if (LAVA[J.m.get(x, y, z)] && Nucleo.DIR.some(d => NIVEL[J.m.get(x + d[0], y + d[1], z + d[2])])) petrificar(x, y, z);
   }
 }
-const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 function salvar() {
-  if (!J.id || !J.j) return; const ed = {}; for (const [k, m] of J.ed) { const u = new Uint8Array(m.size * 3); let i = 0; for (const [p, id] of m) { u[i++] = p & 255; u[i++] = p >> 8; u[i++] = id; } ed[k] = b64(u); }
+  if (!J.id || !J.j) return;
   for (const f of FRENTES) if (f.guardar) J.frentes[f.nome] = f.guardar();
-  const ok = gravar('m:' + J.id, { seed: J.seed, gen: J.gen, protege: J.protege, frentes: J.frentes, dif: J.dif, t: J.t, dia: J.dia, j: J.j, ed, cont: [...J.cont], mapa: [...J.mapa], barcos: J.barcos, clima: J.clima, criativo: J.criativo, voa: J.voa, chefeDia: J.mobs.some(m => m.d.chefe) ? 0 : J.chefeDia, rebanho: [...J.rebanho, ...J.mobs.filter(m => m.manso).map(guardaMob)], cresce: [...J.cresce], plantas: [...J.plantas], solo: [...J.solo], solto: [...J.solto, ...J.quedas.flatMap(madeiraNoChao), ...(cursor ? [{ s: { ...cursor }, p: olho(), v: [0, 0, 0], l: .13, h: .26, id: 0 }] : [])] });
+  const ok = gravar('m:' + J.id, { seed: J.seed, gen: J.gen, protege: J.protege, frentes: J.frentes, dif: J.dif, t: J.t, dia: J.dia, j: J.j, ...Nucleo.guardarEd(J.ed), cont: [...J.cont], mapa: [...J.mapa], barcos: J.barcos, clima: J.clima, criativo: J.criativo, voa: J.voa, chefeDia: J.mobs.some(m => m.d.chefe) ? 0 : J.chefeDia, rebanho: [...J.rebanho, ...J.mobs.filter(m => m.manso).map(guardaMob)], cresce: [...J.cresce], plantas: [...J.plantas], solo: [...J.solo], solto: [...J.solto, ...J.quedas.flatMap(madeiraNoChao), ...(cursor ? [{ s: { ...cursor }, p: olho(), v: [0, 0, 0], l: .13, h: .26, id: 0 }] : [])] });
   const l = ler('mundos', []), w = l.find(w => w.id === J.id); if (w) { w.dia = J.dia; w.nivel = J.j.nivel; w.em = Date.now(); gravar('mundos', l); }
   $('#aviso').hidden = ok; J.mudou = false; return ok;
 }
 function carregar(id) {
   const s = ler('m:' + id, null), w = ler('mundos', []).find(w => w.id === id); if (!s || !w) return aviso('Não foi possível ler este mundo.');
   abrirMundo(s.seed, s.gen || 1, protecao(s.protege, Object.keys(s.ed).map(Number))); J.frentes = s.frentes || {}; Object.assign(J, { id, dif: s.dif, t: s.t, dia: s.dia, cont: new Map(s.cont), mapa: new Map(s.mapa || []), cresce: new Map(s.cresce), plantas: new Map(s.plantas || []), solo: new Map(s.solo || []), solto: s.solto || [], barcos: s.barcos || [], rebanho: s.rebanho || [], clima: s.clima || novoClima(), chefeDia: s.chefeDia || 0, criativo: !!s.criativo, voa: !!s.voa }); J.j = { ...novoJogador([0, 60, 0]), ...s.j }; J.j.mod = { ...Nucleo.modulosNovos(), ...J.j.mod };
-  for (const k in s.ed) { const t = atob(s.ed[k]), m = new Map(); for (let i = 0; i < t.length; i += 3) m.set(t.charCodeAt(i) | t.charCodeAt(i + 1) << 8, t.charCodeAt(i + 2)); J.ed.set(+k, m); }
+  J.ed = Nucleo.abrirEd(s);
   preservarBaus();
   if (J.j.inv.length === 32) J.j.inv.splice(8, 0, null); // a barra ganhou o nono espaço sem empurrar a mochila
   const antigo = s.j.fab === undefined; if (antigo) atualizarTraje();
@@ -1902,7 +1901,7 @@ function bussola() {
 function amostrar(cx, cz) {
   const u = new Uint8Array(128);
   for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) { const x = cx * 16 + a * 2 + 1, z = cz * 16 + b * 2 + 1; let y = Nucleo.H - 2, id = 0; for (; y > 0; y--) { id = J.m.get(x, y, z); if (id && TIPOS[id] !== 2) break; } u[b * 8 + a] = id; u[64 + b * 8 + a] = y; }
-  J.mapa.set(cx + ',' + cz, b64(u)); if (J.mapa.size > 1500) J.mapa.delete(J.mapa.keys().next().value);
+  J.mapa.set(cx + ',' + cz, Nucleo.b64(u)); if (J.mapa.size > 1500) J.mapa.delete(J.mapa.keys().next().value);
 }
 function mapear() {
   const px = Math.floor(J.j.p[0]) >> 4, pz = Math.floor(J.j.p[2]) >> 4; let novos = 6;

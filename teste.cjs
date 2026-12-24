@@ -13,7 +13,7 @@ ok('chunk igual em qualquer ordem', () => {
 ok('objetos com frente: números antigos intactos, direção e item original', () => {
   // Os mundos salvos guardam o número do bloco: a lista da 1.43.0 não pode mudar de ordem.
   const marca = l => require('node:crypto').createHash('sha1').update(l.join()).digest('hex').slice(0, 12), Ob = require('./src/objetos.js');
-  assert.deepEqual([marca(N.blocos.slice(0, 170).map(b => b.k)), marca(N.TEX.slice(0, 121))], ['7278815a4b4a', '095de9cea498']); assert.ok(N.blocos.length <= 256 && N.TEX.length <= 256);
+  assert.deepEqual([marca(N.blocos.slice(0, 170).map(b => b.k)), marca(N.TEX.slice(0, 121))], ['7278815a4b4a', '095de9cea498']); assert.ok(N.TEX.length <= 256);
   const de = id => { const b = N.blocos[id]; return [b.drop, b.dureza, b.ferr, b.nivel, b.op, b.opac, b.solido, String(b.luz), N.OP[id], N.LUZ1?.[id]]; };
   for (const [k, fim] of [['bancada', ''], ['fornalha', ''], ['fornalha', '_on'], ['bau', ''], ['bau', '_ab'], ['lanterna_abobora', '']]) for (let d = 0; d < 4; d++) {
     const id = B[Ob.nome(k, d, fim)], b = N.blocos[id]; assert.deepEqual(b.vira, { k, d }); assert.deepEqual(de(id), de(B[k + fim])); assert.equal(b.drop, k); assert.ok(d === Ob.PADRAO && !fim || !itens[b.k]);
@@ -28,6 +28,25 @@ ok('objetos com frente: números antigos intactos, direção e item original', (
     for (let i = 0; i < n; i += 4) if (q[i * 4] === N.T.abobora_cara) { const v = e => [0, 1, 2].map(a => p[(i + e) * 3 + a] - p[i * 3 + a]), [A, C] = [v(1), v(3)], f = q[i * 4 + 1] & 7; area[f] = (area[f] || 0) + Math.hypot(...A) * Math.hypot(...C); }
     const grandes = Object.keys(area).filter(f => area[f] > .01); assert.deepEqual(grandes, [String([0, 1, 4, 5][d])]);
   }
+});
+
+ok('números de bloco: os 256 primeiros são para sempre, e passar deles não muda os mundos salvos', () => {
+  // Falhou aqui? Um bloco novo entrou antes dos que já estão em mundos salvos. Ele precisa vir por uma frente com `lote` (src/frentes/LEIA.md).
+  const nomes = l => require('node:crypto').createHash('sha1').update(l.map(b => b.k).join()).digest('hex').slice(0, 12), PUBLICADOS = 'e2e3483f2bd6'; assert.equal(nomes(N.blocos.slice(0, 256)), PUBLICADOS);
+  // Como a 1.55 e todas as anteriores gravavam: é a referência byte a byte.
+  const antigo = J_ed => { const ed = {}; for (const [k, m] of J_ed) { const u = new Uint8Array(m.size * 3); let i = 0; for (const [q, id] of m) { u[i++] = q & 255; u[i++] = q >> 8; u[i++] = id; } ed[k] = N.b64(u); } return { ed }; };
+  const r = N.sorteio(9), mundo = teto => new Map(Array.from({ length: 12 }, (_, i) => [N.chave(i - 6, 3 - i), new Map(Array.from({ length: i * 900 }, () => [r() * 256 * H | 0, r() * teto | 0]))])), igual = (a, b) => assert.deepEqual([...a].map(([k, m]) => [k, [...m].sort((x, y) => x[0] - y[0])]), [...b].map(([k, m]) => [k, [...m].sort((x, y) => x[0] - y[0])]));
+  const velho = mundo(256), g = N.guardarEd(velho); assert.equal(JSON.stringify(g), JSON.stringify(antigo(velho))); assert.ok(!('edAlto' in g)); igual(N.abrirEd(JSON.parse(JSON.stringify(g))), velho); assert.equal(JSON.stringify(N.guardarEd(N.abrirEd(g))), JSON.stringify(g));
+  const largo = mundo(65536); largo.set(N.chave(50, 50), new Map([[7, 256], [8, 65535]])); const l = JSON.parse(JSON.stringify(N.guardarEd(largo))); igual(N.abrirEd(l), largo); assert.equal(l.ed[N.chave(50, 50)], ''); // chunk só com bloco novo continua contando como construído
+  // Um jogo com 60 blocos a mais, de duas frentes que chegam fora de ordem.
+  const FR = require('./src/frentes.js'), cam = require.resolve('./src/nucleo.js'), cache = require.cache[cam], extra = (nome, lote, n) => ({ nome, lote, blocos: ({ bloco }) => { for (let i = 0; i < n; i++) bloco(nome + i, 'Teste', 'rocha', { luz: [0, 12] }); } }), novas = [extra('aa_depois', 2, 20), extra('zz_antes', 1, 40)];
+  FR.unshift(...novas); delete require.cache[cam]; let G; try { G = require('./src/nucleo.js'); } finally { FR.splice(0, 2); require.cache[cam] = cache; }
+  assert.equal(nomes(G.blocos.slice(0, 256)), PUBLICADOS); assert.deepEqual([G.B.zz_antes0, G.B.zz_antes39, G.B.aa_depois0, G.blocos.length], [N.blocos.length, N.blocos.length + 39, N.blocos.length + 40, N.blocos.length + 60]);
+  const a = N.gerador(77).gerar(2, -3), b = G.gerador(77).gerar(2, -3); assert.ok(b.b instanceof Uint16Array && a.b.every((v, i) => v === b.b[i]) && a.topo === b.topo);
+  const m = new G.Mundo(), gg = G.gerador(77); for (let x = 1; x <= 3; x++) for (let z = -4; z <= -2; z++) { const c = gg.gerar(x, z); m.entrar(x, z, c.b, c.topo); }
+  const alto = G.B.aa_depois19, y = b.topo + 4, c = m.chunk(2, -3), faces = () => G.malhar(m.recorte(c)).sol.n, antes = faces(); assert.ok(alto > 255 && m.mudar(40, y, -40, alto)); assert.equal(m.get(40, y, -40), alto); assert.equal(m.luz(41, y, -40, 2), 11);
+  assert.ok(G.SOLIDO[alto] && G.OP[alto] && m.recorte(c).b.includes(alto)); assert.equal(faces() - antes, 24); // solto no ar: seis faces
+  m.mudar(40, y, -40, 0); assert.equal(m.luz(41, y, -40, 2), 0);
 });
 
 ok('cada frente respeita o que já estava construído quando ela chegou, e só isso', () => {

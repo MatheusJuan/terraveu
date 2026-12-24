@@ -4,6 +4,22 @@ Este arquivo é a fonte da tela "Atualizações" do jogo. A cada mudança, acres
 
 Formato: `## versão | data | título`, depois as seções `### Adicionado`, `### Ajustado`, `### Corrigido` ou `### Removido`, com um item por linha.
 
+## 1.56.0 | 23/12/2026 | Oficina de robôs, vida nos biomas e inimigos do Véu
+
+### Novo
+- Estação de Montagem: estude os projetos no terminal de pesquisa, erga a oficina de 5 por 5 e veja a garra montar o robô em quatro encaixes: chassi, motor, bateria e módulos. Um contorno de luz mostra o que falta na obra.
+- Os nove projetos aparecem desde o começo e não dependem de sorte. Registros de autômato, no primeiro baú de ruína, de mina e de vila abandonada, só terminam um estudo mais cedo.
+- Clicar na hora do encaixe dá um pouco mais de bateria no primeiro dia. Errar não custa nada.
+- O robô acorda na estação de energia, faz a primeira tarefa e ganha o nome que você der.
+- Duas especializações para cada robô, escolhidas na mesa de montagem: cada uma ganha de um lado e perde do outro. Dá para trocar, com o material de volta.
+- Oito criaturas: rã-lanterna, salamandra de brasa, eremita de cristal, peixe-lume, morcego de prisma, sanguessuga do brejo, golem de obsidiana e serpente marinha. O brejo, o vulcão, as cavernas grandes e o mar fundo ganharam vida própria.
+- Quatro inimigos do Véu, que nascem no escuro: Sentinela prismática, Espreitador espectral, Fragmento vivo e Arauto. Todo golpe avisa antes de ferir.
+
+### Ajustado
+- O Lenhador sempre replanta a mesma espécie que cortou. No Serrador, entregar em tábuas é uma escolha sua.
+- A receita de cada robô no fabricador continua valendo, ao lado da oficina.
+- O jogo aceita muito mais tipos de bloco. Mundos antigos abrem e são salvos como sempre.
+
 ## 1.55.0 | 23/12/2026 | Criaturas, chefes, robôs e magias
 
 ### Novo

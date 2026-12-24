@@ -112,6 +112,7 @@ function desenharAves(t) {
 
 /* ---------- peixes ---------- */
 // prof: fundura mínima e máxima da coluna d'água; t: largura, altura, comprimento; v: velocidade; n: tamanho do cardume.
+// Opcionais: onde({ x, z, prof, gruta }) decide o lugar (sem ele, só água a céu aberto), molde() e pose(f, por) trocam o desenho, pescou() responde quando esse peixe é o mais perto da boia.
 const PEIXES = [
   { nome: 'lambari', cor: [.62, .72, .78], rabo: [.9, .72, .25], t: [.07, .11, .24], v: 1.5, n: 6, prof: [2, 7], peso: 5 },
   { nome: 'tilapia', cor: [.34, .42, .30], rabo: [.45, .35, .28], t: [.13, .24, .40], v: .8, n: 3, prof: [2, 9], peso: 4 },
@@ -121,21 +122,22 @@ const PEIXES = [
   { nome: 'listrado', cor: [.9, .82, .35], faixa: [.08, .1, .14], rabo: [.9, .75, .2], t: [.09, .32, .30], v: 1, n: 3, prof: [3, 14], peso: 3 },
   { nome: 'baiacu', cor: [.75, .66, .28], rabo: [.55, .45, .2], t: [.3, .28, .3], v: .45, n: 1, prof: [4, 30], peso: 1, espinhos: true },
   { nome: 'arraia', cor: [.24, .20, .30], rabo: [.18, .15, .22], t: [.9, .07, .6], v: .7, n: 1, prof: [7, 30], peso: 2, chao: true },
+  { nome: 'lume', t: [.2, .22, .4], v: .6, n: 5, prof: [2, 30], peso: 5, onde: BI_ondeLume, molde: BI_moldeLume, pose: BI_poseLume, pescou: BI_pescouLume },
 ];
-function especiePara(prof) {
-  const l = PEIXES.filter(e => prof >= e.prof[0] && prof <= e.prof[1]); if (!l.length) return null;
+function especiePara(prof, lugar = {}) {
+  const l = PEIXES.filter(e => prof >= e.prof[0] && prof <= e.prof[1] && (e.onde ? e.onde({ ...lugar, prof }) : !lugar.gruta)); if (!l.length) return null;
   let s = sorte(l.reduce((a, e) => a + e.peso, 0)); return l.find(e => (s -= e.peso) < 0) || l[0];
 }
 // Peixe não vive em queda d'água: no sumidouro a única água nessa altura é a cascata.
 const naAgua = (x, y, z) => !!NIVEL[J.m.get(Math.floor(x), Math.floor(y), Math.floor(z))] && !J.g.sumidouro(x, z);
 function peixes(dt) {
-  const j = J.j;
+  const j = J.j, gruta = j.p[1] < Nucleo.MAR - 12 && !J.livre, alto = gruta ? Math.floor(j.p[1]) + 4 : Nucleo.MAR + 2, baixo = gruta ? alto - 16 : Nucleo.MAR - 6; // no fundo da terra a água procurada é a dos lagos dali
   if (J.peixes.length < 34) for (let i = 0; i < 6; i++) {
     const a = sorte(6.28), d = sorte(5, 34), x = j.p[0] + Math.cos(a) * d, z = j.p[2] + Math.sin(a) * d;
-    let y = Nucleo.MAR + 2; while (y > Nucleo.MAR - 6 && !naAgua(x, y, z)) y--;
+    let y = alto; while (y > baixo && !naAgua(x, y, z)) y--;
     if (!naAgua(x, y, z) || !naAgua(x, y - 1, z)) continue;
     let prof = 1; while (prof < 24 && naAgua(x, y - prof, z)) prof++;
-    const e = especiePara(prof); if (!e) continue;
+    const e = especiePara(prof, { x: Math.floor(x), z: Math.floor(z), gruta }); if (!e) continue;
     const nado = e.chao ? y - prof + 1.25 : y - sorte(.2, Math.max(.4, Math.min(prof - .6, 6))), yaw = sorte(6.28);
     for (let k = 0; k < e.n; k++) { const p = [x + (k && sorte(-1.2, 1.2)), Math.min(y - .1, nado + (k && sorte(-.4, .4))), z + (k && sorte(-1.2, 1.2))]; if (naAgua(...p)) J.peixes.push({ p, e, yaw: yaw + sorte(-.3, .3), fase: sorte(9), tam: sorte(.8, 1.2), vira: sorte(1, 3) }); }
     break;
@@ -166,8 +168,8 @@ function pescar() {
     J.pesca = null; efeito('escapou'); return;
   }
   const c = miraAgua(); if (!c) return recado('Mire na água para lançar a linha');
-  const perto = J.peixes.some(f => Math.hypot(f.p[0] - c[0], f.p[2] - c[2]) < 7);
-  J.pesca = { p: [c[0] + .5, c[1] + .9, c[2] + .5], t: sorte(3, 9) * (perto ? .6 : 1) * (J.clima.i > .5 ? .7 : 1), janela: 0, k: J.j.sel };
+  const longe = f => Math.hypot(f.p[0] - c[0], f.p[2] - c[2]), perto = J.peixes.filter(f => longe(f) < 7).sort((a, b) => longe(a) - longe(b))[0];
+  J.pesca = { p: [c[0] + .5, c[1] + .9, c[2] + .5], t: sorte(3, 9) * (perto ? .6 : 1) * (J.clima.i > .5 ? .7 : 1), janela: 0, k: J.j.sel, e: perto?.e };
   J.golpe = 1; efeito('lancar');
 }
 function linha(dt) {
@@ -208,7 +210,7 @@ function pegar(p) {
   const g = p.jogo, r = g.dentro / g.total, q = r >= .85 ? 2 : r >= .68 ? 1 : 0, k = 'peixe_cru' + SUFIXO[q], s = novo(k, 1);
   J.pesca = null; $('#pescaria').hidden = true; if (guardar(J.j.inv, s)) soltar(s, J.j.p);
   conta('peixes'); ganhar(3 + q * 2 + g.tipo); usarFerr(); efeito('pescou'); 
-  recado(`Você pescou: ${itens[k].n}`);
+  recado(`Você pescou: ${itens[k].n}`); p.e?.pescou?.(q);
 }
 function desenharLinha(t) {
   const p = J.pesca; if (!p) return; const y = p.p[1] + (p.janela > 0 ? -.18 + Math.sin(t * 30) * .06 : Math.sin(t * 2.5) * .025), luz = luzEm([p.p[0], p.p[1] + .5, p.p[2]]);
