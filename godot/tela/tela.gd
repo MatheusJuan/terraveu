@@ -79,6 +79,7 @@ static func monta(cena: Node) -> void:
 	Som.monta(cena)
 	Menus.liga(fonte.mudancas)
 	_ouve()
+	Foto.monta()
 	aplicarOpcoes()
 
 # ---------- carga ----------
@@ -1014,5 +1015,6 @@ static func fecharRoda(escolhe = null):
 	recado("Multiferramenta: " + nomeModo(m))
 
 # ---------- modo fotografia (src/foto.js) ----------
-static func foto(): return Falta.em("Tela_.foto")
-static func fotoSegura() -> bool: return false
+static func foto(): Foto.alternar()
+static func fotoSegura() -> bool: return Foto.segura()
+static func fotoEsconde() -> bool: return Foto.esconde()

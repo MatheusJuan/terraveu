@@ -14,7 +14,12 @@ async function tabelas() {
   t.QUAL = Object.fromEntries(Object.entries(a('QUAL')).map(([k, q]) => [k, { nome: q.nome, dist: q.dist }])); t.FAIXAS = a('FAIXAS').map(f => f.slice(0, 5)); t.ROTULO = a('ROTULO');
   t.TAL = Object.fromEntries(Object.entries(TAL).map(([k, [nome, ic, d, pct, extra]]) => [k, { nome, ic, d, pct: [0, 1, 2, 3, 4, 5, 6].map(n => pct(n)), extra: [0, 1, 2, 3, 4, 5].map(n => extra(n)) }]));
   for (const n of ['CAP_GERADOR', 'T_FUSAO', 'VEL_MK2']) t[n] = a('Nucleo.' + n); const vivo = a('J').j; a("J").j ??= a('novoJogador')([0, 60, 0]); t.PASSOS = a('PASSOS').map(p => [p[0], p[2]()]); t.manual = a('telaManual()'); a('J').j = vivo;
-  t.MERCADORES = Object.fromEntries(Object.entries(a('MERCADORES')).map(([k, m]) => [k, { n: m.n, cor: m.cor, icone: m.icone }])); t.AMIGO = a('AMIGO'); t.MAR = a('Nucleo.MAR'); t.H = a('Nucleo.H'); t.CAMA = a('CAMA'); t.BAU_LADOS = [0, 1, 2, 3].map(v => a('Objetos').nome('bau', v)); t.OPACO = Array.from(a('Nucleo.OP'), Number); t.TIPOS = Array.from(a('TIPOS')); gravar('tela/tabelas.json', JSON.stringify(t)); return Object.keys(t).length;
+  t.MERCADORES = Object.fromEntries(Object.entries(a('MERCADORES')).map(([k, m]) => [k, { n: m.n, cor: m.cor, icone: m.icone }])); t.AMIGO = a('AMIGO'); t.MAR = a('Nucleo.MAR'); t.H = a('Nucleo.H'); t.CAMA = a('CAMA'); t.BAU_LADOS = [0, 1, 2, 3].map(v => a('Objetos').nome('bau', v)); t.OPACO = Array.from(a('Nucleo.OP'), Number); t.TIPOS = Array.from(a('TIPOS')); { // o painel do modo fotografia, montado pelo próprio trecho de src/foto.js
+    const f = fs.readFileSync(path.join(RAIZ, 'src/foto.js'), 'utf8'), corta = (x, y) => f.slice(f.indexOf(x), f.indexOf(y)), l = [];
+    const r = new Function('cria', corta('const AJUSTES', 'const PROGRAMA') + corta('const linha =', 'const grade = cria(') + "cria('fgrade', ''); cria('fmira', ''); cria('fsalva', '<i></i><span></span>'); return { AJUSTES, FILTRO };")((id, h) => l.push(`<div id="${id}" class="fui">${h}</div>`));
+    t.foto = { html: l.join(''), ajustes: r.AJUSTES.map(a => [a[0], a[5]]), filtros: r.FILTRO };
+  }
+  gravar('tela/tabelas.json', JSON.stringify(t)); return Object.keys(t).length;
 }
 const jogoNoNode = async () => (await import('./comum.mjs')).abrirJogo();
 if (process.argv.includes('--pagina')) { console.log(await tabelas(), 'tabelas'); let antes = {}; try { antes = JSON.parse(fs.readFileSync(path.join(GERADO, 'tela/pagina.json'), 'utf8')); } catch {} // o CSS que as frentes juntam só o navegador vê: se já veio, fica
