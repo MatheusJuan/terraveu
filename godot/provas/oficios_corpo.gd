@@ -164,6 +164,8 @@ func _initialize() -> void:
 				var o := Corpo_.poseAtaque({"tipo": f, "antes": q[0], "fim": q[0] + .2}, i / 40.0)
 				for e in o:
 					if absf(o[e] - q[1][i][e]) > 1e-5: erra("poseAtaque " + f, "%s em %d" % [e, i])
+	for k in Dados.ler("itens"): # todo item tem ícone; o de criatura é o retrato
+		if not Partes.icone("retrato/" + k.substr(4) if k.begins_with("ovo_") else k): erra("ícone", k)
 	for v in g.validas:
 		if JSON.stringify(Gente.aparenciaValida(v[0]), "", true) != JSON.stringify(v[1], "", true): erra("aparenciaValida", str(v[0]))
 	for k in ruins: print("FALHOU ", k, ": ", ruins[k])
